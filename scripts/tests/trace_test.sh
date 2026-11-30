@@ -21,7 +21,7 @@ FAIL=0
 CR=$(printf '\r')
 
 TMP=$(mktemp -d)
-trap 'rm -rf "$TMP"' EXIT
+trap 'chmod -R u+rwx "$TMP" 2> /dev/null; rm -rf "$TMP"' EXIT
 trap 'exit 130' INT TERM
 
 ok() {
@@ -996,21 +996,6 @@ check_err "TRACE-5.3: b, standard error names it" "trace.sh: not a folder: $D/no
 : > "$D/file"
 check_run "TRACE-5.3: c, a file is not a folder" 2 "" "$D/file" "$T"
 
-# d: a tests folder that cannot be entered. Only where chmod can stop cd,
-# which it cannot on Git Bash or for root.
-fx 53d
-mkspec a "CAP-1.1|not yet: r"
-mkdir "$D/shut"
-: > "$D/shut/a_test.sh"
-chmod 000 "$D/shut"
-if (cd "$D/shut") 2> /dev/null; then
-  ok "TRACE-5.3: d, a folder that cannot be entered (skipped: chmod does not stop cd here)"
-else
-  check_run "TRACE-5.3: d, a folder that cannot be entered exits 2" 2 "" "$S" "$D/shut"
-  check_err_is "TRACE-5.3: d, standard error names it" "trace.sh: cannot enter: $D/shut"
-fi
-chmod 755 "$D/shut"
-
 # ---- TRACE-5.4: No run from inside a test
 
 # A copy of trace.sh in a fixture repository, so that a broken guard runs
@@ -1180,6 +1165,27 @@ else
 fi
 check_err_is "TRACE-5.5: j, the refusal text is TRACE-5.4's" "trace.sh: already running the tests; a test must pass folders"
 check_no_file "TRACE-5.5: j, no test file was run" "$R/scripts/tests/a_test.sh.ran"
+
+# ---- TRACE-5.6: Folder that cannot be read
+
+# Only where chmod 000 stops a folder being read, which it does not on Git
+# Bash or for root. There the checks print a skip line, not ok, so the
+# scenario falls back to its not yet paragraph instead of counting as tested.
+fx 56
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh ': > "$0.ran"' 'exit 0'
+mkdir "$D/shut"
+chmod 000 "$D/shut"
+if [ -r "$D/shut" ] && (cd "$D/shut") 2> /dev/null; then
+  echo "skip TRACE-5.6: chmod does not stop a folder being read here"
+else
+  check_run "TRACE-5.6: a, a tests folder that cannot be read exits 2" 2 "" "$S" "$D/shut"
+  check_err_is "TRACE-5.6: a, standard error names it" "trace.sh: cannot read: $D/shut"
+  check_run "TRACE-5.6: b, a specs folder that cannot be read exits 2" 2 "" "$D/shut" "$T"
+  check_err_is "TRACE-5.6: b, standard error names it" "trace.sh: cannot read: $D/shut"
+  check_no_file "TRACE-5.6: b, no test file was run" "$T/a_test.sh.ran"
+fi
+chmod 755 "$D/shut"
 
 # ---- Trial break: the helper must be able to fail
 

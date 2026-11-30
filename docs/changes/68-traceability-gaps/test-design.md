@@ -45,8 +45,8 @@ starting with the scenario ID). What this change adds:
   the next one is read, as in #65 case 3.1 j.
 - A line starting `#66` is prose and is joined. No `\r` reaches any output
   line, in a wrapped paragraph too.
-- Not tested, the code may choose: a second `**Verified by:**` line inside
-  one paragraph.
+- Another `**Verified by:**` line ends the paragraph (Review, round 1;
+  cases 3.4 v and w), so its label is never joined into the text.
 
 **Recursion guard (TRACE-5.5)**
 
@@ -215,13 +215,19 @@ a_test.sh` and status 0.
 | i | failure | `TRACE_RUNNING` set directly to the physical `T`, specs `S` and a tests folder `$D/nope` | status 2, standard error `trace.sh: not a folder: $D/nope` (TRACE-5.3's message), no standard output |
 | j | edge | #65's 5.4 a, kept: `TRACE_RUNNING=1`, no arguments, in a fresh fixture repository of its own (5.4 c leaves a `ran` file in 5.4's) | status 2, `trace.sh: already running the tests` on standard error, no `ran` file: a run without arguments is refused whatever `TRACE_RUNNING` holds |
 
-### TRACE-5.3: Missing folder
+### TRACE-5.6: Folder that cannot be read
 
-Added in Review, round 1; #65's cases 5.3 a to c stay.
+Added in Review, rounds 1 and 2. The fixture has `spec a: CAP-1.1 VB not
+yet: r`, `a_test.sh` writing `$0.ran`, and a folder `$D/shut` with mode
+`000`. Where `chmod` does not stop the folder being read (Git Bash, root),
+the cases print `skip TRACE-5.6: ...` and no `ok` line, so the scenario
+shows its not yet paragraph instead of `tested`. The fixture's `trap`
+restores the modes before removing the temporary folder.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| d | failure | a tests folder `$D/shut` with mode `000` | status 2, no standard output, standard error the one line `trace.sh: cannot enter: $D/shut`. Where `chmod` does not stop `cd` (Git Bash, root), the case prints `ok`, skipped, saying so |
+| a | failure | `$D/shut` as the tests folder | status 2, no standard output, standard error the one line `trace.sh: cannot read: $D/shut` |
+| b | failure | `$D/shut` as the specs folder, `T` as the tests folder | the same, and no `a_test.sh.ran`: no test was run |
 
 ## Left open
 

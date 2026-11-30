@@ -47,6 +47,14 @@ paragraph reads as before. The new behaviour gets new scenario IDs.
 - **THEN** that run exits with status 2 without running a test
 - **AND** a run on another tests folder from the same test runs its tests
 
+#### Scenario TRACE-5.6: Folder that cannot be read
+
+- **GIVEN** a specs or tests folder that exists but cannot be listed or
+  entered
+- **WHEN** `scripts/trace.sh <specs> <tests>` runs
+- **THEN** standard error holds `trace.sh: cannot read: <folder>`
+- **AND** it exits with status 2 without running a test
+
 ## MODIFIED
 
 ### Requirement TRACE-1: List every scenario
@@ -92,7 +100,7 @@ The system SHALL read the specs and tests from `docs/specs` and
 `scripts/tests` by default, or from the two folders given as arguments, and
 exit with status 2 and its usage on any other number of arguments. It SHALL
 exit with status 2, naming the folder on standard error and running no
-test, when either folder is not a directory or cannot be entered. It runs the tests with
+test, when either folder is not a directory or cannot be read. It runs the tests with
 `TRACE_RUNNING` set, holding the tests folders of the runs above it, and
 SHALL refuse with status 2, running no test, a run without arguments while
 it is set, and a run whose tests folder is one of them, however its path

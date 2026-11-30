@@ -12,7 +12,8 @@ Part of the [change folders](../README.md).
 
 Four small changes to [`scripts/trace.sh`](../../../scripts/trace.sh), each
 closing a way a scenario slipped past it in the fifth review round of PR
-#67, and one correction to the STAGE spec's Verified by lines. Each
+#67, and one correction to the STAGE spec's Verified by lines. Review
+added a fifth: a folder that cannot be read (decision 7). Each
 behaviour change modifies a TRACE requirement and adds a scenario, so
 `trace.sh` reports the new behaviour as `tested` like the rest. The cases
 go in this folder's [`test-design.md`](test-design.md), and
@@ -61,6 +62,12 @@ checks for them, following the fixture style it already has.
    coverage, not behaviour, so this needs no delta (#65 design decision 4).
    ADR 0005 is not edited: it is accepted on `main`, and its claim that all
    20 STAGE scenarios need the stub is corrected in the pull request body.
+7. **A folder that cannot be read is refused.** Added in Review: a specs
+   or tests folder that exists but cannot be listed or entered exits 2 with
+   `trace.sh: cannot read: <folder>`, like a missing one, instead of reading
+   as a folder with no files. New scenario TRACE-5.6. Its check runs only
+   where `chmod` stops a folder being read, so the living spec marks it not
+   yet for the machines where it cannot run.
 
 ## Where it lands
 
@@ -68,16 +75,17 @@ This section is the plan's Documentation entry.
 
 - `docs/specs/traceability/spec.md`: TRACE-1, TRACE-3 and TRACE-5
   requirement text, TRACE-3.1's THEN line, and scenarios TRACE-1.7, 1.8,
-  3.4 and 5.5, from the delta.
+  3.4, 5.5 and 5.6, from the delta, and a not yet paragraph for 5.6.
 - `docs/specs/stage-transitions/spec.md`: the Verified by reason of
   STAGE-2.1 to 2.3.
 - `docs/specs/README.md`: a Verified by paragraph may wrap, and its lines
   are read joined.
-- `scripts/trace.sh`: the four behaviour changes and its usage header.
+- `scripts/trace.sh`: the four behaviour changes, the unreadable folder
+  check, and its usage header.
 - `scripts/tests/trace_test.sh`: checks for the new and modified scenarios.
 - `scripts/README.md`: the `trace.sh` section: byte order, the
   case-insensitive heading check, the joined Verified by text, and exit 2
-  for a tests folder already being run.
+  for a tests folder already being run or a folder that cannot be read.
 - `docs/changes/README.md`: the index row for this folder.
 
 ## Risks

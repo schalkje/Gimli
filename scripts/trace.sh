@@ -14,7 +14,7 @@
 # failing, a test file exits non-zero, a heading that starts with the word
 # "scenario" in any case is not a well-formed "#### Scenario <ID>:" heading,
 # or two headings share an ID, or a test prints a FAIL line; exit 2 on a
-# usage error, a path that is not a folder or cannot be entered, a run with
+# usage error, a path that is not a folder or cannot be read, a run with
 # no arguments from inside a test trace.sh started, or a run of a tests
 # folder that a run above it is already running. TRACE_RUNNING holds those
 # folders (physical paths), one per line, compared as folders (test -ef), not
@@ -43,12 +43,15 @@ for d in "$SPECS" "$TESTS"; do
     echo "trace.sh: not a folder: $d" >&2
     exit 2
   fi
+  # A folder that cannot be listed or entered would read as one with no
+  # spec or test files.
+  if [ ! -r "$d" ] || ! (CDPATH= cd -P -- "$d") 2> /dev/null; then
+    echo "trace.sh: cannot read: $d" >&2
+    exit 2
+  fi
 done
 
-if ! TESTS_PHYS=$(CDPATH= cd -P -- "$TESTS" 2> /dev/null && pwd -P); then
-  echo "trace.sh: cannot enter: $TESTS" >&2
-  exit 2
-fi
+TESTS_PHYS=$(CDPATH= cd -P -- "$TESTS" && pwd -P)
 # A folder is compared by identity (test -ef), not by its spelling, so a path
 # in another letter case on a case-insensitive filesystem is caught too.
 while IFS= read -r p; do

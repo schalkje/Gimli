@@ -23,7 +23,7 @@ T1 is the contract: every other stream depends on the spec it writes.
 - **Kind:** spec
 - **Complexity:** low
 - **Owns:** `docs/specs/traceability/spec.md`, `docs/specs/stage-transitions/spec.md`, `docs/specs/README.md`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
 - **Status:** done
 
 Apply [the delta](specs/traceability/delta.md) to the living spec: replace
@@ -41,7 +41,7 @@ say that a Verified by paragraph may wrap and its lines are read joined.
 - **Kind:** test-design
 - **Complexity:** medium
 - **Owns:** `docs/changes/68-traceability-gaps/test-design.md`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
 - **Status:** done
 
 Write the cases for each scenario the delta adds or modifies, in the
@@ -63,7 +63,7 @@ locale exists (design decision 5). Name the trial break.
 - **Kind:** implement
 - **Complexity:** medium
 - **Owns:** `scripts/trace.sh`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
 - **Status:** done
 
 Design decisions 1 to 4: match the malformed check case-insensitively; read
@@ -79,7 +79,7 @@ usage header. POSIX shell and awk as now; no `gh`, no network.
 - **Kind:** test-unit
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
 - **Status:** done
 
 Implement the cases in `test-design.md` in `trace_test.sh`'s existing
