@@ -6,7 +6,7 @@ The cases `scripts/tests/trace_test.sh` (T4) must cover for
 [`scripts/trace.sh`](../../../scripts/trace.sh) (T3), one section per
 scenario the [spec delta](specs/traceability/delta.md) adds or modifies in the
 [traceability spec](../../specs/traceability/spec.md): TRACE-1.7, 1.8, 3.1,
-3.4 and 5.5. The file follows [the template](../_template/test-design.md).
+3.4 and 5.5, and, added in Review, TRACE-5.6. The file follows [the template](../_template/test-design.md).
 Every case below is implemented by T4. The cases of
 [#65's test design](../65-traceability/test-design.md) for every other
 scenario stay as they are, except where this file says a case changes.
@@ -146,6 +146,7 @@ Implemented by: T4.
 | a | normal | `spec B: OTH-1.1 VB not yet: r`; `spec a: CAP-1.1 VB not yet: s`; empty tests; `trace.sh` run with `LC_ALL` set to `pick_locale`'s result, or unchanged when it prints nothing | `OTH-1.1 not-yet r` then `CAP-1.1 not-yet s`, status 0; the `ok` line is the one of the conventions, for the locale or without one |
 | b | edge | `spec a: CAP-1.1`; empty tests but `B_test.sh` and `a_test.sh`, both `ok CAP-1.1; exit 0`; same locale as a | `CAP-1.1 tested B_test.sh`, status 0: the first test file in byte order is the source |
 | c | edge | `pick_locale C POSIX` | prints nothing: the picker does not accept a locale in which the glob gives `B a`. Label `TRACE-1.8: c, the locale picker rejects C and POSIX` |
+| d | edge | as a, with a folder first on `PATH` holding a `sort` that sorts in reverse byte order, as Windows' `sort.exe` can come first (added in Review, round 3) | `OTH-1.1 not-yet r` then `CAP-1.1 not-yet s`, status 0: `trace.sh` uses the system's `sort` (`command -p`), not the first on `PATH` |
 
 Case c is how the "no locale found" branch is tested on a machine that has
 one: the branch itself is only reached, and its `ok` line printed, on a

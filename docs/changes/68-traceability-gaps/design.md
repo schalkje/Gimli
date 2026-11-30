@@ -50,7 +50,9 @@ checks for them, following the fixture style it already has.
 4. **Byte order by sorting, not by locale.** The spec and test file lists
    are sorted with `LC_ALL=C sort` instead of trusting the glob, whose order
    follows `LC_COLLATE` in bash and not in dash. The tests themselves still
-   run in the caller's locale. New scenario TRACE-1.8.
+   run in the caller's locale. New scenario TRACE-1.8. The sort is
+   `command -p sort` (Review, round 3): on Windows the first `sort` on
+   `PATH` can be `sort.exe`, which ignores `LC_ALL`.
 5. **The locale check says when it cannot run.** TRACE-1.8's check picks a
    locale in which the glob puts `a` before `B`: it tries `en_US.UTF-8`,
    then the UTF-8 locales `locale -a` lists. When none does, it still

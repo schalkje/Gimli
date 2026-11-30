@@ -5,8 +5,9 @@
 #
 # Reads <specs>/*/spec.md (not _template) and runs <tests>/*_test.sh with sh;
 # the defaults are docs/specs and scripts/tests of this repository.
-# Spec and test files are read in byte order (LC_ALL=C sort), whatever the
-# locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
+# Spec and test files are read in byte order (LC_ALL=C command -p sort, so
+# not a sort that comes first on PATH, such as Windows' sort.exe), whatever
+# the locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
 # evidence or not-yet (a "**Verified by:**" paragraph under the scenario: that
 # line and the lines after it up to a blank line, heading, fence or another
 # Verified by line, joined with one space), failing, uncovered.
@@ -90,7 +91,7 @@ for f in "$SPECS"/*/spec.md; do
   [ -e "$f" ] || continue
   case $f in */_template/spec.md) continue ;; esac
   printf '%s\n' "$f"
-done | LC_ALL=C sort > "$WORK/speclist"
+done | LC_ALL=C command -p sort > "$WORK/speclist"
 while IFS= read -r f; do
   awk '
     function flush() {
@@ -164,7 +165,7 @@ done < "$WORK/speclist"
 for f in "$TESTS"/*_test.sh; do
   [ -e "$f" ] || continue
   printf '%s\n' "$f"
-done | LC_ALL=C sort > "$WORK/testlist"
+done | LC_ALL=C command -p sort > "$WORK/testlist"
 while IFS= read -r f; do
   st=0
   TRACE_RUNNING=$RUNNING sh "$f" > "$WORK/out" 2> "$WORK/err" < /dev/null || st=$?

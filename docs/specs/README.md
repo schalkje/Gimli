@@ -31,7 +31,7 @@ are already right for that location.
   Markdown link; any other text counts as no paragraph. It records coverage, not
   behaviour, so adding or editing one needs no [spec delta](../changes/README.md#spec-deltas).
   A scenario with a passing check, an `ok <ID>:` line printed by a test in
-  `scripts/tests/` that exits 0, needs no Verified by line.
+  `scripts/tests/` that exits 0, needs no Verified by paragraph.
   A Verified by paragraph may wrap over several lines: `scripts/trace.sh` reads
   its lines joined, up to a blank line, a heading, a fence or another
   Verified by line. See

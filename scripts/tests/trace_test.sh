@@ -3,9 +3,10 @@
 #
 #   sh scripts/tests/trace_test.sh
 #
-# Covers TRACE-1.1 to TRACE-5.5 in docs/specs/traceability/spec.md; the cases
+# Covers TRACE-1.1 to TRACE-5.6 in docs/specs/traceability/spec.md; the cases
 # are in docs/changes/65-traceability/test-design.md and, for TRACE-1.7, 1.8,
-# 3.1, 3.4 and 5.5, docs/changes/68-traceability-gaps/test-design.md. Each case builds fixture
+# 3.1, 3.4, 5.3, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
+# Each case builds fixture
 # spec and test folders in a temporary directory and runs trace.sh on them,
 # never on scripts/tests, so this test does not run itself. Prints one line
 # per check and a summary; exits 1 if any check fails. Uses no network and
@@ -541,6 +542,20 @@ if [ -z "$(pick_locale C POSIX)" ]; then
 else
   not_ok "TRACE-1.8: c, the locale picker rejects C and POSIX: picked '$(pick_locale C POSIX)'"
 fi
+
+# d: another sort first on PATH, as Windows' sort.exe can be, is not used.
+# The fake sorts in reverse byte order, so a run that used it would put a
+# before B.
+fx 18d
+mkdir "$D/bin"
+printf '#!/bin/sh\nLC_ALL=C command -p sort -r\n' > "$D/bin/sort"
+chmod +x "$D/bin/sort"
+mkspec B "OTH-1.1|not yet: r"
+mkspec a "CAP-1.1|not yet: s"
+_op=$PATH
+PATH=$D/bin:$PATH
+chk "TRACE-1.8: d, another sort first on PATH is not used" 0 "$(lines 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s')"
+PATH=$_op
 
 # ---- TRACE-2.1: Passing check
 
