@@ -154,8 +154,8 @@ order too:
 
 Standard error names each test file that exits non-zero, with the last
 five lines of its standard error, each code block left open, each
-heading that starts with the word scenario, in any case, and is not well
-formed, each scenario ID used by more than one heading, with file and
+heading that starts with the word scenario, in any case, or with
+`Scenario` and no lowercase letter after it, and is not well formed, each scenario ID used by more than one heading, with file and
 line, and a tests folder that is already running; headings inside fenced
 code blocks are skipped.
 

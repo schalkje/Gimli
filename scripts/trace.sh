@@ -5,15 +5,16 @@
 #
 # Reads <specs>/*/spec.md (not _template) and runs <tests>/*_test.sh with sh;
 # the defaults are docs/specs and scripts/tests of this repository.
-# Spec and test files are read in byte order (LC_ALL=C command -p sort, so
-# not a sort that comes first on PATH, such as Windows' sort.exe), whatever
-# the locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
+# Spec and test files are read in byte order (LC_ALL=C sort, the system's
+# sort where command -p finds one, so not Windows' sort.exe), whatever the
+# locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
 # evidence or not-yet (a "**Verified by:**" paragraph under the scenario: that
 # line and the lines after it up to a blank line, heading, fence or another
 # Verified by line, joined with one space), failing, uncovered.
 # The source is "-" when there is none. Exit 1 when a scenario is uncovered or
 # failing, a test file exits non-zero, a heading that starts with the word
-# "scenario" in any case is not a well-formed "#### Scenario <ID>:" heading,
+# "scenario" in any case, or with "Scenario" and no lowercase letter after
+# it, is not a well-formed "#### Scenario <ID>:" heading,
 # or two headings share an ID, or a test prints a FAIL line; exit 2 on a
 # usage error, a path that is not a folder or cannot be read, a run with
 # no arguments from inside a test trace.sh started, or a run of a tests
@@ -86,12 +87,20 @@ set +f
 # after it is inline code, not a fence. A heading is #s and a space. A
 # paragraph ends at a blank line, a heading, a fence, another Verified by
 # line or the end of the file.
-# The files are taken in byte order, not in the glob order of the locale.
+# The files are taken in byte order, not in the glob order of the locale,
+# with the system's sort (command -p), not one that comes first on PATH such
+# as Windows' sort.exe; where the system path has no sort, as on NixOS, the
+# sort on PATH.
+if (command -p sort < /dev/null) > /dev/null 2>&1; then
+  csort() { LC_ALL=C command -p sort; }
+else
+  csort() { LC_ALL=C sort; }
+fi
 for f in "$SPECS"/*/spec.md; do
   [ -e "$f" ] || continue
   case $f in */_template/spec.md) continue ;; esac
   printf '%s\n' "$f"
-done | LC_ALL=C command -p sort > "$WORK/speclist"
+done | csort > "$WORK/speclist"
 while IFS= read -r f; do
   awk '
     function flush() {
@@ -140,7 +149,7 @@ while IFS= read -r f; do
       if (match(l, /^#### Scenario [A-Z]+-[0-9]+\.[0-9]+:/)) {
         cur = FILENAME ":" FNR
         print "S\t" substr(l, 15, RLENGTH - 15) "\t" cur
-      } else if (tolower(h) ~ /^scenario([^a-z]|$)/) {
+      } else if (h ~ /^Scenario([^a-z]|$)/ || tolower(h) ~ /^scenario([^a-z]|$)/) {
         print "M\t" FILENAME ":" FNR "\t" l
       }
       next
@@ -165,7 +174,7 @@ done < "$WORK/speclist"
 for f in "$TESTS"/*_test.sh; do
   [ -e "$f" ] || continue
   printf '%s\n' "$f"
-done | LC_ALL=C command -p sort > "$WORK/testlist"
+done | csort > "$WORK/testlist"
 while IFS= read -r f; do
   st=0
   TRACE_RUNNING=$RUNNING sh "$f" > "$WORK/out" 2> "$WORK/err" < /dev/null || st=$?

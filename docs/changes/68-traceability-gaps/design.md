@@ -26,7 +26,9 @@ checks for them, following the fixture style it already has.
    the word `scenario` in any case, and is not exactly
    `#### Scenario <ID>:`, is malformed. Only the exact form is a scenario;
    `#### scenario CAP-1.2:` is reported, not accepted, so specs keep one
-   spelling. New scenario TRACE-1.7.
+   spelling. New scenario TRACE-1.7. `Scenario` followed by anything but a
+   lowercase letter, as in `#### ScenarioCAP-1.2:`, stays malformed as on
+   `main` (Review, round 4).
 2. **Verified by is a paragraph.** Its text is the `**Verified by:**` line
    and the lines after it up to a blank line, a heading or a fence, each
    trimmed and joined with one space (decided in Refine). Another
@@ -52,7 +54,8 @@ checks for them, following the fixture style it already has.
    follows `LC_COLLATE` in bash and not in dash. The tests themselves still
    run in the caller's locale. New scenario TRACE-1.8. The sort is
    `command -p sort` (Review, round 3): on Windows the first `sort` on
-   `PATH` can be `sort.exe`, which ignores `LC_ALL`.
+   `PATH` can be `sort.exe`, which ignores `LC_ALL`. Where the system path
+   has no `sort`, as on NixOS, the one on `PATH` is used (round 4).
 5. **The locale check says when it cannot run.** TRACE-1.8's check picks a
    locale in which the glob puts `a` before `B`: it tries `en_US.UTF-8`,
    then the UTF-8 locales `locale -a` lists. When none does, it still

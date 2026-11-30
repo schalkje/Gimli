@@ -136,6 +136,7 @@ line under test as line 13.
 | e | edge | `spec a: CAP-1.1`, then `#### scenario CAP-1.2: Name`, a blank line and `**Verified by:** [run](https://example.org/1)` | `CAP-1.1 uncovered -`, status 1: the malformed heading ends CAP-1.1's scope, and its paragraph is nobody's |
 | f | edge | B with a ```` ``` ```` block holding `#### scenario CAP-1.2: Name` and `#### SCENARIO CAP-1.3: Name` | `CAP-1.1 not-yet r`, status 0, nothing on standard error: code blocks are skipped |
 | g | edge | case a with the spec in CRLF | the same line and status; no `\r` anywhere in standard error |
+| h | failure | B with `#### ScenarioCAP-1.2: Name`, no space after the word (added in Review, round 4: `main` reported it, and the first case-insensitive check did not) | `CAP-1.1 not-yet r`, status 1, standard error `a/spec.md:13: not a scenario heading: #### ScenarioCAP-1.2: Name` |
 
 ### TRACE-1.8: Byte order in any locale
 
@@ -206,8 +207,8 @@ a_test.sh` and status 0.
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
 | a | failure | `RERUN "$S" "$T"` | inner status 2 (`a_test.sh.st` holds `2`), `.out` empty, `.err` the one line `trace.sh: already running the tests in <physical T>`, `a_test.sh.calls` one line: the test was not run again |
-| b | failure | as a, each in its own fixture, with the tests folder as `$T/../tests`, `$T/`, `$T/.` and `$D/./tests` | the same inner status, message and one call in each: a path that resolves to the running folder is refused. Added in Review, round 1: `$D/TESTS` where it names the same folder as `$T` (a case-insensitive filesystem); elsewhere the case prints `ok`, skipped, saying the filesystem is case-sensitive |
-| c | failure | as a with `ln -s "$T" "$D/link"` and `RERUN "$S" "$D/link"` | the same. If `ln -s` makes no symbolic link (`[ -L "$D/link" ]` false, as in Git Bash by default), the case prints `ok   TRACE-5.5: c, symbolic link (skipped: no symbolic links here)` |
+| b | failure | as a, each in its own fixture, with the tests folder as `$T/../tests`, `$T/`, `$T/.` and `$D/./tests` | the same inner status, message and one call in each: a path that resolves to the running folder is refused. Added in Review, round 1: `$D/TESTS` where it names the same folder as `$T` (a case-insensitive filesystem); elsewhere it prints a `skip TRACE-5.5: b, ...` line, not `ok` (round 4) |
+| c | failure | as a with `ln -s "$T" "$D/link"` and `RERUN "$S" "$D/link"` | the same. If `ln -s` makes no symbolic link (`[ -L "$D/link" ]` false, as in Git Bash by default), the case prints `skip TRACE-5.5: c, symbolic link: no symbolic links here`, not `ok` (Review, round 4), so a skip never counts as a pass |
 | d | normal | `spec b: OTH-1.1` in `S2`; `T2/b_test.sh: ok OTH-1.1; writes $0.ran; exit 0`; `a_test.sh` runs `RERUN "$S2" "$T2"` | inner status 0, `.out` is `OTH-1.1 tested b_test.sh`, `T2/b_test.sh.ran` exists: another tests folder runs its tests |
 | e | edge | as d, `b_test.sh` records `$TRACE_RUNNING` and does `RERUN "$S" "$T"`, with `b_test.sh.calls` as in the conventions | in `b_test.sh.st` status 2 and the message names the physical `T`; the recorded value holds the physical `T` and the physical `T2` as whole lines; `a_test.sh.calls` one line |
 | f | edge | `TRACE_RUNNING=/some/other` set directly, `S` and `T` given; `a_test.sh` records `$TRACE_RUNNING` | `CAP-1.1 tested a_test.sh`, status 0; the recorded value holds `/some/other` and the physical `T`, each as a whole line: a value from above is kept and extended |

@@ -5,7 +5,7 @@
 #
 # Covers TRACE-1.1 to TRACE-5.6 in docs/specs/traceability/spec.md; the cases
 # are in docs/changes/65-traceability/test-design.md and, for TRACE-1.7, 1.8,
-# 3.1, 3.4, 5.3, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
+# 3.1, 3.4, 5.4 b, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
 # Each case builds fixture
 # spec and test folders in a temporary directory and runs trace.sh on them,
 # never on scripts/tests, so this test does not run itself. Prints one line
@@ -514,6 +514,12 @@ tocrlf "$S/a/spec.md"
 chk "TRACE-1.7: g, CRLF spec gives the same line" 1 "CAP-1.1 not-yet r"
 check_err "TRACE-1.7: g, standard error names it" "a/spec.md:13: not a scenario heading: #### scenario CAP-1.2: Name"
 check_nocr "TRACE-1.7: g, no carriage return on standard error"
+
+fx 17h
+mkspec a "CAP-1.1|not yet: r"
+echo '#### ScenarioCAP-1.2: Name' >> "$S/a/spec.md"
+chk "TRACE-1.7: h, Scenario with no space is still malformed" 1 "CAP-1.1 not-yet r"
+check_err "TRACE-1.7: h, standard error names it" "a/spec.md:13: not a scenario heading: #### ScenarioCAP-1.2: Name"
 
 # ---- TRACE-1.8: Byte order in any locale
 
@@ -1065,7 +1071,7 @@ fx 55b5
 if [ -d "$D/TESTS" ] && [ "$D/TESTS" -ef "$T" ]; then
   t55 "TRACE-5.5: b, tests folder in upper case on a case-insensitive filesystem" sh "$S" "$D/TESTS"
 else
-  ok "TRACE-5.5: b, tests folder in upper case (skipped: the filesystem is case-sensitive)"
+  echo "skip TRACE-5.5: b, tests folder in upper case: the filesystem is case-sensitive"
 fi
 
 fx 55c
@@ -1073,7 +1079,7 @@ ln -s "$T" "$D/link" 2> /dev/null
 if [ -L "$D/link" ]; then
   t55 "TRACE-5.5: c, symbolic link" sh "$S" "$D/link"
 else
-  ok "TRACE-5.5: c, symbolic link (skipped: no symbolic links here)"
+  echo "skip TRACE-5.5: c, symbolic link: no symbolic links here"
 fi
 
 # fx2: a second pair of folders S2 and T2 in the current fixture.
