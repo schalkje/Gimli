@@ -8,17 +8,18 @@
 # Spec and test files are read in byte order (LC_ALL=C sort), whatever the
 # locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
 # evidence or not-yet (a "**Verified by:**" paragraph under the scenario: that
-# line and the lines after it up to a blank line, heading or fence, joined
-# with one space), failing, uncovered.
+# line and the lines after it up to a blank line, heading, fence or another
+# Verified by line, joined with one space), failing, uncovered.
 # The source is "-" when there is none. Exit 1 when a scenario is uncovered or
 # failing, a test file exits non-zero, a heading that starts with the word
 # "scenario" in any case is not a well-formed "#### Scenario <ID>:" heading,
 # or two headings share an ID, or a test prints a FAIL line; exit 2 on a
-# usage error, a path that is not a folder, a run with no arguments from
-# inside a test trace.sh started, or a run of a tests folder that a run above
-# it is already running. TRACE_RUNNING holds those folders (physical paths),
-# one per line. The rules are in docs/specs/traceability/spec.md;
-# scripts/tests/trace_test.sh checks them.
+# usage error, a path that is not a folder or cannot be entered, a run with
+# no arguments from inside a test trace.sh started, or a run of a tests
+# folder that a run above it is already running. TRACE_RUNNING holds those
+# folders (physical paths), one per line, compared as folders (test -ef), not
+# as text; a folder path that holds a newline is not supported. The rules are
+# in docs/specs/traceability/spec.md; scripts/tests/trace_test.sh checks them.
 
 set -eu
 
@@ -44,11 +45,20 @@ for d in "$SPECS" "$TESTS"; do
   fi
 done
 
-TESTS_PHYS=$(CDPATH= cd -P -- "$TESTS" && pwd -P)
-if printf '%s\n' "${TRACE_RUNNING:-}" | grep -q -x -F -e "$TESTS_PHYS"; then
-  echo "trace.sh: already running the tests in $TESTS_PHYS" >&2
+if ! TESTS_PHYS=$(CDPATH= cd -P -- "$TESTS" 2> /dev/null && pwd -P); then
+  echo "trace.sh: cannot enter: $TESTS" >&2
   exit 2
 fi
+# A folder is compared by identity (test -ef), not by its spelling, so a path
+# in another letter case on a case-insensitive filesystem is caught too.
+while IFS= read -r p; do
+  if [ -n "$p" ] && [ "$p" -ef "$TESTS_PHYS" ]; then
+    echo "trace.sh: already running the tests in $p" >&2
+    exit 2
+  fi
+done <<EOF
+${TRACE_RUNNING:-}
+EOF
 RUNNING=${TRACE_RUNNING:+$TRACE_RUNNING
 }$TESTS_PHYS
 
@@ -70,7 +80,8 @@ set +f
 # indented up to three spaces, as in Markdown. A fence closes only on the
 # same character, at least as many times; a backtick run with a backtick
 # after it is inline code, not a fence. A heading is #s and a space. A
-# paragraph ends at a blank line, a heading, a fence or the end of the file.
+# paragraph ends at a blank line, a heading, a fence, another Verified by
+# line or the end of the file.
 # The files are taken in byte order, not in the glob order of the locale.
 for f in "$SPECS"/*/spec.md; do
   [ -e "$f" ] || continue
@@ -130,6 +141,7 @@ while IFS= read -r f; do
       }
       next
     }
+    para && index($0, "**Verified by:**") == 1 { flush() }
     para {
       if ($0 ~ /^[ \t]*$/) flush()
       else add($0)

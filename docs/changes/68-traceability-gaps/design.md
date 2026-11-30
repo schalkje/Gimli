@@ -28,13 +28,18 @@ checks for them, following the fixture style it already has.
    spelling. New scenario TRACE-1.7.
 2. **Verified by is a paragraph.** Its text is the `**Verified by:**` line
    and the lines after it up to a blank line, a heading or a fence, each
-   trimmed and joined with one space (decided in Refine). The format in
+   trimmed and joined with one space (decided in Refine). Another
+   `**Verified by:**` line ends it too (added in Review, round 1), so a
+   second label is never joined into the first. The format in
    `docs/specs/README.md` already calls it a paragraph, so the format does
    not change; only the reading does. New scenario TRACE-3.4; TRACE-3.1 says
    paragraph instead of line, with the same behaviour, so it keeps its ID.
 3. **Recursion is refused by folder.** `TRACE_RUNNING` holds the physical
    paths (`cd <tests> && pwd -P`) of the tests folders the runs above are
-   running, one per line. A run whose tests folder is in that list exits 2
+   running, one per line. Each is compared with the run's tests folder as
+   a folder (`test -ef`), not as text (Review, round 1), so another letter
+   case on a case-insensitive filesystem is caught. A run whose tests
+   folder is in that list exits 2
    before running a test, whether the folder came from arguments or the
    default. A run on another folder adds its own and goes on, so
    `trace_test.sh` keeps working. TRACE-5.4 stays as it is: a run without

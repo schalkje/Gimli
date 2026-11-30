@@ -33,7 +33,8 @@ are already right for that location.
   A scenario with a passing check, an `ok <ID>:` line printed by a test in
   `scripts/tests/` that exits 0, needs no Verified by line.
   A Verified by paragraph may wrap over several lines: `scripts/trace.sh` reads
-  its lines joined, up to a blank line, a heading or a fence. See
+  its lines joined, up to a blank line, a heading, a fence or another
+  Verified by line. See
   [Traceability](traceability/spec.md).
 - Headings use `#`, not `---` or `===` underlines, and a code block's
   fences start a line, not a list item: `scripts/trace.sh` reads only

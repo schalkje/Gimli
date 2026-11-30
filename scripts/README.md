@@ -160,14 +160,15 @@ line, and a tests folder that is already running; headings inside fenced
 code blocks are skipped.
 
 The Verified by paragraph is the line and those after it up to a blank
-line, a heading or a fence, each trimmed and joined with one space. Its
+line, a heading, a fence or another Verified by line, each trimmed and
+joined with one space. Its
 format is in the [spec format](../docs/specs/README.md).
 
 | Exit | Meaning |
 |---|---|
 | 0 | No scenario is uncovered or failing, every test file exited 0, and every scenario heading is well formed with its own ID |
 | 1 | A scenario is uncovered or failing, a test file exited non-zero or printed a `FAIL` line, or a scenario heading is malformed or reuses an ID |
-| 2 | Usage error: not zero or two arguments, or a path that is not a folder; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line |
+| 2 | Usage error: not zero or two arguments, or a path that is not a folder or cannot be entered; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
 why they are so is [ADR 0005](../docs/adr/0005-traceability.md).

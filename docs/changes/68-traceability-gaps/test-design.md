@@ -160,7 +160,7 @@ unmodified, which shows the one-line paragraph is unchanged.
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
 | a | normal | #65 case 3.1 a: `spec a: CAP-1.1 VB [fixture run](https://example.org/1)`; empty tests | `CAP-1.1 evidence [fixture run](https://example.org/1)`, status 0 |
-| b | edge | `spec a: CAP-1.1`, `**Verified by:** [run](https://example.org/1)` as the last line of the file, with no final newline | `CAP-1.1 evidence [run](https://example.org/1)`: the end of the file ends the paragraph |
+| k | edge | `spec a: CAP-1.1`, `**Verified by:** [run](https://example.org/1)` as the last line of the file, with no final newline | `CAP-1.1 evidence [run](https://example.org/1)`: the end of the file ends the paragraph |
 
 ### TRACE-3.4: Wrapped Verified by paragraph
 
@@ -190,6 +190,8 @@ plain words.
 | s | edge | `VB not yet: r then` `   #### Scenario CAP-1.2: S` (three spaces), and in another fixture the same with four spaces | three: `CAP-1.1 not-yet r`, `CAP-1.2 uncovered -`, status 1. Four: `CAP-1.1 not-yet r #### Scenario CAP-1.2: S`, no CAP-1.2 line, status 0: it is a continuation line |
 | t | edge | `VB not yet: waits then #66 tracks this` | `CAP-1.1 not-yet waits #66 tracks this`: a `#` line that is not a heading is prose and joined |
 | u | edge | `VB [run](https://example.org/1) // more`, and `a_test.sh: ok CAP-1.1; exit 0` | `CAP-1.1 tested a_test.sh`: a passing check still beats the paragraph |
+| v | edge | `**Verified by:** not yet: r` directly followed by `**Verified by:** [run](https://example.org/1)` (added in Review, round 1) | `CAP-1.1 not-yet r`: another Verified by line ends the paragraph, and the first wins |
+| w | edge | `**Verified by:**` with empty text directly followed by `**Verified by:** [run](https://example.org/1)` (added in Review, round 1) | `CAP-1.1 evidence [run](https://example.org/1)`: the empty paragraph is skipped and the label is not joined into the text |
 
 ### TRACE-5.5: No rerun of a tests folder from inside a test
 
@@ -203,7 +205,7 @@ a_test.sh` and status 0.
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
 | a | failure | `RERUN "$S" "$T"` | inner status 2 (`a_test.sh.st` holds `2`), `.out` empty, `.err` the one line `trace.sh: already running the tests in <physical T>`, `a_test.sh.calls` one line: the test was not run again |
-| b | failure | as a, each in its own fixture, with the tests folder as `$T/../tests`, `$T/`, `$T/.` and `$D/./tests` | the same inner status, message and one call in each: a path that resolves to the running folder is refused |
+| b | failure | as a, each in its own fixture, with the tests folder as `$T/../tests`, `$T/`, `$T/.` and `$D/./tests` | the same inner status, message and one call in each: a path that resolves to the running folder is refused. Added in Review, round 1: `$D/TESTS` where it names the same folder as `$T` (a case-insensitive filesystem); elsewhere the case prints `ok`, skipped, saying the filesystem is case-sensitive |
 | c | failure | as a with `ln -s "$T" "$D/link"` and `RERUN "$S" "$D/link"` | the same. If `ln -s` makes no symbolic link (`[ -L "$D/link" ]` false, as in Git Bash by default), the case prints `ok   TRACE-5.5: c, symbolic link (skipped: no symbolic links here)` |
 | d | normal | `spec b: OTH-1.1` in `S2`; `T2/b_test.sh: ok OTH-1.1; writes $0.ran; exit 0`; `a_test.sh` runs `RERUN "$S2" "$T2"` | inner status 0, `.out` is `OTH-1.1 tested b_test.sh`, `T2/b_test.sh.ran` exists: another tests folder runs its tests |
 | e | edge | as d, `b_test.sh` records `$TRACE_RUNNING` and does `RERUN "$S" "$T"`, with `b_test.sh.calls` as in the conventions | in `b_test.sh.st` status 2 and the message names the physical `T`; the recorded value holds the physical `T` and the physical `T2` as whole lines; `a_test.sh.calls` one line |
@@ -211,7 +213,15 @@ a_test.sh` and status 0.
 | g | failure | `TRACE_RUNNING` set directly to `/some/other`, a newline and the physical `T`; `a_test.sh` writes `$0.ran` | status 2, no standard output, standard error the refusal message of the conventions, no `a_test.sh.ran`: the folder may be any line of the list |
 | h | edge | the tests folder is `$D/my tests`, `RERUN "$S" "$D/my tests"` as the test; also `TRACE_RUNNING` set directly to the physical `$D/my` and the run on `my tests` | the rerun is refused, status 2 and message with the whole path; the run with the value `$D/my` runs its tests: a folder with a space matches as one line, not as words, and a prefix is no match |
 | i | failure | `TRACE_RUNNING` set directly to the physical `T`, specs `S` and a tests folder `$D/nope` | status 2, standard error `trace.sh: not a folder: $D/nope` (TRACE-5.3's message), no standard output |
-| j | edge | #65's 5.4 a, kept: `TRACE_RUNNING=1`, no arguments, in the fixture repository | status 2, `trace.sh: already running the tests` on standard error, no `ran` file: a run without arguments is refused whatever `TRACE_RUNNING` holds |
+| j | edge | #65's 5.4 a, kept: `TRACE_RUNNING=1`, no arguments, in a fresh fixture repository of its own (5.4 c leaves a `ran` file in 5.4's) | status 2, `trace.sh: already running the tests` on standard error, no `ran` file: a run without arguments is refused whatever `TRACE_RUNNING` holds |
+
+### TRACE-5.3: Missing folder
+
+Added in Review, round 1; #65's cases 5.3 a to c stay.
+
+| Case | Kind | Given (fixture) | Expected |
+|---|---|---|---|
+| d | failure | a tests folder `$D/shut` with mode `000` | status 2, no standard output, standard error the one line `trace.sh: cannot enter: $D/shut`. Where `chmod` does not stop `cd` (Git Bash, root), the case prints `ok`, skipped, saying so |
 
 ## Left open
 

@@ -169,11 +169,17 @@ NL='
 '
 TAB=$(printf '\t')
 
-# hand <name> <line>...: $S/<name>/spec.md written by hand: the shape of
+# hand [-n] <name> <line>...: $S/<name>/spec.md written by hand: the shape of
 # mkspec's (title, requirement, scenario CAP-1.1, GIVEN/WHEN/THEN, blank line),
-# then the lines as given, with no blank line added. With NONL set, no final
-# newline.
+# then the lines as given, with no blank line added. With -n, no final
+# newline. (An option, not a variable before the call: POSIX leaves open
+# whether such a variable outlives a function call.)
 hand() {
+  _hnonl=
+  if [ "$1" = -n ]; then
+    _hnonl=1
+    shift
+  fi
   _hn=$1
   shift
   mkdir -p "$S/$_hn"
@@ -181,7 +187,7 @@ hand() {
     printf '# Spec\n\n### Requirement CAP-1: R\n\n#### Scenario CAP-1.1: S\n\n- GIVEN g\n- WHEN w\n- THEN t\n\n'
     printf '%s\n' "$@"
   } > "$S/$_hn/spec.md"
-  if [ -n "${NONL:-}" ]; then
+  if [ -n "$_hnonl" ]; then
     printf '%s' "$(cat "$S/$_hn/spec.md")" > "$S/$_hn/spec.tmp" && mv "$S/$_hn/spec.tmp" "$S/$_hn/spec.md"
   fi
 }
@@ -711,7 +717,7 @@ printf '**Verified by:** [run](%s)\n' "$U1" >> "$S/a/spec.md"
 chk "TRACE-3.1: j, an empty line does not hide the next one" 0 "CAP-1.1 evidence [run]($U1)"
 
 fx 31k
-NONL=1 hand a "**Verified by:** [run]($U1)"
+hand -n a "**Verified by:** [run]($U1)"
 chk "TRACE-3.1: k, the end of the file ends the paragraph" 0 "CAP-1.1 evidence [run]($U1)"
 
 # ---- TRACE-3.4: Wrapped Verified by paragraph
@@ -759,7 +765,7 @@ tocrlf "$S/a/spec.md"
 chk "TRACE-3.4: j, CRLF spec gives no carriage return" 0 "CAP-1.1 not-yet waits for the stub and the review, #66"
 
 fx 34k
-NONL=1 hand a '**Verified by:** not yet: a' 'b'
+hand -n a '**Verified by:** not yet: a' 'b'
 chk "TRACE-3.4: k, the end of the file ends the paragraph" 0 "CAP-1.1 not-yet a b"
 
 fx 34l
@@ -810,6 +816,14 @@ fx 34u
 mkspec a "CAP-1.1|[run]($U1)${NL}more"
 mkcheck a_test.sh 0 "ok CAP-1.1"
 chk "TRACE-3.4: u, a passing check beats the paragraph" 0 "CAP-1.1 tested a_test.sh"
+
+fx 34v
+hand a '**Verified by:** not yet: r' "**Verified by:** [run]($U1)"
+chk "TRACE-3.4: v, another Verified by line ends the paragraph" 0 "CAP-1.1 not-yet r"
+
+fx 34w
+hand a '**Verified by:**' "**Verified by:** [run]($U1)"
+chk "TRACE-3.4: w, an empty label line does not take the next Verified by line" 0 "CAP-1.1 evidence [run]($U1)"
 
 # ---- TRACE-3.2: Not yet
 
@@ -982,6 +996,21 @@ check_err "TRACE-5.3: b, standard error names it" "trace.sh: not a folder: $D/no
 : > "$D/file"
 check_run "TRACE-5.3: c, a file is not a folder" 2 "" "$D/file" "$T"
 
+# d: a tests folder that cannot be entered. Only where chmod can stop cd,
+# which it cannot on Git Bash or for root.
+fx 53d
+mkspec a "CAP-1.1|not yet: r"
+mkdir "$D/shut"
+: > "$D/shut/a_test.sh"
+chmod 000 "$D/shut"
+if (cd "$D/shut") 2> /dev/null; then
+  ok "TRACE-5.3: d, a folder that cannot be entered (skipped: chmod does not stop cd here)"
+else
+  check_run "TRACE-5.3: d, a folder that cannot be entered exits 2" 2 "" "$S" "$D/shut"
+  check_err_is "TRACE-5.3: d, standard error names it" "trace.sh: cannot enter: $D/shut"
+fi
+chmod 755 "$D/shut"
+
 # ---- TRACE-5.4: No run from inside a test
 
 # A copy of trace.sh in a fixture repository, so that a broken guard runs
@@ -1031,6 +1060,13 @@ fx 55b3
 t55 "TRACE-5.5: b, tests folder with a trailing /." sh "$S" "$T/."
 fx 55b4
 t55 "TRACE-5.5: b, tests folder as ./tests" sh "$S" "$D/./tests"
+
+fx 55b5
+if [ -d "$D/TESTS" ] && [ "$D/TESTS" -ef "$T" ]; then
+  t55 "TRACE-5.5: b, tests folder in upper case on a case-insensitive filesystem" sh "$S" "$D/TESTS"
+else
+  ok "TRACE-5.5: b, tests folder in upper case (skipped: the filesystem is case-sensitive)"
+fi
 
 fx 55c
 ln -s "$T" "$D/link" 2> /dev/null
@@ -1128,6 +1164,13 @@ check_last "TRACE-5.5: i, a missing folder is not a folder, not a rerun" 2 ""
 check_err_is "TRACE-5.5: i, standard error is the missing folder message" "trace.sh: not a folder: $D/nope"
 
 # j is 5.4 a, kept: no arguments are refused whatever TRACE_RUNNING holds.
+# A fresh fixture repository, so that no ran file is left from 5.4 c.
+fx 55j
+R=$D/repo
+mkdir -p "$R/scripts/tests" "$R/docs/specs/a"
+cp "$TRACE" "$HERE/../lib.sh" "$R/scripts/"
+printf '#### Scenario CAP-1.1: S\n' > "$R/docs/specs/a/spec.md"
+printf ': > "$0.ran"\necho "ok CAP-1.1: works"\n' > "$R/scripts/tests/a_test.sh"
 _out=$(TRACE_RUNNING=1 sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
 _st=$?
 if [ "$_st" -eq 2 ] && [ -z "$_out" ]; then
@@ -1136,6 +1179,7 @@ else
   not_ok "TRACE-5.5: j, no arguments are refused: got '$_out' status $_st"
 fi
 check_err_is "TRACE-5.5: j, the refusal text is TRACE-5.4's" "trace.sh: already running the tests; a test must pass folders"
+check_no_file "TRACE-5.5: j, no test file was run" "$R/scripts/tests/a_test.sh.ran"
 
 # ---- Trial break: the helper must be able to fail
 

@@ -71,8 +71,8 @@ heading still gets its line, with its own Verified by line.
 A scenario without a passing check SHALL take its status from the first
 `**Verified by:**` paragraph under it in the spec whose text is not empty.
 The text is the rest of the `**Verified by:**` line and the lines after it
-up to a blank line, a heading or a fence, each trimmed and joined with one
-space. It is `not-yet` when the text starts with `not yet`, in any case,
+up to a blank line, a heading, a fence or another `**Verified by:**`
+line, each trimmed and joined with one space. It is `not-yet` when the text starts with `not yet`, in any case,
 followed by a space, `:` or the end of the text, with the reason after it
 as the source; `evidence` when the text holds a Markdown link
 `[text](target)`, with the text as the source. Any other text counts as no
@@ -92,11 +92,11 @@ The system SHALL read the specs and tests from `docs/specs` and
 `scripts/tests` by default, or from the two folders given as arguments, and
 exit with status 2 and its usage on any other number of arguments. It SHALL
 exit with status 2, naming the folder on standard error and running no
-test, when either folder is not a directory. It runs the tests with
+test, when either folder is not a directory or cannot be entered. It runs the tests with
 `TRACE_RUNNING` set, holding the tests folders of the runs above it, and
 SHALL refuse with status 2, running no test, a run without arguments while
-it is set, and a run whose tests folder is one of them, so a test cannot
-start the run that started it.
+it is set, and a run whose tests folder is one of them, however its path
+is written, so a test cannot start the run that started it.
 
 ## REMOVED
 
