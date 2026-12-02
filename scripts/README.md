@@ -154,10 +154,11 @@ order too:
 
 Standard error names each test file that exits non-zero, with the last
 five lines of its standard error, each code block left open, each
-heading that starts with the word scenario, in any case, or with
-`Scenario` and no lowercase letter after it, and is not well formed, each scenario ID used by more than one heading, with file and
-line, and a tests folder that is already running; headings inside fenced
-code blocks are skipped.
+heading that starts with `scenario` in any case, not followed by a
+lowercase letter, unless it starts exactly `#### Scenario <ID>:` or with
+the word `scenarios` in any case, each scenario ID used by more than one
+heading, with file and line, and a tests folder that is already running;
+headings inside fenced code blocks are skipped.
 
 The Verified by paragraph is the line and those after it up to a blank
 line, a heading, a fence or another Verified by line, each trimmed and
@@ -194,6 +195,13 @@ Running the tests in CI is later work.
 failing one, each starting in column 1; one or more spaces after `ok` or
 `FAIL` are allowed. It exits non-zero when any check fails. `trace.sh` runs every
 `scripts/tests/*_test.sh`, so tests are POSIX shell, fast and offline.
+
+A check that cannot run on a machine prints `skip <ID>: <reason>` instead,
+never an `ok` line, so `trace.sh` does not count it as a pass. A check of the
+test itself rather than of a scenario names no ID, as `trial-break:`,
+`locale picker:` and `fake sort:` in `trace_test.sh` do. `trace_test.sh`
+forces its TRACE-1.8 skips when `TRACE_TEST_NO_LOCALE` or
+`TRACE_TEST_NO_SYSTEM_SORT` is set to a non-empty value.
 
 ## protect-main.sh
 

@@ -94,7 +94,7 @@ there.
 - **Complexity:** low
 - **Owns:** `scripts/README.md`, `docs/changes/68-traceability-gaps/tasks.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In the `trace.sh` section of `scripts/README.md`, state the heading rule in
 the words of TRACE-1. In #68's `tasks.md`, make the Covers fields of T1 to
