@@ -81,7 +81,7 @@ Implement the cases in `test-design.md`: the new 1.7 cases; `skip
 TRACE-1.8:` lines for a and b when `LOC` is empty; the picker check
 relabelled `locale picker: c, ...`; case d skipped where
 `(command -p sort < /dev/null)` fails, and otherwise a fake that runs the
-`sort` found with `command -v sort` before `PATH` changes. Update the header
+`sort` found with `command -p -v sort` before `PATH` changes. Update the header
 to name this folder's test design. Run each new 1.7 check against `main`'s
 `trace.sh` (`git show origin/main:scripts/trace.sh`) and report which fail
 there.

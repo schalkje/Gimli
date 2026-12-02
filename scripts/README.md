@@ -198,8 +198,9 @@ failing one, each starting in column 1; one or more spaces after `ok` or
 `FAIL` are allowed. It exits non-zero when any check fails. `trace.sh` runs every
 `scripts/tests/*_test.sh`, so tests are POSIX shell, fast and offline.
 
-A check that cannot run on a machine prints `skip <ID>: <reason>` instead,
-never an `ok` line, so `trace.sh` does not count it as a pass. A check of the
+A check that cannot run on a machine prints
+`skip <ID>: <description>: <reason>` instead, never an `ok` line, so
+`trace.sh` does not count it as a pass. A check of the
 test itself rather than of a scenario names no ID, as `trial-break:`,
 `locale picker:` and `fake sort:` in `trace_test.sh` do. `trace_test.sh`
 forces its TRACE-1.8 skips when `TRACE_TEST_NO_LOCALE` or

@@ -12,8 +12,8 @@
 # line and the lines after it up to a blank line, heading, fence or another
 # Verified by line, joined with one space), failing, uncovered.
 # The source is "-" when there is none. Exit 1 when a scenario is uncovered or
-# failing, a test file exits non-zero, a heading of any level whose text
-# starts with "scenario" in any case, not followed by a lowercase letter,
+# failing, a test file exits non-zero, a heading of any level is found whose
+# text starts with "scenario" in any case, not followed by a lowercase letter,
 # unless it starts exactly "#### Scenario <ID>:" or with the word "scenarios"
 # in any case, followed by a non-letter or the end,
 # or two headings share an ID, or a test prints a FAIL line; exit 2 on a
@@ -105,7 +105,7 @@ for f in "$SPECS"/*/spec.md; do
   printf '%s\n' "$f"
 done | csort > "$WORK/speclist"
 while IFS= read -r f; do
-  awk '
+  LC_ALL=C awk '
     function flush() {
       if (para && ptext != "" && !(pcur in seen)) {
         seen[pcur] = 1

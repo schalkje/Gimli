@@ -59,7 +59,10 @@ the fixture notation and conventions of
    case then prints `skip TRACE-1.8: d, ...`. Elsewhere the fake calls the
    system `sort`, the one `trace.sh` uses, whose path the test takes with
    `command -p -v sort` before it changes `PATH` (Build, from review task
-   T6: `command -v sort` could find Windows' `sort.exe`).
+   T6: `command -v sort` could find Windows' `sort.exe`). Where that path
+   is not absolute, as a shell with a built-in `sort` can print, the case
+   skips too, since a fake that runs a bare `sort` would run itself
+   (Review round 1).
 4. **Covers fields are plain ID lists.** T1 to T4 in #68's `tasks.md` read
    `..., TRACE-5.5, and TRACE-5.6 (added in Review)`. They become
    `TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, TRACE-5.6`, the

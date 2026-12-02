@@ -624,6 +624,11 @@ fi
 _real=$(command -p -v sort 2> /dev/null)
 _why="no system sort, so trace.sh uses the sort on PATH"
 (command -p sort < /dev/null) > /dev/null 2>&1 || _real=
+# A bare name would make the fake run itself; skip rather than loop.
+case $_real in
+  /* | '') ;;
+  *) _real=; _why="command -p -v sort gave no absolute path" ;;
+esac
 if [ -n "${TRACE_TEST_NO_SYSTEM_SORT:-}" ]; then
   _real=
   _why="TRACE_TEST_NO_SYSTEM_SORT is set"
