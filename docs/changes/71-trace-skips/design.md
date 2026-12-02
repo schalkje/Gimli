@@ -57,8 +57,9 @@ the fixture notation and conventions of
    Where `(command -p sort < /dev/null)` fails, `trace.sh` falls back to the
    `sort` on `PATH` (#68 decision 4), so the fake is used by design. The
    case then prints `skip TRACE-1.8: d, ...`. Elsewhere the fake calls the
-   real `sort`, whose path the test takes with `command -v sort` before it
-   changes `PATH`, not `command -p sort`.
+   system `sort`, the one `trace.sh` uses, whose path the test takes with
+   `command -p -v sort` before it changes `PATH` (Build, from review task
+   T6: `command -v sort` could find Windows' `sort.exe`).
 4. **Covers fields are plain ID lists.** T1 to T4 in #68's `tasks.md` read
    `..., TRACE-5.5, and TRACE-5.6 (added in Review)`. They become
    `TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, TRACE-5.6`, the
@@ -97,7 +98,7 @@ This section is the plan's Documentation entry.
 - **A skip hides a broken check.** A skip line shows in the output, and
   TRACE-1.8 drops to `not-yet` only where none of its checks ran. The trial
   break TB2 still shows that the byte-order check can fail.
-- **Case d's real sort.** `command -v sort` before `PATH` changes gives the
-  `sort` the test itself would run; on Git Bash that is `/usr/bin/sort`.
+- **Case d's real sort.** `command -p -v sort` gives the system `sort`,
+  the one `trace.sh` uses; on Git Bash that is `/usr/bin/sort`.
   The case runs only where `command -p sort` works, so there `trace.sh`
   never calls the fake.

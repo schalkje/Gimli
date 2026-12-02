@@ -98,8 +98,8 @@ its header, both unset by default and acting only when set and non-empty:
     `ok   locale picker: c, ...`, and, where a system `sort` exists, `ok
     TRACE-1.8: d, ...`. No `FAIL` line, status 0.
   - `TRACE_TEST_NO_SYSTEM_SORT=1 sh scripts/tests/trace_test.sh`: the line
-    `skip TRACE-1.8: d, another sort first on PATH is not used: no system
-    sort, so trace.sh uses the sort on PATH`, no `ok   TRACE-1.8: d`, and the
+    `skip TRACE-1.8: d, another sort first on PATH is not used:
+    TRACE_TEST_NO_SYSTEM_SORT is set`, no `ok   TRACE-1.8: d`, and the
     rest as for a normal run. No `FAIL` line, status 0.
   - `TRACE_TEST_NO_LOCALE=1 TRACE_TEST_NO_SYSTEM_SORT=1 sh scripts/trace.sh`
     on the real specs: `TRACE-1.8 not-yet trace_test.sh checks this only
@@ -169,8 +169,8 @@ fixtures of #68's section, and `LOC` is `pick_locale`'s result as there.
 | b | edge | #68's b, run when `LOC` is not empty | as in #68: `CAP-1.1 tested B_test.sh`, status 0, `ok   TRACE-1.8: b, the first test file in byte order is the source under <locale>` |
 | b (no locale) | edge | `LOC` empty, as above | the one line `skip TRACE-1.8: b, the first test file in byte order is the source: no locale found in which the glob puts a before B`, nothing run |
 | c | edge | `pick_locale C POSIX` | prints nothing; the line is `ok   locale picker: c, the locale picker rejects C and POSIX`, naming no scenario. It is printed with or without a locale, and when a locale is picked for C or POSIX it is `FAIL locale picker: c, the locale picker rejects C and POSIX: picked '<locale>'` |
-| d | edge | a system `sort` works (`(command -p sort < /dev/null)` succeeds). `$D/bin/sort` is a script `#!/bin/sh` and `LC_ALL=C exec '<real>' -r`, where `<real>` is the output of `command -v sort` taken before `PATH` is changed. Then #68's d: the fixture of a, `PATH=$D/bin:$PATH`, `trace.sh` run, `PATH` restored | first the precondition `printf 'B\na\n' \| "$D/bin/sort"` prints `a` then `B`, with `ok   fake sort: d, the fake sort reverses byte order` (else `FAIL fake sort: d, the fake sort reverses byte order: got '<output>'` and the run is not made). Like the picker check, it checks the test, not `trace.sh`, so its label names no scenario: on a machine where a, b and d skip, no line counts TRACE-1.8; then `OTH-1.1 not-yet r` then `CAP-1.1 not-yet s`, status 0, `ok   TRACE-1.8: d, another sort first on PATH is not used`: `trace.sh` calls the system `sort`, so the fake is not used |
-| d (no system sort) | edge | `(command -p sort < /dev/null)` fails, forced by `TRACE_TEST_NO_SYSTEM_SORT=1` | the one line `skip TRACE-1.8: d, another sort first on PATH is not used: no system sort, so trace.sh uses the sort on PATH`; no fake is written, nothing is run. There `trace.sh` uses the `sort` on `PATH` by design (#68 decision 4), so the fake would be used |
+| d | edge | a system `sort` works (`(command -p sort < /dev/null)` succeeds). `$D/bin/sort` is a script `#!/bin/sh` and `LC_ALL=C exec '<real>' -r`, where `<real>` is the output of `command -p -v sort` taken before `PATH` is changed: the system `sort`, which `trace.sh` uses, never Windows' `sort.exe`. Then #68's d: the fixture of a, `PATH=$D/bin:$PATH`, `trace.sh` run, `PATH` restored | first the precondition `printf 'B\na\n' \| "$D/bin/sort"` prints `a` then `B`, with `ok   fake sort: d, the fake sort reverses byte order` (else `FAIL fake sort: d, the fake sort reverses byte order: got '<output>'` and the run is not made). Like the picker check, it checks the test, not `trace.sh`, so its label names no scenario: on a machine where a, b and d skip, no line counts TRACE-1.8; then `OTH-1.1 not-yet r` then `CAP-1.1 not-yet s`, status 0, `ok   TRACE-1.8: d, another sort first on PATH is not used`: `trace.sh` calls the system `sort`, so the fake is not used |
+| d (no system sort) | edge | `(command -p sort < /dev/null)` fails, forced by `TRACE_TEST_NO_SYSTEM_SORT=1` | the one line `skip TRACE-1.8: d, another sort first on PATH is not used: no system sort, so trace.sh uses the sort on PATH`, or, when forced, `skip TRACE-1.8: d, another sort first on PATH is not used: TRACE_TEST_NO_SYSTEM_SORT is set`; no fake is written, nothing is run. There `trace.sh` uses the `sort` on `PATH` by design (#68 decision 4), so the fake would be used |
 
 Case d's skip and its fake do not change what d tests, and the machine where
 the skip applies shows TRACE-1.8's not yet paragraph only when a and b skip
@@ -190,13 +190,10 @@ all its checks skip. #65's cases a to e stay.
 
 ## Left open
 
-- TRACE-1 says a heading starting `scenario` "not followed by a lowercase
-  letter" is malformed, unless it starts with "the word `scenarios` in any
-  case". It does not say whether `SCENARIOS-1.2: Name` or `ScenarioS2` is the
-  word followed by something else (prose) or a scenario heading glued to an
-  `S`. This file follows design decision 1: the word `scenarios` followed by a
-  non-letter or the end is prose, so both are prose (case n), and an upper
-  case letter after `SCENARIOS` makes it malformed (case m).
+- Settled in Build (review task T6): TRACE-1 now says the word `scenarios`
+  is "followed by a non-letter or the end", as design decision 1 does. So
+  `SCENARIOS-1.2: Name` and `ScenarioS` are prose (case n), and an upper case
+  letter after `SCENARIOS` makes it malformed (case m).
 - `Scenario2` and `Scenario_x` were left open by #68. TRACE-1's new wording
   decides them: a digit or an underscore is not a lowercase letter, so they
   are malformed (case m).

@@ -619,13 +619,17 @@ fi
 
 # d: another sort first on PATH, as Windows' sort.exe can be, is not used.
 # The fake sorts in reverse byte order, so a run that used it would put a
-# before B. It runs the real sort, found before PATH changes.
-_real=$(command -v sort)
-_havesort=1
-(command -p sort < /dev/null) > /dev/null 2>&1 || _havesort=
-[ -z "${TRACE_TEST_NO_SYSTEM_SORT:-}" ] || _havesort=
-if [ -z "$_havesort" ]; then
-  echo "skip TRACE-1.8: d, another sort first on PATH is not used: no system sort, so trace.sh uses the sort on PATH"
+# before B. It runs the system sort, the one trace.sh uses (command -p -v),
+# found before PATH changes, so it is never Windows' sort.exe.
+_real=$(command -p -v sort 2> /dev/null)
+_why="no system sort, so trace.sh uses the sort on PATH"
+(command -p sort < /dev/null) > /dev/null 2>&1 || _real=
+if [ -n "${TRACE_TEST_NO_SYSTEM_SORT:-}" ]; then
+  _real=
+  _why="TRACE_TEST_NO_SYSTEM_SORT is set"
+fi
+if [ -z "$_real" ]; then
+  echo "skip TRACE-1.8: d, another sort first on PATH is not used: $_why"
 else
   fx 18d
   mkdir "$D/bin"

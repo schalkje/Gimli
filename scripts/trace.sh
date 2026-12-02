@@ -12,9 +12,10 @@
 # line and the lines after it up to a blank line, heading, fence or another
 # Verified by line, joined with one space), failing, uncovered.
 # The source is "-" when there is none. Exit 1 when a scenario is uncovered or
-# failing, a test file exits non-zero, a heading of any level that starts with
-# "scenario" in any case, not followed by a lowercase letter, unless it starts
-# exactly "#### Scenario <ID>:" or with the word "scenarios" in any case,
+# failing, a test file exits non-zero, a heading of any level whose text
+# starts with "scenario" in any case, not followed by a lowercase letter,
+# unless it starts exactly "#### Scenario <ID>:" or with the word "scenarios"
+# in any case, followed by a non-letter or the end,
 # or two headings share an ID, or a test prints a FAIL line; exit 2 on a
 # usage error, a path that is not a folder or cannot be read, a run with
 # no arguments from inside a test trace.sh started, or a run of a tests
@@ -79,9 +80,10 @@ set +f
 # Records, in file and heading order: "S<TAB>ID<TAB>file:line" per scenario
 # heading; "V<TAB>file:line<TAB>text" for the first non-empty Verified by
 # paragraph under the heading at file:line (its lines joined with one space);
-# "M<TAB>file:line<TAB>text" per heading that starts with "scenario" in any
-# case, not followed by a lowercase letter, unless it starts exactly
-# "#### Scenario <ID>:" or with the word "scenarios" in any case; "U<TAB>file:line"
+# "M<TAB>file:line<TAB>text" per heading whose text starts with "scenario" in
+# any case, not followed by a lowercase letter, unless it starts exactly
+# "#### Scenario <ID>:" or with the word "scenarios" in any case, followed by
+# a non-letter or the end; "U<TAB>file:line"
 # per code block still open at the end of its file. Fences and headings may be
 # indented up to three spaces, as in Markdown. A fence closes only on the
 # same character, at least as many times; a backtick run with a backtick

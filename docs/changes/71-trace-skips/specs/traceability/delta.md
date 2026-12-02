@@ -27,9 +27,10 @@ line it opened on and make the run exit with status 1. A heading of any
 level whose text starts with `scenario` in any case, not followed by a
 lowercase letter, SHALL get no line, be named on standard error with its
 file and line number, and make the run exit with status 1, unless it starts
-exactly `#### Scenario <ID>:` or with the word `scenarios` in any case. So
-SHALL a scenario ID that heads more than one scenario, named with both
-places; each heading still gets its line, with its own Verified by line.
+exactly `#### Scenario <ID>:` or with the word `scenarios` in any case,
+followed by a non-letter or the end. So SHALL a scenario ID that heads
+more than one scenario, named with both places; each heading still gets
+its line, with its own Verified by line.
 
 #### Scenario TRACE-1.7: Heading in another case
 

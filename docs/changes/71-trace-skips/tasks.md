@@ -110,7 +110,7 @@ decision 4). Change nothing else in #68's folder.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Run `sh scripts/trace.sh`: it must exit 0, with TRACE-1.7 and TRACE-1.8
 `tested`. Run `sh scripts/tests/trace_test.sh`,

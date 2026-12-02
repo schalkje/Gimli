@@ -153,12 +153,14 @@ order too:
 | `uncovered` | None of the above, including Verified by text that is neither | `-` |
 
 Standard error names each test file that exits non-zero, with the last
-five lines of its standard error, each code block left open, each
-heading that starts with `scenario` in any case, not followed by a
-lowercase letter, unless it starts exactly `#### Scenario <ID>:` or with
-the word `scenarios` in any case, each scenario ID used by more than one
-heading, with file and line, and a tests folder that is already running;
-headings inside fenced code blocks are skipped.
+five lines of its standard error; each code block left open; each
+malformed scenario heading; each scenario ID used by more than one
+heading, with file and line; and a tests folder that is already running.
+A heading is malformed when its text starts with `scenario` in any case,
+not followed by a lowercase letter, unless it starts exactly
+`#### Scenario <ID>:` or with the word `scenarios` in any case, followed
+by a non-letter or the end. Headings inside fenced code blocks are
+skipped.
 
 The Verified by paragraph is the line and those after it up to a blank
 line, a heading, a fence or another Verified by line, each trimmed and
