@@ -24,7 +24,7 @@ T1 is the contract: every other stream depends on the spec it writes.
 - **Complexity:** low
 - **Owns:** `docs/specs/traceability/spec.md`
 - **Covers:** TRACE-1.7, TRACE-1.8
-- **Status:** todo
+- **Status:** done
 
 Apply [the delta](specs/traceability/delta.md) to the living spec: replace
 the heading sentence of TRACE-1 and the GIVEN line of TRACE-1.7. Under
