@@ -6,6 +6,11 @@
 # Covers TRACE-1.1 to TRACE-5.6 in docs/specs/traceability/spec.md; the cases
 # are in docs/changes/65-traceability/test-design.md and, for TRACE-1.7, 1.8,
 # 3.1, 3.4, 5.4 b, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
+# The cases for TRACE-1.7 i to o, 1.8 and 2.3 f are in
+# docs/changes/71-trace-skips/test-design.md. Two hooks force the skips of
+# TRACE-1.8, both unset by default:
+#   TRACE_TEST_NO_LOCALE=1       find no locale, so 1.8 a and b print skip lines
+#   TRACE_TEST_NO_SYSTEM_SORT=1  find no system sort, so 1.8 d prints a skip line
 # Each case builds fixture
 # spec and test folders in a temporary directory and runs trace.sh on them,
 # never on scripts/tests, so this test does not run itself. Prints one line
@@ -316,7 +321,11 @@ check_nocr() {
   fi
 }
 
-LOC=$(pick_locale en_US.UTF-8 $(locale -a 2> /dev/null | grep -i 'utf-\{0,1\}8'))
+if [ -n "${TRACE_TEST_NO_LOCALE:-}" ]; then
+  LOC=$(pick_locale no_such_locale.UTF-8)
+else
+  LOC=$(pick_locale en_US.UTF-8 $(locale -a 2> /dev/null | grep -i 'utf-\{0,1\}8'))
+fi
 
 # ---- TRACE-1.1: Every scenario
 
@@ -521,6 +530,61 @@ echo '#### ScenarioCAP-1.2: Name' >> "$S/a/spec.md"
 chk "TRACE-1.7: h, Scenario with no space is still malformed" 1 "CAP-1.1 not-yet r"
 check_err "TRACE-1.7: h, standard error names it" "a/spec.md:13: not a scenario heading: #### ScenarioCAP-1.2: Name"
 
+fx 17i
+mkspec a "CAP-1.1|not yet: r"
+echo '#### SCENARIOCAP-1.2: Name' >> "$S/a/spec.md"
+chk "TRACE-1.7: i, SCENARIO glued to the ID is malformed" 1 "CAP-1.1 not-yet r"
+check_err "TRACE-1.7: i, standard error names it" "a/spec.md:13: not a scenario heading: #### SCENARIOCAP-1.2: Name"
+
+fx 17j
+mkspec a "CAP-1.1|not yet: r"
+echo '#### scenarioCAP-1.2: Name' >> "$S/a/spec.md"
+chk "TRACE-1.7: j, scenario glued to the ID is malformed" 1 "CAP-1.1 not-yet r"
+check_err "TRACE-1.7: j, standard error names it" "a/spec.md:13: not a scenario heading: #### scenarioCAP-1.2: Name"
+
+fx 17k
+mkspec a "CAP-1.1|not yet: r"
+printf '%s\n' '#### Scenariobased' '#### scenariobased' '#### SCENARIObased' >> "$S/a/spec.md"
+chk "TRACE-1.7: k, a lowercase letter after the word makes another word" 0 "CAP-1.1 not-yet r"
+if [ ! -s "$TMP/err" ]; then
+  ok "TRACE-1.7: k, nothing on standard error"
+else
+  not_ok "TRACE-1.7: k, standard error was '$(cat "$TMP/err")'"
+fi
+
+fx 17l
+mkspec a "CAP-1.1|not yet: r"
+printf '%s\n' '#### Scenario-based' '### SCENARIO-based' >> "$S/a/spec.md"
+chk "TRACE-1.7: l, a hyphen after the word is malformed" 1 "CAP-1.1 not-yet r"
+check_err "TRACE-1.7: l, line 13 named" "a/spec.md:13: not a scenario heading: #### Scenario-based"
+check_err "TRACE-1.7: l, line 14 named" "a/spec.md:14: not a scenario heading: ### SCENARIO-based"
+
+fx 17m
+mkspec a "CAP-1.1|not yet: r"
+printf '%s\n' '#### SCENARIOSX-1.2: Name' '#### Scenario2: Name' '#### scenario_x' >> "$S/a/spec.md"
+chk "TRACE-1.7: m, an upper case letter, a digit or an underscore after the word is malformed" 1 "CAP-1.1 not-yet r"
+check_err "TRACE-1.7: m, line 13 named" "a/spec.md:13: not a scenario heading: #### SCENARIOSX-1.2: Name"
+check_err "TRACE-1.7: m, line 14 named" "a/spec.md:14: not a scenario heading: #### Scenario2: Name"
+check_err "TRACE-1.7: m, line 15 named" "a/spec.md:15: not a scenario heading: #### scenario_x"
+
+fx 17n
+mkspec a "CAP-1.1|not yet: r"
+printf '%s\n' '#### ScenarioS' '#### SCENARIOS-1.2: Name' >> "$S/a/spec.md"
+chk "TRACE-1.7: n, the word scenarios in any case is prose" 0 "CAP-1.1 not-yet r"
+if [ ! -s "$TMP/err" ]; then
+  ok "TRACE-1.7: n, nothing on standard error"
+else
+  not_ok "TRACE-1.7: n, standard error was '$(cat "$TMP/err")'"
+fi
+
+fx 17o
+mkspec a "CAP-1.1|not yet: r"
+echo '#### SCENARIOCAP-1.2: Name' >> "$S/a/spec.md"
+tocrlf "$S/a/spec.md"
+chk "TRACE-1.7: o, CRLF spec gives the same line" 1 "CAP-1.1 not-yet r"
+check_err "TRACE-1.7: o, standard error names it" "a/spec.md:13: not a scenario heading: #### SCENARIOCAP-1.2: Name"
+check_nocr "TRACE-1.7: o, no carriage return on standard error"
+
 # ---- TRACE-1.8: Byte order in any locale
 
 # t18a <label> <line 1> <line 2>: spec folders B (OTH-1.1) and a (CAP-1.1).
@@ -534,34 +598,52 @@ t18a() {
 if [ -n "$LOC" ]; then
   t18a "TRACE-1.8: a, B before a under $LOC" 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s'
 else
-  t18a "TRACE-1.8: a, B before a (no locale found in which the glob puts a before B; checked in the current locale)" 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s'
+  echo "skip TRACE-1.8: a, B before a: no locale found in which the glob puts a before B"
 fi
 
-fx 18b
-mkspec a CAP-1.1
-mkcheck B_test.sh 0 "ok CAP-1.1"
-mkcheck a_test.sh 0 "ok CAP-1.1"
-loc_chk "TRACE-1.8: b, the first test file in byte order is the source${LOC:+ under $LOC}" 0 "CAP-1.1 tested B_test.sh"
+if [ -n "$LOC" ]; then
+  fx 18b
+  mkspec a CAP-1.1
+  mkcheck B_test.sh 0 "ok CAP-1.1"
+  mkcheck a_test.sh 0 "ok CAP-1.1"
+  loc_chk "TRACE-1.8: b, the first test file in byte order is the source under $LOC" 0 "CAP-1.1 tested B_test.sh"
+else
+  echo "skip TRACE-1.8: b, the first test file in byte order is the source: no locale found in which the glob puts a before B"
+fi
 
 if [ -z "$(pick_locale C POSIX)" ]; then
-  ok "TRACE-1.8: c, the locale picker rejects C and POSIX"
+  ok "locale picker: c, the locale picker rejects C and POSIX"
 else
-  not_ok "TRACE-1.8: c, the locale picker rejects C and POSIX: picked '$(pick_locale C POSIX)'"
+  not_ok "locale picker: c, the locale picker rejects C and POSIX: picked '$(pick_locale C POSIX)'"
 fi
 
 # d: another sort first on PATH, as Windows' sort.exe can be, is not used.
 # The fake sorts in reverse byte order, so a run that used it would put a
-# before B.
-fx 18d
-mkdir "$D/bin"
-printf '#!/bin/sh\nLC_ALL=C command -p sort -r\n' > "$D/bin/sort"
-chmod +x "$D/bin/sort"
-mkspec B "OTH-1.1|not yet: r"
-mkspec a "CAP-1.1|not yet: s"
-_op=$PATH
-PATH=$D/bin:$PATH
-chk "TRACE-1.8: d, another sort first on PATH is not used" 0 "$(lines 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s')"
-PATH=$_op
+# before B. It runs the real sort, found before PATH changes.
+_real=$(command -v sort)
+_havesort=1
+(command -p sort < /dev/null) > /dev/null 2>&1 || _havesort=
+[ -z "${TRACE_TEST_NO_SYSTEM_SORT:-}" ] || _havesort=
+if [ -z "$_havesort" ]; then
+  echo "skip TRACE-1.8: d, another sort first on PATH is not used: no system sort, so trace.sh uses the sort on PATH"
+else
+  fx 18d
+  mkdir "$D/bin"
+  printf '#!/bin/sh\nLC_ALL=C exec '"'%s'"' -r "$@"\n' "$_real" > "$D/bin/sort"
+  chmod +x "$D/bin/sort"
+  _fs=$(printf 'B\na\n' | "$D/bin/sort" 2> /dev/null | tr '\n' ' ')
+  if [ "$_fs" = "a B " ]; then
+    ok "fake sort: d, the fake sort reverses byte order"
+    mkspec B "OTH-1.1|not yet: r"
+    mkspec a "CAP-1.1|not yet: s"
+    _op=$PATH
+    PATH=$D/bin:$PATH
+    chk "TRACE-1.8: d, another sort first on PATH is not used" 0 "$(lines 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s')"
+    PATH=$_op
+  else
+    not_ok "fake sort: d, the fake sort reverses byte order: got '$_fs'"
+  fi
+fi
 
 # ---- TRACE-2.1: Passing check
 
@@ -685,6 +767,16 @@ mkspec a CAP-1.1
 mktest a_test.sh '# CAP-1.1 mentioned here' 'exit 0'
 mkcheck b_test.sh 0 "ok CAP-1.1"
 chk "TRACE-2.3: e, a mention does not hide a real check" 0 "CAP-1.1 tested b_test.sh"
+
+fx 23f
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh "echo 'skip CAP-1.1: a, no locale found'" "echo 'ok   locale picker: c, the locale picker rejects C and POSIX'" 'exit 0'
+chk "TRACE-2.3: f, a skip line and a locale picker line are not checks" 0 "CAP-1.1 not-yet r"
+if [ ! -s "$TMP/err" ]; then
+  ok "TRACE-2.3: f, nothing on standard error"
+else
+  not_ok "TRACE-2.3: f, standard error was '$(cat "$TMP/err")'"
+fi
 
 # ---- TRACE-3.1: Evidence
 
@@ -1232,6 +1324,17 @@ if (t55 "trial-break: inner" "env -u TRACE_RUNNING sh" "$S" "$T") > /dev/null; t
   not_ok "trial-break: the rerun check passed on an unguarded rerun"
 else
   ok "trial-break: the rerun check fails on an unguarded rerun"
+fi
+
+# TB4: a skip line changed to an ok line makes the scenario tested, so the
+# check of TRACE-2.3 case f must fail.
+fx tb4
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh "echo 'ok   CAP-1.1: a, no locale found'" "echo 'ok   locale picker: c, the locale picker rejects C and POSIX'" 'exit 0'
+if (chk "trial-break: inner" 0 "CAP-1.1 not-yet r") > /dev/null; then
+  not_ok "trial-break: the skip line check passed on an ok line"
+else
+  ok "trial-break: the skip line check fails on an ok line"
 fi
 
 echo

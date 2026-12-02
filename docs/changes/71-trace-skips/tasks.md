@@ -75,7 +75,7 @@ and awk as now; no `gh`, no network.
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
 - **Covers:** TRACE-1.7, TRACE-1.8, TRACE-2.3
-- **Status:** todo
+- **Status:** done
 
 Implement the cases in `test-design.md`: the new 1.7 cases; `skip
 TRACE-1.8:` lines for a and b when `LOC` is empty; the picker check
