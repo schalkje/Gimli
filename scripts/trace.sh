@@ -12,9 +12,9 @@
 # line and the lines after it up to a blank line, heading, fence or another
 # Verified by line, joined with one space), failing, uncovered.
 # The source is "-" when there is none. Exit 1 when a scenario is uncovered or
-# failing, a test file exits non-zero, a heading that starts with the word
-# "scenario" in any case, or with "Scenario" and no lowercase letter after
-# it, is not a well-formed "#### Scenario <ID>:" heading,
+# failing, a test file exits non-zero, a heading of any level that starts with
+# "scenario" in any case, not followed by a lowercase letter, unless it starts
+# exactly "#### Scenario <ID>:" or with the word "scenarios" in any case,
 # or two headings share an ID, or a test prints a FAIL line; exit 2 on a
 # usage error, a path that is not a folder or cannot be read, a run with
 # no arguments from inside a test trace.sh started, or a run of a tests
@@ -79,8 +79,9 @@ set +f
 # Records, in file and heading order: "S<TAB>ID<TAB>file:line" per scenario
 # heading; "V<TAB>file:line<TAB>text" for the first non-empty Verified by
 # paragraph under the heading at file:line (its lines joined with one space);
-# "M<TAB>file:line<TAB>text" per heading that starts with the word "scenario"
-# in any case and is not a "#### Scenario" heading that parses; "U<TAB>file:line"
+# "M<TAB>file:line<TAB>text" per heading that starts with "scenario" in any
+# case, not followed by a lowercase letter, unless it starts exactly
+# "#### Scenario <ID>:" or with the word "scenarios" in any case; "U<TAB>file:line"
 # per code block still open at the end of its file. Fences and headings may be
 # indented up to three spaces, as in Markdown. A fence closes only on the
 # same character, at least as many times; a backtick run with a backtick
@@ -149,7 +150,7 @@ while IFS= read -r f; do
       if (match(l, /^#### Scenario [A-Z]+-[0-9]+\.[0-9]+:/)) {
         cur = FILENAME ":" FNR
         print "S\t" substr(l, 15, RLENGTH - 15) "\t" cur
-      } else if (h ~ /^Scenario([^a-z]|$)/ || tolower(h) ~ /^scenario([^a-z]|$)/) {
+      } else if (tolower(substr(h, 1, 8)) == "scenario" && substr(h, 9, 1) !~ /[a-z]/ && tolower(h) !~ /^scenarios([^a-z]|$)/) {
         print "M\t" FILENAME ":" FNR "\t" l
       }
       next

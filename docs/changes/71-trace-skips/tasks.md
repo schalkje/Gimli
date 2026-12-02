@@ -61,7 +61,7 @@ trial break.
 - **Complexity:** low
 - **Owns:** `scripts/trace.sh`
 - **Covers:** TRACE-1.7
-- **Status:** todo
+- **Status:** done
 
 Replace the malformed-heading test in the awk with design decision 1's rule,
 and state the rule in the header comment in the spec's words. POSIX shell
