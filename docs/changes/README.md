@@ -129,3 +129,4 @@ ADDED, MODIFIED and REMOVED.
 | [`58-task-routing`](58-task-routing/design.md) | #58: agent roster and model routing for tasks |
 | [`65-traceability`](65-traceability/design.md) | #65: spec-driven test design and a traceability check |
 | [`68-traceability-gaps`](68-traceability-gaps/design.md) | #68: close the remaining traceability gaps |
+| [`71-trace-skips`](71-trace-skips/design.md) | #71: trace.sh skips and headings in any case |
