@@ -623,7 +623,11 @@ fi
 # found before PATH changes, so it is never Windows' sort.exe.
 _real=$(command -p -v sort 2> /dev/null)
 _why="no system sort, so trace.sh uses the sort on PATH"
-(command -p sort < /dev/null) > /dev/null 2>&1 || _real=
+if ! (command -p sort < /dev/null) > /dev/null 2>&1; then
+  _real=
+elif [ -z "$_real" ]; then
+  _why="command -p -v sort printed nothing"
+fi
 # A bare name would make the fake run itself; skip rather than loop.
 case $_real in
   /* | '') ;;
@@ -1305,7 +1309,7 @@ mktest a_test.sh ': > "$0.ran"' 'exit 0'
 mkdir "$D/shut"
 chmod 000 "$D/shut"
 if [ -r "$D/shut" ] && (cd "$D/shut") 2> /dev/null; then
-  echo "skip TRACE-5.6: chmod does not stop a folder being read here"
+  echo "skip TRACE-5.6: a and b, a folder that cannot be read exits 2: chmod does not stop a folder being read here"
 else
   check_run "TRACE-5.6: a, a tests folder that cannot be read exits 2" 2 "" "$S" "$D/shut"
   check_err_is "TRACE-5.6: a, standard error names it" "trace.sh: cannot read: $D/shut"
@@ -1326,8 +1330,12 @@ else
   ok "trial-break: check_run fails on a wrong line"
 fi
 
-# TB2: the TRACE-1.8 fixture checked against glob order must fail.
-if (t18a "trial-break: inner" 'CAP-1.1 not-yet s' 'OTH-1.1 not-yet r') > /dev/null; then
+# TB2: the TRACE-1.8 fixture checked against glob order must fail. Without
+# a locale that globs a before B, glob order is byte order and it shows
+# nothing, so it skips.
+if [ -z "$LOC" ]; then
+  echo "skip trial-break: the byte order check fails on the glob order: no locale found in which the glob puts a before B"
+elif (t18a "trial-break: inner" 'CAP-1.1 not-yet s' 'OTH-1.1 not-yet r') > /dev/null; then
   not_ok "trial-break: the byte order check passed on the glob order"
 else
   ok "trial-break: the byte order check fails on the glob order"

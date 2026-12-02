@@ -29,8 +29,9 @@ T1 is the contract: every other stream depends on the spec it writes.
 Apply [the delta](specs/traceability/delta.md) to the living spec: replace
 the heading sentence of TRACE-1 and the GIVEN line of TRACE-1.7. Under
 TRACE-1.8, add the paragraph `**Verified by:** not yet: trace_test.sh
-checks this only where a locale puts a before B in the glob or the system
-path has a sort; elsewhere its checks print skip lines.` (design decision 2).
+checks this only where a locale puts a before B in the glob; elsewhere its
+checks print skip lines or name no scenario.` (design decision 2; the
+words after "glob" were changed in Review round 2).
 
 ### T2: Design the tests
 

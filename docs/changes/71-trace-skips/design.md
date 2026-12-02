@@ -105,7 +105,9 @@ This section is the plan's Documentation entry.
   specs.
 - **A skip hides a broken check.** A skip line shows in the output, and
   TRACE-1.8 drops to `not-yet` only where none of its checks ran. The trial
-  break TB2 still shows that the byte-order check can fail.
+  break TB2 still shows that the byte-order check can fail, where a locale
+  globs a before B; elsewhere it skips, since glob order is then byte order
+  (Review round 3).
 - **Case d's real sort.** `command -p -v sort` gives the system `sort`,
   the one `trace.sh` uses; on Git Bash that is `/usr/bin/sort`.
   The case runs only where `command -p sort` works, so there `trace.sh`

@@ -52,8 +52,11 @@ They hold here too. What this change adds:
   status. A check that cannot run prints its skip line instead of its `ok`
   line, never both, and runs nothing.
 - The skip of a and b is decided by the caller, from `LOC` being empty, not
-  inside `t18a` or `loc_chk`. So TB2, which calls `t18a`, still runs the check
-  on a machine without a locale, and fails as it must.
+  inside `t18a` or `loc_chk`. TB2, which calls `t18a`, skips too on a
+  machine without a locale, with `skip trial-break: the byte order check
+  fails on the glob order: no locale found in which the glob puts a before
+  B`: there the glob order is the byte order, so its failing would show
+  nothing (Review round 3).
 - The skip of d is decided once, before the fixture, by
   `(command -p sort < /dev/null) > /dev/null 2>&1`: the same condition as
   `trace.sh`'s own (design decision 3). The case skips when it fails.
@@ -114,8 +117,7 @@ its header, both unset by default and acting only when set and non-empty:
     alone: a passing check takes precedence (TRACE-3).
 
 **Trial breaks.** The trial breaks of #65 (TB) and #68 (TB2, TB3) stay. TB2
-shows that the byte-order check fails, and keeps working with the skip moved
-to the caller. This change adds one, TB4, in a subshell with its output
+shows that the byte-order check fails, where a locale globs a before B. This change adds one, TB4, in a subshell with its output
 discarded, printing `ok trial-break: ...` when the helper failed and `FAIL
 trial-break: ...` when it passed: case 2.3 f's fixture with its `skip CAP-1.1:
 ...` line changed to `ok   CAP-1.1: ...`, checked against the expected
