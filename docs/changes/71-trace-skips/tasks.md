@@ -39,8 +39,8 @@ path has a sort; elsewhere its checks print skip lines.` (design decision 2).
 - **Kind:** test-design
 - **Complexity:** medium
 - **Owns:** `docs/changes/71-trace-skips/test-design.md`
-- **Covers:** TRACE-1.7, TRACE-1.8
-- **Status:** todo
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-2.3
+- **Status:** done
 
 Write the cases in the [template](../_template/test-design.md)'s form,
 reusing the fixture notation of #65's and #68's test designs by link. For
@@ -74,7 +74,7 @@ and awk as now; no `gh`, no network.
 - **Kind:** test-unit
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
-- **Covers:** TRACE-1.7, TRACE-1.8
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-2.3
 - **Status:** todo
 
 Implement the cases in `test-design.md`: the new 1.7 cases; `skip
