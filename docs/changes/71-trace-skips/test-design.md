@@ -71,7 +71,9 @@ They hold here too. What this change adds:
 
 **Forcing the skips for evidence (Test, AC2 and AC3)**
 
-Neither skip happens on a normal machine, and a machine's locale and system
+Neither skip happens on Git Bash, whose glob follows the locale (with dash,
+as `sh` on Debian and Ubuntu, the glob is in byte order, so a and b skip
+there for real), and a machine's locale and system
 `sort` cannot be removed from inside a test on Git Bash (`command -p` ignores
 `PATH`). So `trace_test.sh` reads two hook variables, each one line, named in
 its header, both unset by default and acting only when set and non-empty:
@@ -96,19 +98,20 @@ its header, both unset by default and acting only when set and non-empty:
     file in byte order is the source: no locale found in which the glob puts a
     before B`, no `ok   TRACE-1.8: a` and no `ok   TRACE-1.8: b`, the line
     `ok   locale picker: c, ...`, and, where a system `sort` exists, `ok
-    TRACE-1.8: d, ...`. No `FAIL` line, status 0.
+    system sort: d, ...` in place of `ok   TRACE-1.8: d, ...`. No `FAIL`
+    line, status 0.
   - `TRACE_TEST_NO_SYSTEM_SORT=1 sh scripts/tests/trace_test.sh`: the line
     `skip TRACE-1.8: d, another sort first on PATH is not used:
     TRACE_TEST_NO_SYSTEM_SORT is set`, no `ok   TRACE-1.8: d`, and the
     rest as for a normal run. No `FAIL` line, status 0.
   - `TRACE_TEST_NO_LOCALE=1 TRACE_TEST_NO_SYSTEM_SORT=1 sh scripts/trace.sh`
     on the real specs: `TRACE-1.8 not-yet trace_test.sh checks this only
-    where a locale puts a before B in the glob or the system path has a sort;
-    elsewhere its checks print skip lines.`, status 0 (`trace.sh` passes its
-    environment to the test files). The same without the hooks gives `TRACE-1.8
-    tested trace_test.sh`, and with one hook only, `tested` too: a passing
-    check takes precedence (TRACE-3), on a machine that has either a locale or
-    a system `sort`.
+    where a locale puts a before B in the glob; elsewhere its checks print
+    skip lines or name no scenario.`, status 0 (`trace.sh` passes its
+    environment to the test files). So does `TRACE_TEST_NO_LOCALE=1` alone:
+    without a locale, d names no scenario. The same without the hooks gives
+    `TRACE-1.8 tested trace_test.sh`, as does `TRACE_TEST_NO_SYSTEM_SORT=1`
+    alone: a passing check takes precedence (TRACE-3).
 
 **Trial breaks.** The trial breaks of #65 (TB) and #68 (TB2, TB3) stay. TB2
 shows that the byte-order check fails, and keeps working with the skip moved
@@ -169,7 +172,7 @@ fixtures of #68's section, and `LOC` is `pick_locale`'s result as there.
 | b | edge | #68's b, run when `LOC` is not empty | as in #68: `CAP-1.1 tested B_test.sh`, status 0, `ok   TRACE-1.8: b, the first test file in byte order is the source under <locale>` |
 | b (no locale) | edge | `LOC` empty, as above | the one line `skip TRACE-1.8: b, the first test file in byte order is the source: no locale found in which the glob puts a before B`, nothing run |
 | c | edge | `pick_locale C POSIX` | prints nothing; the line is `ok   locale picker: c, the locale picker rejects C and POSIX`, naming no scenario. It is printed with or without a locale, and when a locale is picked for C or POSIX it is `FAIL locale picker: c, the locale picker rejects C and POSIX: picked '<locale>'` |
-| d | edge | a system `sort` works (`(command -p sort < /dev/null)` succeeds). `$D/bin/sort` is a script `#!/bin/sh` and `LC_ALL=C exec '<real>' -r`, where `<real>` is the output of `command -p -v sort` taken before `PATH` is changed: the system `sort`, which `trace.sh` uses, never Windows' `sort.exe`. Then #68's d: the fixture of a, `PATH=$D/bin:$PATH`, `trace.sh` run, `PATH` restored | first the precondition `printf 'B\na\n' \| "$D/bin/sort"` prints `a` then `B`, with `ok   fake sort: d, the fake sort reverses byte order` (else `FAIL fake sort: d, the fake sort reverses byte order: got '<output>'` and the run is not made). Like the picker check, it checks the test, not `trace.sh`, so its label names no scenario: on a machine where a, b and d skip, no line counts TRACE-1.8; then `OTH-1.1 not-yet r` then `CAP-1.1 not-yet s`, status 0, `ok   TRACE-1.8: d, another sort first on PATH is not used`: `trace.sh` calls the system `sort`, so the fake is not used |
+| d | edge | a system `sort` works (`(command -p sort < /dev/null)` succeeds). `$D/bin/sort` is a script `#!/bin/sh` and `LC_ALL=C exec '<real>' -r`, where `<real>` is the output of `command -p -v sort` taken before `PATH` is changed: the system `sort`, which `trace.sh` uses, never Windows' `sort.exe`. Then #68's d: the fixture of a, `PATH=$D/bin:$PATH`, `trace.sh` run, `PATH` restored | first the precondition `printf 'B\na\n' \| "$D/bin/sort"` prints `a` then `B`, with `ok   fake sort: d, the fake sort reverses byte order` (else `FAIL fake sort: d, the fake sort reverses byte order: got '<output>'` and the run is not made). Like the picker check, it checks the test, not `trace.sh`, so its label names no scenario: on a machine where a, b and d skip, no line counts TRACE-1.8; then `OTH-1.1 not-yet r` then `CAP-1.1 not-yet s`, status 0, `ok   TRACE-1.8: d, another sort first on PATH is not used under <locale>` run with `loc_chk`, or, when `LOC` is empty, `ok   system sort: d, another sort first on PATH is not used` in the current locale, which names no scenario: `trace.sh` calls the system `sort`, so the fake is not used |
 | d (no system sort) | edge | `(command -p sort < /dev/null)` fails, or `command -p -v sort` prints no absolute path (reason `command -p -v sort gave no absolute path`), or forced by `TRACE_TEST_NO_SYSTEM_SORT=1` | the one line `skip TRACE-1.8: d, another sort first on PATH is not used: no system sort, so trace.sh uses the sort on PATH`, or, when forced, `skip TRACE-1.8: d, another sort first on PATH is not used: TRACE_TEST_NO_SYSTEM_SORT is set`; no fake is written, nothing is run. There `trace.sh` uses the `sort` on `PATH` by design (#68 decision 4), so the fake would be used |
 
 Case d's skip and its fake do not change what d tests, and the machine where
@@ -199,9 +202,11 @@ all its checks skip. #65's cases a to e stay.
   are malformed (case m).
 - TRACE-1.8's scenario says a locale "whose collation puts `a` first" and
   states nothing about a machine without one, nor about the system `sort`.
-  This file keeps the not yet paragraph's wording (checks only where a locale
-  or a system `sort` exists) and tests the system-path behaviour as case d,
-  which the scenario text does not mention.
+  The not yet paragraph says TRACE-1.8 is checked only where a locale globs
+  a before B. Case d tests the system-path behaviour, which the scenario text
+  does not mention; it counts for TRACE-1.8 only under that locale, since in
+  one that globs B first a `trace.sh` that did not sort would pass it too
+  (Review round 2). Without the locale it is labelled `system sort: d`.
 - Whether the hook variables should exist at all is open: without them the
   skip branches cannot be shown on a machine that has a locale and a system
   `sort`. This file decides they do, kept to the two lines the Forcing

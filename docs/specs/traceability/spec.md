@@ -95,8 +95,8 @@ its line, with its own Verified by line.
 - **THEN** the lines of the spec in `B` come before those of the spec in `a`
 
 **Verified by:** not yet: trace_test.sh checks this only where a locale puts
-a before B in the glob or the system path has a sort; elsewhere its checks
-print skip lines.
+a before B in the glob; elsewhere its checks print skip lines or name no
+scenario.
 
 ### Requirement TRACE-2: Tested by a passing check
 

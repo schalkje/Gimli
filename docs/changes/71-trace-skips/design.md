@@ -36,8 +36,9 @@ the fixture notation and conventions of
    or the end, is prose. In awk this is
    `tolower(substr(h, 1, 8)) == "scenario" && substr(h, 9, 1) !~ /[a-z]/`
    and not `tolower(h) ~ /^scenarios([^a-z]|$)/`. It replaces the two
-   checks from #68 decision 1 and reports everything they reported. It
-   also reports `SCENARIOCAP-1.2:` and `scenarioCAP-1.2:` (decided in
+   checks from #68 decision 1 and reports everything they reported except
+   `ScenarioS`, glued to the word `scenarios`, which is now prose
+   (TRACE-1.7 n). It also reports `SCENARIOCAP-1.2:` and `scenarioCAP-1.2:` (decided in
    Refine). TRACE-1 states it once, and TRACE-1.7 names the new forms. The
    scenario describes the same behaviour, headings in another case, so it
    keeps its ID.
@@ -59,7 +60,9 @@ the fixture notation and conventions of
    case then prints `skip TRACE-1.8: d, ...`. Elsewhere the fake calls the
    system `sort`, the one `trace.sh` uses, whose path the test takes with
    `command -p -v sort` before it changes `PATH` (Build, from review task
-   T6: `command -v sort` could find Windows' `sort.exe`). Where that path
+   T6: `command -v sort` could find Windows' `sort.exe`). It counts for
+   TRACE-1.8 only when run under a locale that globs a before B; without
+   one it is labelled `system sort: d` (Review round 2). Where that path
    is not absolute, as a shell with a built-in `sort` can print, the case
    skips too, since a fake that runs a bare `sort` would run itself
    (Review round 1).
@@ -95,7 +98,9 @@ This section is the plan's Documentation entry.
 
 - **The new rule catches a prose heading.** A heading such as
   `#### SCENARIO PLANNING` is malformed, as it was before: `SCENARIO`
-  followed by a space. Only an all-caps word glued to `SCENARIO` is new.
+  followed by a space. New are an uppercase letter glued to `scenario` in
+  any case, as in `SCENARIOCAP` or `scenarioCAP`, and no longer reported is
+  `ScenarioS`.
   T6 checks that `sh scripts/trace.sh` still exits 0 on this repository's
   specs.
 - **A skip hides a broken check.** A skip line shows in the output, and

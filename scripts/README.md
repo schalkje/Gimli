@@ -154,8 +154,8 @@ order too:
 
 Standard error names each test file that exits non-zero, with the last
 five lines of its standard error; each code block left open; each
-malformed scenario heading; each scenario ID used by more than one
-heading, with file and line; and a tests folder that is already running.
+malformed scenario heading, with file and line; each scenario ID used by
+more than one heading, with both files and lines; and a tests folder that is already running.
 A heading is malformed when its text starts with `scenario` in any case,
 not followed by a lowercase letter, unless it starts exactly
 `#### Scenario <ID>:` or with the word `scenarios` in any case, followed
@@ -200,10 +200,10 @@ failing one, each starting in column 1; one or more spaces after `ok` or
 
 A check that cannot run on a machine prints
 `skip <ID>: <description>: <reason>` instead, never an `ok` line, so
-`trace.sh` does not count it as a pass. A check of the
-test itself rather than of a scenario names no ID, as `trial-break:`,
-`locale picker:` and `fake sort:` in `trace_test.sh` do. `trace_test.sh`
-forces its TRACE-1.8 skips when `TRACE_TEST_NO_LOCALE` or
+`trace.sh` does not count it as a pass. A check of the test itself, or one
+that does not show its scenario on that machine, names no ID, as
+`trial-break:`, `locale picker:`, `fake sort:` and `system sort:` in
+`trace_test.sh` do. `trace_test.sh` forces its TRACE-1.8 skips when `TRACE_TEST_NO_LOCALE` or
 `TRACE_TEST_NO_SYSTEM_SORT` is set to a non-empty value.
 
 ## protect-main.sh

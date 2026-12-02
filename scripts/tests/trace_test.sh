@@ -647,7 +647,13 @@ else
     mkspec a "CAP-1.1|not yet: s"
     _op=$PATH
     PATH=$D/bin:$PATH
-    chk "TRACE-1.8: d, another sort first on PATH is not used" 0 "$(lines 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s')"
+    # Only a locale that globs a before B makes d a byte-order check: in
+    # one that globs B first, a trace.sh that did not sort would pass too.
+    if [ -n "$LOC" ]; then
+      loc_chk "TRACE-1.8: d, another sort first on PATH is not used under $LOC" 0 "$(lines 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s')"
+    else
+      chk "system sort: d, another sort first on PATH is not used" 0 "$(lines 'OTH-1.1 not-yet r' 'CAP-1.1 not-yet s')"
+    fi
     PATH=$_op
   else
     not_ok "fake sort: d, the fake sort reverses byte order: got '$_fs'"
