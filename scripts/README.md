@@ -153,11 +153,14 @@ order too:
 | `uncovered` | None of the above, including Verified by text that is neither | `-` |
 
 Standard error names each test file that exits non-zero, with the last
-five lines of its standard error, each code block left open, each
-heading that starts with the word scenario, in any case, or with
-`Scenario` and no lowercase letter after it, and is not well formed, each scenario ID used by more than one heading, with file and
-line, and a tests folder that is already running; headings inside fenced
-code blocks are skipped.
+five lines of its standard error; each code block left open; each
+malformed scenario heading, with file and line; each scenario ID used by
+more than one heading, with both files and lines; and a tests folder that is already running.
+A heading is malformed when its text starts with `scenario` in any case,
+not followed by a lowercase letter, unless it starts exactly
+`#### Scenario <ID>:` or with the word `scenarios` in any case, followed
+by a non-letter or the end. Headings inside fenced code blocks are
+skipped.
 
 The Verified by paragraph is the line and those after it up to a blank
 line, a heading, a fence or another Verified by line, each trimmed and
@@ -194,6 +197,14 @@ Running the tests in CI is later work.
 failing one, each starting in column 1; one or more spaces after `ok` or
 `FAIL` are allowed. It exits non-zero when any check fails. `trace.sh` runs every
 `scripts/tests/*_test.sh`, so tests are POSIX shell, fast and offline.
+
+A check that cannot run on a machine prints
+`skip <ID>: <description>: <reason>` instead, never an `ok` line, so
+`trace.sh` does not count it as a pass. A check of the test itself, or one
+that does not show its scenario on that machine, names no ID, as
+`trial-break:`, `locale picker:`, `fake sort:` and `system sort:` in
+`trace_test.sh` do. `trace_test.sh` forces its TRACE-1.8 skips when `TRACE_TEST_NO_LOCALE` or
+`TRACE_TEST_NO_SYSTEM_SORT` is set to a non-empty value.
 
 ## protect-main.sh
 

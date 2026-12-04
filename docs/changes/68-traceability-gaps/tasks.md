@@ -23,7 +23,7 @@ T1 is the contract: every other stream depends on the spec it writes.
 - **Kind:** spec
 - **Complexity:** low
 - **Owns:** `docs/specs/traceability/spec.md`, `docs/specs/stage-transitions/spec.md`, `docs/specs/README.md`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, TRACE-5.6
 - **Status:** done
 
 Apply [the delta](specs/traceability/delta.md) to the living spec: replace
@@ -33,6 +33,7 @@ each new scenario after the last scenario of its requirement. In
 STAGE-2.1, 2.2 and 2.3 to `**Verified by:** not yet: stage.sh checks this
 before it calls gh, but has no test yet, #66.` In `docs/specs/README.md`,
 say that a Verified by paragraph may wrap and its lines are read joined.
+TRACE-5.6 was added in Review.
 
 ### T2: Design the tests for the gaps
 
@@ -41,7 +42,7 @@ say that a Verified by paragraph may wrap and its lines are read joined.
 - **Kind:** test-design
 - **Complexity:** medium
 - **Owns:** `docs/changes/68-traceability-gaps/test-design.md`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, TRACE-5.6
 - **Status:** done
 
 Write the cases for each scenario the delta adds or modifies, in the
@@ -55,6 +56,7 @@ a rerun of the running tests folder refused, given directly and by a path
 that resolves to it, and a different folder still run; folders `B` and `a`
 in byte order under a collating locale, and the ok line when no such
 locale exists (design decision 5). Name the trial break.
+TRACE-5.6 was added in Review.
 
 ### T3: Close the gaps in trace.sh
 
@@ -63,7 +65,7 @@ locale exists (design decision 5). Name the trial break.
 - **Kind:** implement
 - **Complexity:** medium
 - **Owns:** `scripts/trace.sh`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, TRACE-5.6
 - **Status:** done
 
 Design decisions 1 to 4: match the malformed check case-insensitively; read
@@ -71,6 +73,7 @@ the Verified by paragraph joined; keep the physical tests folders in
 `TRACE_RUNNING`, one per line, and refuse a run whose tests folder is in
 it; sort the spec and test file lists with `LC_ALL=C sort`. Update the
 usage header. POSIX shell and awk as now; no `gh`, no network.
+TRACE-5.6 was added in Review.
 
 ### T4: Test the gaps
 
@@ -79,13 +82,14 @@ usage header. POSIX shell and awk as now; no `gh`, no network.
 - **Kind:** test-unit
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
-- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, and TRACE-5.6 (added in Review)
+- **Covers:** TRACE-1.7, TRACE-1.8, TRACE-3.1, TRACE-3.4, TRACE-5.5, TRACE-5.6
 - **Status:** done
 
 Implement the cases in `test-design.md` in `trace_test.sh`'s existing
 style, printing `ok <ID>: ...` or `FAIL <ID>: ...`, and update its header's
 Covers line. Run each new check against `main`'s `trace.sh`
 (`git show origin/main:scripts/trace.sh`) and report which fail there.
+TRACE-5.6 was added in Review.
 
 ### T5: Update the scripts README
 

@@ -26,13 +26,13 @@ of the same character at least as long, and a backtick run followed by
 another backtick on its line is inline code, not a fence. A code block
 still open at the end of its file SHALL be named on standard error with the
 line it opened on and make the run exit with status 1. A heading of any
-level whose text starts with the word `Scenario`, in any case, or with
-`Scenario` and no lowercase letter after it, but that does not start
-exactly `#### Scenario <ID>:` SHALL get no line, be named on
-standard error with its file and line number, and make the run exit with
-status 1. So SHALL a scenario ID that heads more than one scenario, named
-with both places; each heading still gets its line, with its own Verified
-by line.
+level whose text starts with `scenario` in any case, not followed by a
+lowercase letter, SHALL get no line, be named on standard error with its
+file and line number, and make the run exit with status 1, unless it starts
+exactly `#### Scenario <ID>:` or with the word `scenarios` in any case,
+followed by a non-letter or the end. So SHALL a scenario ID that heads
+more than one scenario, named with both places; each heading still gets
+its line, with its own Verified by line.
 
 #### Scenario TRACE-1.1: Every scenario
 
@@ -79,8 +79,9 @@ by line.
 
 #### Scenario TRACE-1.7: Heading in another case
 
-- **GIVEN** a spec with the line `#### scenario CAP-1.2: Name`, or
-  `#### SCENARIO CAP-1.2: Name`
+- **GIVEN** a spec with the line `#### scenario CAP-1.2: Name`,
+  `#### SCENARIO CAP-1.2: Name`, `#### SCENARIOCAP-1.2: Name` or
+  `#### scenarioCAP-1.2: Name`
 - **WHEN** `scripts/trace.sh` runs
 - **THEN** no line names CAP-1.2
 - **AND** standard error names the spec file and the line number
@@ -92,6 +93,10 @@ by line.
   first
 - **WHEN** `scripts/trace.sh` runs in that locale
 - **THEN** the lines of the spec in `B` come before those of the spec in `a`
+
+**Verified by:** not yet: trace_test.sh checks this only where a locale puts
+a before B in the glob; elsewhere its checks print skip lines or name no
+scenario.
 
 ### Requirement TRACE-2: Tested by a passing check
 
