@@ -107,7 +107,7 @@ the commit itself.
   the architecture principles, and the absolute path of the change's
   worktree to work in
 
-**Verified by:** not yet: verified by the Build run of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
+**Verified by:** not yet: verified by a run of the new `/build` in the Test stage of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
 
 #### Scenario ROUTE-3.2: Build commits
 
@@ -122,7 +122,7 @@ the commit itself.
   without publishing and reports it. Refs of other branches, which parallel
   sessions move, are not checked.
 
-**Verified by:** not yet: verified by the Build run of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
+**Verified by:** not yet: verified by a run of the new `/build` in the Test stage of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
 
 #### Scenario ROUTE-3.3: File outside the task
 
