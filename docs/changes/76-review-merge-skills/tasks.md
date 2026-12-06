@@ -21,7 +21,7 @@ its status in the commit that completes it. The format is in
 - **Kind:** spec
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
-- **Covers:** SKILL-1.10, SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
+- **Covers:** SKILL-1.10, SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-7.8, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
 - **Status:** done
 
 Add SKILL-1.10 to 1.12 to SKILL-1, add SKILL-7 and SKILL-8 after SKILL-6,
@@ -39,7 +39,7 @@ and ADR 0007 to the header, and say Review and Merge are covered.
 - **Kind:** test-design
 - **Complexity:** medium
 - **Owns:** `docs/changes/76-review-merge-skills/test-design.md`
-- **Covers:** SKILL-1.10, SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
+- **Covers:** SKILL-1.10, SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-7.8, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
 - **Status:** done
 
 Replace the starting points with one case table per scenario: the fixture
@@ -54,7 +54,7 @@ and how each run avoids merging into `main`.
 - **Kind:** implement
 - **Complexity:** high
 - **Owns:** `.claude/skills/review/SKILL.md`
-- **Covers:** SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7
+- **Covers:** SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-7.8
 - **Status:** done
 
 Write the skill from the Review stage of `lifecycle.md`, the SKILL-7
@@ -139,7 +139,7 @@ rules before it merges.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check both skills against the SKILL spec, the shared preamble, the design
 decisions and the lifecycle text, and that they read like `/test`,

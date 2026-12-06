@@ -59,7 +59,8 @@ requirements are SKILL-7 and SKILL-8 in the
 
 - A wrong `risk:low` change can reach `main` without a person. Three things
   guard against it: Assess scores the actual diff and never lowers a tier a
-  human set, `/merge` checks every Review exit criterion, and the squash
+  human set, `/merge` checks the Review exit criteria GitHub does not enforce (the tier label, a
+  current `## AI review`, green CI and resolved threads), and the squash
   commit can be reverted.
 - Important findings may be deferred to a follow-up issue at the cap, so a
   pull request can merge with a known, recorded issue.

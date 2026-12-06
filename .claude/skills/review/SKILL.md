@@ -85,9 +85,23 @@ and go to the report (SKILL-1.8).
 gh run list --workflow claude-code-review.yml --branch <head> --json databaseId,headSha,status,conclusion,url --jq '[.[] | select(.headSha == "<headRefOid>")][0]'
 ```
 
-While its `status` is `queued` or `in_progress`, wait as `/test` waits for
-CI (step 4 of `../test/SKILL.md`): a background loop, never a foreground
-`sleep`, up to 30 minutes, then read it again.
+While its `status` is `queued`, `in_progress`, `waiting`, `pending` or
+`requested`, or no run is listed yet, wait: a background loop (the Bash
+tool's `run_in_background`, or a Monitor until-loop), never a foreground
+`sleep`, that reads the run again every 30 seconds, up to 30 minutes, and up
+to 3 minutes for a run to appear at all:
+
+```sh
+start=$(date +%s)
+while [ $(( $(date +%s) - start )) -lt 1800 ]; do
+  s=$(gh run list --workflow claude-code-review.yml --branch <head> --json headSha,status --jq '[.[] | select(.headSha == "<headRefOid>")][0].status // "none"')
+  case $s in
+    completed) break ;;
+    none) [ $(( $(date +%s) - start )) -ge 180 ] && break ;;
+  esac
+  sleep 30
+done
+```
 
 **Find the Claude comments.** A Claude comment is one whose author login is
 `claude` (GraphQL, `gh pr view`) or `claude[bot]` (REST), inline or summary.
@@ -98,16 +112,25 @@ gh pr view <pr> --json commits,comments,reviews --jq '{head: .commits[-1].commit
 gh api repos/<owner>/<repo>/pulls/<pr>/comments --paginate --jq '.[] | select(.user.login == "claude[bot]") | {created_at, path, line, body, html_url}'
 ```
 
-The workflow's review **counts** when a Claude comment was created after the
-head commit's `committedDate`. Then it is round 1, and its findings are its
-inline comments and summary; a "No issues found" summary has none.
+The workflow's review **counts** when the `claude-code-review.yml` run on the
+head commit concluded `success` and the plugin's output was created after
+that run started: a Claude comment whose first line is `## Code review`, or
+inline review comments by `claude[bot]`. Any other Claude comment, such as a
+reply to a mention through `claude.yml`, is not the review, whenever it was
+posted. Then it is round 1, and its findings are its inline comments and
+summary; a "No issues found" summary has none.
+
+**Unresolved Claude threads** from any earlier review, read as in step 9,
+are findings of round 1 too, whether or not the workflow's review counts:
+judge each against the current code and record it like any finding, so step
+9 can resolve it.
 
 Otherwise it does not count. Keep one line for `## AI review` that contains
 `workflow` and says why, from the first that applies:
 
 | Situation | Reason |
 |---|---|
-| The run's `conclusion` is `failure` or `timed_out` | The run failed: step 3 |
+| The run's `conclusion` is `failure`, `timed_out` or `startup_failure` | The run failed: step 3 |
 | The run's `status` or `conclusion` is `action_required` (held after a `claude.yml` commit) | The run was held; never approve it |
 | The run's `conclusion` is `cancelled` | The run was cancelled |
 | A Claude comment exists, but every one predates the head commit | The Claude comment came before the head commit `<sha>`: commits landed after it |
@@ -150,6 +173,13 @@ and say its scope (`<previous>..<head sha>`); afterwards keep only the
 findings on lines `git diff <previous>..HEAD` changed. Findings on other
 lines were reviewed in an earlier round and are dropped.
 
+A local round **counts** only when its output ends with its findings or with
+its "No issues found" summary. Output saying it stopped without reviewing
+(Claude already commented, the change is trivial, the pull request is a
+draft or closed) is not a review: post `## Review: blocked` (step 10) with
+`- AI review: the local review did not run: <its reason>`, and stop. Never
+record "No findings." for a review that did not run.
+
 **Each round's findings.** Read each against the code. One that is wrong is
 **dismissed** with the reason. The rest are **important** (a bug, a security
 problem, a broken project rule or document, an acceptance criterion not met)
@@ -180,25 +210,43 @@ none of it is, and nothing of it is committed. When unsure, it is not in
 place.
 
 Commit each fix with an imperative message, `Refs #<n>`, and the session's
-attribution lines, then `git push`, never forced. If the push fails, post
-`## Review: blocked` with the error (step 10) and stop.
+attribution lines. Before pushing, run the test commands under `## Testing`
+in `CLAUDE.md`, as `/test` does in its steps 2 and 3. If one fails, the fix
+is not in place: `git reset --hard` to the head before this round's fixes
+(only those commits, never pushed) and return to Build (step 6). Then
+`git push`, never forced. If the push fails, post `## Review: blocked` with
+the error (step 10) and stop.
+
+After the last push of the run, the workflow may review the new head: wait
+for its run on that head as in step 2, and treat a review it posts as one
+more round, within the cap.
 
 ## 6. Return to Build
 
+**The bound (SKILL-7.8).** Count the `Returned from Review:` notes in
+`Stage:` comments on the issue that are newer than the newest `## AI review`
+comment on the pull request (all of them when there is none): a finished
+Review always posts one, a return never does. With two or more, do not
+return a third time: post `## Review: blocked` (step 10) naming the finding,
+with lines starting `Return 1:` and `Return 2:` quoting the earlier notes,
+and stop. The issue stays at `stage:review` for the owner.
+
 When a finding's fix is not in place, make no fix in this round, not even
 the in-place ones: Build makes them all, and the review runs again after it.
-Return with one note line per finding that needs Build, and one more line
-for the round's other findings:
+Return with one note line per finding that needs Build, one line for the
+round's other findings, and one line per fix an earlier round of this run
+pushed:
 
 ```sh
 scripts/stage.sh <n> build "Returned from Review: <finding> needs Build, <why>.
-Also from the review: <finding, file:line>; <finding, file:line>."
+Also from the review: <finding, file:line>; <finding, file:line>.
+Fixed in Review: <finding> in <sha>."
 ```
 
 `<finding>` names the file; `<why>` says in words why it is not in place,
 for example that the fix changes a test's expectation, a workflow, a spec or
-an acceptance criterion, or touches a file the change does not. Leave out the
-second line when there are no other findings. Post no `## AI review`.
+an acceptance criterion, or touches a file the change does not. Leave out a
+line that would be empty. Post no `## AI review`.
 
 If it posted the `Stage: review → build` comment, hand on: invoke the Skill
 tool with skill `build` and arguments `<n>`, the number alone. If `stage.sh`
@@ -238,7 +286,8 @@ files the diff changes.
 ## 9. The other exit criteria
 
 Make sure GitHub has your head: `gh pr view <pr> --json headRefOid` equals
-`git rev-parse HEAD`. Then:
+`git rev-parse HEAD`. If not, read it again for up to a minute after a push;
+still different: say so and stop. Then:
 
 - **CI** is as `/test` defines it in its step 4, waiting with the same loop:
   every check on the head commit except the job `review`. Green when no
@@ -250,8 +299,9 @@ Make sure GitHub has your head: `gh pr view <pr> --json headRefOid` equals
   gh api graphql -f query='query($o:String!,$r:String!,$p:Int!){repository(owner:$o,name:$r){pullRequest(number:$p){reviewThreads(first:100){nodes{id isResolved path line comments(first:1){nodes{author{login} body}}}}}}}' -f o=<owner> -f r=<repo> -F p=<pr>
   ```
 
-  An unresolved thread whose first comment's author is `claude` and whose
-  finding this run fixed, dismissed or moved, resolve:
+  An unresolved thread whose first comment's author is `claude` (or
+  `claude[bot]`), and whose finding this run recorded as fixed, dismissed or
+  moved (step 2 makes every such thread a finding of round 1), resolve:
 
   ```sh
   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>

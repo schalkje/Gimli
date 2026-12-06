@@ -24,7 +24,8 @@ follow it with:
 
 - expected stage: `stage:merge`;
 - writes a non-interactive run may make:
-  - `gh pr merge <pr> --squash`, for `risk:low` only (step 5);
+  - `gh pr merge <pr> --squash --match-head-commit <sha>`, for `risk:low`
+    only (step 5);
   - `scripts/stage.sh <n> close "Merged in #<pr>"` and
     `scripts/stage.sh <n> build` (step 4);
   - one pull request comment headed `## Merge: blocked` or
@@ -69,15 +70,21 @@ and go to the report (SKILL-1.8).
 
   Keep only a pull request whose body has `Closes #<n>` followed by a
   non-digit or the end of the line. None: say so and stop. Below, `<pr>` is
-  its number, `<base>` its base branch, `<head>` its head branch, and
-  `<owner>/<repo>` is `gh repo view --json nameWithOwner --jq .nameWithOwner`.
+  its number, `<base>` its base branch, `<head>` its head branch, `<sha>` its
+  `headRefOid` as read now, and `<owner>/<repo>` is
+  `gh repo view --json nameWithOwner --jq .nameWithOwner`. Every check below
+  is about `<sha>`, and the merge pins it with `--match-head-commit <sha>`, so
+  a commit pushed after the checks is never merged unreviewed.
 - `isDraft` is true: Evidence has not marked it ready; say so and stop.
 
 ## 2. The Review exit criteria
 
 Check each, and keep one line for every criterion that is not met:
 
-- **Risk tier.** The tier is the pull request's `risk:*` label. None:
+- **Risk tier.** The tier is the higher of the pull request's `risk:*` label
+  and the issue's: anyone may raise a tier at any time
+  (`docs/risk-assessment.md`, Escalation), and a raise on the issue after
+  Assess still counts. No label on the pull request:
   `- Risk: the pull request has no risk:* label`.
 - **AI review.** A pull request comment, by anyone, whose first line is
   exactly `## AI review` and that was created after the head commit's
@@ -123,11 +130,12 @@ whatever the tier, and stop.
 List the ADRs the diff adds:
 
 ```sh
-gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | select(.status == "added") | .filename' | grep -E '^docs/adr/[0-9]{4}-[^/]+\.md$'
+gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | select(.status == "added" or ((.status == "renamed" or .status == "copied") and .previous_filename != .filename)) | .filename' | grep -E '^docs/adr/[0-9]{4}-[^/]+\.md$'
 ```
 
-An edit of an existing ADR, `README.md` and `template.md` are not additions.
-None: step 5. For each added ADR, its `<number>` is the four digits of its
+An edit of an existing ADR, `README.md` and `template.md` are not additions;
+a file renamed or copied to a new ADR name is. None: step 5 for `risk:low`,
+step 6 for `risk:medium` and higher. For each added ADR, its `<number>` is the four digits of its
 file name. Read the ADRs on `main`, not on the pull request's base:
 
 ```sh
@@ -161,11 +169,14 @@ error (step 7) and stop.
 
 ## 5. `risk:low`: merge unattended
 
-Interactive or not, ask nothing:
+Only for a tier of `risk:low`. Interactive or not, ask nothing:
 
 ```sh
-gh pr merge <pr> --squash
+gh pr merge <pr> --squash --match-head-commit <sha>
 ```
+
+A head that moved since step 1 makes the merge fail; that is a merge failure
+below, and the next run checks the new head.
 
 Then check `gh pr view <pr> --json state,mergedAt,mergeCommit` shows
 `MERGED`, and close the stage:
@@ -187,14 +198,19 @@ below. Nothing else is: not a `Human approval:` comment from an earlier
 session, not words after the issue number in the arguments (the preamble
 ignores them), not a review approval.
 
+**`risk:critical`:** the lifecycle requires a second human approval, which
+one maintainer cannot give today. Never merge it: post `## Merge: waiting`
+(step 7) saying so, and that the owner merges it by hand once the second
+approval is recorded. In an interactive run say the same to the owner. Stop.
+
 **Non-interactive:** post `## Merge: waiting` (step 7) saying the pull
 request is `risk:<tier>` and needs the owner's instruction to merge, given in
 an interactive session (`/merge <n>`). Stop.
 
 **Interactive:** ask with `AskUserQuestion` whether to merge, naming the pull
-request (number, title, link), its tier and its base, and an ADR from step 3
-if any; for `risk:critical` add that the lifecycle also requires a second
-human approval. Offer "Yes, merge it" and "No, not now".
+request (number, title, link), its tier, its base and the head commit
+`<sha>`, and an ADR from step 3 if any. Offer "Yes, merge it" and
+"No, not now".
 
 - **No, no answer, or anything but a clear yes:** merge nothing and write
   nothing; the issue stays at `stage:merge`. Stop.
@@ -206,7 +222,10 @@ human approval. Offer "Yes, merge it" and "No, not now".
   Human approval: <owner> instructed the merge on <date>.
   ```
 
-  Then merge and close the stage as in step 5, from `gh pr merge`.
+  Then merge with `gh pr merge <pr> --squash --match-head-commit <sha>` and
+  close the stage as in step 5. A head that moved while the owner answered
+  makes the merge fail: post `## Merge: blocked` with the error, so the next
+  run checks and asks again about the new head.
 
 ## 7. Blocked and waiting
 

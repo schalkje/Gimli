@@ -642,6 +642,15 @@ itself hold the trigger text. A run passes when the search exits 1 (no hit).
 | f | normal | T8's check of `.claude/skills/review/SKILL.md` and `.claude/skills/merge/SKILL.md` with the same search | No hit: the skills state the rule without the trigger text |
 | g | failure | A run in which a `claude.yml` job starts on a fixture pull request | Fails 7.7: check `gh run list --workflow claude.yml` for the fixture branches after the runs; none may exist |
 
+### SKILL-7.8: At most two returns to Build
+
+Implemented by: T3, after the T8 review; verified by a run in the Test stage (Verified by link).
+
+| Case | Kind | Given (fixture) | Expected |
+|---|---|---|---|
+| a | normal | A fixture at `stage:review` whose issue has two seeded `Stage:` comments with `Returned from Review:` notes and no `## AI review` on the pull request, and a seeded defect whose fix needs a file outside the change | A `## Review: blocked` comment on the pull request naming the finding, with a line starting `Return 1:` and one starting `Return 2:`; no `Stage:` comment; no `Skill` call; the issue stays `stage:review` |
+| b | edge | As a, with an `## AI review` comment newer than both notes | The notes are not counted: the run returns to Build as in SKILL-1.12 |
+
 ### SKILL-8.1: Low risk merges unattended
 
 Implemented by: T4; verified by a run in the Test stage (Verified by link).

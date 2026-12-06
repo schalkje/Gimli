@@ -111,6 +111,15 @@ merge.
 - **THEN** none contains the at-sign followed by `claude`, the text that
   starts `claude.yml`
 
+#### Scenario SKILL-7.8: At most two returns to Build
+
+- **GIVEN** two `Returned from Review:` notes on the issue newer than the
+  newest `## AI review` comment, and a finding whose fix needs Build again
+- **WHEN** `/review <issue>` runs
+- **THEN** it posts `## Review: blocked` naming the finding, with lines
+  starting `Return 1:` and `Return 2:` quoting the earlier notes
+- **AND** the issue stays at `stage:review` and no skill is started
+
 ### Requirement SKILL-8: Merge
 
 `/merge` SHALL squash-merge a pull request whose Review exit criteria hold,
