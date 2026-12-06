@@ -1,6 +1,6 @@
 ---
 name: build
-description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /plan handing on after it moves the issue to Build, or by /test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /test. Runs unattended only for risk:low issues.
+description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /plan handing on after it moves the issue to Build, or by /test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch in the change's own worktree with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /test. Runs unattended only for risk:low issues.
 argument-hint: <issue-number>
 ---
 
@@ -33,7 +33,7 @@ follow it with:
 In a non-interactive session on an issue whose risk label is anything other
 than `risk:low`, or that has no `risk:*` label, say that Build for this tier
 needs an interactive session and stop. Do this before touching git: no
-branch, no comment, no label change.
+branch, no worktree, no comment, no label change.
 
 ## 1. Entry checks
 
@@ -61,10 +61,11 @@ branch, no comment, no label change.
   this run is a re-entry, whatever the latest `→ build` transition says. A
   hand-made move to Test also counts; that errs towards re-entry, which only
   adds a read of the pull request's review comments.
-- Refuse to start on a dirty working tree (`git status --porcelain` is not
-  empty). Say what is uncommitted and stop.
 
-## 2. Find or create the branch
+The dirty-tree check comes in step 2, in the change's worktree: the state of
+the checkout the session started in does not matter.
+
+## 2. Find or create the branch and its worktree
 
 Existing work for the issue is identified by an open pull request whose body
 contains `Closes #<n>`:
@@ -80,41 +81,48 @@ non-digit or the end of the line (the search also matches, for example,
 - **A pull request exists and the issue has no `Stage: … → test`
   comment:** Plan opened it for a change folder, or an earlier Build run
   stopped before moving the stage. This is a first build on it, not a
-  re-entry. Run `git fetch origin`, check out its head branch, and
-  `git pull --ff-only`; if that fails, the local branch has diverged from the
-  remote, so stop and say so rather than merging. Continue with step 3, from
-  the tasks not yet `done`.
-- **A pull request exists otherwise:** this is a re-entry. Run `git fetch origin`,
-  check out its head branch, and `git pull --ff-only`; if that fails, the
-  local branch has diverged from the remote, so stop and say so rather than
-  merging. Read the pull request's review comments and threads with
+  re-entry. The change branch is its head branch (`headRefName`). Continue
+  with step 3, from the tasks not yet `done`.
+- **A pull request exists otherwise:** this is a re-entry. The change branch
+  is its head branch (`headRefName`). Read the pull request's review
+  comments and threads with
   `gh pr view <pr> --comments` and `gh api repos/{owner}/{repo}/pulls/<pr>/comments`;
   together with the return note they say what to change. Never create a
   second branch or pull request for the issue.
 - **No pull request:** first look for a branch that already carries
   commits for the issue, which means a previous run stopped before the pull
-  request existed:
+  request existed. Refs are shared by every worktree, so this finds the
+  branch wherever it is held:
 
   ```sh
   git fetch origin
   git log --branches --remotes --not origin/main --grep="Refs #<n>\b" --format=%D
   ```
 
-  If it names a branch, check it out (`git pull --ff-only` if it is on
-  `origin`) and continue from its last commit. Otherwise derive the branch
-  name `<type>/<short-description>` from the plan's first step if it names
-  one, otherwise from the issue: `<type>` is `feature`, `fix`, `docs`, or
-  `chore` by what the issue asks for; `<short-description>` is a few
+  If it names a branch, that is the change branch (a name under `origin/`
+  without that prefix); continue from its last commit. Otherwise derive the
+  branch name `<type>/<short-description>` from the plan's first step if it
+  names one, otherwise from the issue: `<type>` is `feature`, `fix`, `docs`,
+  or `chore` by what the issue asks for; `<short-description>` is a few
   lowercase words from the title joined with hyphens. If that name already
-  exists locally or on `origin`, check it out and continue instead of
-  creating another. Otherwise:
+  exists locally or on `origin`, it is the change branch: continue on it
+  instead of creating another. Otherwise it is a new branch, which the
+  section below creates from `origin/main`. Branch from somewhere else only
+  if the plan says so: then the section's `git worktree add -b` uses that
+  start point instead of `origin/main`.
 
-  ```sh
-  git fetch origin main
-  git checkout -b <type>/<short-description> origin/main
-  ```
+In all three cases, follow section 5, "The change's worktree", of
+`../_shared/preamble.md` with the change branch. It finds the worktree that
+holds the branch or adds one, and brings the branch up to date with
+`git pull --ff-only` when it has an upstream. If it says the branch has
+diverged from the remote, stop and say so rather than merging. From here on
+every command of this skill runs in the worktree, and every file is read and
+written under its path; the checkout the session started in is left as it
+is, whatever branch it is on.
 
-  Branch from somewhere else only if the plan says so.
+Then refuse to start on a dirty working tree in the worktree
+(`git status --porcelain` there is not empty). Say what is uncommitted and
+stop.
 
 ## 3. Implement
 
@@ -141,7 +149,7 @@ as `docs/specs/task-routing/spec.md` (ROUTE-3) and `docs/architecture/agents.md`
 describe. You stay the orchestrator: you choose the task, hand it over, check
 the result and commit. One task at a time:
 
-1. Check that the working tree is clean (`git status --porcelain` is
+1. Check that the worktree is clean (`git status --porcelain` in it is
    empty). Each task ends in a commit, so it is; if it is not, stop and say
    what is uncommitted.
 2. Run `scripts/route.sh <kind> <complexity>` with the task's Kind and
@@ -154,31 +162,37 @@ the result and commit. One task at a time:
 3. Build the context packet: the task's section of `tasks.md`, its Owns list,
    the Decisions section of `design.md`, the spec or delta sections for the
    scenario IDs in its Covers field, the folder's `test-design.md` when the
-   task depends on a `test-design` task, and the Principles section of
-   `docs/architecture/README.md`. Paste them into the prompt; do not tell the
-   agent to read the whole folder.
-4. Run `git fetch origin`, then note the branch
-   (`git symbolic-ref --short HEAD`) and the refs an agent could move, with
-   their commits: `git for-each-ref --format='%(refname) %(objectname)'
-   refs/heads refs/tags refs/stash refs/remotes/origin/<branch>`. That is
-   every local branch and tag, the stash, and this branch's remote copy;
-   other branches on `origin` are left out, so another pull request merging
-   does not stop Build. Then call the Agent tool with `subagent_type` set to the agent, `model`
+   task depends on a `test-design` task, the Principles section of
+   `docs/architecture/README.md`, and the absolute path of the change's
+   worktree from step 2. Paste them into the prompt; do not tell the agent to
+   read the whole folder. Tell the agent to work only in that worktree:
+   absolute paths under it for every file, and every shell command run from
+   it.
+4. Run `git fetch origin`, then note, in the worktree, its branch
+   (`git symbolic-ref --short HEAD`) and `HEAD` (`git rev-parse HEAD`), and
+   the change branch and its remote copy with their commits:
+   `git for-each-ref --format='%(refname) %(objectname)'
+   refs/heads/<branch> refs/remotes/origin/<branch>`. Only these are
+   checked. Other branches, tags and the stash are not: refs, tags and the
+   stash are shared by every worktree of the repository, so a parallel
+   session working on another change moves them, and that must not stop
+   Build. Then call the Agent tool with `subagent_type` set to the agent, `model`
    set to the model, and `effort` set to the effort `route.sh` printed. This
    skill asks for that effort explicitly. Wait for the agent's report.
-5. Fetch and read both again. If either changed, the branch or a ref moved
-   while the agent ran: the agent committed, stashed, switched or pushed
-   despite its rules, or someone else pushed to this branch. Stop: change nothing, do not
+5. Fetch and read them again, in the worktree. If any changed, the change
+   branch, its remote copy or the worktree's `HEAD` moved while the agent
+   ran: the agent committed, switched or pushed despite its rules, or
+   someone else pushed to this branch. Stop: change nothing, do not
    publish, push or move the stage, in an interactive or a non-interactive
    run, and post a `## Build: incomplete` comment saying which ref changed,
    for the user to resolve. Otherwise list what changed with
-   `git status --porcelain --untracked-files=all`; this sees tracked and
-   untracked files in the repository, not gitignored files or files outside
-   it. An agent that reports the task done but changed nothing, on a task
+   `git status --porcelain --untracked-files=all` in the worktree; this sees
+   tracked and untracked files in the worktree, not gitignored files or
+   files outside it. An agent that reports the task done but changed nothing, on a task
    other than `review` whose Owns list is not `none`, has failed the task
    (step 6).
    Every path must be in the task's Owns list. If one is not, revert the
-   paths outside it yourself (`git restore --staged --worktree -- <path>`
+   paths outside it yourself (`git restore --staged --worktree -- <file>`
    for a tracked file, delete an untracked one), then return the task to the
    agent once, with the Owns list and the paths you reverted; the second
    attempt repeats steps 4 and 5 in full. If it changes such a path again, revert it, or keep it when the task
@@ -291,7 +305,7 @@ failed command and a `## Build: incomplete` stop never hand on.
 
 ## 6. Report
 
-Tell the user: the branch, the pull request link, the deviation comments
+Tell the user: the branch, the path of its worktree, the pull request link, the deviation comments
 posted, and the stage the issue is now at. Say that you handed on to
 `/test <n>`, or, if the stage was not moved, that nothing was handed on and
 why.

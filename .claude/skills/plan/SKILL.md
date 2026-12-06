@@ -141,7 +141,7 @@ deleting it. Otherwise start from the templates in
 `docs/changes/README.md`.
 
 Write the draft folder in your scratchpad, not in the repository: Plan does
-not switch branches or write repository files before the user confirms.
+not add a worktree or write repository files before the user confirms.
 A non-interactive run never creates a branch or writes files in the
 repository: its `## Plan: draft` comment carries the draft folder files
 inline instead.
@@ -249,14 +249,18 @@ in this order. For a change folder, first bring the branch and pull request
 up to date. Each step checks whether it is already done, so a rerun after a
 failure repeats this list and skips what earlier runs completed:
 
-1. Refuse to continue on a dirty working tree (`git status --porcelain` is
-   not empty): say what is uncommitted and stop.
-2. Check out the change branch from step 2a: `git fetch origin`, then
-   `git checkout <branch>` and `git pull --ff-only` if it exists, otherwise
-   `git checkout -b <branch> origin/main`. If the pull fails, the branch has
-   diverged from the remote; stop and say so.
-3. Copy the draft folder from the scratchpad to `docs/changes/<n>-<slug>/`,
-   and add its row to the index in `docs/changes/README.md` if it is missing.
+1. Follow section 5, "The change's worktree", of `../_shared/preamble.md`
+   with the change branch from step 2a. It finds the worktree that holds the
+   branch or adds one, creating the branch from `origin/main` if it does not
+   exist yet. If it says the branch has diverged from the remote, stop and
+   say so. From here on every command runs in the worktree, and the starting
+   checkout is left as it is.
+2. Refuse to continue on a dirty working tree in the worktree
+   (`git status --porcelain` there is not empty): say what is uncommitted
+   and stop.
+3. Copy the draft folder from the scratchpad to `docs/changes/<n>-<slug>/`
+   in the worktree, and add its row to the index in `docs/changes/README.md`
+   there if it is missing.
 4. Commit only if `git status --porcelain` shows changes:
    `Add the change folder for #<n>`, or `Update the change folder for #<n>`
    when the folder existed, with `Refs #<n>` and this session's attribution

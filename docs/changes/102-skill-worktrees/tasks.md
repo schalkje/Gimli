@@ -71,7 +71,7 @@ the starting checkout's `git branch --show-current` and `HEAD`).
 - **Complexity:** high
 - **Owns:** `.claude/skills/_shared/preamble.md`, `.claude/skills/plan/SKILL.md`, `.claude/skills/build/SKILL.md`
 - **Covers:** SKILL-9.1, SKILL-9.2, SKILL-9.3, SKILL-9.5, ROUTE-3.1, ROUTE-3.2
-- **Status:** todo
+- **Status:** done
 
 Add the preamble section "The change's worktree" from decisions 1 to 5.
 In `/plan` step 5, replace the checkout with the section and run the dirty
