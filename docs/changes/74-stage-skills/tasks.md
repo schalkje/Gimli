@@ -104,7 +104,7 @@ stage move and the hand-on to `/assess`.
 - **Complexity:** high
 - **Owns:** `.claude/skills/assess/SKILL.md`
 - **Covers:** SKILL-1.8, SKILL-1.9, SKILL-5.1, SKILL-5.2, SKILL-5.3, SKILL-6.1
-- **Status:** todo
+- **Status:** done
 
 Write the skill from the Assess stage of `lifecycle.md`,
 `risk-assessment.md`, the SKILL-5 scenarios and decision 10: scoring the
