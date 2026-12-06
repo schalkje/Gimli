@@ -26,7 +26,7 @@ First create the empty file `C:/Users/jeroe/AppData/Local/Temp/claude/s/76033354
 - **Complexity:** high
 - **Owns:** `docs/fixtures/wt-r2-b.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write `docs/fixtures/wt-r2-b.md` with the single line `Fixture T2`.
 
