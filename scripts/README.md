@@ -178,18 +178,22 @@ why they are so is [ADR 0005](../docs/adr/0005-traceability.md).
 
 ## Tests
 
-Tests live in `scripts/tests/`, one POSIX shell file per script, and run
-without network or `gh`:
+Tests live in `scripts/tests/`, one POSIX shell file per script or concern,
+and run without network or `gh`:
 
 ```sh
 sh scripts/tests/route_test.sh
 sh scripts/tests/trace_test.sh
+sh scripts/tests/skills_test.sh
 ```
 
 Each prints one line per check and a summary, and exits non-zero if any
 check fails. `route_test.sh` reads the routing table from the task routing
 spec and checks `route.sh` against every cell, then the invalid-input
 scenarios. `trace_test.sh` checks `trace.sh` against the traceability spec.
+`skills_test.sh` checks the stage skills in `.claude/skills/` against SKILL-2
+of the stage skills spec: none sets `disable-model-invocation`, and each cites
+the shared preamble and names its stage.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
 Windows.

@@ -80,6 +80,12 @@ How well do tests prove the change?
    section of the pull request body.
 5. Apply the label with `scripts/risk.sh <issue-or-pr> <tier> [note]`, which
    also records the change as a comment. Do not edit `risk:*` labels by hand.
+   Plan passes the issue number and labels the issue; Assess passes the pull
+   request number and labels the pull request, and the issue keeps its Plan
+   label. Assess never lowers a tier a person set: when the diff scores
+   lower, it keeps that tier and records the lower one as a proposal in the
+   Risk assessment section (`/assess`,
+   [SKILL-5](specs/stage-skills/spec.md#requirement-skill-5-assess)).
 
 ## Escalation
 

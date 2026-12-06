@@ -183,7 +183,7 @@ line says the skills hand on, and a `## Testing` section names
 - **Complexity:** low
 - **Owns:** `docs/risk-assessment.md`, `docs/changes/README.md`, `scripts/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 `risk-assessment.md`: Procedure step 5 says Plan labels the issue and
 Assess the pull request, and that Assess never lowers a human-set tier.
