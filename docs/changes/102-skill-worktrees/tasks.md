@@ -53,7 +53,7 @@ earlier evidence.
 - **Complexity:** medium
 - **Owns:** `docs/changes/102-skill-worktrees/test-design.md`
 - **Covers:** SKILL-9.1, SKILL-9.2, SKILL-9.3, SKILL-9.4, SKILL-9.5, ROUTE-3.1, ROUTE-3.2
-- **Status:** todo
+- **Status:** done
 
 Write one case table per scenario. For SKILL-9.5, the fixtures
 `skills_test.sh` builds: a skill with `git checkout -b`, one with
