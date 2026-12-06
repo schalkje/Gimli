@@ -1,8 +1,7 @@
 ---
 name: refine
-description: Run the Refine stage of the Gimli lifecycle on a GitHub issue. Reads the issue, reports gaps against the work item template, asks the user about them in small batches, drafts the refined body, and only after confirmation writes it back and moves the issue to the Plan stage.
+description: Run the Refine stage of the Gimli lifecycle on a GitHub issue. Started by the user. Reads the issue, reports gaps against the work item template, asks the user about them in small batches, drafts the refined body, and only after confirmation writes it back, moves the issue to the Plan stage and hands on to /plan.
 argument-hint: <issue-number>
-disable-model-invocation: true
 ---
 
 # /refine $ARGUMENTS
@@ -99,8 +98,13 @@ items were cut or which criteria were added, so the Plan stage can see it
 without diffing the body. If the body was already complete and left
 untouched, say so in the note.
 
+If `scripts/stage.sh` posted the `Stage: refine → plan` comment, hand on:
+invoke the Skill tool with skill `plan` and arguments `<n>`, the number
+alone. Hand on only after a stage move this run made; a non-interactive run
+never moves the stage, so it never hands on.
+
 ## 6. Report
 
 Tell the user: the issue link, the stage it is now at, the decisions recorded,
-and any new issues created by a split. Suggest `/plan <n>` as the next step if
-that skill exists.
+and any new issues created by a split. Say that you handed on to `/plan <n>`,
+or, if the stage was not moved, that nothing was handed on.

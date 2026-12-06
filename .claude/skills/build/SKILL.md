@@ -1,8 +1,7 @@
 ---
 name: build
-description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test. Runs unattended only for risk:low issues.
+description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /plan handing on after it moves the issue to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /test. Runs unattended only for risk:low issues.
 argument-hint: <issue-number>
-disable-model-invocation: true
 ---
 
 # /build $ARGUMENTS
@@ -284,8 +283,15 @@ issue and not only in a transcript; then report the same to the user. The
 next run of this skill resumes from the existing branch and does not repeat
 the completed steps.
 
+If step 4 posted the `Stage: build → test` comment, hand on: invoke the Skill
+tool with skill `test` and arguments `<n>`, the number alone. Hand on only
+after a stage move this run made, in an interactive run and in a
+non-interactive `risk:low` run alike. A declined publish confirmation, a
+failed command and a `## Build: incomplete` stop never hand on.
+
 ## 6. Report
 
 Tell the user: the branch, the pull request link, the deviation comments
-posted, and the stage the issue is now at. The next stage is Test: run the
-checks the plan names and record the output for the pull request body.
+posted, and the stage the issue is now at. Say that you handed on to
+`/test <n>`, or, if the stage was not moved, that nothing was handed on and
+why.

@@ -120,7 +120,7 @@ until `/review` exists.
 - **Complexity:** medium
 - **Owns:** `.claude/skills/refine/SKILL.md`, `.claude/skills/plan/SKILL.md`, `.claude/skills/build/SKILL.md`
 - **Covers:** SKILL-1.1, SKILL-1.4, SKILL-1.5, SKILL-1.6, SKILL-1.7, SKILL-2.1
-- **Status:** todo
+- **Status:** done
 
 Remove `disable-model-invocation: true` from the three skills and say in
 each description that it starts from the user or from the previous stage's
