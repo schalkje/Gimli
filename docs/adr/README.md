@@ -70,3 +70,4 @@ status line.
 | [0005](0005-traceability.md) | Trace every scenario to a passing check, evidence or a stated gap | Accepted |
 | [0006](0006-stage-skills-hand-on.md) | Stage skills hand on to the next stage | Accepted |
 | [0007](0007-tiered-review-and-low-risk-merge.md) | Review rounds capped by risk tier, and unattended merge for low risk | Accepted |
+| [0008](0008-one-change-one-worktree.md) | One change, one worktree: stage skills never switch a checkout | Accepted |

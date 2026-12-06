@@ -139,7 +139,7 @@ Create `.gitignore` with `.claude/worktrees/`.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0008-one-change-one-worktree.md`, `docs/adr/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write ADR 0008, status `Accepted`, from `docs/adr/template.md`: the Shifu
 incident as context; one change, one worktree as the decision; plain
