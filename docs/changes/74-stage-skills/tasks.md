@@ -24,7 +24,7 @@ its status in the commit that completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`, `docs/specs/README.md`
 - **Covers:** SKILL-1.1, SKILL-1.2, SKILL-1.3, SKILL-1.4, SKILL-1.5, SKILL-1.6, SKILL-1.7, SKILL-1.8, SKILL-1.9, SKILL-2.1, SKILL-2.2, SKILL-2.3, SKILL-3.1, SKILL-3.2, SKILL-3.3, SKILL-3.4, SKILL-3.5, SKILL-3.6, SKILL-3.7, SKILL-3.8, SKILL-3.9, SKILL-4.1, SKILL-4.2, SKILL-4.3, SKILL-4.4, SKILL-5.1, SKILL-5.2, SKILL-5.3, SKILL-6.1, SKILL-6.2
-- **Status:** todo
+- **Status:** done
 
 Create `docs/specs/stage-skills/spec.md` from the spec template with the
 delta's requirements, prefix `SKILL`, header naming the skill files and ADR
