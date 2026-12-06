@@ -198,7 +198,7 @@ The documentation is layered: start here and follow the links down. The
 ├── .claude/agents/               one agent per task kind, for /build
 ├── .github/ISSUE_TEMPLATE/       the work item template that starts the cycle
 ├── .github/PULL_REQUEST_TEMPLATE.md
-├── .github/workflows/            AI review and @claude workflows
+├── .github/workflows/            CI, AI review and @claude workflows
 ├── .claude-plugin/               marketplace serving the vendored plugin
 ├── vendor/claude-plugins/        the code-review plugin, vendored verbatim
 └── assets/                       logo

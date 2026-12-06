@@ -62,8 +62,9 @@ lifecycle described in `docs/lifecycle.md`.
 - `docs/repository-settings.md`: the `protect-main` ruleset and merge settings.
 - `scripts/`: the stage, risk, guard, routing and traceability helpers and the
   ruleset setup, documented in `scripts/README.md`; their tests in `scripts/tests/`.
-- `.github/workflows/`: the AI review (`claude-code-review.yml`) and the
-  mention workflow (`claude.yml`).
+- `.github/workflows/`: the AI review (`claude-code-review.yml`), the
+  mention workflow (`claude.yml`), and CI (`ci.yml`), which runs
+  `scripts/trace.sh` on every pull request and push to `main`.
 - `.github/ISSUE_TEMPLATE/`: the work item template that starts the cycle.
 - `.github/PULL_REQUEST_TEMPLATE.md`: the pull request template that carries
   evidence and the final risk assessment.

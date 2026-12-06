@@ -190,7 +190,9 @@ Each prints one line per check and a summary, and exits non-zero if any
 check fails. `route_test.sh` reads the routing table from the task routing
 spec and checks `route.sh` against every cell, then the invalid-input
 scenarios. `trace_test.sh` checks `trace.sh` against the traceability spec.
-Running the tests in CI is later work.
+CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
+every pull request to `main` and every push to `main`, on Linux, macOS and
+Windows.
 
 **Naming convention.** A test proves a scenario by printing
 `ok <ID>: <description>` for a passing check and `FAIL <ID>: ...` for a

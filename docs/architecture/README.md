@@ -34,7 +34,7 @@ flowchart LR
 | Agents | `.claude/agents/` | Do one task of a change folder each, for `/build`, on the model and effort the routing table gives; described in [Agents](agents.md). |
 | Scripts | `scripts/` | Deterministic helpers for stage and risk labels, the duplicate guard, task routing, traceability (`trace.sh`), and the ruleset. |
 | Templates | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Shape the work item that starts the cycle and the pull request that carries the evidence. |
-| Workflows | `.github/workflows/` | Run the AI review when a pull request is marked ready, and answer `@claude` mentions. |
+| Workflows | `.github/workflows/` | Run the tests and the traceability check on every pull request and push to `main` (CI), run the AI review when a pull request is marked ready, and answer `@claude` mentions. |
 | Vendored plugin | `vendor/claude-plugins/`, `.claude-plugin/` | The `code-review` plugin the AI review runs, copied verbatim from upstream. |
 | GitHub | the repository | The system of record: issues, pull requests, labels, comments, and the `protect-main` ruleset. |
 
