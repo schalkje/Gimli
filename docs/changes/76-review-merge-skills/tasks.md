@@ -40,7 +40,7 @@ and ADR 0007 to the header, and say Review and Merge are covered.
 - **Complexity:** medium
 - **Owns:** `docs/changes/76-review-merge-skills/test-design.md`
 - **Covers:** SKILL-1.10, SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
-- **Status:** todo
+- **Status:** done
 
 Replace the starting points with one case table per scenario: the fixture
 issue or pull request, the run, and the exact comments, stage transitions,
