@@ -2,8 +2,10 @@
 
 Part of the [Gimli documentation](../README.md#documentation).
 
-The Claude workflows in `.github/workflows/` run code from outside this
-repository: two GitHub Actions and the `code-review` plugin. Each is pinned, so
+The workflows in `.github/workflows/` run code from outside this repository:
+two GitHub Actions and the `code-review` plugin. The Claude workflows,
+`claude-code-review.yml` and `claude.yml`, use all three; the CI workflow,
+`ci.yml`, uses only `actions/checkout`. Each is pinned, so
 an upstream change cannot alter how pull requests are reviewed, or what the
 review is allowed to do, without a reviewed pull request here, except what
 the pinned action downloads at run time (see the limits under What the
@@ -15,7 +17,7 @@ pull request through the lifecycle (`lifecycle.md`).
 
 | Dependency | Where | Pinned to |
 |---|---|---|
-| `actions/checkout` | `claude-code-review.yml`, `claude.yml` | Commit SHA, version in a trailing comment |
+| `actions/checkout` | `claude-code-review.yml`, `claude.yml`, `ci.yml` | Commit SHA, version in a trailing comment |
 | `anthropics/claude-code-action` | `claude-code-review.yml`, `claude.yml` | Commit SHA, version in a trailing comment |
 | `code-review` plugin | `vendor/claude-plugins/code-review/` | A verbatim copy of an upstream commit, recorded in `vendor/claude-plugins/README.md` |
 
@@ -167,8 +169,8 @@ it is a setting outside this repository and is not changed here.
    Use `anthropics/claude-code-action` and `v1` for the other action. For a
    new major version, read its release notes first; that is a change in what
    the workflow does, not only a pin.
-2. Replace the SHA and the trailing version comment in **both** workflows, so
-   they stay on the same version:
+2. Replace the SHA and the trailing version comment in **every** workflow
+   that uses the action, so they stay on the same version:
 
    ```yaml
    - uses: actions/checkout@<sha> # v6.1.0
