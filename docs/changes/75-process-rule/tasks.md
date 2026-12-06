@@ -63,7 +63,7 @@ Build uses an agent", after the Owns check.
 - **Complexity:** low
 - **Owns:** .claude/agents/gimli-implement.md, .claude/agents/gimli-test-unit.md, .claude/agents/gimli-test-e2e.md, .claude/agents/gimli-review.md
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Add one Rules line to each, the same in all four, pointing to the
 "Processes" section of `docs/architecture/agents.md`, and add the

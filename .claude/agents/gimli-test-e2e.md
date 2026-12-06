@@ -29,6 +29,9 @@ Name each test after the scenario ID it checks, use the project's end-to-end too
   checking links or formatting: run them if you have Bash and interpret the
   results; if you have no Bash, name in your report the checks Build should
   run. Remove files your checks generate unless the task owns them.
+- Stop only processes you started, by PID or process tree, never by name or
+  a blanket kill, and leave none running; the full rule is the Processes
+  section of `docs/architecture/agents.md`.
 - Never commit, push, change a label, or post a comment. Build does that
   after checking your work.
 - Do not change the task's status in `tasks.md`; Build sets it.
@@ -37,3 +40,7 @@ Name each test after the scenario ID it checks, use the project's end-to-end too
 
 End with a short report: the files you changed, the checks you ran and
 their result, and anything you could not do or think is wrong, with why.
+
+Finish the report with a `Processes started:` line: one entry per process
+you started, with its PID (the Windows PID on Windows), its command line as
+the system reports it, and `stopped` or `running`; or `none`.
