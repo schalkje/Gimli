@@ -105,7 +105,7 @@ else
   not_ok "ROUTE-1.4: the spec's table has $TABLE_ROWS rows, $NKINDS of them with three cells"
 fi
 
-check_route "ROUTE-1.1" implement high "gimli-implement opus high"
+check_route "ROUTE-1.1" implement high "gimli-implement sonnet high"
 check_route "ROUTE-1.2" docs low "gimli-docs haiku low"
 check_route "ROUTE-1.3" review low "gimli-review sonnet high"
 
