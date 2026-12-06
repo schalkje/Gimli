@@ -51,13 +51,18 @@ Refine.
    the PID, the command and `stopped` or `running`, or the word `none`.
 4. **Build's check.** After the Owns check, Build checks each PID in the
    line: `tasklist /FI "PID eq <pid>"` on Windows, `kill -0 <pid>`
-   elsewhere. A PID still running whose image still matches the reported
-   command is the session's own process: Build stops it by its process tree
-   and records a `## Build: deviation` naming it. A PID whose image no longer
-   matches is left alone, since the number may have been reused. If Build
-   cannot stop it, it names it to the owner with the PID and command. A
-   report without the line is recorded as a deviation; it does not fail the
-   task. Build never stops a process by name or outside that process tree.
+   elsewhere. For a PID still running, Build reads its command line
+   (`powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter
+   'ProcessId=<pid>').CommandLine"` on Windows, `ps -o args= -p <pid>`
+   elsewhere). If it is the reported command, the process is the session's
+   own: Build stops it by its process tree and records a
+   `## Build: deviation` naming it. If it differs, the number may have been
+   reused, possibly by another process with the same image, such as the
+   owner's own `node.exe`: Build leaves it alone and records the mismatch.
+   If Build cannot stop its own process, it names it to the owner with the
+   PID and command. A report without the line is recorded as a deviation; it
+   does not fail the task. Build never stops a process by name or outside
+   that process tree.
 5. **Commands in the procedure, not a script.** The check is two commands
    with no parsing worth testing; a script and its test are left for when a
    second skill needs them. Recommended; the owner may ask for a script.
@@ -87,7 +92,7 @@ process rule, and decides nothing `docs/adr/README.md` asks an ADR for.
   Build's check catches a process left running, but not a blanket kill
   already done; the deviation record makes a breach visible, and
   enforcement can be revisited with #64.
-- **A reused PID.** Build compares the image name before stopping anything
-  and otherwise only reports.
+- **A reused PID.** Build compares the full command line, not only the
+  image name, before stopping anything, and otherwise only reports.
 - **Wording drift.** The four agents' Rules sections are identical today;
   T4 keeps them identical.

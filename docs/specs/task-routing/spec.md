@@ -145,6 +145,8 @@ the commit itself.
 - **AND** a PID still running under the reported command is stopped by its
   process tree and recorded as a deviation, or, if Build cannot stop it,
   named to the owner with its PID and command
+- **AND** a PID running under another command is left alone, since the
+  number may have been reused, and recorded as a deviation
 - **AND** a report without a `Processes started:` line is recorded as a
   deviation
 - **AND** Build stops no process by image name and none outside that PID's
