@@ -108,7 +108,7 @@ non-digit or the end of the line (the search also matches, for example,
   exists locally or on `origin`, it is the change branch: continue on it
   instead of creating another. Otherwise it is a new branch, which the
   section below creates from `origin/main`. Branch from somewhere else only
-  if the plan says so: then the section's `git worktree add -b` uses that
+  if the plan says so: then the section's `git worktree add --no-track -b` uses that
   start point instead of `origin/main`.
 
 In all three cases, follow section 5, "The change's worktree", of

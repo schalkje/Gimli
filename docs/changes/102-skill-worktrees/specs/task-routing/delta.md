@@ -32,8 +32,8 @@ None.
   with what `route.sh` gave
 - **AND** the change branch, the branch's remote copy and the `HEAD` of the
   change's worktree are as before the agent ran; if not, Build stops
-  without publishing and reports it. Refs of other branches, which parallel
-  sessions move, are not checked.
+  without publishing and reports it. Other branches, tags and the
+  stash, which parallel sessions move, are not checked.
 
 ## REMOVED
 

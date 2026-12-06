@@ -65,7 +65,7 @@ follow, the agent reads when it needs it.
    repairing it. Other branches, tags and the stash are shared by every
    worktree and moved by parallel sessions, so the check ignores them
    ([task routing spec](../specs/task-routing/spec.md), ROUTE-3.2). The check sees tracked and untracked files in the
-   repository, not gitignored files or files outside it. A task the agent cannot finish is fixed by Build as a
+   change's worktree, not gitignored files or files outside it. A task the agent cannot finish is fixed by Build as a
    deviation, with a `Fixed-by: build` line in its commit, or deferred with
    the agent's changes reverted.
 5. Build sets the task's status and commits, with a line

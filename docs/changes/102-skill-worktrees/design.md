@@ -40,7 +40,8 @@ for people and sessions goes in a new section of
    - otherwise, if `<branch>` exists locally or on `origin`, runs
      `git worktree add <path> <branch>` (git creates a tracking branch from
      `origin/<branch>` when there is no local one);
-   - otherwise, runs `git worktree add -b <branch> <path> origin/main`.
+   - otherwise, runs `git worktree add --no-track -b <branch> <path> origin/main`,
+     so `origin/main` does not become the branch's upstream.
    Then, in the worktree, `git pull --ff-only` when the branch has an
    upstream; a failure means the branch diverged: stop and say so.
 3. **Where worktrees live.** `<path>` is
@@ -116,7 +117,7 @@ This section is the plan's Documentation entry.
 
 - **A skill keeps a stale step.** A checkout step left in one skill puts
   that skill back in the shared checkout. SKILL-9.5 fails on any
-  `git checkout`, `git switch` or `gh pr checkout` in a `SKILL.md`, and T8
+  `git checkout`, `git switch` or `gh pr checkout` in a `SKILL.md`, and T9
   reviews each skill against the section.
 - **The session does not stay in the worktree.** A Bash `cd` may not carry
   over in every harness. Decision 4 asks for absolute paths as well, and the

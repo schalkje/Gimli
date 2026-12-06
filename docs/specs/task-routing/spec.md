@@ -119,8 +119,8 @@ the commit itself.
   with what `route.sh` gave
 - **AND** the change branch, the branch's remote copy and the `HEAD` of the
   change's worktree are as before the agent ran; if not, Build stops
-  without publishing and reports it. Refs of other branches, which parallel
-  sessions move, are not checked.
+  without publishing and reports it. Other branches, tags and the
+  stash, which parallel sessions move, are not checked.
 
 **Verified by:** not yet: verified by a run of the new `/build` in the Test stage of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
 

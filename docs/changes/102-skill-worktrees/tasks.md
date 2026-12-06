@@ -156,7 +156,7 @@ index.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-9.1, SKILL-9.2, SKILL-9.3, SKILL-9.4, SKILL-9.5, ROUTE-3.1, ROUTE-3.2
-- **Status:** todo
+- **Status:** done
 
 Check every skill that touches the change branch against the preamble
 section and design decisions 1 to 10, the docs against the skills, and run

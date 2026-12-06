@@ -77,8 +77,8 @@ and go to the report (SKILL-1.8).
 
 ## 2. The test commands
 
-The commands are in the project's `CLAUDE.md`, at the repository root of the
-checked-out branch, under the level-2 heading `## Testing`, up to the next
+The commands are in the project's `CLAUDE.md`, at the root of the change's
+worktree, under the level-2 heading `## Testing`, up to the next
 level-1 or level-2 heading: the first backticked text of each bullet is one
 command, named in comments exactly as written there.
 
@@ -88,7 +88,7 @@ has no backticked command, post `## Test: blocked` saying `CLAUDE.md` has no
 
 ## 3. Run the commands
 
-Run each command from the repository root with the Bash tool, saving its
+Run each command from the root of the change's worktree with the Bash tool, saving its
 full output and exit status to the scratchpad. A command that runs for
 minutes, such as `scripts/trace.sh` on Windows, gets the tool's longest
 timeout or runs in the background.

@@ -46,6 +46,8 @@ session runs in. Read with `gh` (`gh pr view`, `gh pr diff`, `gh pr checks`,
 `--delete-branch`: GitHub deletes the head branch, and that flag would also
 delete or switch the local branch. Nothing here needs local refs; if you
 ever do, `git fetch origin` is the only git command allowed, and say why.
+The one exception is the read-only `git worktree list --porcelain` of the
+report, which changes nothing.
 
 **Never change the ruleset or the merge settings**, and never merge with
 `--admin`, `--auto` or another method than `--squash` (`CLAUDE.md`).

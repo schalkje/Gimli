@@ -91,7 +91,10 @@ section finds or adds its worktree, `<path>`, and moves the run there.
 
 2. **A worktree holds the branch:** the entry whose `branch` line is
    `refs/heads/<branch>`. Its `worktree` line is `<path>`, wherever it is.
-   Use it and add no other.
+   Use it and add no other. This may be the checkout the session started
+   in, when that checkout has the branch: use it as it is. An entry that
+   also has a `prunable` line has lost its folder: run `git worktree prune`
+   and list again.
 3. **No worktree holds it:** `<path>` is `.claude/worktrees/<name>` under the
    main worktree's root, where `<name>` is `<branch>` with every `/`
    replaced by `-` (`feature/x` gives `feature-x`). The root is the parent
@@ -112,10 +115,12 @@ section finds or adds its worktree, `<path>`, and moves the run there.
    ```
 
    Otherwise create the branch from `origin/main`, never from local `main`
-   or the current `HEAD`:
+   or the current `HEAD`. `--no-track` keeps git from making `origin/main`
+   the new branch's upstream; the branch gets its own upstream at its first
+   `git push -u origin <branch>`:
 
    ```sh
-   git worktree add -b <branch> <path> origin/main
+   git worktree add --no-track -b <branch> <path> origin/main
    ```
 
 4. In `<path>`, if the branch has an upstream
