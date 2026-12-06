@@ -31,7 +31,10 @@ lifecycle described in `docs/lifecycle.md`.
   approval, is a process rule GitHub does not check.
 - Merge a `risk:medium` or higher pull request only on the owner's explicit
   instruction in that session, and record it in a pull request comment first:
-  `Human approval: <owner> instructed the merge on <date>.`
+  `Human approval: <owner> instructed the merge on <date>.` `/merge` follows
+  this rule: it merges `risk:low` pull requests with no human step, except
+  one that adds an ADR, and asks
+  the owner for `risk:medium` and higher.
 - Do not change, disable or delete the ruleset or the repository's merge
   settings unless the owner asks in that session. The admin credentials Claude
   runs with could; that is why this rule exists.

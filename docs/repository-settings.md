@@ -49,7 +49,9 @@ it still works.
 The ruleset does not require status checks, resolved conversations, or
 approvals. Those Review exit criteria in `lifecycle.md`, and the definition of
 human approval there, are rules the people and agents following the lifecycle
-keep; GitHub does not check them. The CI workflow (`.github/workflows/ci.yml`)
+keep; GitHub does not check them. `/merge` checks them before it merges: the
+`risk:*` label, a `## AI review` comment newer than the head commit, green CI
+and resolved review threads. The CI workflow (`.github/workflows/ci.yml`)
 runs on every pull request, but its checks are not required: making them
 required changes the ruleset, which needs the owner's request.
 
