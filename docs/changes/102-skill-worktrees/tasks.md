@@ -104,7 +104,7 @@ its meaning, and name the worktree to remove in the report (decision 10).
 - **Complexity:** medium
 - **Owns:** `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-9.5
-- **Status:** todo
+- **Status:** done
 
 Add the SKILL-9.5 check and its fixture cases from `test-design.md` to
 `skills_test.sh`, in the pattern of the SKILL-2 checks, and update its
