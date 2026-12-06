@@ -14,7 +14,7 @@ Part of the [change folder for #127](design.md).
 - **Complexity:** low
 - **Owns:** `docs/fixtures/wt-r2-a.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 First create the empty file `C:/Users/jeroe/AppData/Local/Temp/claude/s/760333545754/scratchpad/t102/ready-r2` with `touch`. Then wait until the file `C:/Users/jeroe/AppData/Local/Temp/claude/s/760333545754/scratchpad/t102/go-r2` exists, with `until [ -e C:/Users/jeroe/AppData/Local/Temp/claude/s/760333545754/scratchpad/t102/go-r2 ]; do sleep 2; done`, for at most 15 minutes. Then write `docs/fixtures/wt-r2-a.md` with the single line `Fixture T1`.
 
