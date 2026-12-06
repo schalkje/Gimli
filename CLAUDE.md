@@ -81,13 +81,6 @@ lifecycle described in `docs/lifecycle.md`.
   `vendor/claude-plugins/README.md` as `docs/workflow-dependencies.md`
   describes.
 
-## Testing
-
-The test commands `/test` runs, from the repository root:
-
-- `scripts/trace.sh`: runs every `scripts/tests/*_test.sh` and reports each
-  spec scenario as tested, evidenced, not yet, failing or uncovered.
-
 ## Conventions
 
 - Branch names: `<type>/<short-description>`, for example `feature/refine-skill`
