@@ -106,7 +106,7 @@ flat cap of two, and no unattended merge. Add it to the index.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Update the Principles line on what runs unattended; the Review stage: the
 round cap per tier and when a loop ends, the fix-or-return rule, and a

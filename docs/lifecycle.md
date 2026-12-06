@@ -27,8 +27,11 @@ flowchart LR
   effective review. Today this means `/build` runs unattended, through to the
   draft pull request, only for `risk:low` issues. The stage skills hand on to
   the next stage's skill ([ADR 0006](adr/0006-stage-skills-hand-on.md)), so
-  after Build the work runs through Test, Evidence and Assess without the owner
-  invoking each stage, and stops where the tier needs a human.
+  after Build the work runs through Test, Evidence, Assess and Review to Merge
+  without the owner invoking each stage, and stops where the tier needs a
+  human: `/merge` merges a `risk:low` pull request with no human step and asks
+  the owner for `risk:medium` and higher
+  ([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
 - **Each stage has explicit exit criteria.** A stage is complete only when its
   exit criteria are met and its artifact exists. Stages are not skipped.
 - **Evidence over assertion.** A claim that something works is backed by test
@@ -212,7 +215,7 @@ The change is reviewed by the path the risk tier requires.
 | | |
 |---|---|
 | Entry | `stage:review`. |
-| Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
+| Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
 | Artifact | A `## AI review` comment resolving every AI review finding, the `Human approval:` comment where the tier requires one, and resolved review threads on the pull request. |
 | Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment. Every required human approval is recorded in a `Human approval:` comment (see below). The Documentation section matches the diff. All review threads are resolved. CI is green. |
 | Label | `stage:merge` |
@@ -260,6 +263,12 @@ it, including after a return to Build or commits by `@claude`. In any of
 those cases, run `/code-review <pr>` in Claude Code on the final diff and
 resolve its findings in the `## AI review` comment as well.
 
+`/review <issue>` does this stage
+([SKILL-7](specs/stage-skills/spec.md#requirement-skill-7-review)). It uses
+the workflow's review when it is present, complete and current, and the local
+review otherwise, and it never merges
+([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
+
 ### 9. Merge
 
 The change is merged and the issue is closed.
@@ -267,10 +276,20 @@ The change is merged and the issue is closed.
 | | |
 |---|---|
 | Entry | `stage:merge`. |
-| Activity | For `risk:medium` and higher, post the `Human approval:` comment first if Review has not. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `risk:low` pull requests may auto-merge, except one that adds an ADR: its number is checked against `main` at merge, so it is merged by hand. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically. |
+| Activity | For `risk:medium` and higher, post the `Human approval:` comment first if Review has not. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/merge` merges `risk:low` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, so it is merged by hand. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically. |
 | Artifact | Squash commit on `main`; closed issue. |
 | Exit | Change is on `main`. Issue is closed. |
 | Label | None; the issue is closed. |
+
+`/merge <issue>` does this stage
+([SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge)). It checks
+the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
+newer than the head commit, green CI and resolved threads. It returns a pull
+request whose ADR number `main` has taken to Build, merges `risk:low` with no
+question unless it adds an ADR, and for `risk:medium` and higher merges only
+on the owner's instruction in an interactive session, recording the
+`Human approval:` comment first. It never changes the local checkout's branch
+([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
 
 ## Returning to an earlier stage
 
@@ -286,9 +305,10 @@ Test reveals a design problem (back to Plan); Review requests changes
 
 ## What is not yet automated
 
-This document describes the target process. Stages without a skill below are
-executed by a person working with Claude Code interactively, using
-`scripts/stage.sh` for transitions. The skills hand on to each other
+This document describes the target process. Every stage has a skill, a
+workflow or, for Idea, an issue template; a person can still carry out any
+stage interactively with Claude Code, using `scripts/stage.sh` for
+transitions. The skills hand on to each other
 ([ADR 0006](adr/0006-stage-skills-hand-on.md)).
 
 | Stage | Implementation |
@@ -300,5 +320,5 @@ executed by a person working with Claude Code interactively, using
 | Test | `/test <issue>` skill in `.claude/skills/test/` |
 | Evidence | `/evidence <issue>` skill in `.claude/skills/evidence/`, filling the pull request template `.github/PULL_REQUEST_TEMPLATE.md` |
 | Assess | `/assess <issue>` skill in `.claude/skills/assess/` |
-| Review | AI review via `.github/workflows/claude-code-review.yml` when the pull request is marked ready; `/code-review <pr>` as local fallback. See [`ai-review.md`](ai-review.md) |
-| Merge | Manual, with `scripts/stage.sh <issue> close` |
+| Review | `/review <issue>` skill in `.claude/skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/review` falls back to the local `/code-review <pr>`. See [`ai-review.md`](ai-review.md) |
+| Merge | `/merge <issue>` skill in `.claude/skills/merge/` |
