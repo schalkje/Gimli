@@ -68,6 +68,29 @@ issue**:
 - it is closed when every child is closed or dropped, with a comment linking
   each child.
 
+## Parallel sessions and worktrees
+
+Sessions on different issues run side by side, so no session may change what
+another session has checked out. The rules ([ADR
+0008](adr/0008-one-change-one-worktree.md)):
+
+- One issue has one worktree, under `.claude/worktrees/`, with the change's
+  branch checked out in it. The stage skills create and use it as
+  [the shared preamble](../.claude/skills/_shared/preamble.md) section 5
+  describes.
+- Never run `git checkout` or `git switch` in a checkout another session may
+  use.
+- Branch from `origin/main` after `git fetch origin`, and compare with
+  `origin/main`. `git fetch origin main:main` is refused while any worktree
+  has `main` checked out. Update a checkout that is on `main` only with
+  `git pull --ff-only` in that checkout, never from another worktree.
+- After the pull request is merged, remove the worktree and the branch, but
+  only once the branch tip equals the merged pull request's head commit.
+  `/merge` names the worktree in its report.
+- Each worktree needs its own dependency install, for a project that has one.
+  A test suite sensitive to CPU contention, such as a browser end-to-end
+  suite, may need to run in one session at a time.
+
 ## Documentation rule
 
 Documentation is the specification, so a change that alters what a document
@@ -148,7 +171,7 @@ The change is implemented on a branch.
 | | |
 |---|---|
 | Entry | Issue has `stage:build`. |
-| Activity | Create a branch named per `CLAUDE.md` conventions, or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
+| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
 | Artifact | A branch with commits, and a draft pull request referencing the issue, opened by Build or, for a change with a folder, by Plan. |
 | Exit | All planned steps are implemented or explicitly deferred with a reason recorded on the issue. The draft pull request exists. |
 | Label | `stage:test` |

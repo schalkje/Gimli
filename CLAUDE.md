@@ -110,5 +110,8 @@ The test commands `/test` runs, from the repository root:
 - One change is one issue and one pull request. A large change gets a change
   folder at Plan instead of being split; work that is really several changes
   becomes children of a parent issue (`docs/lifecycle.md`, Parent issues).
+- Each issue works in its own worktree under `.claude/worktrees/`; never
+  `git checkout` or `git switch` in a shared checkout (`docs/lifecycle.md`,
+  Parallel sessions and worktrees).
 - When a stage cannot be completed as specified, say so explicitly in the issue
   or pull request rather than silently adapting the process.

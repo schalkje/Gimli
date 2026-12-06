@@ -118,7 +118,7 @@ header comment.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `docs/architecture/agents.md`, `CLAUDE.md`, `.gitignore`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Add the section "Parallel sessions and worktrees" to `lifecycle.md`: one
 issue, one worktree under `.claude/worktrees/`; never `git checkout` or
