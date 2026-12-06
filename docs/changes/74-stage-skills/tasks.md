@@ -152,7 +152,7 @@ each stage, and an external runner (#46, Track C). Add it to the index.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Update the Principles line on what runs unattended; the Test stage (test
 commands from `CLAUDE.md`, what counts as CI, the setup-change exception in

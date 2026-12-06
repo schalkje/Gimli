@@ -25,7 +25,10 @@ flowchart LR
   using `risk-assessment.md`. Low-risk changes may proceed autonomously;
   higher-risk changes are presented to a human with everything needed for an
   effective review. Today this means `/build` runs unattended, through to the
-  draft pull request, only for `risk:low` issues.
+  draft pull request, only for `risk:low` issues. The stage skills hand on to
+  the next stage's skill ([ADR 0006](adr/0006-stage-skills-hand-on.md)), so
+  after Build the work runs through Test, Evidence and Assess without the owner
+  invoking each stage, and stops where the tier needs a human.
 - **Each stage has explicit exit criteria.** A stage is complete only when its
   exit criteria are met and its artifact exists. Stages are not skipped.
 - **Evidence over assertion.** A claim that something works is backed by test
@@ -154,10 +157,13 @@ Automated tests are run against the change.
 | | |
 |---|---|
 | Entry | Draft pull request exists with `stage:test`. |
-| Activity | Run the full automated test suite locally and in CI. Run `scripts/trace.sh`, which runs every test and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. Fix failures and return to Build if the fix is non-trivial. |
-| Artifact | Green CI on the pull request. Test output captured. |
-| Exit | CI is green. `scripts/trace.sh` exits 0: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
+| Activity | Run the full automated test suite locally and in CI. Run `scripts/trace.sh`, which runs every test and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. The project's test commands are the ones listed under `## Testing` in its `CLAUDE.md`; CI means every check on the pull request's head commit except the AI review. Capture the output in a `## Test` comment on the pull request. Fix failures and return to Build if the fix is non-trivial. A fix is trivial, and made in place, when it touches only files the change already touches and changes no spec, plan, acceptance criterion or test expectation; it is recorded as a `## Build: deviation` comment. Any other fix returns to Build. Two failed attempts at the same check stop the stage. |
+| Artifact | Green CI on the pull request, and the `## Test` comment. |
+| Exit | CI is green, or, for a project's setup change only, the project has no CI yet, the full local test output is in the `## Test` comment with a `Setup-change exception:` line, and an open issue to add CI is linked; the exception is used once per repository. `scripts/trace.sh` exits 0: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
 | Label | `stage:evidence` |
+
+`/test <issue>` does this stage; what it does is in
+[SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test).
 
 ### 6. Evidence
 
@@ -166,10 +172,13 @@ The pull request is completed with everything a reviewer needs.
 | | |
 |---|---|
 | Entry | `stage:evidence`. |
-| Activity | Fill the pull request template: summary, linked issue, acceptance criteria and evidence (one row per criterion, keyed by the criterion's `AC<n>` identifier), documentation (the documents updated, starting from the plan's list), test output, including the `scripts/trace.sh` lines for the scenarios the change touches, or screenshots, known limitations, deviations from plan (summarising the deviation comments on the issue). Leave the Risk assessment section for the Assess stage. |
+| Activity | Fill the pull request template: summary, linked issue, acceptance criteria and evidence (one row per criterion, keyed by the criterion's `AC<n>` identifier), documentation (the documents updated, starting from the plan's list), test output, including the `scripts/trace.sh` lines for the scenarios the change touches, or screenshots, known limitations, deviations from plan (summarising the deviation comments on the issue). Images are committed to `docs/changes/<n>-<slug>/evidence/`, or `docs/evidence/<n>/` for a change without a change folder, and linked by commit SHA with `?raw=true`, because `gh` cannot attach images. Leave the Risk assessment section for the Assess stage. |
 | Artifact | A complete pull request body following `.github/PULL_REQUEST_TEMPLATE.md`. |
 | Exit | Each acceptance criterion has a stated evidence item. The Documentation section lists the documents updated, or `None, because <reason>`; an empty section or a bare `None` does not meet this criterion (see the [documentation rule](#documentation-rule)). The pull request is marked ready for review, which starts the AI review workflow (see Review); it runs while Assess is under way. |
 | Label | `stage:assess` |
+
+`/evidence <issue>` does this stage; what it does is in
+[SKILL-4](specs/stage-skills/spec.md#requirement-skill-4-evidence).
 
 ### 7. Assess
 
@@ -182,6 +191,12 @@ The final risk tier is determined and the review path is chosen.
 | Artifact | `risk:<tier>` label on the pull request, set with `scripts/risk.sh <pr> <tier>`, and a completed Risk assessment section in the pull request body. |
 | Exit | Risk tier is final and the review path is selected. |
 | Label | `stage:review` |
+
+`/assess <issue>` does this stage
+([SKILL-5](specs/stage-skills/spec.md#requirement-skill-5-assess)). Plan
+labelled the issue; `/assess` labels the pull request with
+`scripts/risk.sh <pr>`. It never lowers a tier a person set: a lower score is
+recorded as a proposal.
 
 ### 8. Review
 
@@ -273,7 +288,8 @@ Test reveals a design problem (back to Plan); Review requests changes
 
 This document describes the target process. Stages without a skill below are
 executed by a person working with Claude Code interactively, using
-`scripts/stage.sh` for transitions.
+`scripts/stage.sh` for transitions. The skills hand on to each other
+([ADR 0006](adr/0006-stage-skills-hand-on.md)).
 
 | Stage | Implementation |
 |---|---|
@@ -281,8 +297,8 @@ executed by a person working with Claude Code interactively, using
 | Refine | `/refine <issue>` skill in `.claude/skills/refine/` |
 | Plan | `/plan <issue>` skill in `.claude/skills/plan/` |
 | Build | `/build <issue>` skill in `.claude/skills/build/` |
-| Test | Manual, with `scripts/trace.sh` |
-| Evidence | Pull request template `.github/PULL_REQUEST_TEMPLATE.md`, filled manually |
-| Assess | Manual |
+| Test | `/test <issue>` skill in `.claude/skills/test/` |
+| Evidence | `/evidence <issue>` skill in `.claude/skills/evidence/`, filling the pull request template `.github/PULL_REQUEST_TEMPLATE.md` |
+| Assess | `/assess <issue>` skill in `.claude/skills/assess/` |
 | Review | AI review via `.github/workflows/claude-code-review.yml` when the pull request is marked ready; `/code-review <pr>` as local fallback. See [`ai-review.md`](ai-review.md) |
 | Merge | Manual, with `scripts/stage.sh <issue> close` |
