@@ -137,7 +137,7 @@ to; `/build` hands on to `/test` after publishing.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0006-stage-skills-hand-on.md`, `docs/adr/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write ADR 0006, status `Accepted`, from design decisions 2 and 3: stage
 skills hand on through the Skill tool, none is reserved for the user, and

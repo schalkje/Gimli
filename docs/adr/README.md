@@ -68,3 +68,4 @@ status line.
 | [0003](0003-change-folders.md) | Change folders, parent issues and one pull request per large change | Accepted |
 | [0004](0004-task-routing.md) | Route tasks to agents by kind and complexity | Accepted |
 | [0005](0005-traceability.md) | Trace every scenario to a passing check, evidence or a stated gap | Accepted |
+| [0006](0006-stage-skills-hand-on.md) | Stage skills hand on to the next stage | Accepted |
