@@ -89,7 +89,7 @@ the hand-on to `/evidence`.
 - **Complexity:** high
 - **Owns:** `.claude/skills/evidence/SKILL.md`
 - **Covers:** SKILL-1.3, SKILL-1.8, SKILL-4.1, SKILL-4.2, SKILL-4.3, SKILL-4.4, SKILL-6.1, SKILL-6.2
-- **Status:** todo
+- **Status:** done
 
 Write the skill from the Evidence stage of `lifecycle.md`, the pull request
 template, the SKILL-4 scenarios and decisions 9 and 11: where each section's
