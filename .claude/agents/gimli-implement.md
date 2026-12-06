@@ -41,6 +41,7 @@ Follow the patterns already in the repository and the architecture principles. R
 End with a short report: the files you changed, the checks you ran and
 their result, and anything you could not do or think is wrong, with why.
 
-Finish the report with a `Processes started:` line: one entry per process
-you started, with its PID (the Windows PID on Windows), its command line as
-the system reports it, and `stopped` or `running`; or `none`.
+Finish the report with a `Processes started:` line, then one line per
+process you started: `- <pid> <command line> stopped` or `running`, with the
+PID and command line as the Processes section of
+`docs/architecture/agents.md` says; or `Processes started: none`.

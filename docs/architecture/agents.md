@@ -75,17 +75,16 @@ follow, the agent reads when it needs it.
    line: `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=<pid>').CommandLine"`
    on Windows, `ps -o args= -p <pid>` elsewhere.
    - If it is the reported command, the process is the session's own: Build
-     stops it by its process tree and records a `## Build: deviation` naming
-     it. If Build cannot stop it, it names the process to the owner with the
-     PID and command.
+     stops it by its process tree (as in [Processes](#processes)) and
+     records a `## Build: deviation` naming it. If Build cannot stop it, it
+     names the process to the owner with the PID and command.
    - If it differs, the number may have been reused, possibly by another
      process with the same image, such as the owner's own `node.exe`. Build
      leaves it alone and records the mismatch.
-   - A report without the line is recorded as a deviation; it does not fail
-     the task.
 
-   Build never stops a process by name or outside that process tree. The
-   check is these commands, not a script: there is no parsing worth testing.
+   A report without the line is recorded as a deviation; it does not fail
+   the task. Build never stops a process by name or outside that process
+   tree. The check is these commands, not a script: there is no parsing worth testing.
 6. Build sets the task's status and commits, with a line
    `Routed: <agent> <model> <effort>` in the message.
 
@@ -116,8 +115,10 @@ started, which would have killed the owner's tools and other sessions' servers
 
 - Stop a process by its PID or process tree. On Windows use
   `taskkill /T /F /PID <pid>`, because `npx` and `npm run` start child
-  processes. Elsewhere start the server in its own process group and kill the
-  group with `kill -- -<pgid>`.
+  processes. Elsewhere start the server in its own process group (`setsid`)
+  and stop the group with `kill -- -<pid>`, but only when
+  `ps -o pgid= -p <pid>` prints that same PID; otherwise the group is a shell
+  you did not start, so stop the PID alone with `kill <pid>`.
 - Never stop a process by image name or with a blanket kill: not
   `taskkill /IM`, `killall`, `pkill` or `Stop-Process -Name`.
 - Leave nothing running when you report. A process you cannot stop goes in
@@ -127,13 +128,20 @@ started, which would have killed the owner's tools and other sessions' servers
 - A tool that starts and stops its own server, such as Playwright's
   `webServer`, leaves nothing to stop.
 
-**Report the processes.** Every agent with Bash ends its report with
-`Processes started:` followed by one entry per process it started, each with
-the PID, the command, and `stopped` or `running`, or the word `none`.
+**Report the processes.** Every agent with Bash ends its report with a line
+`Processes started:`, followed by one line per process it started:
+`- <pid> <command line> stopped` or `running`. With none, the line is
+`Processes started: none`. One entry per line, because a command line
+contains spaces and quotes.
 
-- On Windows the PID is the Windows PID. In Git Bash `$!` is an MSYS PID, so
-  read `/proc/<pid>/winpid`, or find the process by its fixed port with
-  `netstat -ano`.
+- The PID is the root of the tree you started, such as the `cmd`, `npx` or
+  `node` process, on Windows as a Windows PID. Find it by its fixed port
+  with `netstat -ano` (or `lsof -i :<port>`), and walk up the parents to the
+  root you started. In Git Bash `$!` is an MSYS PID, and
+  `/proc/<pid>/winpid` may name the `bash.exe` that wraps the command, not
+  the server. A `bash.exe` whose command line is the session's shell is
+  never an entry: every shell of every session has that command line, so
+  Build could not tell yours from another session's.
 - The command is the process's command line as the system reports it, not as
   the agent typed it, so Build can compare the two exactly. Read it with the
   commands in [step 5 of How Build uses an agent](#how-build-uses-an-agent).

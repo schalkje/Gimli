@@ -92,7 +92,7 @@ Test starts itself, next to the existing rule for processes it did not start.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** ROUTE-3.4
-- **Status:** todo
+- **Status:** done
 
 Check the diff against AC1 to AC4 of #75 and [design.md](design.md), and run
 `scripts/trace.sh`. On Windows, run the cases of `test-design.md`: start a

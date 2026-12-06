@@ -39,7 +39,9 @@ Refine.
 2. **The rule.** Stop only processes you started, by their PID or process
    tree: `taskkill /T /F /PID <pid>` on Windows, because `npx` and `npm run`
    start child processes; elsewhere start the server in its own process
-   group and kill the group (`kill -- -<pgid>`). Never stop a process by
+   group and stop the group (`kill -- -<pid>`) only when
+   `ps -o pgid= -p <pid>` prints that PID, otherwise the PID alone
+   (`kill <pid>`), so a shell's group is never killed. Never stop a process by
    image name or with a blanket kill (`taskkill /IM`, `killall`, `pkill`,
    `Stop-Process -Name`). Leave nothing running when you report. A process
    you cannot stop goes in your report with its PID; do not escalate. A
@@ -47,11 +49,14 @@ Refine.
    it. A tool that starts and stops its own server, such as Playwright's
    `webServer`, leaves nothing to stop.
 3. **The report line.** Every agent with Bash ends its report with
-   `Processes started:` followed by one entry per process it started, with
-   the PID, the command and `stopped` or `running`, or the word `none`.
-   On Windows the PID is the Windows PID: in Git Bash `$!` is an MSYS PID,
-   so read `/proc/<pid>/winpid`, or find the process by its fixed port with
-   `netstat -ano`. The command is the process's command line as the system
+   `Processes started:` followed by one line per process it started,
+   `- <pid> <command line> stopped` or `running`, or
+   `Processes started: none`; one entry per line, because command lines
+   hold spaces and quotes. The PID is the root of the tree the agent
+   started, on Windows a Windows PID, found by its fixed port
+   (`netstat -ano`) and its parents. Not `/proc/$!/winpid` alone: in Git
+   Bash it may name the `bash.exe` wrapper, whose command line every
+   session's shell shares, so it is never an entry. The command is the process's command line as the system
    reports it, read with the commands of Decision 4, not as the agent typed
    it, so Build can compare the two exactly.
 4. **Build's check.** After the Owns check, Build checks each PID in the

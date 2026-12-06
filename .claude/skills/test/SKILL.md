@@ -103,9 +103,9 @@ stop it, then run the command again. Non-interactive: post
 
 A process this run starts itself, such as a server a test command leaves
 up, is stopped before you report: by its PID or process tree
-(`taskkill /T /F /PID <pid>` on Windows, `kill -- -<pgid>` elsewhere), never
-by name. The
-rule is the section "Processes" of `docs/architecture/agents.md`.
+(`taskkill /T /F /PID <pid>` on Windows; elsewhere `kill -- -<pid>` when
+`ps -o pgid= -p <pid>` prints that PID, otherwise `kill <pid>`), never by
+name. The rule is the section "Processes" of `docs/architecture/agents.md`.
 
 Every other non-zero exit is a failing check: go to step 6 once CI has been
 read (step 4), so all failures are handled together.

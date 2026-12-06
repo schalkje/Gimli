@@ -22,8 +22,10 @@ automated test.
   and must record which.
 - **Getting the Windows PID.** In Git Bash `$!` is an MSYS PID, not a Windows
   PID, and `tasklist` and `taskkill` do not know it. T6 gets the Windows PID
-  with `cat /proc/$!/winpid`, or from the fixed port:
-  `netstat -ano | grep ':47075 .*LISTENING'` (the last column). The PID in the
+  from the fixed port: `netstat -ano | grep ':47075 .*LISTENING'` (the last
+  column), then its parents up to the root T6 started. `/proc/$!/winpid` may
+  name the `bash.exe` wrapper instead, which is never a valid entry (found
+  by T6's run, case b). The PID in the
   `Processes started:` line is the Windows PID. For the tree case, the PID is
   the root of the tree T6 started (the `cmd.exe` or `npx` process), not the
   server further down.

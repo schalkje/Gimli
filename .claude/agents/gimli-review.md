@@ -43,6 +43,7 @@ End with a short report: the checks you ran and their result, and each
 finding with its file, line and why it matters, most severe first, or a
 plain statement that you found nothing.
 
-Finish the report with a `Processes started:` line: one entry per process
-you started, with its PID (the Windows PID on Windows), its command line as
-the system reports it, and `stopped` or `running`; or `none`.
+Finish the report with a `Processes started:` line, then one line per
+process you started: `- <pid> <command line> stopped` or `running`, with the
+PID and command line as the Processes section of
+`docs/architecture/agents.md` says; or `Processes started: none`.

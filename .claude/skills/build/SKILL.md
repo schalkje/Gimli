@@ -199,15 +199,17 @@ the result and commit. One task at a time:
    really needs it, and record either as a deviation; never commit it
    without one of the two.
 6. Check the report's `Processes started:` line, after the Owns check.
-   `none` needs no check. For each PID, run `tasklist /FI "PID eq <pid>"`
+   `none` needs no check. Each entry is a line
+   `- <pid> <command line> stopped` or `running`. For each PID, run `tasklist /FI "PID eq <pid>"`
    on Windows, `kill -0 <pid>` elsewhere. A PID no longer running needs
    nothing. For a PID still running, read its command line
    (on Windows
    `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=<pid>').CommandLine"`,
    elsewhere `ps -o args= -p <pid>`):
    - It is the reported command: the process is the session's own. Stop it
-     by its process tree (`taskkill /T /F /PID <pid>`, or `kill -- -<pgid>`
-     elsewhere) and record a deviation naming it. If you cannot stop it,
+     by its process tree: `taskkill /T /F /PID <pid>` on Windows; elsewhere
+     `kill -- -<pid>` when `ps -o pgid= -p <pid>` prints that PID, otherwise
+     `kill <pid>`. Record a deviation naming it. If you cannot stop it,
      name it to the owner with its PID and command.
    - It differs: the number may have been reused, possibly by another
      process with the same image, such as the owner's own `node.exe`. Leave
