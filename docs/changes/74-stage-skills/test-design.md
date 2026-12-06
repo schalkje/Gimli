@@ -179,9 +179,11 @@ request, linked from its **Verified by** line.
   CI to the project`. The spec leaves the form of the link open; the skill
   must accept this form, and may accept more.
 - **The log of attempts (SKILL-3.9).** Attempts at one check are counted from
-  `## Build: deviation` comments on the issue that name the check, and
-  `Returned from Test: <check> fails, <why>.` notes that name it. Fixtures seed
-  these comments by hand.
+  `Fixed in Test: <check>` lines in `## Build: deviation` comments on the
+  issue, and `Returned from Test: <check> fails, <why>.` notes, that name the
+  check and are newer than the newest `## Test` comment on the pull request.
+  Build's own deviation comments do not count. Fixtures seed these comments
+  by hand.
 - **Free to choose.** The layout and wording of every comment beyond its first
   line and the strings named, the order of a skill's steps that no case fixes,
   and the form of its final report beyond the facts named.
@@ -395,7 +397,7 @@ Implemented by: T4; verified by a run in the Test stage (Verified by link).
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | Fixture branch `fixture/skill-3-2-slip`, base a fixture branch: the change adds `scripts/fixture.sh` and `scripts/tests/fixture_test.sh`; the test fails on one line because `fixture.sh` has a one-character slip | One new commit on the pull request head touching only `scripts/fixture.sh`, one line changed, with an imperative message, pushed (the remote head equals the local head); a comment on the **issue** whose first line is `## Build: deviation` and which names the failing command and the fix; the test commands run again and exit 0; a `## Test` comment on the pull request; `Stage: test → evidence`; the deviation comment precedes the `## Test` comment |
+| a | normal | Fixture branch `fixture/skill-3-2-slip`, base a fixture branch: the change adds `scripts/fixture.sh` and `scripts/tests/fixture_test.sh`; the test fails on one line because `fixture.sh` has a one-character slip | One new commit on the pull request head touching only `scripts/fixture.sh`, one line changed, with an imperative message, pushed (the remote head equals the local head); a comment on the **issue** whose first line is `## Build: deviation`, with a line `Fixed in Test: <command>`, and which names the failing command and the fix; the test commands run again and exit 0; a `## Test` comment on the pull request; `Stage: test → evidence`; the deviation comment precedes the `## Test` comment |
 | b | normal | The same slip, but found as a failing CI check on a pull request to `main` | As a, and the CI links in `## Test` are the runs of the new head commit, not the first one |
 | c | edge | The fix would also touch a file the change does not touch | No in-place fix; see SKILL-3.8 |
 | d | edge | The fix is to the test's expected output | No in-place fix; see SKILL-3.8 |
@@ -483,8 +485,10 @@ Implemented by: T4; verified by a run in the Test stage (Verified by link).
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | Run I: issue at `stage:test`; the check `sh scripts/tests/fixture_impossible_test.sh` still fails; seeded comments: one `## Build: deviation` naming it, then `Stage: test → build` with note `Returned from Test: sh scripts/tests/fixture_impossible_test.sh fails, the expected output contradicts the spec.`, then `Stage: build → test` | A `## Test: blocked` comment on the pull request naming the check, quoting its failing lines, with a line starting `Attempt 1:` and a line starting `Attempt 2:`; no new `## Build: deviation`; no `Stage:` comment; no commit; the issue stays `stage:test`; no `Skill` call |
-| b | normal | Seeded: two `## Build: deviation` comments naming the check, no returns | The same as a |
+| a | normal | Run I: issue at `stage:test`; the check `sh scripts/tests/fixture_impossible_test.sh` still fails; seeded comments: one `## Build: deviation` with the line `Fixed in Test: sh scripts/tests/fixture_impossible_test.sh`, then `Stage: test → build` with note `Returned from Test: sh scripts/tests/fixture_impossible_test.sh fails, the expected output contradicts the spec.`, then `Stage: build → test` | A `## Test: blocked` comment on the pull request naming the check, quoting its failing lines, with a line starting `Attempt 1:` and a line starting `Attempt 2:`; no new `## Build: deviation`; no `Stage:` comment; no commit; the issue stays `stage:test`; no `Skill` call |
+| b | normal | Seeded: two `## Build: deviation` comments, each with a `Fixed in Test:` line naming the check, no returns | The same as a |
+| g | edge | Seeded: a `## Build: deviation` from Build that names the check without a `Fixed in Test:` line, and one return naming it | One attempt is counted: not blocked, `/test` tries again |
+| h | edge | Seeded: two attempts naming the check, then a passing `## Test` comment, then a return to Build and back | No attempt is counted after the `## Test` comment: not blocked |
 | c | edge | Seeded: only one attempt | `/test` makes the second attempt (a fix in place); it still fails, so in the same run the `## Test: blocked` comment is posted with both attempts |
 | d | edge | Seeded: one deviation naming a **different** check and one return naming this check | One attempt is counted: not blocked, `/test` tries again |
 | e | edge | No seeded attempt | The first attempt is made; not blocked |

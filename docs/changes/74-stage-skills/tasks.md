@@ -198,7 +198,7 @@ Assess the pull request, and that Assess never lowers a human-set tier.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check each skill against the SKILL spec, the shared preamble, the design
 decisions and the lifecycle text, and that the three new skills read like

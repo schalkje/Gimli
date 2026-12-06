@@ -144,7 +144,8 @@ the comment:
 - **Summary:** keep Build's text if it has any; otherwise one or two
   sentences on what changed and why, with any design choices the plan left
   open.
-- **Linked issue:** unchanged: `Closes #<n>` as Build left it.
+- **Linked issue:** unchanged: `Closes #<n>` as Build left it, and any
+  `CI issue: #<ci>` line `/test` put under it.
 - **Acceptance criteria and evidence:** the table, one row per `AC<n>` in
   the issue's order and no other rows, each with its items and links from
   steps 3 and 4. Escape a `|` in a cell as `\|`.
@@ -160,7 +161,7 @@ the comment:
   the `Setup-change exception:` line; and the `scripts/trace.sh` lines the
   comment carries, verbatim, in a fenced block.
 - **Known limitations:** deferred steps from the deviation comments,
-  scenarios the trace lines show as `not yet`, checks left undone; else
+  scenarios the trace lines show as `not-yet`, checks left undone; else
   `None`.
 - **Deviations from plan:** a digest of every `## Build: deviation` comment,
   one bullet per item with a link to its comment; `None` when there are none.

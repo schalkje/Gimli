@@ -84,7 +84,7 @@ reserves the next step for a human or the next stage has no skill.
 
 - **GIVEN** an issue at `stage:plan` whose `risk:high` plan has a person's
   reaction, or a comment after it that is not a `Stage:` or `Risk:` comment
-- **WHEN** `/plan <issue>` runs
+- **WHEN** `/plan <issue>` runs in an interactive session
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Plan acknowledged by <login> (<reaction or comment>, <date>).`
 - **AND** it starts `/build <issue>` without drafting a new plan
@@ -162,7 +162,8 @@ the Test exit criteria hold.
   no spec, plan, acceptance criterion or test expectation
 - **WHEN** `/test <issue>` runs
 - **THEN** it commits and pushes the fix, and posts a `## Build: deviation`
-  comment on the issue naming the failure and the fix
+  comment on the issue with a line `Fixed in Test: <check>`, naming the
+  failure and the fix
 - **AND** it runs the test commands and waits for CI again, and continues as
   in SKILL-3.1 when they pass
 
@@ -242,8 +243,10 @@ the Test exit criteria hold.
 #### Scenario SKILL-3.9: Two failed attempts
 
 - **GIVEN** a check that still fails after two attempts to fix it, counted
-  from the `## Build: deviation` comments and `Returned from Test:` notes on
-  the issue that name it, so a return to Build counts as an attempt
+  from the `Fixed in Test: <check>` lines in `## Build: deviation` comments
+  and the `Returned from Test:` notes on the issue that name it and are newer
+  than the newest `## Test` comment, so a return to Build counts as an
+  attempt and Build's own deviation comments do not
 - **WHEN** `/test <issue>` runs
 - **THEN** it posts a `## Test: blocked` comment on the pull request naming
   the check, its failing lines and both attempts

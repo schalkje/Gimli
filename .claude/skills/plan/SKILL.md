@@ -32,17 +32,20 @@ Classify the most recent comments from this skill:
   newer than the newest `## Plan`, the issue was returned with a reason:
   start from the existing plan and produce a superseding one. Keep the
   heading exactly `## Plan` and say on the line after it which comment it
-  supersedes, so `/build` still recognises the plan. Otherwise look for the
-  acknowledgement (below), and when there is none, do not re-plan: say the
-  plan is waiting for a human to acknowledge it, start nothing, and stop.
+  supersedes, so `/build` still recognises the plan. If the plan's tier is
+  low or medium, step 5's transition failed after the plan was posted: run
+  that transition and hand on as step 5 says, without re-planning. Otherwise
+  look for the acknowledgement (below), and when there is none, do not
+  re-plan: say the plan is waiting for a human to acknowledge it, start
+  nothing, and stop.
 
   **The acknowledgement** is a person's reaction on the newest `## Plan`
   comment (a `## Plan: draft` comment is not a plan), or a person's comment
   after it. A person is an account whose login does not end in `[bot]`.
   Comments headed `Stage:` or `Risk:` are helper output, not
   acknowledgement, even though they carry a person's login; the `Risk:`
-  comment from step 5 always follows the plan. Neither are this skill's own
-  headings (`## Plan…`). A comment before the plan does not count. Read them
+  comment from step 5 always follows the plan. Nor do comments headed
+  `## Plan…`, this skill's own, count. A comment before the plan does not count. Read them
   with:
 
   ```sh

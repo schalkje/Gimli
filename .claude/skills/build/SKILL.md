@@ -1,6 +1,6 @@
 ---
 name: build
-description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /plan handing on after it moves the issue to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /test. Runs unattended only for risk:low issues.
+description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /plan handing on after it moves the issue to Build, or by /test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /test. Runs unattended only for risk:low issues.
 argument-hint: <issue-number>
 ---
 

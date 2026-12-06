@@ -125,7 +125,9 @@ gh pr checks <pr> --json name,bucket,state,link,workflow
 
 Then, ignoring `review`:
 
-- **No check:** no CI; step 5.
+- **No check:** no CI; step 5. On a pull request without checks
+  `gh pr checks` exits 1 with `no checks reported on the '<branch>' branch`;
+  that message also means no CI.
 - **A check still `pending`:** the wait timed out. Post `## Test: blocked`
   naming the pending checks, and stop.
 - **A check `cancel`:** not green and not the change's failure. Post
@@ -158,14 +160,14 @@ and the exception is not spent. The exception is once per repository
    line at column 1: the exception is used. Post `## Test: blocked` saying
    the project has no CI and the exception is used, linking that pull request
    as `https://github.com/<owner>/<repo>/pull/<number>`, and stop.
-2. **Is a CI issue linked?** The pull request body has a line
-   `CI issue: #<ci>`, and `gh issue view <ci> --json state,title` says it is
+2. **Is a CI issue linked?** The pull request body's Linked issue section has
+   a line `CI issue: #<ci>` under `Closes #<n>`, and `gh issue view <ci> --json state,title` says it is
    open and about adding CI. A closed issue is not linked.
 3. **None linked.** Interactive: offer to create it. On agreement create it
    from `.github/ISSUE_TEMPLATE/work-item.yml` as `/refine` creates an issue
    (`gh issue create --title "[Work item]: Add CI to the project" --label stage:refine --body-file <path>`,
-   with every template heading), then add the line `CI issue: #<new>` to the
-   pull request body (`gh pr view <pr> --json body`, then
+   with every template heading), then add the line `CI issue: #<new>` under
+   `Closes #<n>` in the pull request body (`gh pr view <pr> --json body`, then
    `gh pr edit <pr> --body-file <path>`), and continue. Declined, or
    non-interactive: post `## Test: blocked` saying the pull request links no
    open `CI issue` and the project has no CI, and stop. Never create the
@@ -180,10 +182,12 @@ and the exception is not spent. The exception is once per repository
 ## 6. Failures
 
 A failing check is a command, named as `CLAUDE.md` writes it, or a CI check,
-named as `gh pr checks` does. For each, count its **attempts**: the
-`## Build: deviation` comments on the issue that name it, plus the
-`Returned from Test: <check> fails, <why>.` notes in `Stage:` comments that
-name it.
+named as `gh pr checks` does. For each, count its **attempts**: the lines
+`Fixed in Test: <check>` in `## Build: deviation` comments on the issue, plus
+the `Returned from Test: <check> fails, <why>.` notes in `Stage:` comments,
+that name it and are newer than the newest `## Test` comment on the pull
+request (all of them when there is none). Build's own deviation comments do
+not count, and a passing Test starts the count again.
 
 - **Two or more attempts:** post `## Test: blocked` naming the check, quoting
   its failing lines, with one line per attempt starting `Attempt 1:`,
@@ -193,13 +197,15 @@ name it.
   pass: no skipping, deleting or loosening a check. The fix is **in place**
   when it touches only files the change already touches
   (`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec
-  delta, plan, acceptance criterion, or test expectation. When unsure, it is
-  not in place.
+  delta, plan, acceptance criterion, or test expectation. An edit to the
+  `## Testing` section of `CLAUDE.md`, to `.github/workflows/`, or to a test
+  file (`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in
+  place. When unsure, it is not in place.
 
 **In place:** commit the fix (imperative message, `Refs #<n>`, the session's
 attribution lines) and `git push`. Post on the issue a comment headed
-`## Build: deviation` that names the check as above, its failing line, and
-the fix with its commit. Then run every command (step 3) and CI (step 4)
+`## Build: deviation` with a line `Fixed in Test: <check>`, the check named
+as above, then its failing line and the fix with its commit. Then run every command (step 3) and CI (step 4)
 again: CI links come from the new head. If the same check fails again it has
 one more attempt; apply this step again. If the push fails, post
 `## Test: blocked` with the error and stop.
@@ -211,8 +217,11 @@ issue to Build with one note line per check that needs Build:
 scripts/stage.sh <n> build "Returned from Test: <check> fails, <why>."
 ```
 
-`<why>` is the cause and what the fix must touch. Then hand on: invoke the
-Skill tool with skill `build` and arguments `<n>`, the number alone.
+`<why>` is the cause and what the fix must touch. With two checks, the note
+has two lines, one per check, inside the one quoted argument. If it posted
+the `Stage: test → build` comment, hand on: invoke the Skill tool with skill
+`build` and arguments `<n>`, the number alone. If `stage.sh` fails, post
+`## Test: blocked` with the error (step 8) and stop.
 
 ## 7. Pass
 
@@ -224,8 +233,8 @@ When every command exited 0 and CI is green, or the exception applies
 - one line per CI check but `review`: its name, `pass` or `skipped`, and its
   run link; or, for the exception, each command's full output in a fenced
   block and the `Setup-change exception:` line;
-- the `scripts/trace.sh` lines, verbatim, for the scenarios the change
-  touches: those in spec files and spec deltas the diff
+- if the project has `scripts/trace.sh`, its lines, verbatim, for the
+  scenarios the change touches: those in spec files and spec deltas the diff
   (`git diff origin/<base>...HEAD`) changes, and those the Tests table
   names;
 - one line per `AC<n>` with the check from its Tests row. A manual or
@@ -248,7 +257,9 @@ A `## Test: blocked` comment goes on the pull request. Its first line is the
 heading alone; the rest says what blocks Test and what would unblock it.
 In a non-interactive run run `scripts/guard.sh <pr> "## Test: blocked"`
 first: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
-report; any other status, post nothing and report the error. Either way the
+report; any other status, post nothing and report the error. Skip the guard
+and post when this run pushed a commit or posted a deviation comment: the
+guard reads only the pull request's comments and would miss that. Either way the
 issue stays at `stage:test` and no skill is started.
 
 ## 9. Report
