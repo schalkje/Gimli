@@ -133,3 +133,4 @@ ADDED, MODIFIED and REMOVED.
 | [`71-trace-skips`](71-trace-skips/design.md) | #71: trace.sh skips and headings in any case |
 | [`74-stage-skills`](74-stage-skills/design.md) | #74: skills for the Test, Evidence and Assess stages |
 | [`76-review-merge-skills`](76-review-merge-skills/design.md) | #76: skills for the Review and Merge stages |
+| [`102-skill-worktrees`](102-skill-worktrees/design.md) | #102: stage skills work in the change's worktree |
