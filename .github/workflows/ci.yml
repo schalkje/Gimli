@@ -1,0 +1,56 @@
+# CI for the Test stage of docs/lifecycle.md: "CI is green".
+# Runs scripts/trace.sh on every pull request to main, drafts included,
+# because Build opens a draft and Test runs on it, and on every push to main.
+# trace.sh runs every scripts/tests/*_test.sh and reports each spec scenario
+# as tested, evidenced, not yet, failing or uncovered; it exits non-zero on a
+# failing test or an uncovered or failing scenario, which fails the check.
+#
+# The scripts promise to run on Windows, macOS and Linux
+# (docs/architecture/README.md, Principles), so the job runs on all three.
+# On Windows the steps run in Git Bash.
+#
+# The tests run offline and without gh, so the job needs no secrets and only
+# read access to the repository; checkout keeps no credentials.
+#
+# The check names are trace (ubuntu-latest), trace (macos-latest) and
+# trace (windows-latest). They are not required by the protect-main ruleset
+# (docs/repository-settings.md).
+#
+# The action is pinned to a commit SHA, the same one the other workflows use.
+# How to update the pin: docs/workflow-dependencies.md.
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trace:
+    name: trace (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Run the tests and the traceability check
+        run: sh scripts/trace.sh
