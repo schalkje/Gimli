@@ -130,3 +130,4 @@ ADDED, MODIFIED and REMOVED.
 | [`65-traceability`](65-traceability/design.md) | #65: spec-driven test design and a traceability check |
 | [`68-traceability-gaps`](68-traceability-gaps/design.md) | #68: close the remaining traceability gaps |
 | [`71-trace-skips`](71-trace-skips/design.md) | #71: trace.sh skips and headings in any case |
+| [`74-stage-skills`](74-stage-skills/design.md) | #74: skills for the Test, Evidence and Assess stages |
