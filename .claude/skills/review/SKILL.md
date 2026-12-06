@@ -1,0 +1,320 @@
+---
+name: review
+description: Run the Review stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /assess handing on after it labels the pull request and moves the issue to Review. Makes sure an AI review that is present, complete and current exists, running the local code review when the workflow's review does not count, fixes its findings in rounds capped by the risk tier or returns them to Build, records every finding in an AI review comment, checks CI, review threads and the Documentation section, then moves the issue to Merge and hands on to /merge. Never merges.
+argument-hint: <issue-number>
+---
+
+# /review $ARGUMENTS
+
+You are running the **Review** stage of `docs/lifecycle.md`. Review makes
+sure the diff being merged has an AI review that is present, complete and
+current, resolves every finding, and checks the other exit criteria. It never
+merges and never approves: that is Merge, and for `risk:medium` and higher
+the owner's instruction is taken there.
+
+Read the Review stage (with "Present, complete, current") and "Returning to
+an earlier stage" in `docs/lifecycle.md`, `docs/ai-review.md`, and
+requirement SKILL-7 of `docs/specs/stage-skills/spec.md` before you start;
+do not work from memory of them.
+
+## 0. Preamble
+
+Read `../_shared/preamble.md`, relative to this skill's base directory, and
+follow it with:
+
+- expected stage: `stage:review`;
+- writes a non-interactive run may make, the same as an interactive run:
+  - commits on the pull request's head branch that fix a finding in place
+    (step 5), and a plain `git push` of that branch;
+  - the Documentation section of the pull request body, and nothing else in
+    it, when it omits a document the diff changes (step 8);
+  - resolving a review thread started by Claude whose finding this run
+    fixed, dismissed or moved (step 9);
+  - one follow-up issue at the round cap (step 7);
+  - one pull request comment headed `## AI review`;
+  - one pull request comment headed `## Review: blocked`, only after the
+    duplicate guard allows it: `scripts/guard.sh <pr> "## Review: blocked"`,
+    with the pull request's number;
+  - `scripts/stage.sh <n> merge` and `scripts/stage.sh <n> build`.
+
+  Nothing else is written in either mode: no issue comment (a fix in place
+  is recorded in `## AI review` with its commit, not in a `## Build:
+  deviation` comment), no issue body edit, no `risk:*` label, no other
+  comment heading, no force push, no review approval, no merge.
+
+Never ask the owner anything during the run, interactive or not: rounds
+follow each other without a question (SKILL-7.3).
+
+**No accidental trigger (SKILL-7.7).** Nothing this run writes, no comment,
+note, commit message or issue, contains the at-sign followed by the word
+claude: that text starts the `claude.yml` workflow. Write "the AI review" or
+"Claude". When a finding is about a line holding that text, describe the
+line without copying it. Before every write, check the body file or message
+with `grep -inE '@+claude' <file>`; a hit means rewrite it.
+
+Every comment and body is saved to a file in the scratchpad and passed with
+`--body-file`. "Stop" below means: write nothing more, start no other skill,
+and go to the report (SKILL-1.8).
+
+## 1. Entry checks
+
+- Find the pull request as `/test` does:
+
+  ```sh
+  gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,headRefOid,baseRefName,isDraft,body,labels,url
+  ```
+
+  Keep only a pull request whose body has `Closes #<n>` followed by a
+  non-digit or the end of the line. None: say so and stop. Below, `<pr>` is
+  its number, `<base>` its base branch, `<head>` its head branch, and
+  `<owner>/<repo>` is `gh repo view --json nameWithOwner --jq .nameWithOwner`.
+- `isDraft` is true: Evidence has not marked it ready; say so and stop.
+- The tier is the pull request's `risk:*` label. None: Assess has not
+  labelled it; say so and stop.
+- Refuse a dirty working tree (`git status --porcelain` is not empty): say
+  what is uncommitted and stop.
+- `git fetch origin`, check out `<head>`, `git pull --ff-only`. If that
+  fails, the local branch has diverged: say so and stop; never merge.
+  `git rev-parse HEAD` must equal `headRefOid`; if not, say so and stop.
+
+## 2. Does the workflow's review count?
+
+**Wait for the workflow's run on the head commit.** Find it:
+
+```sh
+gh run list --workflow claude-code-review.yml --branch <head> --json databaseId,headSha,status,conclusion,url --jq '[.[] | select(.headSha == "<headRefOid>")][0]'
+```
+
+While its `status` is `queued` or `in_progress`, wait as `/test` waits for
+CI (step 4 of `../test/SKILL.md`): a background loop, never a foreground
+`sleep`, up to 30 minutes, then read it again.
+
+**Find the Claude comments.** A Claude comment is one whose author login is
+`claude` (GraphQL, `gh pr view`) or `claude[bot]` (REST), inline or summary.
+A person's comment, the owner's included, is never one, whatever it says.
+
+```sh
+gh pr view <pr> --json commits,comments,reviews --jq '{head: .commits[-1].committedDate, comments: [.comments[] | select(.author.login == "claude") | {createdAt, body, url}], reviews: [.reviews[] | select(.author.login == "claude") | {submittedAt, body}]}'
+gh api repos/<owner>/<repo>/pulls/<pr>/comments --paginate --jq '.[] | select(.user.login == "claude[bot]") | {created_at, path, line, body, html_url}'
+```
+
+The workflow's review **counts** when a Claude comment was created after the
+head commit's `committedDate`. Then it is round 1, and its findings are its
+inline comments and summary; a "No issues found" summary has none.
+
+Otherwise it does not count. Keep one line for `## AI review` that contains
+`workflow` and says why, from the first that applies:
+
+| Situation | Reason |
+|---|---|
+| The run's `conclusion` is `failure` or `timed_out` | The run failed: step 3 |
+| The run's `status` or `conclusion` is `action_required` (held after a `claude.yml` commit) | The run was held; never approve it |
+| The run's `conclusion` is `cancelled` | The run was cancelled |
+| A Claude comment exists, but every one predates the head commit | The Claude comment came before the head commit `<sha>`: commits landed after it |
+| The run finished and no Claude comment exists | The run posted no comment: it skipped or judged the change trivial |
+| No run on the head commit | The workflow did not run on the head commit `<sha>` |
+
+Then round 1 is the local review (step 4).
+
+## 3. The workflow's run failed
+
+Read its failing lines:
+
+```sh
+gh run view <run-id> --log-failed
+```
+
+Name the cause in the `## AI review` comment with the run's URL
+(`https://github.com/<owner>/<repo>/actions/runs/<id>`), quoting or
+paraphrasing the failing line. When the line says a credential is missing or
+empty (it names `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`), also say
+which secret to set: `CLAUDE_CODE_OAUTH_TOKEN`, a secret in the repository's
+Actions secrets (Settings, Secrets and variables, Actions). For any other
+cause, name that cause and not the secret. A failed `review` job is never red
+CI (step 9). Then fall back to the local review.
+
+## 4. Rounds
+
+The **cap** is the number of rounds the tier allows: 2 for `risk:low` (a
+full review and a pass over the fixes), 3 for `risk:medium`, 5 for
+`risk:high` and `risk:critical` (design decision 1 of #76). A round is one
+review: the workflow's counting review as round 1, or a call of the local
+review.
+
+**The local review.** Invoke the Skill tool with skill `code-review` and
+arguments `<effort> <pr>`, the effort `medium` for `risk:low` and `high` for
+`risk:medium` and above, for example `medium 42`. Do not ask it to post: its
+findings come back to this run. Round 1 reviews the whole diff. Before each
+later round, record `<previous>`, the head at the end of the previous round,
+and say its scope (`<previous>..<head sha>`); afterwards keep only the
+findings on lines `git diff <previous>..HEAD` changed. Findings on other
+lines were reviewed in an earlier round and are dropped.
+
+**Each round's findings.** Read each against the code. One that is wrong is
+**dismissed** with the reason. The rest are **important** (a bug, a security
+problem, a broken project rule or document, an acceptance criterion not met)
+or **nits** (wording, style or formatting with no effect on behaviour or on
+what a document says). Then, in this order:
+
+1. **An important finding needs Build** (step 6): return to Build; the
+   loop ends. A nit whose fix is not in place is dismissed instead.
+2. **No important finding:** fix the nits that are cheap in place (step 5),
+   dismiss the others with a reason. The loop ends.
+3. **This round is the cap:** the important findings are **moved** to the
+   follow-up issue (step 7); nits as in 2. The loop ends.
+4. **Otherwise:** fix the important findings and the cheap nits in place
+   (step 5), push, and start the next round.
+
+A nit is never moved. Keep a list of every finding of every round with its
+outcome: fixed with its commit, dismissed with its reason, or moved.
+
+## 5. Fix in place
+
+A fix is **in place** when it touches only files the change already touches
+(`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec
+delta, plan, acceptance criterion or test expectation. An edit to the
+`## Testing` section of `CLAUDE.md`, to `.github/workflows/`, or to a test
+file (`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in
+place. A finding's fix is judged whole: if any part of it is not in place,
+none of it is, and nothing of it is committed. When unsure, it is not in
+place.
+
+Commit each fix with an imperative message, `Refs #<n>`, and the session's
+attribution lines, then `git push`, never forced. If the push fails, post
+`## Review: blocked` with the error (step 10) and stop.
+
+## 6. Return to Build
+
+When a finding's fix is not in place, make no fix in this round, not even
+the in-place ones: Build makes them all, and the review runs again after it.
+Return with one note line per finding that needs Build, and one more line
+for the round's other findings:
+
+```sh
+scripts/stage.sh <n> build "Returned from Review: <finding> needs Build, <why>.
+Also from the review: <finding, file:line>; <finding, file:line>."
+```
+
+`<finding>` names the file; `<why>` says in words why it is not in place,
+for example that the fix changes a test's expectation, a workflow, a spec or
+an acceptance criterion, or touches a file the change does not. Leave out the
+second line when there are no other findings. Post no `## AI review`.
+
+If it posted the `Stage: review → build` comment, hand on: invoke the Skill
+tool with skill `build` and arguments `<n>`, the number alone. If `stage.sh`
+fails, post `## Review: blocked` with the error (step 10) and stop.
+
+## 7. The follow-up issue
+
+At the cap, create exactly one issue for the important findings left, from
+`.github/ISSUE_TEMPLATE/work-item.yml` as `/refine` creates one: every
+template label as a `### <Label>` heading in template order, the pull
+request as `#<pr>`, and each important finding with its file and line under
+Requirements and Acceptance criteria. No nit goes in it.
+
+```sh
+gh issue create --title "[Work item]: <what the findings are about>" --label stage:refine --body-file <path>
+```
+
+Record each of those findings as moved to the new issue, with its link.
+
+## 8. Documentation against the diff
+
+Read the `## Documentation` section of the pull request body and the diff
+(`git diff origin/<base>...HEAD`). It matches when every document the diff
+adds or changes is listed, as `/evidence` (step 5) defines documents, and
+every behaviour the diff changes is described in a document the diff
+updates: search `README.md` and `docs/` for the scripts, skills, commands and
+files the diff changes.
+
+- **A changed document is not listed:** add its bullet to the section, and
+  change nothing else in the body (`gh pr edit <pr> --body-file <path>`; read
+  the body back and check the rest is byte-identical).
+- **A document the change touches is stale on a point the diff changes:** a
+  finding; fix it in place (step 5), or return it to Build when it is a spec.
+- **A document the change does not touch is stale:** not a finding and not a
+  return to Build. The Documentation criterion is unmet (step 10).
+
+## 9. The other exit criteria
+
+Make sure GitHub has your head: `gh pr view <pr> --json headRefOid` equals
+`git rev-parse HEAD`. Then:
+
+- **CI** is as `/test` defines it in its step 4, waiting with the same loop:
+  every check on the head commit except the job `review`. Green when no
+  check is failing, cancelled, timed out or pending after the wait; a head
+  with no check but `review` is green.
+- **Review threads.** Read them:
+
+  ```sh
+  gh api graphql -f query='query($o:String!,$r:String!,$p:Int!){repository(owner:$o,name:$r){pullRequest(number:$p){reviewThreads(first:100){nodes{id isResolved path line comments(first:1){nodes{author{login} body}}}}}}}' -f o=<owner> -f r=<repo> -F p=<pr>
+  ```
+
+  An unresolved thread whose first comment's author is `claude` and whose
+  finding this run fixed, dismissed or moved, resolve:
+
+  ```sh
+  gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
+  ```
+
+  Never resolve a thread a person started: it stays open and the criterion
+  is unmet. Read the threads again: every one must be resolved.
+- **Documentation** as step 8 left it.
+
+All hold: step 11. Otherwise: step 10.
+
+## 10. Blocked
+
+A `## Review: blocked` comment goes on the pull request. Its first line is
+the heading alone. Each unmet criterion is one line starting `- `, and no
+other line starts so: `- CI: <check> <state>, <run link>` per check that is
+not green; `- Unresolved review thread: <path>:<line>, started by <login>`;
+`- Documentation: <document> is stale and outside the change, <what>`; or
+the error that stopped the run. A criterion that holds has no line. End with
+what would unblock it.
+
+In a non-interactive run, when this run pushed no commit, edited no body and
+created no issue, run `scripts/guard.sh <pr> "## Review: blocked"` before any
+write: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
+report; any other status, post nothing and report the error. Otherwise post
+without the guard, which reads only comments and would miss those writes.
+When the loop had findings or this run committed, post the `## AI review`
+comment (step 11) first, so they are recorded. Either way the issue stays at
+`stage:review` and no skill is started.
+
+## 11. AI review, move and hand on
+
+Post on the pull request a comment whose first line is `## AI review`:
+
+- the head commit, and a line saying the AI review is present, complete and
+  current: the workflow's review (its comment's link) or the local review,
+  with the number of rounds and each later round's scope;
+- the reason line of step 2 when the workflow's review did not count, and
+  the failed run's cause from step 3;
+- one line per finding, with file and line: `fixed in <sha>` (at least seven
+  digits), `dismissed: <reason>`, or `moved to #<m>`; or the single line
+  `No findings.` In a review with no findings no other line uses the words
+  fixed, dismissed or moved;
+- the Documentation check: the section matches the diff, and any bullet this
+  run added;
+- the review threads this run resolved, and that none is open;
+- CI: each check but `review` with its state, or no CI.
+
+Then move the stage:
+
+```sh
+scripts/stage.sh <n> merge "Review complete on PR #<pr>: <workflow or local> review, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
+```
+
+If it posted the `Stage: review → merge` comment, hand on: invoke the Skill
+tool with skill `merge` and arguments `<n>`, the number alone. Hand on only
+after a stage move this run made. Never run `gh pr merge` yourself.
+
+## 12. Report
+
+Before you finish, stop any background command this run started. Then tell
+the user: the pull request link, which review counted and why, each round
+with its findings and their outcomes, any fix commits and follow-up issue,
+the exit criteria, the comment posted (or the guard's `skip:` line), and the
+stage the issue is now at. If the run was blocked or returned to Build, say
+what would let Review finish.

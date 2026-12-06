@@ -55,7 +55,7 @@ and how each run avoids merging into `main`.
 - **Complexity:** high
 - **Owns:** `.claude/skills/review/SKILL.md`
 - **Covers:** SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7
-- **Status:** todo
+- **Status:** done
 
 Write the skill from the Review stage of `lifecycle.md`, the SKILL-7
 scenarios and design decisions 1 to 3, 7 and 8, matching `/test`,
