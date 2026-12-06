@@ -38,7 +38,7 @@ ADR 0008 to the header's Decisions.
 - **Complexity:** low
 - **Owns:** `docs/specs/task-routing/spec.md`
 - **Covers:** ROUTE-3.1, ROUTE-3.2
-- **Status:** todo
+- **Status:** done
 
 Replace ROUTE-3.1 and ROUTE-3.2 with the delta's MODIFIED text, keeping
 their IDs. Their Verified by lines become

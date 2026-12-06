@@ -8,7 +8,8 @@ Part of the [Gimli specs](../README.md).
   [`.claude/skills/build/SKILL.md`](../../../.claude/skills/build/SKILL.md)
   for delegation; the agents in `.claude/agents/`, described in
   [Agents](../../architecture/agents.md).
-- **Decisions:** [ADR 0004](../../adr/0004-task-routing.md).
+- **Decisions:** [ADR 0004](../../adr/0004-task-routing.md) and
+  [ADR 0008](../../adr/0008-one-change-one-worktree.md).
 
 Build hands each task of a [change folder](../../changes/README.md) to an
 agent whose model and effort fit the task's kind and complexity, and keeps
@@ -103,9 +104,10 @@ the commit itself.
   `high`
 - **AND** gives it the task's section of `tasks.md`, its Owns list, the
   Decisions of `design.md`, the spec sections for the scenarios it covers,
-  and the architecture principles
+  the architecture principles, and the absolute path of the change's
+  worktree to work in
 
-**Verified by:** [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
+**Verified by:** not yet: verified by the Build run of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
 
 #### Scenario ROUTE-3.2: Build commits
 
@@ -115,11 +117,12 @@ the commit itself.
 - **THEN** Build sets the task's status to `done` and commits the change
 - **AND** the commit message has a line `Routed: <agent> <model> <effort>`
   with what `route.sh` gave
-- **AND** the branch, every local ref and the branch's remote copy are as
-  before the agent ran; if not, Build stops without publishing and reports
-  it
+- **AND** the change branch, the branch's remote copy and the `HEAD` of the
+  change's worktree are as before the agent ran; if not, Build stops
+  without publishing and reports it. Refs of other branches, which parallel
+  sessions move, are not checked.
 
-**Verified by:** [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
+**Verified by:** not yet: verified by the Build run of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
 
 #### Scenario ROUTE-3.3: File outside the task
 
