@@ -56,7 +56,7 @@ and the exact comment headings, stage transitions and notes expected.
 - **Complexity:** low
 - **Owns:** `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-2.1, SKILL-2.2
-- **Status:** todo
+- **Status:** done
 
 Write `skills_test.sh` in POSIX shell, offline, as the cases in
 `test-design.md` say, including the trial break. It runs after T4 to T7,
