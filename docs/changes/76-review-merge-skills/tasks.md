@@ -122,7 +122,7 @@ rows for Review and Merge.
 - **Complexity:** low
 - **Owns:** `docs/ai-review.md`, `README.md`, `CLAUDE.md`, `docs/repository-settings.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 `docs/ai-review.md`: a section on a failed workflow run, naming the empty
 `CLAUDE_CODE_OAUTH_TOKEN` failure Shifu hit and how to set the secret, and

@@ -77,3 +77,26 @@ of its model provider; a reviewer from another provider is tracked in #1.
   `## AI review` comment. When writing about the workflow in a comment, refer to it as
   "the `claude.yml` workflow" rather than writing the mention.
 
+## When the workflow's review does not count
+
+`/review` uses the workflow's review only when it is present, complete and
+current ([8. Review](lifecycle.md#8-review)). Otherwise it runs the local
+review itself, and it does so in every round after the first. See SKILL-7 of
+the stage skills spec
+([`specs/stage-skills/spec.md`](specs/stage-skills/spec.md#requirement-skill-7-review)).
+
+### A failed run
+
+When the review run fails, `/review` reads the failing log lines with
+`gh run view <run-id> --log-failed` and names the cause in the `## AI review`
+comment. The common failure is that the action stops with an error saying that
+`ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` is required. This happens when
+the secret is missing, or exists but is empty, as in Shifu's first pull
+request.
+
+To fix it, create a token with `claude setup-token`, then set it with
+`gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste the token when asked) in the
+repository whose workflow failed, and re-run the job with
+`gh run rerun <run-id>`. Until then `/review` falls back to the local review,
+so Review is not blocked by the failure.
+

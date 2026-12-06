@@ -36,7 +36,7 @@ flowchart LR
 	class idea,humanReview human
 	class refine,plan,build,test,evidence,assess skill
 	class aiReview workflow
-	class merge manual
+	class merge skill
 
 	click idea "docs/lifecycle.md#1-idea" "Idea stage" _blank
 	click refine "docs/lifecycle.md#2-refine" "Refine stage" _blank
@@ -101,8 +101,8 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟦 | Test | `/test <issue>` skill: runs the test commands and waits for CI, fixes failures within the change or returns them to Build |
 | 🟦 | Evidence | `/evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
 | 🟦 | Assess | `/assess <issue>` skill: scores the diff and labels the pull request |
-| 🟩 🟨 | Review | AI review by a GitHub workflow when the pull request is marked ready; `/code-review <pr>` as local fallback. Human review as the risk tier requires |
-| ⬜ | Merge | Manual, closing the issue with `scripts/stage.sh <issue> close` |
+| 🟦 🟨 | Review | `/review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
+| 🟦 | Merge | `/merge <issue>` skill: merges `risk:low` with no human step, and `risk:medium` and higher on the owner's instruction |
 
 The symbols match the diagram colours above.
 
