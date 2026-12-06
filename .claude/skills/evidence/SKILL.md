@@ -52,12 +52,18 @@ and go to the report (SKILL-1.8).
   non-digit or the end of the line. None: say so and stop. Below, `<pr>` is
   its number, `<base>` its base branch, and `<owner>/<repo>` is
   `gh repo view --json nameWithOwner --jq .nameWithOwner`.
-- Refuse a dirty working tree (`git status --porcelain` is not empty): say
-  what is uncommitted and stop.
-- `git fetch origin`, check out the head branch, `git pull --ff-only`. If
-  that fails, the local branch has diverged: say so and stop; never merge.
-  `git rev-parse HEAD` must equal the pull request's `headRefOid`; if not,
-  say so and stop.
+- Follow section 5, "The change's worktree", of `../_shared/preamble.md` with
+  the head branch (the pull request's `headRefName`). It finds the worktree that holds the branch or
+  adds one, and brings the branch up to date with `git pull --ff-only` when it
+  has an upstream. If it says the branch has diverged from the remote, stop and
+  say so rather than merging. From here on every command of this skill, git
+  and test commands included, runs in the worktree, and every file is read and
+  written under its path; the checkout the session started in is left as it
+  is, whatever branch it is on.
+- Refuse a dirty working tree in the worktree (`git status --porcelain` there
+  is not empty): say what is uncommitted and stop.
+- In the worktree, `git rev-parse HEAD` must equal the pull request's
+  `headRefOid`; if not, say so and stop.
 
 ## 2. Inputs
 

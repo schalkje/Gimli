@@ -38,9 +38,9 @@ follow it with:
   comment of its own, no body edit, no label other than through `stage.sh`,
   no resolved thread, no commit, no push.
 
-**The local checkout stays (SKILL-8.7).** Never run `git checkout`,
-`git switch`, `gh pr checkout`, `git pull`, `git merge`, `git reset`, or
-anything else that changes the branch or the files of the checkout this
+**The local checkout stays (SKILL-8.7).** Never check out or
+switch a branch (by any command, `gh pr` ones included), pull, merge, reset,
+or do anything else that changes the branch or the files of the checkout this
 session runs in. Read with `gh` (`gh pr view`, `gh pr diff`, `gh pr checks`,
 `gh api`) and merge on GitHub with `gh pr merge`, never with
 `--delete-branch`: GitHub deletes the head branch, and that flag would also
@@ -246,6 +246,13 @@ gh pr comment <pr> --body-file <path>
 ```
 
 ## 8. Report
+
+Find the change's worktree, if one holds the head branch: in
+`git worktree list --porcelain`, the entry whose `branch` line is
+`refs/heads/<head>`. Merge does not remove it. Name it in the report as the
+one to remove by hand once the branch tip equals the merged head, as
+`docs/lifecycle.md`, section "Parallel sessions and worktrees", describes:
+`git worktree remove <path>`, then `git branch -D <branch>`.
 
 Tell the user: the pull request link and tier, each criterion of step 2 and
 whether it held, any ADR and its number against `main`, whether it merged

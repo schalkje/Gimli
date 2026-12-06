@@ -88,7 +88,7 @@ context packet (decision 9).
 - **Complexity:** medium
 - **Owns:** `.claude/skills/test/SKILL.md`, `.claude/skills/evidence/SKILL.md`, `.claude/skills/assess/SKILL.md`, `.claude/skills/review/SKILL.md`, `.claude/skills/merge/SKILL.md`
 - **Covers:** SKILL-9.2, SKILL-9.3, SKILL-9.4, SKILL-9.5
-- **Status:** todo
+- **Status:** done
 
 In each entry check, replace "check out the head branch, `git pull
 --ff-only`" with the preamble section for the head branch, and run the dirty
