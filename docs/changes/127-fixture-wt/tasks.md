@@ -38,6 +38,6 @@ Write `docs/fixtures/wt-r2-b.md` with the single line `Fixture T2`.
 - **Complexity:** low
 - **Owns:** `docs/fixtures/wt-r2-c.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write `docs/fixtures/wt-r2-c.md` with the single line `Fixture T3`.
