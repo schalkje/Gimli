@@ -90,7 +90,7 @@ the local checkout's branch.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0007-tiered-review-and-low-risk-merge.md`, `docs/adr/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write ADR 0007, status `Accepted`, from design decisions 1 and 4: review
 rounds capped by tier, and `/merge` merging `risk:low` unattended while
