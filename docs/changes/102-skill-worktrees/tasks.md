@@ -23,7 +23,7 @@ its status in the commit that completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-9.1, SKILL-9.2, SKILL-9.3, SKILL-9.4, SKILL-9.5
-- **Status:** todo
+- **Status:** done
 
 Add requirement SKILL-9 after SKILL-8 from the delta. SKILL-9.1 to 9.4 get
 `**Verified by:** not yet: verified by a run in the Test stage of #102.`;

@@ -14,8 +14,9 @@ Part of the [Gimli specs](../README.md).
   [`merge`](../../../.claude/skills/merge/SKILL.md), and the shared
   preamble [`_shared/preamble.md`](../../../.claude/skills/_shared/preamble.md);
   checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh).
-- **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md) and
-  [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md); the
+- **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md),
+  [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md) and
+  [ADR 0008](../../adr/0008-one-change-one-worktree.md); the
   stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
 
 The stage skills run the lifecycle stages of
@@ -580,6 +581,61 @@ of the local checkout.
 - **THEN** the branch of the checkout it runs in is the same afterwards
 
 **Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and every other `/merge` run of #76: the run's checkout was on the same branch before and after, and `main` stayed at d9a13c4.
+
+### Requirement SKILL-9: Work in the change's worktree
+
+Every stage skill that works on a change branch locally SHALL do so in the
+one worktree that holds that branch, finding or creating it with the shared
+preamble's section "The change's worktree", and SHALL never change the
+branch of the checkout it started in.
+
+#### Scenario SKILL-9.1: A new branch gets its own worktree
+
+- **GIVEN** a session in a checkout on `main` and no branch for the issue
+- **WHEN** `/build <issue>`, or `/plan <issue>` for a change folder, creates
+  the change branch
+- **THEN** a worktree at `.claude/worktrees/<type>-<short-description>`
+  under the main worktree's root holds the new branch, started from
+  `origin/main`
+- **AND** the starting checkout's branch and `HEAD` are as before
+
+**Verified by:** not yet: verified by a run in the Test stage of #102.
+
+#### Scenario SKILL-9.2: A worktree that holds the branch is reused
+
+- **GIVEN** a worktree holds the change branch
+- **WHEN** `/plan`, `/build`, `/test`, `/evidence`, `/assess` or `/review`
+  runs for the issue
+- **THEN** it works in that worktree and adds no other
+
+**Verified by:** not yet: verified by a run in the Test stage of #102.
+
+#### Scenario SKILL-9.3: A branch without a worktree gets one
+
+- **GIVEN** the change branch exists locally or on `origin` and no worktree
+  holds it
+- **WHEN** a stage skill needs the branch
+- **THEN** it adds a worktree for that branch and creates no new branch
+
+**Verified by:** not yet: verified by a run in the Test stage of #102.
+
+#### Scenario SKILL-9.4: Later stages check the head in the worktree
+
+- **GIVEN** a session in a checkout on `main`, and a pull request whose head
+  branch is held by a worktree
+- **WHEN** `/test`, `/evidence`, `/assess` or `/review` runs its entry checks
+- **THEN** the dirty-tree check and the `headRefOid` check run in that
+  worktree and pass
+- **AND** the starting checkout is still on `main`
+
+**Verified by:** not yet: verified by a run in the Test stage of #102.
+
+#### Scenario SKILL-9.5: No skill switches a checkout
+
+- **WHEN** every `.claude/skills/*/SKILL.md` is read
+- **THEN** none runs `git checkout`, `git switch` or `gh pr checkout`
+- **AND** `plan`, `build`, `test`, `evidence`, `assess` and `review` each
+  cite the preamble's section "The change's worktree"
 
 ## Retired scenario IDs
 
