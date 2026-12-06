@@ -599,7 +599,7 @@ branch of the checkout it started in.
   `origin/main`
 - **AND** the starting checkout's branch and `HEAD` are as before
 
-**Verified by:** not yet: verified by a run in the Test stage of #102.
+**Verified by:** [fixture #126](https://github.com/schalkje/Gimli/issues/126#issuecomment-7460202159): `claude -p "/build 126"` from a clone on `main` ran `git worktree add --no-track -b docs/fixture-wt-f1 .claude/worktrees/docs-fixture-wt-f1 origin/main`, opened draft PR #131, and left the clone's branch, `HEAD` and status unchanged (record in the Test comment of PR #125).
 
 #### Scenario SKILL-9.2: A worktree that holds the branch is reused
 
@@ -608,7 +608,7 @@ branch of the checkout it started in.
   runs for the issue
 - **THEN** it works in that worktree and adds no other
 
-**Verified by:** not yet: verified by a run in the Test stage of #102.
+**Verified by:** [fixture PR #131](https://github.com/schalkje/Gimli/pull/131#issuecomment-7460283729): `claude -p "/test 126"` found the worktree `/build` had added, ran in it and added none; `/evidence` and `/assess` on #126 did the same (Test comment of PR #125).
 
 #### Scenario SKILL-9.3: A branch without a worktree gets one
 
@@ -617,7 +617,7 @@ branch of the checkout it started in.
 - **WHEN** a stage skill needs the branch
 - **THEN** it adds a worktree for that branch and creates no new branch
 
-**Verified by:** not yet: verified by a run in the Test stage of #102.
+**Verified by:** [fixture PR #131](https://github.com/schalkje/Gimli/pull/131#issuecomment-7460369061): with the worktree removed and the branch kept, `/test 126` ran `git worktree add .claude/worktrees/docs-fixture-wt-f1 docs/fixture-wt-f1`; and [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): `/build 127` added a worktree for `fixture/wt-r2`, a branch only on `origin`, without `-b` (Test comment of PR #125).
 
 #### Scenario SKILL-9.4: Later stages check the head in the worktree
 
@@ -628,7 +628,7 @@ branch of the checkout it started in.
   worktree and pass
 - **AND** the starting checkout is still on `main`
 
-**Verified by:** not yet: verified by a run in the Test stage of #102.
+**Verified by:** [fixture PR #131](https://github.com/schalkje/Gimli/pull/131#issuecomment-7460283729): `/test`, `/evidence` and `/assess` on #126, each from a clone on `main`, ran `git status --porcelain` and `git rev-parse HEAD` in the worktree, passed their entry checks, and left the clone's record unchanged (Test comment of PR #125).
 
 #### Scenario SKILL-9.5: No skill switches a checkout
 

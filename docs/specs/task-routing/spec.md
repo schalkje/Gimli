@@ -107,7 +107,7 @@ the commit itself.
   the architecture principles, and the absolute path of the change's
   worktree to work in
 
-**Verified by:** not yet: verified by a run of the new `/build` in the Test stage of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
+**Verified by:** [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): `claude -p "/build 127"` handed T2 (`implement`, `high`) to `gimli-implement` with `opus` and `high`, and every agent prompt named the worktree to work in (Test comment of PR #125). Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
 
 #### Scenario ROUTE-3.2: Build commits
 
@@ -122,7 +122,7 @@ the commit itself.
   without publishing and reports it. Other branches, tags and the
   stash, which parallel sessions move, are not checked.
 
-**Verified by:** not yet: verified by a run of the new `/build` in the Test stage of #102. Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
+**Verified by:** [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): while `/build 127`'s first agent was held, another worktree's branch got a commit, a new branch was pushed to `origin` and the start checkout's `main` got a commit, and Build went on to commit all three tasks with their `Routed:` lines; [fixture #128](https://github.com/schalkje/Gimli/issues/128#issuecomment-7460265593): a commit on the change branch during the hold made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #125). Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
 
 #### Scenario ROUTE-3.3: File outside the task
 
