@@ -35,7 +35,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/test <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455291003): `/build` posted `Stage: build → test` and started `/test 99`.
 
 #### Scenario SKILL-1.2: Test hands on to Evidence
 
@@ -43,7 +43,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/evidence <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455044561) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455346281): `/test` posted `Stage: test → evidence` and started `/evidence`.
 
 #### Scenario SKILL-1.3: Evidence hands on to Assess
 
@@ -51,7 +51,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/assess <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455056596) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455352914): `/evidence` posted `Stage: evidence → assess` and started `/assess`.
 
 #### Scenario SKILL-1.4: Refine hands on to Plan
 
@@ -60,7 +60,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/plan <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455271573): an interactive `/refine` posted `Stage: refine → plan` and started `/plan 99`.
 
 #### Scenario SKILL-1.5: Plan hands on to Build at low and medium
 
@@ -69,7 +69,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/build <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455281527): `/plan` posted a `risk:low` plan, `Stage: plan → build` and started `/build 99`.
 
 #### Scenario SKILL-1.6: Plan waits at high and critical
 
@@ -78,7 +78,7 @@ reserves the next step for a human or the next stage has no skill.
 - **THEN** the issue stays at `stage:plan`
 - **AND** no other skill is started
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #100](https://github.com/schalkje/Gimli/issues/100): `/plan` posted a `risk:high` plan and left the issue at `stage:plan`, starting nothing.
 
 #### Scenario SKILL-1.7: Plan finds the acknowledgement
 
@@ -89,7 +89,7 @@ reserves the next step for a human or the next stage has no skill.
   `Plan acknowledged by <login> (<reaction or comment>, <date>).`
 - **AND** it starts `/build <issue>` without drafting a new plan
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #100](https://github.com/schalkje/Gimli/issues/100#issuecomment-7456583991): after the owner's reaction, `/plan` posted `Plan acknowledged by schalkje (reaction, 2026-12-06).` and started `/build 100`, with one `## Plan` comment.
 
 #### Scenario SKILL-1.8: An unmet exit criterion ends the chain
 
@@ -98,7 +98,7 @@ reserves the next step for a human or the next stage has no skill.
 - **THEN** the issue stays at its stage
 - **AND** no other skill is started
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83), [PR #90](https://github.com/schalkje/Gimli/pull/90) and [PR #92](https://github.com/schalkje/Gimli/pull/92): blocked runs left the stage and started no skill.
 
 #### Scenario SKILL-1.9: Assess ends the chain until Review has a skill
 
@@ -107,7 +107,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it reports that Review is next and starts no skill
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455065734) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455361618): `/assess` moved the issue to Review and reported `Review is next`, starting nothing.
 
 ### Requirement SKILL-2: Any session may start a stage skill
 
@@ -132,7 +132,7 @@ another stage.
 - **WHEN** `/test <issue>` runs
 - **THEN** it says the issue is not at `stage:test` and changes nothing
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87): `/test 87` at `stage:build` said so and wrote nothing (transcript quoted in the Test comment of PR #79).
 
 ### Requirement SKILL-3: Test
 
@@ -153,7 +153,7 @@ the Test exit criteria hold.
   lines for the scenarios the change touches
 - **AND** it moves the issue to `stage:evidence`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #101](https://github.com/schalkje/Gimli/pull/101): the `## Test` comment with both commands, three CI runs and the trace lines, then `Stage: test → evidence`.
 
 #### Scenario SKILL-3.2: A failure fixed within the change
 
@@ -167,7 +167,7 @@ the Test exit criteria hold.
 - **AND** it runs the test commands and waits for CI again, and continues as
   in SKILL-3.1 when they pass
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7454957393): `Fixed in Test: sh scripts/fixture_check.sh`, a fix commit, a green rerun.
 
 #### Scenario SKILL-3.3: Setup change without CI
 
@@ -181,7 +181,7 @@ the Test exit criteria hold.
   `Setup-change exception: no CI yet; adding it is #<ci-issue>.`
 - **AND** it moves the issue to `stage:evidence`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #86](https://github.com/schalkje/Gimli/pull/86): `Setup-change exception: no CI yet; adding it is #84.`
 
 #### Scenario SKILL-3.4: Without CI after the exception was used
 
@@ -193,7 +193,7 @@ the Test exit criteria hold.
   exception is used, linking that pull request
 - **AND** the issue stays at `stage:test`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #98](https://github.com/schalkje/Gimli/pull/98): `## Test: blocked`, the exception used by PR #86.
 
 #### Scenario SKILL-3.5: Setup change without a CI issue
 
@@ -206,7 +206,7 @@ the Test exit criteria hold.
 - **AND** in a non-interactive run it posts `## Test: blocked` naming the
   missing issue instead
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** not yet: the setup-change exception was used in Gimli by the SKILL-3.3 fixture (PR #86) before 3.5 ran; verify on a project without CI, such as Shifu's next change.
 
 #### Scenario SKILL-3.6: No test commands
 
@@ -215,7 +215,7 @@ the Test exit criteria hold.
 - **THEN** it posts `## Test: blocked` saying the section is missing
 - **AND** the issue stays at `stage:test`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83): `## Test: blocked`, no `## Testing` section.
 
 #### Scenario SKILL-3.7: A process the skill did not start
 
@@ -226,7 +226,7 @@ the Test exit criteria hold.
 - **AND** it names the process and posts `## Test: blocked`, or in an
   interactive run asks the owner to stop it and runs the command again
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** not yet: no reliable fixture for a process holding a file; verify when it occurs.
 
 #### Scenario SKILL-3.8: A failure that needs Build
 
@@ -238,7 +238,7 @@ the Test exit criteria hold.
   `Returned from Test: <check> fails, <why>.`
 - **AND** it starts `/build <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87#issuecomment-7455011662): `Returned from Test: ... fails, ...` and a hand-on to `/build 87`.
 
 #### Scenario SKILL-3.9: Two failed attempts
 
@@ -252,7 +252,7 @@ the Test exit criteria hold.
   the check, its failing lines and both attempts
 - **AND** the issue stays at `stage:test` and no other skill is started
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #90](https://github.com/schalkje/Gimli/pull/90): `## Test: blocked` with `Attempt 1:` and `Attempt 2:`.
 
 ### Requirement SKILL-4: Evidence
 
@@ -273,7 +273,7 @@ criteria hold.
 - **AND** it marks the pull request ready and moves the issue to
   `stage:assess`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #86](https://github.com/schalkje/Gimli/pull/86) and [PR #101](https://github.com/schalkje/Gimli/pull/101): body filled, marked ready, `Stage: evidence → assess`.
 
 #### Scenario SKILL-4.2: A criterion without evidence
 
@@ -284,7 +284,7 @@ criteria hold.
 - **AND** posts `## Evidence: blocked` naming the criterion, leaves the pull
   request a draft and the issue at `stage:evidence`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #92](https://github.com/schalkje/Gimli/pull/92): the AC2 row begins `missing`, `## Evidence: blocked`, still a draft.
 
 #### Scenario SKILL-4.3: No documentation entry
 
@@ -295,7 +295,7 @@ criteria hold.
   would be empty or a bare `None`
 - **AND** leaves the pull request a draft and the issue at `stage:evidence`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #92](https://github.com/schalkje/Gimli/pull/92): `## Evidence: blocked` names the bare `None` Documentation entry.
 
 #### Scenario SKILL-4.4: Image evidence
 
@@ -306,7 +306,7 @@ criteria hold.
 - **AND** links it from the body as
   `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** not yet: no change with image evidence yet; verify on the first one, such as a Shifu screenshot.
 
 ### Requirement SKILL-5: Assess
 
@@ -323,7 +323,7 @@ Risk assessment section, and move the issue to `stage:review`.
 - **AND** it runs `scripts/risk.sh <pr> <tier>` and moves the issue to
   `stage:review`
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #86](https://github.com/schalkje/Gimli/pull/86): `risk:low`, `unchanged from Plan`, `Stage: assess → review`.
 
 #### Scenario SKILL-5.2: Higher than Plan
 
@@ -332,7 +332,7 @@ Risk assessment section, and move the issue to `stage:review`.
 - **THEN** it sets the higher tier on the pull request and says in the
   justification what raised it
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #96](https://github.com/schalkje/Gimli/pull/96) and [PR #101](https://github.com/schalkje/Gimli/pull/101): raised to `risk:high`; the issue kept its Plan label.
 
 #### Scenario SKILL-5.3: Lower than Plan
 
@@ -342,7 +342,7 @@ Risk assessment section, and move the issue to `stage:review`.
 - **AND** records the lower tier and its reason as a proposal for the owner
   in the justification
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #94](https://github.com/schalkje/Gimli/pull/94): the Plan's `risk:high` kept, `Proposal for the owner: risk:low`.
 
 ### Requirement SKILL-6: Declared writes
 
@@ -355,7 +355,7 @@ again when nothing has changed.
 - **WHEN** `/test`, `/evidence` or `/assess` runs in `claude -p`
 - **THEN** every write it makes is one its skill declares for that mode
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83) and the other `claude -p` runs: only declared writes (transcripts summarised in the Test comment of PR #79).
 
 #### Scenario SKILL-6.2: Repeated blocked run
 
@@ -364,7 +364,7 @@ again when nothing has changed.
 - **WHEN** the same skill runs again in `claude -p`
 - **THEN** it posts nothing and reports the guard's `skip:` line
 
-**Verified by:** not yet: verified by a run in the Test stage of #74.
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83): the repeated run posted nothing and quoted the guard's `skip:` line.
 
 ## Retired scenario IDs
 
