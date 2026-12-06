@@ -39,6 +39,7 @@ lowercase words joined with hyphens. It holds:
 | `test-design.md` | The cases the tests must cover, per scenario. | [`_template/test-design.md`](_template/test-design.md) |
 | `tasks.md` | The work as tasks, in the format below. | [`_template/tasks.md`](_template/tasks.md) |
 | `specs/<capability>/delta.md` | One per capability spec the change touches, in the format below. | [`_template/specs/capability/delta.md`](_template/specs/capability/delta.md) |
+| `evidence/` | Images and other files that prove an acceptance criterion, committed by the Evidence stage and linked from the pull request by commit SHA, because `gh` cannot attach images. A change without a folder uses `docs/evidence/<issue>/`. | None |
 
 The templates sit at the same depth as a real change folder, so their links
 are right when copied.
@@ -130,3 +131,4 @@ ADDED, MODIFIED and REMOVED.
 | [`65-traceability`](65-traceability/design.md) | #65: spec-driven test design and a traceability check |
 | [`68-traceability-gaps`](68-traceability-gaps/design.md) | #68: close the remaining traceability gaps |
 | [`71-trace-skips`](71-trace-skips/design.md) | #71: trace.sh skips and headings in any case |
+| [`74-stage-skills`](74-stage-skills/design.md) | #74: skills for the Test, Evidence and Assess stages |

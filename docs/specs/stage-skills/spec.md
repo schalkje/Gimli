@@ -1,0 +1,371 @@
+# Stage skills
+
+Part of the [Gimli specs](../README.md).
+
+- **Prefix:** `SKILL`
+- **Implemented by:** the stage skills
+  [`refine`](../../../.claude/skills/refine/SKILL.md),
+  [`plan`](../../../.claude/skills/plan/SKILL.md),
+  [`build`](../../../.claude/skills/build/SKILL.md),
+  [`test`](../../../.claude/skills/test/SKILL.md),
+  [`evidence`](../../../.claude/skills/evidence/SKILL.md) and
+  [`assess`](../../../.claude/skills/assess/SKILL.md), and the shared
+  preamble [`_shared/preamble.md`](../../../.claude/skills/_shared/preamble.md);
+  checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh).
+- **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md); the
+  stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
+
+The stage skills run the lifecycle stages of
+[`docs/lifecycle.md`](../../lifecycle.md) in Claude Code, one skill per
+stage. Each starts with the shared preamble and hands on to the next stage's
+skill. This spec says what the skills do; `lifecycle.md` says what the stages
+are. The Review and Merge skills are added by #76.
+
+## Requirements
+
+### Requirement SKILL-1: Hand on to the next stage
+
+A stage skill that has moved an issue to the next stage SHALL start that
+stage's skill on the same issue in the same session, unless the risk tier
+reserves the next step for a human or the next stage has no skill.
+
+#### Scenario SKILL-1.1: Build hands on to Test
+
+- **GIVEN** `/build` has published and moved the issue to `stage:test`
+- **WHEN** it finishes
+- **THEN** it starts `/test <issue>`
+
+**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455291003): `/build` posted `Stage: build → test` and started `/test 99`.
+
+#### Scenario SKILL-1.2: Test hands on to Evidence
+
+- **GIVEN** `/test` has moved the issue to `stage:evidence`
+- **WHEN** it finishes
+- **THEN** it starts `/evidence <issue>`
+
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455044561) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455346281): `/test` posted `Stage: test → evidence` and started `/evidence`.
+
+#### Scenario SKILL-1.3: Evidence hands on to Assess
+
+- **GIVEN** `/evidence` has moved the issue to `stage:assess`
+- **WHEN** it finishes
+- **THEN** it starts `/assess <issue>`
+
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455056596) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455352914): `/evidence` posted `Stage: evidence → assess` and started `/assess`.
+
+#### Scenario SKILL-1.4: Refine hands on to Plan
+
+- **GIVEN** an interactive `/refine` has written the confirmed body and
+  moved the issue to `stage:plan`
+- **WHEN** it finishes
+- **THEN** it starts `/plan <issue>`
+
+**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455271573): an interactive `/refine` posted `Stage: refine → plan` and started `/plan 99`.
+
+#### Scenario SKILL-1.5: Plan hands on to Build at low and medium
+
+- **GIVEN** `/plan` has posted a `risk:low` or `risk:medium` plan and moved
+  the issue to `stage:build`
+- **WHEN** it finishes
+- **THEN** it starts `/build <issue>`
+
+**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455281527): `/plan` posted a `risk:low` plan, `Stage: plan → build` and started `/build 99`.
+
+#### Scenario SKILL-1.6: Plan waits at high and critical
+
+- **GIVEN** `/plan` has posted a `risk:high` or `risk:critical` plan
+- **WHEN** it finishes
+- **THEN** the issue stays at `stage:plan`
+- **AND** no other skill is started
+
+**Verified by:** [fixture #100](https://github.com/schalkje/Gimli/issues/100): `/plan` posted a `risk:high` plan and left the issue at `stage:plan`, starting nothing.
+
+#### Scenario SKILL-1.7: Plan finds the acknowledgement
+
+- **GIVEN** an issue at `stage:plan` whose `risk:high` plan has a person's
+  reaction, or a comment after it that is not a `Stage:` or `Risk:` comment
+- **WHEN** `/plan <issue>` runs in an interactive session
+- **THEN** it runs `scripts/stage.sh <issue> build` with the note
+  `Plan acknowledged by <login> (<reaction or comment>, <date>).`
+- **AND** it starts `/build <issue>` without drafting a new plan
+
+**Verified by:** [fixture #100](https://github.com/schalkje/Gimli/issues/100#issuecomment-7456583991): after the owner's reaction, `/plan` posted `Plan acknowledged by schalkje (reaction, 2026-12-06).` and started `/build 100`, with one `## Plan` comment.
+
+#### Scenario SKILL-1.8: An unmet exit criterion ends the chain
+
+- **GIVEN** a stage skill that cannot meet one of its stage's exit criteria
+- **WHEN** it finishes
+- **THEN** the issue stays at its stage
+- **AND** no other skill is started
+
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83), [PR #90](https://github.com/schalkje/Gimli/pull/90) and [PR #92](https://github.com/schalkje/Gimli/pull/92): blocked runs left the stage and started no skill.
+
+#### Scenario SKILL-1.9: Assess ends the chain until Review has a skill
+
+- **GIVEN** `/assess` has moved the issue to `stage:review`
+- **AND** `.claude/skills/review/` does not exist
+- **WHEN** it finishes
+- **THEN** it reports that Review is next and starts no skill
+
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455065734) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455361618): `/assess` moved the issue to Review and reported `Review is next`, starting nothing.
+
+### Requirement SKILL-2: Any session may start a stage skill
+
+No stage skill SHALL restrict who may invoke it; each SHALL start with the
+shared preamble, whose stage check keeps it from acting on an issue at
+another stage.
+
+#### Scenario SKILL-2.1: No skill is reserved for the user
+
+- **WHEN** the frontmatter of every `.claude/skills/*/SKILL.md` is read
+- **THEN** none sets `disable-model-invocation`
+
+#### Scenario SKILL-2.2: Every stage skill starts with the preamble
+
+- **WHEN** every `.claude/skills/*/SKILL.md` is read
+- **THEN** each cites `_shared/preamble.md` and names its expected stage as
+  `` `stage:<stage>` ``
+
+#### Scenario SKILL-2.3: Started on an issue at another stage
+
+- **GIVEN** an issue at `stage:build`
+- **WHEN** `/test <issue>` runs
+- **THEN** it says the issue is not at `stage:test` and changes nothing
+
+**Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87): `/test 87` at `stage:build` said so and wrote nothing (transcript quoted in the Test comment of PR #79).
+
+### Requirement SKILL-3: Test
+
+`/test` SHALL run the project's test commands, wait for CI on the pull
+request, fix a failure within the change or return it to Build, record the
+result on the pull request, and move the issue to `stage:evidence` only when
+the Test exit criteria hold.
+
+#### Scenario SKILL-3.1: Everything passes
+
+- **GIVEN** an issue at `stage:test` with a draft pull request
+- **AND** every command under `## Testing` in `CLAUDE.md` exits 0, every CI
+  check on the head commit passes, and every acceptance criterion has a row
+  in the plan's Tests table
+- **WHEN** `/test <issue>` runs
+- **THEN** it posts a `## Test` comment on the pull request with each
+  command's result, each CI run's link and result, and the `scripts/trace.sh`
+  lines for the scenarios the change touches
+- **AND** it moves the issue to `stage:evidence`
+
+**Verified by:** [fixture PR #101](https://github.com/schalkje/Gimli/pull/101): the `## Test` comment with both commands, three CI runs and the trace lines, then `Stage: test → evidence`.
+
+#### Scenario SKILL-3.2: A failure fixed within the change
+
+- **GIVEN** a test command or CI check fails
+- **AND** the fix touches only files the change already touches, and changes
+  no spec, plan, acceptance criterion or test expectation
+- **WHEN** `/test <issue>` runs
+- **THEN** it commits and pushes the fix, and posts a `## Build: deviation`
+  comment on the issue with a line `Fixed in Test: <check>`, naming the
+  failure and the fix
+- **AND** it runs the test commands and waits for CI again, and continues as
+  in SKILL-3.1 when they pass
+
+**Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7454957393): `Fixed in Test: sh scripts/fixture_check.sh`, a fix commit, a green rerun.
+
+#### Scenario SKILL-3.3: Setup change without CI
+
+- **GIVEN** a pull request with no check except the AI review
+- **AND** no merged pull request in the repository has a `## Test` comment
+  with a line starting `Setup-change exception:`
+- **AND** the pull request links an open issue to add CI
+- **AND** every test command exits 0
+- **WHEN** `/test <issue>` runs
+- **THEN** its `## Test` comment has the full local output and a line
+  `Setup-change exception: no CI yet; adding it is #<ci-issue>.`
+- **AND** it moves the issue to `stage:evidence`
+
+**Verified by:** [fixture PR #86](https://github.com/schalkje/Gimli/pull/86): `Setup-change exception: no CI yet; adding it is #84.`
+
+#### Scenario SKILL-3.4: Without CI after the exception was used
+
+- **GIVEN** a pull request with no check except the AI review
+- **AND** a merged pull request has a `## Test` comment with a
+  `Setup-change exception:` line
+- **WHEN** `/test <issue>` runs
+- **THEN** it posts `## Test: blocked` saying the project has no CI and the
+  exception is used, linking that pull request
+- **AND** the issue stays at `stage:test`
+
+**Verified by:** [fixture PR #98](https://github.com/schalkje/Gimli/pull/98): `## Test: blocked`, the exception used by PR #86.
+
+#### Scenario SKILL-3.5: Setup change without a CI issue
+
+- **GIVEN** a pull request with no check except the AI review, the exception
+  not yet used, and no linked open issue to add CI
+- **WHEN** `/test <issue>` runs interactively
+- **THEN** it offers to create the CI issue from the work item template
+- **AND** on agreement creates it, links it from the pull request and
+  continues as in SKILL-3.3
+- **AND** in a non-interactive run it posts `## Test: blocked` naming the
+  missing issue instead
+
+**Verified by:** not yet: the setup-change exception was used in Gimli by the SKILL-3.3 fixture (PR #86) before 3.5 ran; verify on a project without CI, such as Shifu's next change.
+
+#### Scenario SKILL-3.6: No test commands
+
+- **GIVEN** a `CLAUDE.md` without a `## Testing` section
+- **WHEN** `/test <issue>` runs
+- **THEN** it posts `## Test: blocked` saying the section is missing
+- **AND** the issue stays at `stage:test`
+
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83): `## Test: blocked`, no `## Testing` section.
+
+#### Scenario SKILL-3.7: A process the skill did not start
+
+- **GIVEN** a test command fails because a process the skill did not start
+  holds a file or a port
+- **WHEN** `/test <issue>` runs
+- **THEN** it does not stop that process
+- **AND** it names the process and posts `## Test: blocked`, or in an
+  interactive run asks the owner to stop it and runs the command again
+
+**Verified by:** not yet: no reliable fixture for a process holding a file; verify when it occurs.
+
+#### Scenario SKILL-3.8: A failure that needs Build
+
+- **GIVEN** a test command or CI check fails, and its fix would touch a file
+  the change does not touch, or change a spec, the plan, an acceptance
+  criterion or a test expectation
+- **WHEN** `/test <issue>` runs
+- **THEN** it runs `scripts/stage.sh <issue> build` with the note
+  `Returned from Test: <check> fails, <why>.`
+- **AND** it starts `/build <issue>`
+
+**Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87#issuecomment-7455011662): `Returned from Test: ... fails, ...` and a hand-on to `/build 87`.
+
+#### Scenario SKILL-3.9: Two failed attempts
+
+- **GIVEN** a check that still fails after two attempts to fix it, counted
+  from the `Fixed in Test: <check>` lines in `## Build: deviation` comments
+  and the `Returned from Test:` notes on the issue that name it and are newer
+  than the newest `## Test` comment, so a return to Build counts as an
+  attempt and Build's own deviation comments do not
+- **WHEN** `/test <issue>` runs
+- **THEN** it posts a `## Test: blocked` comment on the pull request naming
+  the check, its failing lines and both attempts
+- **AND** the issue stays at `stage:test` and no other skill is started
+
+**Verified by:** [fixture PR #90](https://github.com/schalkje/Gimli/pull/90): `## Test: blocked` with `Attempt 1:` and `Attempt 2:`.
+
+### Requirement SKILL-4: Evidence
+
+`/evidence` SHALL fill every section of the pull request template except
+Risk assessment from the issue, the plan, the Build deviation comments and
+the Test comment, and mark the pull request ready only when the Evidence exit
+criteria hold.
+
+#### Scenario SKILL-4.1: Complete evidence
+
+- **GIVEN** an issue at `stage:evidence` whose pull request has a `## Test`
+  comment
+- **WHEN** `/evidence <issue>` runs
+- **THEN** the pull request body has one evidence row per `AC<n>`, a
+  Documentation section listing the documents updated, the Test output, the
+  known limitations and a digest of the deviations, and an untouched Risk
+  assessment section
+- **AND** it marks the pull request ready and moves the issue to
+  `stage:assess`
+
+**Verified by:** [fixture PR #86](https://github.com/schalkje/Gimli/pull/86) and [PR #101](https://github.com/schalkje/Gimli/pull/101): body filled, marked ready, `Stage: evidence → assess`.
+
+#### Scenario SKILL-4.2: A criterion without evidence
+
+- **GIVEN** an acceptance criterion with no evidence in the plan's Tests
+  table, the Test comment or the diff
+- **WHEN** `/evidence <issue>` runs
+- **THEN** it writes the body with that row marked missing
+- **AND** posts `## Evidence: blocked` naming the criterion, leaves the pull
+  request a draft and the issue at `stage:evidence`
+
+**Verified by:** [fixture PR #92](https://github.com/schalkje/Gimli/pull/92): the AC2 row begins `missing`, `## Evidence: blocked`, still a draft.
+
+#### Scenario SKILL-4.3: No documentation entry
+
+- **GIVEN** a change whose diff updates no document and whose plan gives no
+  `None, because <reason>`
+- **WHEN** `/evidence <issue>` runs
+- **THEN** it posts `## Evidence: blocked` saying the Documentation section
+  would be empty or a bare `None`
+- **AND** leaves the pull request a draft and the issue at `stage:evidence`
+
+**Verified by:** [fixture PR #92](https://github.com/schalkje/Gimli/pull/92): `## Evidence: blocked` names the bare `None` Documentation entry.
+
+#### Scenario SKILL-4.4: Image evidence
+
+- **GIVEN** evidence that is an image, such as a screenshot the plan names
+- **WHEN** `/evidence <issue>` runs
+- **THEN** it commits the image to `docs/changes/<n>-<slug>/evidence/`, or
+  `docs/evidence/<n>/` for a change without a change folder, and pushes it
+- **AND** links it from the body as
+  `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`
+
+**Verified by:** not yet: no change with image evidence yet; verify on the first one, such as a Shifu screenshot.
+
+### Requirement SKILL-5: Assess
+
+`/assess` SHALL score the pull request's diff against
+`docs/risk-assessment.md`, set the tier on the pull request, record it in the
+Risk assessment section, and move the issue to `stage:review`.
+
+#### Scenario SKILL-5.1: Same tier as Plan
+
+- **GIVEN** an issue at `stage:assess` whose diff scores the tier set at Plan
+- **WHEN** `/assess <issue>` runs
+- **THEN** the Risk assessment section has the tier, a row per dimension and
+  a justification saying the tier is unchanged
+- **AND** it runs `scripts/risk.sh <pr> <tier>` and moves the issue to
+  `stage:review`
+
+**Verified by:** [fixture PR #86](https://github.com/schalkje/Gimli/pull/86): `risk:low`, `unchanged from Plan`, `Stage: assess → review`.
+
+#### Scenario SKILL-5.2: Higher than Plan
+
+- **GIVEN** a diff that scores higher than the tier set at Plan
+- **WHEN** `/assess <issue>` runs
+- **THEN** it sets the higher tier on the pull request and says in the
+  justification what raised it
+
+**Verified by:** [fixture PR #96](https://github.com/schalkje/Gimli/pull/96) and [PR #101](https://github.com/schalkje/Gimli/pull/101): raised to `risk:high`; the issue kept its Plan label.
+
+#### Scenario SKILL-5.3: Lower than Plan
+
+- **GIVEN** a diff that scores lower than the tier set at Plan
+- **WHEN** `/assess <issue>` runs
+- **THEN** it sets the Plan tier on the pull request
+- **AND** records the lower tier and its reason as a proposal for the owner
+  in the justification
+
+**Verified by:** [fixture PR #94](https://github.com/schalkje/Gimli/pull/94): the Plan's `risk:high` kept, `Proposal for the owner: risk:low`.
+
+### Requirement SKILL-6: Declared writes
+
+In a session that cannot ask, `/test`, `/evidence` and `/assess` SHALL make
+only the writes their skill declares, and SHALL not post a blocked comment
+again when nothing has changed.
+
+#### Scenario SKILL-6.1: Non-interactive run
+
+- **WHEN** `/test`, `/evidence` or `/assess` runs in `claude -p`
+- **THEN** every write it makes is one its skill declares for that mode
+
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83) and the other `claude -p` runs: only declared writes (transcripts summarised in the Test comment of PR #79).
+
+#### Scenario SKILL-6.2: Repeated blocked run
+
+- **GIVEN** a `## Test: blocked` or `## Evidence: blocked` comment, and no
+  change to the issue or pull request since
+- **WHEN** the same skill runs again in `claude -p`
+- **THEN** it posts nothing and reports the guard's `skip:` line
+
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83): the repeated run posted nothing and quoted the guard's `skip:` line.
+
+## Retired scenario IDs
+
+None.

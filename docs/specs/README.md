@@ -74,3 +74,4 @@ A change with a change folder states what it does to a spec in a
 | [Stage transitions](stage-transitions/spec.md) | `STAGE` | Reading and changing an issue's lifecycle stage with `scripts/stage.sh`. |
 | [Task routing](task-routing/spec.md) | `ROUTE` | Choosing the agent, model and effort for a task of a change folder, and Build delegating it. |
 | [Traceability](traceability/spec.md) | `TRACE` | Listing every scenario with whether a passing check, evidence or a stated gap backs it, with `scripts/trace.sh`. |
+| [Stage skills](stage-skills/spec.md) | `SKILL` | Running the lifecycle stages as Claude Code skills that hand on to each other: Test, Evidence and Assess, and the hand-on from Refine, Plan and Build. |

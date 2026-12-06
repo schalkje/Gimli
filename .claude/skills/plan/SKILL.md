@@ -1,8 +1,7 @@
 ---
 name: plan
-description: Run the Plan stage of the Gimli lifecycle on a GitHub issue. Checks the issue is ready, inspects the codebase, drafts an implementation plan with a risk tier (for a large change, as a change folder), and only after confirmation posts it on the issue (for a change folder, after committing the folder and opening the draft pull request), applies the risk label, and moves the issue to Build.
+description: Run the Plan stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /refine handing on after it moves the issue to Plan. Checks the issue is ready, inspects the codebase, drafts an implementation plan with a risk tier (for a large change, as a change folder), and only after confirmation posts it on the issue (for a change folder, after committing the folder and opening the draft pull request), applies the risk label, moves the issue to Build and hands on to /build; a risk:high or risk:critical plan waits for a human to acknowledge it.
 argument-hint: <issue-number>
-disable-model-invocation: true
 ---
 
 # /plan $ARGUMENTS
@@ -29,16 +28,53 @@ Classify the most recent comments from this skill:
   preamble's duplicate guard decides in step 1 whether to say so again.
 - `## Plan` (a confirmed plan) with the issue still at `stage:plan`: this is
   either a high or critical plan waiting for acknowledgement, or an issue
-  returned to Plan from a later stage. Look for a human comment or reaction
-  after the plan. Comments headed `Stage:` or `Risk:` are helper output, not
+  returned to Plan from a later stage. If a `Stage: … → plan` comment is
+  newer than the newest `## Plan`, the issue was returned with a reason:
+  start from the existing plan and produce a superseding one. Keep the
+  heading exactly `## Plan` and say on the line after it which comment it
+  supersedes, so `/build` still recognises the plan. If the plan's tier is
+  low or medium, step 5's transition failed after the plan was posted: run
+  that transition and hand on as step 5 says, without re-planning. Otherwise
+  look for the acknowledgement (below), and when there is none, do not
+  re-plan: say the plan is waiting for a human to acknowledge it, start
+  nothing, and stop.
+
+  **The acknowledgement** is a person's reaction on the newest `## Plan`
+  comment (a `## Plan: draft` comment is not a plan), or a person's comment
+  after it. A person is an account whose login does not end in `[bot]`.
+  Comments headed `Stage:` or `Risk:` are helper output, not
   acknowledgement, even though they carry a person's login; the `Risk:`
-  comment from step 5 always follows the plan. If the plan was acknowledged,
-  tell the user and, in an
-  interactive session, offer to run the Build transition from step 5
-  instead of re-planning. If the issue was returned with a reason, start
-  from the existing plan and produce a superseding one. Keep the heading
-  exactly `## Plan` and say on the line after it which comment it
-  supersedes, so `/build` still recognises the plan.
+  comment from step 5 always follows the plan. Nor do comments headed
+  `## Plan…`, this skill's own, count. A comment before the plan does not count. Read them
+  with:
+
+  ```sh
+  gh api repos/{owner}/{repo}/issues/comments/<plan-comment-id>/reactions --jq '.[] | {login: .user.login, type: .user.type, content, created_at}'
+  gh api repos/{owner}/{repo}/issues/<n>/comments --paginate --jq '.[] | {id, login: .user.login, type: .user.type, created_at, body}'
+  ```
+
+  The plan comment's id is the `id` of the newest comment whose first line is
+  exactly `## Plan`; take only comments with a later `created_at`. A skill
+  never adds a reaction itself, so a reaction is always a person's.
+
+  **Acknowledged, interactive session:** do not draft a new plan. Take the
+  first acknowledgement found, the reaction before a comment if both exist,
+  and run, with `<reaction or comment>` the word `reaction` or `comment` and
+  `<date>` its `YYYY-MM-DD`:
+
+  ```sh
+  scripts/stage.sh <n> build "Plan acknowledged by <login> (<reaction or comment>, <date>)."
+  ```
+
+  Then, if it posted the `Stage: plan → build` comment, hand on: invoke the
+  Skill tool with skill `build` and arguments `<n>`, the number alone, and
+  go to the report (step 6). Exactly one such comment is posted, however many
+  reactions and comments there are.
+
+  **Acknowledged, non-interactive session:** a non-interactive run never
+  moves the stage (it writes only the headings the preamble above lists), so
+  it makes no transition and starts nothing: report that the plan is
+  acknowledged and that an interactive `/plan <n>` moves it to Build.
 
 The `Stage: refine → plan` note and any `## Refine: proposals` comment may
 carry decisions the body summarises.
@@ -243,15 +279,17 @@ completed; the next run repeats them and skips what is done. Then:
    `risk:*` label on the issue and is a no-op when the tier already matches.
 3. By tier:
    - **low or medium:** `scripts/stage.sh <n> build "Plan posted, risk:<tier>."`
-   - **high or critical:** leave the issue at `stage:plan` and tell the user
-     that a human must acknowledge the plan on the issue, with a comment or
-     reaction, before Build starts. Moving to Build after that is done by hand
-     with `scripts/stage.sh <n> build "Plan acknowledged by <who>."`.
+     If it posted the `Stage: plan → build` comment, hand on: invoke the
+     Skill tool with skill `build` and arguments `<n>`, the number alone.
+   - **high or critical:** leave the issue at `stage:plan`, start no skill,
+     and tell the user that a human must acknowledge the plan on the issue,
+     with a comment or reaction, before Build starts. The next `/plan <n>`
+     finds the acknowledgement (step 0) and moves the issue to Build.
 
 ## 6. Report
 
 Tell the user: the issue link, the plan comment link, for a change folder the
 branch and draft pull request, the tier and whether it changed from the
-preliminary one, the stage the issue is now at, and whether
-anything is waiting on a human. Suggest `/build <n>` as the next step if that
-skill exists.
+preliminary one, the stage the issue is now at, and whether you handed on to
+`/build <n>` or what the issue is waiting for (a human acknowledgement, or
+an interactive run).
