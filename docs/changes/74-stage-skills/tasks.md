@@ -71,7 +71,7 @@ where three skills set the flag.
 - **Complexity:** high
 - **Owns:** `.claude/skills/test/SKILL.md`
 - **Covers:** SKILL-1.2, SKILL-1.8, SKILL-2.3, SKILL-3.1, SKILL-3.2, SKILL-3.3, SKILL-3.4, SKILL-3.5, SKILL-3.6, SKILL-3.7, SKILL-3.8, SKILL-3.9, SKILL-6.1, SKILL-6.2
-- **Status:** todo
+- **Status:** done
 
 Write the skill from the Test stage of `lifecycle.md`, the SKILL-3
 scenarios and design decisions 5 to 8 and 11: preamble with its expected

@@ -1,0 +1,260 @@
+---
+name: test
+description: Run the Test stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /build handing on after it moves the issue to Test. Runs the test commands listed in the project's CLAUDE.md, waits for CI on the draft pull request, fixes a failure within the change or returns it to Build, records the result on the pull request, then moves the issue to Evidence and hands on to /evidence.
+argument-hint: <issue-number>
+---
+
+# /test $ARGUMENTS
+
+You are running the **Test** stage of `docs/lifecycle.md`. Test proves the
+change on the draft pull request: the project's test commands pass locally,
+CI is green, and every acceptance criterion has a check. It does not fill the
+pull request body or mark it ready: that is Evidence.
+
+Read the Test stage and "Returning to an earlier stage" in
+`docs/lifecycle.md`, and requirement SKILL-3 of
+`docs/specs/stage-skills/spec.md`, before you start; do not work from memory
+of them.
+
+## 0. Preamble
+
+Read `../_shared/preamble.md`, relative to this skill's base directory, and
+follow it with:
+
+- expected stage: `stage:test`;
+- writes a non-interactive run may make, the same as an interactive run
+  except creating a CI issue:
+  - commits on the pull request's head branch that fix a failure in place
+    (step 6), and a plain `git push` of that branch;
+  - one issue comment headed `## Build: deviation` per fix in place;
+  - one pull request comment headed `## Test`;
+  - one pull request comment headed `## Test: blocked`, only after the
+    duplicate guard allows it: `scripts/guard.sh <pr> "## Test: blocked"`,
+    with the pull request's number;
+  - `scripts/stage.sh <n> evidence` and `scripts/stage.sh <n> build`.
+
+  Only an interactive run may also create the CI issue and add its
+  `CI issue: #<ci>` line to the pull request body (step 5). Nothing else is
+  written in either mode: no issue body edit, no label other than the
+  stage move, no other comment heading.
+
+The guard applies to `## Test: blocked` in a non-interactive run. The other
+headings report what this run did, as `/build`'s do, and are not guarded.
+
+Every comment body is saved to a file in the scratchpad and passed with
+`--body-file`. "Stop" below means: write nothing more, start no other skill,
+and go to the report (SKILL-1.8).
+
+## 1. Entry checks
+
+- Find the pull request as `/build` does:
+
+  ```sh
+  gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,baseRefName,isDraft,body,url
+  ```
+
+  Keep only a pull request whose body has `Closes #<n>` followed by a
+  non-digit or the end of the line. None: say the Test entry criterion is
+  not met and stop. Below, `<pr>` is its number and `<base>` its base branch.
+- Refuse a dirty working tree (`git status --porcelain` is not empty): say
+  what is uncommitted and stop.
+- `git fetch origin`, check out the head branch, `git pull --ff-only`. If
+  that fails, the local branch has diverged: say so and stop; never merge.
+- Read the acceptance criteria, the `AC<n>:` lines of the issue body, and the
+  `### Tests` table of the newest comment whose first line is exactly
+  `## Plan`. Read the issue's `## Build: deviation` comments and the notes of
+  its `Stage:` comments: step 6 counts attempts from them.
+- Every `AC<n>` needs a row in the Tests table. One without: post
+  `## Test: blocked` naming each such `AC<n>` (step 8) and stop.
+
+## 2. The test commands
+
+The commands are in the project's `CLAUDE.md`, at the repository root of the
+checked-out branch, under the level-2 heading `## Testing`, up to the next
+level-1 or level-2 heading: the first backticked text of each bullet is one
+command, named in comments exactly as written there.
+
+If there is no `## Testing` heading (`### Testing` is not it), or the section
+has no backticked command, post `## Test: blocked` saying `CLAUDE.md` has no
+`## Testing` section with test commands, and stop. Run no command.
+
+## 3. Run the commands
+
+Run each command from the repository root with the Bash tool, saving its
+full output and exit status to the scratchpad. A command that runs for
+minutes, such as `scripts/trace.sh` on Windows, gets the tool's longest
+timeout or runs in the background.
+
+A command that fails because a process this run did not start holds a file
+or a port (`address already in use`, `EADDRINUSE`, `being used by another
+process`, `resource busy`) is not a failure of the change and counts as no
+attempt. Never stop that process. Find it (`netstat -ano`, `tasklist`,
+`lsof -i :<port>`) and name it by name and PID. Interactive: ask the owner to
+stop it, then run the command again. Non-interactive: post
+`## Test: blocked` naming the process and the command, and stop.
+
+Every other non-zero exit is a failing check: go to step 6 once CI has been
+read (step 4), so all failures are handled together.
+
+## 4. CI
+
+CI is every check on the pull request's head commit except the AI review job
+`review`. A skipped check is neither green nor red. A pull request with no
+check but `review`, or none at all, has no CI: go to step 5.
+
+First make sure GitHub has the head you have:
+`gh pr view <pr> --json headRefOid` equals `git rev-parse HEAD`. If not, the
+branch and the pull request differ: say so and stop. Then wait,
+never with a foreground `sleep`: run this loop with the Bash tool's
+`run_in_background` (or a Monitor until-loop where that tool exists) and
+continue when it exits. It waits up to 30 minutes for every check but
+`review` to finish, and up to 3 minutes for checks to appear at all:
+
+```sh
+start=$(date +%s)
+while [ $(( $(date +%s) - start )) -lt 1800 ]; do
+  s=$(gh pr checks <pr> --json name,bucket --jq '[.[] | select(.name != "review")] | "\(length) \(map(select(.bucket == "pending")) | length)"' 2>/dev/null)
+  case ${s:-0 0} in
+    "0 0") [ $(( $(date +%s) - start )) -ge 180 ] && break ;;
+    *" 0") break ;;
+  esac
+  sleep 30
+done
+gh pr checks <pr> --json name,bucket,state,link,workflow
+```
+
+Then, ignoring `review`:
+
+- **No check:** no CI; step 5.
+- **A check still `pending`:** the wait timed out. Post `## Test: blocked`
+  naming the pending checks, and stop.
+- **A check `cancel`:** not green and not the change's failure. Post
+  `## Test: blocked` naming it, for a person to re-run, and stop.
+- **A check `fail`:** a failing check. Read its failing lines with
+  `gh run view <run-id> --log-failed`.
+- **Otherwise** every check is `pass` or `skipping`.
+
+Then, if a command or a check failed, step 6; otherwise step 7.
+
+A check's run link is its `link` cut after the run ID:
+`https://github.com/<owner>/<repo>/actions/runs/<id>`.
+
+## 5. No CI: the setup-change exception
+
+Only when every command exited 0; a failing command goes to step 6 first,
+and the exception is not spent. The exception is once per repository
+(SKILL-3.3 to SKILL-3.5).
+
+1. **Is it used?** Search merged pull requests with `gh search prs`, then
+   confirm each hit, because search matches loosely. `<owner>/<repo>` is
+   `gh repo view --json nameWithOwner --jq .nameWithOwner`.
+
+   ```sh
+   gh search prs "Setup-change exception" --repo <owner>/<repo> --merged --match comments --json number,url
+   gh pr view <hit> --json comments --jq '.comments[].body | select(test("^## Test\r?(\n|$)")) | select(test("(^|\n)Setup-change exception:"))'
+   ```
+
+   A hit with output is a merged pull request whose `## Test` comment has the
+   line at column 1: the exception is used. Post `## Test: blocked` saying
+   the project has no CI and the exception is used, linking that pull request
+   as `https://github.com/<owner>/<repo>/pull/<number>`, and stop.
+2. **Is a CI issue linked?** The pull request body has a line
+   `CI issue: #<ci>`, and `gh issue view <ci> --json state,title` says it is
+   open and about adding CI. A closed issue is not linked.
+3. **None linked.** Interactive: offer to create it. On agreement create it
+   from `.github/ISSUE_TEMPLATE/work-item.yml` as `/refine` creates an issue
+   (`gh issue create --title "[Work item]: Add CI to the project" --label stage:refine --body-file <path>`,
+   with every template heading), then add the line `CI issue: #<new>` to the
+   pull request body (`gh pr view <pr> --json body`, then
+   `gh pr edit <pr> --body-file <path>`), and continue. Declined, or
+   non-interactive: post `## Test: blocked` saying the pull request links no
+   open `CI issue` and the project has no CI, and stop. Never create the
+   issue in a non-interactive run.
+4. **Linked and unused:** step 7, with the full local output of every
+   command in the `## Test` comment and the line, at column 1:
+
+   ```text
+   Setup-change exception: no CI yet; adding it is #<ci>.
+   ```
+
+## 6. Failures
+
+A failing check is a command, named as `CLAUDE.md` writes it, or a CI check,
+named as `gh pr checks` does. For each, count its **attempts**: the
+`## Build: deviation` comments on the issue that name it, plus the
+`Returned from Test: <check> fails, <why>.` notes in `Stage:` comments that
+name it.
+
+- **Two or more attempts:** post `## Test: blocked` naming the check, quoting
+  its failing lines, with one line per attempt starting `Attempt 1:`,
+  `Attempt 2:`, each saying what was tried. Name any other failing check
+  too. Stop: no fix, no deviation, no stage move.
+- **Fewer than two:** find the cause and the fix. Never weaken a test to
+  pass: no skipping, deleting or loosening a check. The fix is **in place**
+  when it touches only files the change already touches
+  (`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec
+  delta, plan, acceptance criterion, or test expectation. When unsure, it is
+  not in place.
+
+**In place:** commit the fix (imperative message, `Refs #<n>`, the session's
+attribution lines) and `git push`. Post on the issue a comment headed
+`## Build: deviation` that names the check as above, its failing line, and
+the fix with its commit. Then run every command (step 3) and CI (step 4)
+again: CI links come from the new head. If the same check fails again it has
+one more attempt; apply this step again. If the push fails, post
+`## Test: blocked` with the error and stop.
+
+**Not in place:** fix every in-place failure first as above. Then return the
+issue to Build with one note line per check that needs Build:
+
+```sh
+scripts/stage.sh <n> build "Returned from Test: <check> fails, <why>."
+```
+
+`<why>` is the cause and what the fix must touch. Then hand on: invoke the
+Skill tool with skill `build` and arguments `<n>`, the number alone.
+
+## 7. Pass
+
+When every command exited 0 and CI is green, or the exception applies
+(step 5), post on the pull request a comment whose first line is `## Test`:
+
+- the head commit it tested;
+- one line per command: `` `<command>`: exit 0 ``;
+- one line per CI check but `review`: its name, `pass` or `skipped`, and its
+  run link; or, for the exception, each command's full output in a fenced
+  block and the `Setup-change exception:` line;
+- the `scripts/trace.sh` lines, verbatim, for the scenarios the change
+  touches: those in spec files and spec deltas the diff
+  (`git diff origin/<base>...HEAD`) changes, and those the Tests table
+  names;
+- one line per `AC<n>` with the check from its Tests row. A manual or
+  exploratory check the plan calls for is run now if you can, and its
+  result given; one that needs a person is listed as left for Evidence.
+
+Then move the stage:
+
+```sh
+scripts/stage.sh <n> evidence "Test passed on PR #<pr>: <commands and CI, or the exception>."
+```
+
+If it posted the `Stage: test → evidence` comment, hand on: invoke the Skill
+tool with skill `evidence` and arguments `<n>`, the number alone. Hand on
+only after a stage move this run made.
+
+## 8. Blocked
+
+A `## Test: blocked` comment goes on the pull request. Its first line is the
+heading alone; the rest says what blocks Test and what would unblock it.
+In a non-interactive run run `scripts/guard.sh <pr> "## Test: blocked"`
+first: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
+report; any other status, post nothing and report the error. Either way the
+issue stays at `stage:test` and no skill is started.
+
+## 9. Report
+
+Before you finish, stop any background command this run started, such as
+the CI wait. Then tell the user: the pull request link, each command's and
+check's result, any fix commits and deviation comments, the comment posted
+(or the guard's `skip:` line), and the stage the issue is now at. If the run
+was blocked, say what would unblock it.
