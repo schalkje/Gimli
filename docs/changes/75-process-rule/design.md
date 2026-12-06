@@ -51,7 +51,9 @@ Refine.
    the PID, the command and `stopped` or `running`, or the word `none`.
    On Windows the PID is the Windows PID: in Git Bash `$!` is an MSYS PID,
    so read `/proc/<pid>/winpid`, or find the process by its fixed port with
-   `netstat -ano`.
+   `netstat -ano`. The command is the process's command line as the system
+   reports it, read with the commands of Decision 4, not as the agent typed
+   it, so Build can compare the two exactly.
 4. **Build's check.** After the Owns check, Build checks each PID in the
    line: `tasklist /FI "PID eq <pid>"` on Windows, `kill -0 <pid>`
    elsewhere. For a PID still running, Build reads its command line
