@@ -22,7 +22,7 @@ its status in the commit that completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-1.10, SKILL-1.11, SKILL-1.12, SKILL-6.1, SKILL-6.2, SKILL-7.1, SKILL-7.2, SKILL-7.3, SKILL-7.4, SKILL-7.5, SKILL-7.6, SKILL-7.7, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
-- **Status:** todo
+- **Status:** done
 
 Add SKILL-1.10 to 1.12 to SKILL-1, add SKILL-7 and SKILL-8 after SKILL-6,
 and replace SKILL-6's statement and scenarios 6.1 and 6.2 with the delta's
