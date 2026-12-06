@@ -68,7 +68,25 @@ follow, the agent reads when it needs it.
    change's worktree, not gitignored files or files outside it. A task the agent cannot finish is fixed by Build as a
    deviation, with a `Fixed-by: build` line in its commit, or deferred with
    the agent's changes reverted.
-5. Build sets the task's status and commits, with a line
+5. Build checks each process in the report's `Processes started:` line
+   ([Processes](#processes); [scenario ROUTE-3.4](../specs/task-routing/spec.md#scenario-route-34-process-left-running)).
+   For each PID it runs `tasklist /FI "PID eq <pid>"` on Windows or
+   `kill -0 <pid>` elsewhere. For a PID still running it reads the command
+   line: `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=<pid>').CommandLine"`
+   on Windows, `ps -o args= -p <pid>` elsewhere.
+   - If it is the reported command, the process is the session's own: Build
+     stops it by its process tree and records a `## Build: deviation` naming
+     it. If Build cannot stop it, it names the process to the owner with the
+     PID and command.
+   - If it differs, the number may have been reused, possibly by another
+     process with the same image, such as the owner's own `node.exe`. Build
+     leaves it alone and records the mismatch.
+   - A report without the line is recorded as a deviation; it does not fail
+     the task.
+
+   Build never stops a process by name or outside that process tree. The
+   check is these commands, not a script: there is no parsing worth testing.
+6. Build sets the task's status and commits, with a line
    `Routed: <agent> <model> <effort>` in the message.
 
 The Owns check is what will let parallel Build run tasks of different
@@ -81,3 +99,41 @@ formatting, checking links, changing labels or merging. An agent with Bash
 runs the tool, reads the result, and fixes what the result shows; one without
 Bash names in its report the checks Build should run. Files a check
 generates are removed again unless the task owns them.
+
+## Processes
+
+An agent with Bash may start a process, such as a server for an end-to-end
+test. This section is the whole rule; the agents and skills that run commands
+point here. It applies equally to the main session when Build or Test run
+commands themselves.
+
+Why: in Shifu ([schalkje/shifu#2](https://github.com/schalkje/shifu/issues/2))
+an agent tried `taskkill` on every `node.exe` to stop the one server it had
+started, which would have killed the owner's tools and other sessions' servers
+([issue #75](https://github.com/schalkje/Gimli/issues/75)).
+
+**Stop only what you started.**
+
+- Stop a process by its PID or process tree. On Windows use
+  `taskkill /T /F /PID <pid>`, because `npx` and `npm run` start child
+  processes. Elsewhere start the server in its own process group and kill the
+  group with `kill -- -<pgid>`.
+- Never stop a process by image name or with a blanket kill: not
+  `taskkill /IM`, `killall`, `pkill` or `Stop-Process -Name`.
+- Leave nothing running when you report. A process you cannot stop goes in
+  your report with its PID; do not escalate.
+- A background server uses a fixed, task-specific port where the tool allows
+  it, so it can be found again.
+- A tool that starts and stops its own server, such as Playwright's
+  `webServer`, leaves nothing to stop.
+
+**Report the processes.** Every agent with Bash ends its report with
+`Processes started:` followed by one entry per process it started, each with
+the PID, the command, and `stopped` or `running`, or the word `none`.
+
+- On Windows the PID is the Windows PID. In Git Bash `$!` is an MSYS PID, so
+  read `/proc/<pid>/winpid`, or find the process by its fixed port with
+  `netstat -ano`.
+- The command is the process's command line as the system reports it, not as
+  the agent typed it, so Build can compare the two exactly. Read it with the
+  commands in [step 5 of How Build uses an agent](#how-build-uses-an-agent).

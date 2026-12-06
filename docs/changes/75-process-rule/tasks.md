@@ -49,7 +49,7 @@ its `not yet` Verified by line.
 - **Complexity:** medium
 - **Owns:** docs/architecture/agents.md
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Add a section "Processes" with the rule in Decisions 2 and 3 of
 [design.md](design.md), and the process check (Decision 4) as a step of "How
