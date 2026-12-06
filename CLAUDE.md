@@ -69,8 +69,9 @@ lifecycle described in `docs/lifecycle.md`.
 - `.github/PULL_REQUEST_TEMPLATE.md`: the pull request template that carries
   evidence and the final risk assessment.
 - `.claude/skills/`: one skill per automated lifecycle stage, invoked as
-  `/<stage> <issue>`. The table at the end of `docs/lifecycle.md` says which
-  stages have one.
+  `/<stage> <issue>`, each handing on to the next stage's skill (ADR
+  0006). The table at the end of `docs/lifecycle.md` says which stages
+  have one.
 - `.claude/agents/`: one agent per task kind (`gimli-<kind>`), which `/build`
   hands the tasks of a change folder to; see `docs/architecture/agents.md`.
 - `.claude-plugin/marketplace.json` and `vendor/claude-plugins/`: the
@@ -79,6 +80,13 @@ lifecycle described in `docs/lifecycle.md`.
   hand; re-vendor it and update the provenance in
   `vendor/claude-plugins/README.md` as `docs/workflow-dependencies.md`
   describes.
+
+## Testing
+
+The test commands `/test` runs, from the repository root:
+
+- `scripts/trace.sh`: runs every `scripts/tests/*_test.sh` and reports each
+  spec scenario as tested, evidenced, not yet, failing or uncovered.
 
 ## Conventions
 

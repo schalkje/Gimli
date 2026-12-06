@@ -30,7 +30,7 @@ flowchart LR
 |---|---|---|
 | Lifecycle documents | `docs/` | The specification every other part implements. |
 | Change folders | `docs/changes/` | The design, tasks and spec deltas of each large change, written at Plan and followed by Build. |
-| Stage skills | `.claude/skills/` | Run a lifecycle stage in Claude Code, invoked as `/<stage> <issue>`; each starts with the shared preamble. |
+| Stage skills | `.claude/skills/` | Run a lifecycle stage in Claude Code, invoked as `/<stage> <issue>` or by the previous stage's skill; each starts with the shared preamble and hands on to the next ([ADR 0006](../adr/0006-stage-skills-hand-on.md)). |
 | Agents | `.claude/agents/` | Do one task of a change folder each, for `/build`, on the model and effort the routing table gives; described in [Agents](agents.md). |
 | Scripts | `scripts/` | Deterministic helpers for stage and risk labels, the duplicate guard, task routing, traceability (`trace.sh`), and the ruleset. |
 | Templates | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Shape the work item that starts the cycle and the pull request that carries the evidence. |

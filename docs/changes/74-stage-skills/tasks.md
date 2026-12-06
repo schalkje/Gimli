@@ -168,7 +168,7 @@ rather than repeating it.
 - **Complexity:** low
 - **Owns:** `README.md`, `CLAUDE.md`, `docs/architecture/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 README: Test, Evidence and Assess as skills in the diagram, and a legend
 entry for a skill that runs without asking. `CLAUDE.md`: the `.claude/skills/`
