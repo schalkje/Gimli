@@ -20,7 +20,7 @@ its status in the commit that completes it. The format is in
 - **Complexity:** low
 - **Owns:** docs/specs/task-routing/spec.md
 - **Covers:** ROUTE-3.4
-- **Status:** todo
+- **Status:** done
 
 Apply [the delta](specs/task-routing/delta.md) to the living spec: scenario
 ROUTE-3.4 after ROUTE-3.3, with its Verified by line.
