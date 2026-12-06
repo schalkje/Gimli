@@ -49,6 +49,9 @@ Refine.
 3. **The report line.** Every agent with Bash ends its report with
    `Processes started:` followed by one entry per process it started, with
    the PID, the command and `stopped` or `running`, or the word `none`.
+   On Windows the PID is the Windows PID: in Git Bash `$!` is an MSYS PID,
+   so read `/proc/<pid>/winpid`, or find the process by its fixed port with
+   `netstat -ano`.
 4. **Build's check.** After the Owns check, Build checks each PID in the
    line: `tasklist /FI "PID eq <pid>"` on Windows, `kill -0 <pid>`
    elsewhere. For a PID still running, Build reads its command line
@@ -63,7 +66,7 @@ Refine.
    PID and command. A report without the line is recorded as a deviation; it
    does not fail the task. Build never stops a process by name or outside
    that process tree.
-5. **Commands in the procedure, not a script.** The check is two commands
+5. **Commands in the procedure, not a script.** The check is a few commands
    with no parsing worth testing; a script and its test are left for when a
    second skill needs them. Recommended; the owner may ask for a script.
 
