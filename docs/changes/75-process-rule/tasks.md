@@ -33,7 +33,7 @@ ROUTE-3.4 after ROUTE-3.3, with its Verified by line.
 - **Complexity:** low
 - **Owns:** docs/changes/75-process-rule/test-design.md
 - **Covers:** ROUTE-3.4
-- **Status:** todo
+- **Status:** done
 
 Write `test-design.md` with the cases for ROUTE-3.4 that the manual check in
 T6 runs: a process still running, one already stopped, a report without the
