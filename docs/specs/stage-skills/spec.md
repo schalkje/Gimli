@@ -119,7 +119,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/review <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture #104](https://github.com/schalkje/Gimli/issues/104#issuecomment-7458701244): `/assess` moved the issue to Review and started `/review 104`.
 
 #### Scenario SKILL-1.11: Review hands on to Merge
 
@@ -127,7 +127,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/merge <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture #104](https://github.com/schalkje/Gimli/issues/104#issuecomment-7458710476) and [fixture #106](https://github.com/schalkje/Gimli/issues/106#issuecomment-7458792015): `/review` moved the issue to Merge and started `/merge`.
 
 #### Scenario SKILL-1.12: Review returns a finding to Build
 
@@ -139,7 +139,7 @@ reserves the next step for a human or the next stage has no skill.
   `Returned from Review: <finding> needs Build, <why>.`
 - **AND** it starts `/build <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture #108](https://github.com/schalkje/Gimli/issues/108#issuecomment-7458755097): `Returned from Review: scripts/tests/fx_sum_test.sh:4 needs Build, ...` and a hand-on to `/build 108`.
 
 ### Requirement SKILL-2: Any session may start a stage skill
 
@@ -388,7 +388,7 @@ a blocked or waiting comment again when nothing has changed.
   `claude -p`
 - **THEN** every write it makes is one its skill declares for that mode
 
-**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83) and the other `claude -p` runs: only declared writes (transcripts summarised in the Test comment of PR #79). For /review and /merge: not yet, verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83) and the other `claude -p` runs: only declared writes (transcripts summarised in the Test comment of PR #79). For /review and /merge: the `claude -p` runs on #76's fixtures #104 to #120, and the repeat on [PR #121](https://github.com/schalkje/Gimli/pull/121) that posted nothing.
 
 #### Scenario SKILL-6.2: Repeated blocked run
 
@@ -398,7 +398,7 @@ a blocked or waiting comment again when nothing has changed.
 - **WHEN** the same skill runs again in `claude -p`
 - **THEN** it posts nothing and reports the guard's `skip:` line
 
-**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83): the repeated run posted nothing and quoted the guard's `skip:` line. For /review and /merge: not yet, verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #83](https://github.com/schalkje/Gimli/pull/83): the repeated run posted nothing and quoted the guard's `skip:` line. For /review and /merge: the `claude -p` runs on #76's fixtures #104 to #120, and the repeat on [PR #121](https://github.com/schalkje/Gimli/pull/121) that posted nothing.
 
 ### Requirement SKILL-7: Review
 
@@ -419,7 +419,7 @@ merge.
   complete and current and has no findings
 - **AND** it moves the issue to `stage:merge` and does not merge
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105#issuecomment-7458709536): the workflow's review on the head counted, no findings, `Stage: review → merge`.
 
 #### Scenario SKILL-7.2: No current review
 
@@ -431,7 +431,7 @@ merge.
 - **AND** its `## AI review` comment says why the workflow's review did not
   count
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** not yet: on every fixture of #76 the workflow's review counted, so the local review ran only as a later round (PR #107); a pull request whose workflow review does not count is verified on first real use.
 
 #### Scenario SKILL-7.3: Findings fixed in rounds
 
@@ -446,7 +446,7 @@ merge.
 - **AND** its `## AI review` comment lists every finding as fixed, with its
   commit, or dismissed, with the reason
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939): round 1's finding fixed in place in 24c26ac, round 2 a local review of `8ede707..24c26ac`, no question to the owner.
 
 #### Scenario SKILL-7.4: The round cap
 
@@ -459,7 +459,7 @@ merge.
 - **AND** its `## AI review` comment records them as moved to that issue,
   with its link
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939): an important finding left at the `risk:low` cap of two rounds moved to follow-up issue #124.
 
 #### Scenario SKILL-7.5: The review workflow failed
 
@@ -470,7 +470,7 @@ merge.
   secret to set
 - **AND** it falls back to the local review as in SKILL-7.2
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** not yet: no failed review workflow run could be produced safely in Gimli; verify on the first real failure, such as Shifu's empty-secret run.
 
 #### Scenario SKILL-7.6: Another exit criterion is not met
 
@@ -482,7 +482,7 @@ merge.
   criterion
 - **AND** the issue stays at `stage:review` and no skill is started
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #113](https://github.com/schalkje/Gimli/pull/113#issuecomment-7458755475): `## Review: blocked` on a person's unresolved thread.
 
 #### Scenario SKILL-7.7: No accidental trigger
 
@@ -490,7 +490,7 @@ merge.
 - **THEN** none contains the at-sign followed by `claude`, the text that
   starts `claude.yml`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939) and every other comment, note and commit of #76's fixture runs (#104 to #124): no trigger text, and all 40 `claude.yml` runs in that window skipped.
 
 #### Scenario SKILL-7.8: At most two returns to Build
 
@@ -501,7 +501,7 @@ merge.
   starting `Return 1:` and `Return 2:` quoting the earlier notes
 - **AND** the issue stays at `stage:review` and no skill is started
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #111](https://github.com/schalkje/Gimli/pull/111#issuecomment-7458755127): `## Review: blocked` refusing a third return, with `Return 1:` and `Return 2:` lines.
 
 ### Requirement SKILL-8: Merge
 
@@ -519,7 +519,7 @@ of the local checkout.
 - **THEN** it squash-merges the pull request without a question
 - **AND** it runs `scripts/stage.sh <issue> close "Merged in #<pr>"`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and [PR #107](https://github.com/schalkje/Gimli/pull/107): `risk:low` merged into `fixture/base-76` with no question, pinned to the head, and the issue closed.
 
 #### Scenario SKILL-8.2: An ADR waits for the owner
 
@@ -529,7 +529,7 @@ of the local checkout.
 - **THEN** it does not merge and posts `## Merge: waiting` saying the ADR's
   number is checked against `main` at merge by the owner
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #117](https://github.com/schalkje/Gimli/pull/117#issuecomment-7458756268): `## Merge: waiting` for ADR 0099, free on `main`.
 
 #### Scenario SKILL-8.3: An ADR number taken on main
 
@@ -540,7 +540,7 @@ of the local checkout.
   `Returned from Merge: ADR <number> is taken on main; renumber it.`
 - **AND** it starts `/build <issue>`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture #118](https://github.com/schalkje/Gimli/issues/118#issuecomment-7458754554): `Returned from Merge: ADR 0006 is taken on main; renumber it.` and a hand-on to `/build 118`.
 
 #### Scenario SKILL-8.4: Medium and higher, interactive
 
@@ -553,7 +553,7 @@ of the local checkout.
   squash-merges and closes the stage
 - **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #123](https://github.com/schalkje/Gimli/pull/123#issuecomment-7458758931) and [PR #121](https://github.com/schalkje/Gimli/pull/121#issuecomment-7458798885): an interactive `/merge` asked the owner, posted `Human approval: schalkje instructed the merge on 2026-12-06.` and then merged; the decline path was not exercised (the owner answered yes both times).
 
 #### Scenario SKILL-8.5: Medium and higher, non-interactive
 
@@ -562,7 +562,7 @@ of the local checkout.
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #121](https://github.com/schalkje/Gimli/pull/121#issuecomment-7458755612): `claude -p "/merge 120"` posted `## Merge: waiting` for `risk:medium` and merged nothing.
 
 #### Scenario SKILL-8.6: Review not complete
 
@@ -572,14 +572,14 @@ of the local checkout.
 - **THEN** it posts `## Merge: blocked` naming what is missing, merges
   nothing, and the issue stays at `stage:merge`
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #115](https://github.com/schalkje/Gimli/pull/115#issuecomment-7458751699): `## Merge: blocked` with one line for a person's unresolved thread.
 
 #### Scenario SKILL-8.7: The local checkout stays
 
 - **WHEN** `/merge <issue>` runs
 - **THEN** the branch of the checkout it runs in is the same afterwards
 
-**Verified by:** not yet: verified by a run in the Test stage of #76.
+**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and every other `/merge` run of #76: the run's checkout was on the same branch before and after, and `main` stayed at d9a13c4.
 
 ## Retired scenario IDs
 
