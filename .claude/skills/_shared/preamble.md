@@ -8,6 +8,9 @@ Everything here is about the lifecycle contract (`docs/lifecycle.md`, the
 `stage:*` labels, `scripts/stage.sh`, `scripts/risk.sh`); nothing here is
 specific to one repository.
 
+Sections 1 to 4 apply to every skill. Section 5, "The change's worktree",
+applies when the skill cites it, with the branch it needs.
+
 ## 1. Arguments
 
 - The issue number is the **first word** of the skill's arguments with any
@@ -70,3 +73,82 @@ rarely matches the previous one word for word, so comparing text would not
 stop the duplicate. Any newer comment, a body edit, or an edit to the guarded
 comment re-arms the skill. A title or label change alone does not. The exact
 rule is in `scripts/README.md`, section `guard.sh`.
+
+## 5. The change's worktree
+
+A skill that works on a change branch locally does so in the one worktree
+that holds that branch, never in the checkout the session started in. Each
+change has its own worktree, so parallel sessions on different changes do
+not get in each other's way. The skill gives the branch, `<branch>`; this
+section finds or adds its worktree, `<path>`, and moves the run there.
+
+1. Fetch, then list the worktrees:
+
+   ```sh
+   git fetch origin
+   git worktree list --porcelain
+   ```
+
+2. **A worktree holds the branch:** the entry whose `branch` line is
+   `refs/heads/<branch>`. Its `worktree` line is `<path>`, wherever it is.
+   Use it and add no other. This may be the checkout the session started
+   in, when that checkout has the branch: use it as it is. An entry that
+   also has a `prunable` line has lost its folder: run `git worktree prune`
+   and list again.
+3. **No worktree holds it:** `<path>` is `.claude/worktrees/<name>` under the
+   main worktree's root, where `<name>` is `<branch>` with every `/`
+   replaced by `-` (`feature/x` gives `feature-x`). The root is the parent
+   of the directory this prints, the same from any worktree:
+
+   ```sh
+   git rev-parse --path-format=absolute --git-common-dir
+   ```
+
+   If `<branch>` exists locally or on `origin`
+   (`git show-ref --verify refs/heads/<branch>` or
+   `refs/remotes/origin/<branch>`), add a worktree for it. With no local
+   branch, git makes one that tracks `origin/<branch>`; that is not a new
+   branch.
+
+   ```sh
+   git worktree add <path> <branch>
+   ```
+
+   Otherwise create the branch from `origin/main`, never from local `main`
+   or the current `HEAD`. `--no-track` keeps git from making `origin/main`
+   the new branch's upstream; the branch gets its own upstream at its first
+   `git push -u origin <branch>`:
+
+   ```sh
+   git worktree add --no-track -b <branch> <path> origin/main
+   ```
+
+4. In `<path>`, if the branch has an upstream
+   (`git rev-parse --abbrev-ref @{u}` succeeds), bring it up to date:
+
+   ```sh
+   git pull --ff-only
+   ```
+
+   If that fails, the branch has diverged from the remote: stop and say so.
+   Do not merge, rebase or reset. A branch without an upstream is not
+   pulled.
+
+From here on every command of the skill runs in the worktree: `cd <path>` in
+the shell (when the shell does not keep its working directory between
+commands, start each with `cd <path> &&`), and absolute paths under `<path>`
+for the file tools. A session already in `<path>` stays there; the steps
+above find its worktree and add nothing. Use plain `git worktree`, not
+Claude Code's `EnterWorktree` tool, so the same steps work in a
+non-interactive run.
+
+The skill's own checks run after this section, in `<path>`: the refusal of a
+dirty working tree (`git status --porcelain`) and any comparison of
+`git rev-parse HEAD` with the pull request's `headRefOid`. The state of the
+checkout the session started in does not matter, and it is never changed:
+no skill checks out or switches a branch in it, or in any other checkout.
+
+Local `main` is not updated here. Skills branch from and compare with
+`origin/main` after `git fetch origin`. A worktree is removed by hand after
+merge, as `docs/lifecycle.md`, section "Parallel sessions and worktrees",
+describes.

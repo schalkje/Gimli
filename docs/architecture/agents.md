@@ -43,6 +43,7 @@ context also lets a cheaper model do the task. `/build` gives each agent:
 | The design decisions | the Decisions section of `design.md` |
 | What it implements or tests | the spec or delta sections for the scenario IDs in the task's Covers field |
 | The cases to test | the folder's `test-design.md`, when the task depends on a `test-design` task |
+| Where it works | the absolute path of the change's worktree; the agent works and runs commands only there |
 | What it is reviewed against | the Principles section of the [architecture overview](README.md#principles) |
 
 Anything else, such as a file the task names or an existing pattern to
@@ -59,10 +60,12 @@ follow, the agent reads when it needs it.
    file outside it is reverted and the task returned to the agent once, with
    the list; if it happens again, Build reverts or keeps it and records a
    `## Build: deviation` either way. It is never committed silently.
-   If the branch, a local ref or this branch's remote copy moved while the
-   agent ran, Build stops without publishing and reports it instead of
-   repairing it. The check sees tracked and untracked files in the
-   repository, not gitignored files or files outside it. A task the agent cannot finish is fixed by Build as a
+   If the change branch, its remote copy or the worktree's HEAD moved while
+   the agent ran, Build stops without publishing and reports it instead of
+   repairing it. Other branches, tags and the stash are shared by every
+   worktree and moved by parallel sessions, so the check ignores them
+   ([task routing spec](../specs/task-routing/spec.md), ROUTE-3.2). The check sees tracked and untracked files in the
+   change's worktree, not gitignored files or files outside it. A task the agent cannot finish is fixed by Build as a
    deviation, with a `Fixed-by: build` line in its commit, or deferred with
    the agent's changes reverted.
 5. Build sets the task's status and commits, with a line

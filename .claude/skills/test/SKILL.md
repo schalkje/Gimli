@@ -50,16 +50,24 @@ and go to the report (SKILL-1.8).
 - Find the pull request as `/build` does:
 
   ```sh
-  gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,baseRefName,isDraft,body,url
+  gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,headRefOid,baseRefName,isDraft,body,url
   ```
 
   Keep only a pull request whose body has `Closes #<n>` followed by a
   non-digit or the end of the line. None: say the Test entry criterion is
   not met and stop. Below, `<pr>` is its number and `<base>` its base branch.
-- Refuse a dirty working tree (`git status --porcelain` is not empty): say
-  what is uncommitted and stop.
-- `git fetch origin`, check out the head branch, `git pull --ff-only`. If
-  that fails, the local branch has diverged: say so and stop; never merge.
+- Follow section 5, "The change's worktree", of `../_shared/preamble.md` with
+  the head branch (the pull request's `headRefName`). It finds the worktree that holds the branch or
+  adds one, and brings the branch up to date with `git pull --ff-only` when it
+  has an upstream. If it says the branch has diverged from the remote, stop and
+  say so rather than merging. From here on every command of this skill, git
+  and test commands included, runs in the worktree, and every file is read and
+  written under its path; the checkout the session started in is left as it
+  is, whatever branch it is on.
+- Refuse a dirty working tree in the worktree (`git status --porcelain` there
+  is not empty): say what is uncommitted and stop.
+- In the worktree, `git rev-parse HEAD` must equal the pull request's
+  `headRefOid`; if not, say so and stop.
 - Read the acceptance criteria, the `AC<n>:` lines of the issue body, and the
   `### Tests` table of the newest comment whose first line is exactly
   `## Plan`. Read the issue's `## Build: deviation` comments and the notes of
@@ -69,8 +77,8 @@ and go to the report (SKILL-1.8).
 
 ## 2. The test commands
 
-The commands are in the project's `CLAUDE.md`, at the repository root of the
-checked-out branch, under the level-2 heading `## Testing`, up to the next
+The commands are in the project's `CLAUDE.md`, at the root of the change's
+worktree, under the level-2 heading `## Testing`, up to the next
 level-1 or level-2 heading: the first backticked text of each bullet is one
 command, named in comments exactly as written there.
 
@@ -80,7 +88,7 @@ has no backticked command, post `## Test: blocked` saying `CLAUDE.md` has no
 
 ## 3. Run the commands
 
-Run each command from the repository root with the Bash tool, saving its
+Run each command from the root of the change's worktree with the Bash tool, saving its
 full output and exit status to the scratchpad. A command that runs for
 minutes, such as `scripts/trace.sh` on Windows, gets the tool's longest
 timeout or runs in the background.
