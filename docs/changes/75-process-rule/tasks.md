@@ -77,7 +77,7 @@ Add one Rules line to each, the same in all four, pointing to the
 - **Complexity:** medium
 - **Owns:** .claude/skills/build/SKILL.md, .claude/skills/test/SKILL.md
 - **Covers:** ROUTE-3.4
-- **Status:** todo
+- **Status:** done
 
 In Build's "Delegating a task of a change folder", add the process check of
 Decision 4 after the Owns check in step 5, and a line stating the rule for
