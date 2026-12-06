@@ -73,7 +73,7 @@ and the hand-on to `/merge`.
 - **Complexity:** high
 - **Owns:** `.claude/skills/merge/SKILL.md`
 - **Covers:** SKILL-6.1, SKILL-6.2, SKILL-8.1, SKILL-8.2, SKILL-8.3, SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.7
-- **Status:** todo
+- **Status:** done
 
 Write the skill from the Merge stage of `lifecycle.md`, the SKILL-8
 scenarios and design decisions 4 to 8: preamble and declared writes, the
