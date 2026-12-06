@@ -155,7 +155,7 @@ the result and commit. One task at a time:
 2. Run `scripts/route.sh <kind> <complexity>` with the task's Kind and
    Complexity. It prints `<agent> <model> <effort>`. A task without a Kind
    or Complexity, a `route.sh` error, or an agent file missing from
-   `.claude/agents/` cannot be routed: defer it as in step 6, and continue
+   `.claude/agents/` cannot be routed: defer it as in step 7, and continue
    with the next task. So can a task whose Agent call fails, for example
    because the platform rejects the model or effort, or that returns no
    report.
@@ -190,7 +190,7 @@ the result and commit. One task at a time:
    tracked and untracked files in the worktree, not gitignored files or
    files outside it. An agent that reports the task done but changed nothing, on a task
    other than `review` whose Owns list is not `none`, has failed the task
-   (step 6).
+   (step 7).
    Every path must be in the task's Owns list. If one is not, revert the
    paths outside it yourself (`git restore --staged --worktree -- <file>`
    for a tracked file, delete an untracked one), then return the task to the
@@ -198,24 +198,48 @@ the result and commit. One task at a time:
    attempt repeats steps 4 and 5 in full. If it changes such a path again, revert it, or keep it when the task
    really needs it, and record either as a deviation; never commit it
    without one of the two.
-6. Read the agent's report, and run every check it names for Build to run.
+6. Check the report's `Processes started:` line, after the Owns check.
+   `none` needs no check. Each entry is a line
+   `- <pid> <command line> stopped` or `running`. For each PID, run `tasklist /FI "PID eq <pid>"`
+   on Windows, `kill -0 <pid>` elsewhere. A PID no longer running needs
+   nothing. For a PID still running, read its command line
+   (on Windows
+   `powershell -NoProfile -Command "(Get-CimInstance Win32_Process -Filter 'ProcessId=<pid>').CommandLine"`,
+   elsewhere `ps -o args= -p <pid>`):
+   - It is the reported command: the process is the session's own. Stop it
+     by its process tree: `taskkill /T /F /PID <pid>` on Windows; elsewhere
+     `kill -- -<pid>` when `ps -o pgid= -p <pid>` prints that PID, otherwise
+     `kill <pid>`. Record a deviation naming it. If you cannot stop it,
+     name it to the owner with its PID and command.
+   - It differs: the number may have been reused, possibly by another
+     process with the same image, such as the owner's own `node.exe`. Leave
+     it alone and record the mismatch as a deviation.
+
+   A report without the line is a deviation; it does not fail the task.
+   Never stop a process by name or outside that process tree. The rule is
+   the section "Processes" of `docs/architecture/agents.md`.
+7. Read the agent's report, and run every check it names for Build to run.
    A `review` task's findings are part of its result: fix each one yourself
    in this task's commit, recorded as a deviation, or record it in the
    deviation list as left open; none is dropped. If the report says the
    task is not done, or a check failed, either fix it yourself, recorded as a deviation, and go on
-   to step 7 with a `Fixed-by: build` line under the `Routed:` line, so the
+   to step 8 with a `Fixed-by: build` line under the `Routed:` line, so the
    routing record does not count the task as the agent's success; or defer
    it: revert every change the agent made, set the task
    and every task that depends on it to `deferred` with a deviation entry
    each, and commit only that status change, so the next task starts from a
    clean tree.
-7. Set the task's status in `tasks.md` and commit the agent's changes with
+8. Set the task's status in `tasks.md` and commit the agent's changes with
    it, as one commit. The message body has a line
    `Routed: <agent> <model> <effort>` with what `route.sh` printed, before
    `Refs #<n>`.
 
 A change planned as a comment, without a change folder, is not routed: you
 implement its Steps yourself, as before (ROUTE-4).
+
+A process you start yourself in this session follows the same rule: stop it
+by its PID or process tree, never by name, before you report. See the
+section "Processes" of `docs/architecture/agents.md`.
 
 Add or update the tests or checks the
 plan's Tests table names. Do not invent a test runner the repository lacks;

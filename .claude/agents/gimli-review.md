@@ -30,6 +30,9 @@ You change no files. Run the checks the task names, read the result, and report 
   checking links or formatting: run them if you have Bash and interpret the
   results; if you have no Bash, name in your report the checks Build should
   run. Remove files your checks generate unless the task owns them.
+- Stop only processes you started, by PID or process tree, never by name or
+  a blanket kill, and leave none running; the full rule is the Processes
+  section of `docs/architecture/agents.md`.
 - Never commit, push, change a label, or post a comment. Build does that
   after checking your work.
 - Do not change the task's status in `tasks.md`; Build sets it.
@@ -39,3 +42,8 @@ You change no files. Run the checks the task names, read the result, and report 
 End with a short report: the checks you ran and their result, and each
 finding with its file, line and why it matters, most severe first, or a
 plain statement that you found nothing.
+
+Finish the report with a `Processes started:` line, then one line per
+process you started: `- <pid> <command line> stopped` or `running`, with the
+PID and command line as the Processes section of
+`docs/architecture/agents.md` says; or `Processes started: none`.
