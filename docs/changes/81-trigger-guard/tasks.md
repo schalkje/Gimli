@@ -74,7 +74,7 @@ from. Name the trial break.
 - **Complexity:** low
 - **Owns:** scripts/lib.sh
 - **Covers:** STAGE-10.1, STAGE-10.2, STAGE-10.3
-- **Status:** todo
+- **Status:** done
 
 In `parse_args`, after the note is joined: if the note, lower-cased,
 contains the trigger text, print `<prog>: the note contains the at-sign

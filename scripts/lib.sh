@@ -34,7 +34,9 @@ require_number() {
 }
 
 # parse_args "$@": set ISSUE, TARGET, and NOTE from <issue> [<target> [note...]].
-# Words after the target are joined into the note.
+# Words after the target are joined into the note. A note containing the
+# at-sign followed by claude, in any case, is refused with exit 2 before any
+# gh call, because it would start the claude.yml workflow.
 parse_args() {
   [ $# -ge 1 ] || usage
   ISSUE=$1
@@ -45,6 +47,13 @@ parse_args() {
     shift 2
     NOTE="$*"
   fi
+  _at='@'
+  _lower=$(printf '%s' "$NOTE" | tr '[:upper:]' '[:lower:]')
+  case $_lower in
+    *"${_at}claude"*)
+      echo "$PROG: the note contains the at-sign followed by claude, which starts the claude.yml workflow; reword it." >&2
+      exit 2 ;;
+  esac
 }
 
 # check_canonical <kind> <issue> <current> <valid>: exit 1 if any word of
