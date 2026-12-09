@@ -53,7 +53,7 @@ SKILL-9, with its two scenarios. SKILL-7.7 is unchanged.
 - **Complexity:** medium
 - **Owns:** docs/changes/81-trigger-guard/test-design.md
 - **Covers:** STAGE-10.1, STAGE-10.2, STAGE-10.3, SKILL-10.1, SKILL-10.2
-- **Status:** todo
+- **Status:** done
 
 Write `test-design.md`. For STAGE-10: the logging gh stub on `PATH` (logs
 every call to a file, answers `issue view` with what each script's `--jq`
