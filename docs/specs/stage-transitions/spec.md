@@ -4,7 +4,9 @@ Part of the [Gimli specs](../README.md).
 
 - **Prefix:** `STAGE`
 - **Implemented by:** [`scripts/stage.sh`](../../../scripts/stage.sh), with
-  helpers from [`scripts/lib.sh`](../../../scripts/lib.sh). Usage is in
+  helpers from [`scripts/lib.sh`](../../../scripts/lib.sh), and for STAGE-10
+  also [`scripts/risk.sh`](../../../scripts/risk.sh). STAGE-10 is checked by
+  [`scripts/tests/notes_test.sh`](../../../scripts/tests/notes_test.sh). Usage is in
   [`scripts/README.md`](../../../scripts/README.md#stagesh).
 - **Decisions:** none recorded; the stage model itself is defined in
   [`lifecycle.md`](../../lifecycle.md#stage-status).

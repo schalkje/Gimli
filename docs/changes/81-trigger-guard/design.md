@@ -41,7 +41,9 @@ answering `issue view`, lets the test show that a clean note still posts.
 The docs say what is true: the job's `if:` matches a plain substring, so the
 trigger text anywhere, even in backticks, starts the job; the action then
 acts only on a mention preceded by whitespace or the start of a line, so a
-backticked mention costs a skipped run, while a bare one makes Claude reply.
+backticked mention still runs the job, which checks out and exits without a
+reply (the run concludes `success`, not `skipped`), while a bare one makes
+Claude reply.
 The rule avoids both.
 
 ## Decisions

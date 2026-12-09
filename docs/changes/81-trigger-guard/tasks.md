@@ -153,7 +153,7 @@ listed.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-10.1
-- **Status:** todo
+- **Status:** done
 
 Check the diff against AC1 to AC3 of #81 and [design.md](design.md). Run
 `scripts/trace.sh`; STAGE-10 and SKILL-10.2 report tested and SKILL-7.7 is

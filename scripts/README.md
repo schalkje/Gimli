@@ -260,7 +260,8 @@ Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
 `guard.sh`, `protect-main.sh`, `route.sh` and `trace.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
-check, argument and note parsing, the membership and canonical-label checks,
+check, argument and note parsing (including the refusal of a note with the
+trigger text, STAGE-10), the membership and canonical-label checks,
 and single `gh` calls to post a comment or edit labels. Rules that belong to
 one script, such as posting the comment before changing labels or `risk.sh`
 never removing its target label, stay in that script.

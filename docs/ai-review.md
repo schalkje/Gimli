@@ -76,8 +76,9 @@ of its model provider; a reviewer from another provider is tracked in #1.
   contains the at-sign followed by `claude` starts `claude.yml`, even inside
   backticks or a longer word, and including a `## AI review` comment: the
   job's `if:` matches a plain substring. The action then replies only to a
-  mention preceded by whitespace or the start of a line. A mention in backticks
-  costs a skipped run; a bare one makes Claude reply. Skills and scripts never
+  mention preceded by whitespace or the start of a line. A mention in backticks still runs the job,
+  which checks out and exits without replying, and the run concludes
+  `success`, not `skipped`; a bare one makes Claude reply. Skills and scripts never
   write the text except for a deliberate invocation the user asked for: the rule
   is section 6 of the skill preamble
   ([`.claude/skills/_shared/preamble.md`](../.claude/skills/_shared/preamble.md#6-no-accidental-trigger)),
