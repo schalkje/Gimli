@@ -89,7 +89,7 @@ stderr and exit 2. Build the pattern from parts (Decision 4). POSIX sh only.
 - **Complexity:** medium
 - **Owns:** scripts/tests/notes_test.sh
 - **Covers:** STAGE-10.1, STAGE-10.2, STAGE-10.3
-- **Status:** todo
+- **Status:** done
 
 Implement the STAGE-10 cases of `test-design.md` in the style of the other
 `scripts/tests/*_test.sh`: one line per check labelled with its scenario
