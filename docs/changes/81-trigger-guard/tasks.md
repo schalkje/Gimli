@@ -26,7 +26,7 @@ build the text from parts where code or a test needs it
 - **Complexity:** low
 - **Owns:** docs/specs/stage-transitions/spec.md
 - **Covers:** STAGE-10.1, STAGE-10.2, STAGE-10.3
-- **Status:** todo
+- **Status:** done
 
 Apply [the delta](specs/stage-transitions/delta.md): requirement STAGE-10
 after STAGE-9, with its three scenarios. They get no Verified by line: their
