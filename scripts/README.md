@@ -38,6 +38,9 @@ Behaviour worth knowing:
   the label. Moving a closed issue to a stage reopens it.
 - A `stage:*` label that is not one of the eight stages aborts the script; fix
   the label by hand first.
+- A note containing the at-sign followed by `claude`, in any case, is refused
+  with exit 2 and a message before any `gh` call, because a comment with that
+  text starts the `claude.yml` workflow; reword the note (STAGE-10).
 
 ## risk.sh
 
@@ -68,6 +71,8 @@ Behaviour worth knowing:
 - A `risk:*` label that is not one of the four tiers aborts the script before
   anything is posted; fix the label by hand first.
 - Closed issues are not reopened; a tier can be recorded on a closed issue.
+- A note containing the at-sign followed by `claude`, in any case, is refused
+  with exit 2 and a message before any `gh` call, as in `stage.sh`.
 
 ## guard.sh
 
@@ -185,6 +190,7 @@ and run without network or `gh`:
 sh scripts/tests/route_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
+sh scripts/tests/notes_test.sh
 ```
 
 Each prints one line per check and a summary, and exits non-zero if any
@@ -193,7 +199,12 @@ spec and checks `route.sh` against every cell, then the invalid-input
 scenarios. `trace_test.sh` checks `trace.sh` against the traceability spec.
 `skills_test.sh` checks the stage skills in `.claude/skills/` against SKILL-2
 of the stage skills spec: none sets `disable-model-invocation`, and each cites
-the shared preamble and names its stage.
+the shared preamble and names its stage. It also checks SKILL-10.2: the
+preamble has a "No accidental trigger" section, and no trigger text appears
+under `.claude/skills`.
+`notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
+trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
+calls, so it needs no network. The stub is not the real `gh`.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
 Windows.
@@ -249,7 +260,8 @@ Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
 `guard.sh`, `protect-main.sh`, `route.sh` and `trace.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
-check, argument and note parsing, the membership and canonical-label checks,
+check, argument and note parsing (including the refusal of a note with the
+trigger text, STAGE-10), the membership and canonical-label checks,
 and single `gh` calls to post a comment or edit labels. Rules that belong to
 one script, such as posting the comment before changing labels or `risk.sh`
 never removing its target label, stay in that script.

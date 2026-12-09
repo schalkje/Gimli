@@ -135,3 +135,4 @@ ADDED, MODIFIED and REMOVED.
 | [`75-process-rule`](75-process-rule/design.md) | #75: agents stop only the processes they started |
 | [`76-review-merge-skills`](76-review-merge-skills/design.md) | #76: skills for the Review and Merge stages |
 | [`102-skill-worktrees`](102-skill-worktrees/design.md) | #102: stage skills work in the change's worktree |
+| [`81-trigger-guard`](81-trigger-guard/design.md) | #81: notes and comments do not start claude.yml by accident |
