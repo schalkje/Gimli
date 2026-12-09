@@ -40,7 +40,7 @@ test in `scripts/tests/` covers them.
 - **Complexity:** low
 - **Owns:** docs/specs/stage-skills/spec.md
 - **Covers:** SKILL-10.1, SKILL-10.2
-- **Status:** todo
+- **Status:** done
 
 Apply [the delta](specs/stage-skills/delta.md): requirement SKILL-10 after
 SKILL-9, with its two scenarios. SKILL-7.7 is unchanged.
