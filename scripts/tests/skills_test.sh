@@ -154,7 +154,7 @@ check_trigger() {
   _hits=$(find "$_dir" -type f 2>/dev/null | LC_ALL=C sort | while IFS= read -r _f; do
     _low=$(tr '[:upper:]' '[:lower:]' < "$_f")
     case "$_low" in
-      *"$_trig"*) printf 'FAIL SKILL-10.2: %s contains the at-sign followed by claude\n' "${_f#"$_dir"/}" ;;
+      (*"$_trig"*) printf 'FAIL SKILL-10.2: %s contains the at-sign followed by claude\n' "${_f#"$_dir"/}" ;;
     esac
   done)
   if [ -n "$_hits" ]; then
