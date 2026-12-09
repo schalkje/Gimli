@@ -4,10 +4,12 @@
 #   sh scripts/tests/skills_test.sh
 #   SKILLS_DIR=<folder> sh scripts/tests/skills_test.sh
 #
-# Covers SKILL-2.1, SKILL-2.2 and SKILL-9.5 in docs/specs/stage-skills/spec.md
-# (SKILL-9.5: no skill contains git checkout, git switch or gh pr checkout,
-# and plan, build, test, evidence, assess and review cite the preamble's
-# section "The change's worktree"). First
+# Covers SKILL-2.1, SKILL-2.2, SKILL-9.5 and SKILL-10.2 in
+# docs/specs/stage-skills/spec.md (SKILL-9.5: no skill contains git checkout,
+# git switch or gh pr checkout, and plan, build, test, evidence, assess and
+# review cite the preamble's section "The change's worktree"; SKILL-10.2: the
+# preamble has a section headed "No accidental trigger" and no file under the
+# skills folder contains the at-sign followed by claude, in any case). First
 # checks the real skills folder (SKILLS_DIR, default .claude/skills under the
 # repository root), then runs fixture folders built in a temporary directory
 # to show that the checker rejects what it must reject and accepts what it
@@ -124,6 +126,59 @@ check_skills() {
   [ "$_bad" -eq 0 ]
 }
 
+# check_trigger <dir>: the SKILL-10.2 lines for <dir>. Prints the section line
+# for _shared/preamble.md (a heading "No accidental trigger", any level, with
+# an optional "N. " before the words), then one FAIL line per file under <dir>
+# that contains the at-sign followed by claude, ignoring case, or one ok line
+# when none does. The trigger text is built from parts so this file never
+# holds it. Returns 0 only when it printed no FAIL line.
+check_trigger() {
+  _dir=$1
+  _tbad=0
+  _at='@'
+  _trig="${_at}claude"
+  if [ ! -d "$_dir" ] || ! find "$_dir" -type f 2>/dev/null | grep -q .; then
+    printf 'FAIL SKILL-10.2: no files found in %s\n' "$_dir"
+    return 1
+  fi
+  _pre="$_dir/_shared/preamble.md"
+  if [ ! -f "$_pre" ]; then
+    printf 'FAIL SKILL-10.2: no _shared/preamble.md in %s\n' "$_dir"
+    _tbad=$((_tbad + 1))
+  elif tr -d '\r' < "$_pre" | grep -q -E '^#{1,6} ([0-9]+\. )?No accidental trigger *$'; then
+    echo 'ok SKILL-10.2: _shared/preamble.md has a section headed "No accidental trigger"'
+  else
+    echo 'FAIL SKILL-10.2: _shared/preamble.md has no section headed "No accidental trigger"'
+    _tbad=$((_tbad + 1))
+  fi
+  _hits=$(find "$_dir" -type f 2>/dev/null | LC_ALL=C sort | while IFS= read -r _f; do
+    _low=$(tr '[:upper:]' '[:lower:]' < "$_f")
+    case "$_low" in
+      *"$_trig"*) printf 'FAIL SKILL-10.2: %s contains the at-sign followed by claude\n' "${_f#"$_dir"/}" ;;
+    esac
+  done)
+  if [ -n "$_hits" ]; then
+    printf '%s\n' "$_hits"
+    _tbad=$((_tbad + $(printf '%s\n' "$_hits" | grep -c '^FAIL ')))
+  else
+    printf 'ok SKILL-10.2: no file under %s contains the at-sign followed by claude\n' "$_dir"
+  fi
+  [ "$_tbad" -eq 0 ]
+}
+
+# trig_is <want status> <dir> <output file> <line>...: like check_is, for
+# check_trigger.
+trig_is() {
+  _tw=$1
+  _cdir=$2
+  _cout=$3
+  shift 3
+  check_trigger "$_cdir" > "$_cout"
+  _tst=$?
+  [ "$_tst" -eq "$_tw" ] || return 1
+  has_lines "$_cout" "$@"
+}
+
 # verdict <id> <description> <status>: prints the ok or FAIL line for a
 # fixture case; status 0 means the case behaved as expected.
 verdict() {
@@ -206,6 +261,16 @@ cat "$T/real.out"
 PASS=$((PASS + $(grep -c '^ok ' "$T/real.out")))
 FAIL=$((FAIL + $(grep -c '^FAIL ' "$T/real.out")))
 if [ "$RUN_STATUS" -ne 0 ] && [ "$(grep -c '^FAIL ' "$T/real.out")" -eq 0 ]; then
+  FAIL=$((FAIL + 1))
+fi
+
+# The real skills folder for SKILL-10.2.
+check_trigger "$SKILLS_DIR" > "$T/trig.real"
+TRIG_STATUS=$?
+cat "$T/trig.real"
+PASS=$((PASS + $(grep -c '^ok ' "$T/trig.real")))
+FAIL=$((FAIL + $(grep -c '^FAIL ' "$T/trig.real")))
+if [ "$TRIG_STATUS" -ne 0 ] && [ "$(grep -c '^FAIL ' "$T/trig.real")" -eq 0 ]; then
   FAIL=$((FAIL + 1))
 fi
 
@@ -498,6 +563,183 @@ _o=0
 check_is 1 "$T/no-skill-md" "$T/o9.ac" "FAIL SKILL-2.2: demo has no SKILL.md" || _o=1
 grep -q 'SKILL-9.5: demo' "$T/o9.ac" && _o=1
 verdict SKILL-9.5 "a folder with no SKILL.md gets no SKILL-9.5 line" "$_o"
+
+# SKILL-10.2 fixtures and cases. The trigger text is built from _at, so this
+# file never holds it. trig_good <dir>: a compliant preamble with section 6
+# and the demo skill; each case changes one thing.
+_at='@'
+SEC_OK='ok SKILL-10.2: _shared/preamble.md has a section headed "No accidental trigger"'
+SEC_FAIL='FAIL SKILL-10.2: _shared/preamble.md has no section headed "No accidental trigger"'
+trig_none() {
+  printf 'ok SKILL-10.2: no file under %s contains the at-sign followed by claude\n' "$1"
+}
+trig_good() {
+  mkdir -p "$1/_shared" "$1/demo" || return 1
+  printf '%s\n' '# Preamble' '' '## 6. No accidental trigger' '' 'Write no trigger text.' > "$1/_shared/preamble.md"
+  body > "$1/demo/SKILL.md"
+}
+
+# a: the real folder, checked above.
+
+# b: the compliant fixture gives exactly the two ok lines.
+_o=0
+trig_good "$T/tb"
+trig_is 0 "$T/tb" "$T/tb.out" "$SEC_OK" "$(trig_none "$T/tb")" || _o=1
+[ "$(grep -c '' "$T/tb.out")" -eq 2 ] || _o=1
+verdict SKILL-10.2 "compliant folder is accepted, with exactly the two ok lines" "$_o"
+
+# c: the trial break, the trigger text in a skill file.
+_o=0
+trig_good "$T/tc"
+printf '%s\n' "ask ${_at}claude to review" >> "$T/tc/demo/SKILL.md"
+trig_is 1 "$T/tc" "$T/tc.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude" || _o=1
+[ "$(grep -c '^FAIL ' "$T/tc.out")" -eq 1 ] || _o=1
+grep -Fxq -- "$(trig_none "$T/tc")" "$T/tc.out" && _o=1
+verdict SKILL-10.2 "trial break: the trigger text in demo/SKILL.md is rejected" "$_o"
+
+# d: the trigger text in the preamble itself.
+_o=0
+trig_good "$T/td"
+printf '%s\n' "ask ${_at}claude to review" >> "$T/td/_shared/preamble.md"
+trig_is 1 "$T/td" "$T/td.out" "$SEC_OK" "FAIL SKILL-10.2: _shared/preamble.md contains the at-sign followed by claude" || _o=1
+verdict SKILL-10.2 "the trigger text in _shared/preamble.md is rejected" "$_o"
+
+# e: upper and mixed case, one line per file.
+_o=0
+trig_good "$T/te"
+printf '%s\n' "ask ${_at}CLAUDE" >> "$T/te/demo/SKILL.md"
+mkdir -p "$T/te/demo2"
+printf '%s\n' "ask ${_at}ClAuDe" > "$T/te/demo2/SKILL.md"
+trig_is 1 "$T/te" "$T/te.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude" "FAIL SKILL-10.2: demo2/SKILL.md contains the at-sign followed by claude" || _o=1
+[ "$(grep -c '^FAIL ' "$T/te.out")" -eq 2 ] || _o=1
+verdict SKILL-10.2 "upper and mixed case are found, one line per file" "$_o"
+
+# f: in backticks.
+trig_good "$T/tf"
+printf '%s\n' "run \`${_at}claude\` later" >> "$T/tf/demo/SKILL.md"
+trig_is 1 "$T/tf" "$T/tf.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "the trigger text in backticks is rejected" $?
+
+# g: inside a longer word.
+trig_good "$T/tg"
+printf '%s\n' "bob${_at}claude.example" >> "$T/tg/demo/SKILL.md"
+trig_is 1 "$T/tg" "$T/tg.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "the trigger text inside a longer word is rejected" $?
+
+# h: in the frontmatter description.
+trig_good "$T/th"
+body | sed "s/^description: .*/description: Ask ${_at}claude./" > "$T/th/demo/SKILL.md"
+trig_is 1 "$T/th" "$T/th.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "the trigger text in the frontmatter description is rejected" $?
+
+# i: only in a file that is not SKILL.md.
+trig_good "$T/ti"
+printf '%s\n' "ask ${_at}claude" > "$T/ti/demo/notes.md"
+trig_is 1 "$T/ti" "$T/ti.out" "$SEC_OK" "FAIL SKILL-10.2: demo/notes.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "the trigger text in a non-SKILL.md file is rejected" $?
+
+# j: nested and hidden files are scanned.
+_o=0
+trig_good "$T/tj"
+mkdir -p "$T/tj/demo/sub"
+printf '%s\n' "ask ${_at}claude" > "$T/tj/demo/sub/deep.txt"
+printf '%s\n' "ask ${_at}claude" > "$T/tj/demo/.hidden"
+trig_is 1 "$T/tj" "$T/tj.out" "$SEC_OK" "FAIL SKILL-10.2: demo/sub/deep.txt contains the at-sign followed by claude" "FAIL SKILL-10.2: demo/.hidden contains the at-sign followed by claude" || _o=1
+[ "$(grep -c '^FAIL ' "$T/tj.out")" -eq 2 ] || _o=1
+verdict SKILL-10.2 "nested and hidden files are rejected" "$_o"
+
+# k: a name with a space.
+trig_good "$T/tk"
+printf '%s\n' "ask ${_at}claude" > "$T/tk/demo/my notes.md"
+trig_is 1 "$T/tk" "$T/tk.out" "$SEC_OK" "FAIL SKILL-10.2: demo/my notes.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "a file name with a space is kept whole" $?
+
+# l: three occurrences give one line.
+_o=0
+trig_good "$T/tl"
+printf '%s\n' "${_at}claude ${_at}claude ${_at}claude" >> "$T/tl/demo/SKILL.md"
+trig_is 1 "$T/tl" "$T/tl.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude" || _o=1
+[ "$(grep -c '^FAIL ' "$T/tl.out")" -eq 1 ] || _o=1
+verdict SKILL-10.2 "the trigger text three times gives one line for the file" "$_o"
+
+# m: a CRLF file.
+trig_good "$T/tm"
+{ body; printf '%s\n' "ask ${_at}claude"; } | to_crlf > "$T/tm/demo/SKILL.md"
+trig_is 1 "$T/tm" "$T/tm.out" "$SEC_OK" "FAIL SKILL-10.2: demo/SKILL.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "the trigger text in a CRLF file is rejected" $?
+
+# n: the safe spellings are not the trigger text.
+trig_good "$T/tn"
+{
+  printf '%s\n' "grep -inE '${_at}+claude'"
+  printf '%s\n' "the at-sign followed by claude"
+  printf '%s\n' "${_at} claude"
+  printf '%s\n' "${_at}claudia"
+  printf '%s\n' "claude${_at}example.com"
+  printf '%s\n' "${_at}"
+  printf '%s\n' "claude"
+} >> "$T/tn/demo/SKILL.md"
+trig_is 0 "$T/tn" "$T/tn.out" "$SEC_OK" "$(trig_none "$T/tn")"
+verdict SKILL-10.2 "safe spellings and a line break before claude are accepted" $?
+
+# o: the phrase only in prose, no heading.
+_o=0
+trig_good "$T/to"
+printf '%s\n' '# Preamble' '' 'See No accidental trigger below.' > "$T/to/_shared/preamble.md"
+trig_is 1 "$T/to" "$T/to.out" "$SEC_FAIL" || _o=1
+grep -Fxq -- "$SEC_OK" "$T/to.out" && _o=1
+verdict SKILL-10.2 "a preamble with the phrase only in prose has no section" "$_o"
+
+# p: sections 1 to 5 and no section 6.
+_o=0
+trig_good "$T/tp"
+printf '%s\n' '## 1. Purpose' '' '## 2. Names' '' '## 3. Stages' '' '## 4. Worktree' '' '## 5. Tests' > "$T/tp/_shared/preamble.md"
+trig_is 1 "$T/tp" "$T/tp.out" "$SEC_FAIL" || _o=1
+verdict SKILL-10.2 "a preamble without section 6 is rejected" "$_o"
+
+# q: any level, and CRLF.
+_o=0
+trig_good "$T/tq1"
+printf '%s\n' '# Preamble' '' '### No accidental trigger' > "$T/tq1/_shared/preamble.md"
+trig_is 0 "$T/tq1" "$T/tq1.out" "$SEC_OK" "$(trig_none "$T/tq1")" || _o=1
+trig_good "$T/tq2"
+printf '%s\r\n' '# Preamble' '' '## 6. No accidental trigger' > "$T/tq2/_shared/preamble.md"
+trig_is 0 "$T/tq2" "$T/tq2.out" "$SEC_OK" "$(trig_none "$T/tq2")" || _o=1
+verdict SKILL-10.2 "the heading level and the number are free, CRLF is accepted" "$_o"
+
+# r: case and the whole heading text are fixed.
+_o=0
+_i=0
+for _h in '## 6. No Accidental Trigger' '## 6. No accidental triggers' '## 6. No accidental trigger words'; do
+  _i=$((_i + 1))
+  trig_good "$T/tr$_i"
+  printf '%s\n' "$_h" > "$T/tr$_i/_shared/preamble.md"
+  trig_is 1 "$T/tr$_i" "$T/tr$_i.out" "$SEC_FAIL" || _o=1
+done
+verdict SKILL-10.2 "a heading in other case or with other words is rejected" "$_o"
+
+# s: no _shared folder at all.
+_o=0
+mkdir -p "$T/ts/demo"
+body > "$T/ts/demo/SKILL.md"
+trig_is 1 "$T/ts" "$T/ts.out" "FAIL SKILL-10.2: no _shared/preamble.md in $T/ts" "$(trig_none "$T/ts")" || _o=1
+[ "$(grep -c '' "$T/ts.out")" -eq 2 ] || _o=1
+verdict SKILL-10.2 "a folder with no _shared/preamble.md is rejected" "$_o"
+
+# t: an empty folder and a missing folder.
+_o=0
+mkdir -p "$T/tt-empty"
+trig_is 1 "$T/tt-empty" "$T/tt.1" "FAIL SKILL-10.2: no files found in $T/tt-empty" || _o=1
+[ "$(grep -c '' "$T/tt.1")" -eq 1 ] || _o=1
+trig_is 1 "$T/tt-nope" "$T/tt.2" "FAIL SKILL-10.2: no files found in $T/tt-nope" || _o=1
+[ "$(grep -c '' "$T/tt.2")" -eq 1 ] || _o=1
+verdict SKILL-10.2 "an empty or missing folder is rejected with one line" "$_o"
+
+# u: _shared is scanned, not only the preamble.
+trig_good "$T/tu"
+printf '%s\n' "ask ${_at}claude" > "$T/tu/_shared/notes.md"
+trig_is 1 "$T/tu" "$T/tu.out" "$SEC_OK" "FAIL SKILL-10.2: _shared/notes.md contains the at-sign followed by claude"
+verdict SKILL-10.2 "the trigger text in another file of _shared is rejected" $?
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

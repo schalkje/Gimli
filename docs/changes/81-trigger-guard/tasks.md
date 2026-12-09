@@ -120,7 +120,7 @@ and its sentence on describing a finding's line without copying it.
 - **Complexity:** low
 - **Owns:** scripts/tests/skills_test.sh
 - **Covers:** SKILL-10.2
-- **Status:** todo
+- **Status:** done
 
 Add the SKILL-10.2 cases of `test-design.md`: the real folder, then fixture
 folders the check must reject and accept, as the file already does for
