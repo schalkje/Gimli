@@ -73,9 +73,19 @@ of its model provider; a reviewer from another provider is tracked in #1.
   reason `claude.yml` fails on reviews and review comments of a fork pull
   request; ask in a plain pull request comment instead.
 - **Mentions.** Any comment from the owner, a member, or a collaborator that
-  contains the trigger word `@claude` starts `claude.yml`, including a
-  `## AI review` comment. When writing about the workflow in a comment, refer to it as
-  "the `claude.yml` workflow" rather than writing the mention.
+  contains the at-sign followed by `claude` starts `claude.yml`, even inside
+  backticks or a longer word, and including a `## AI review` comment: the
+  job's `if:` matches a plain substring. The action then replies only to a
+  mention preceded by whitespace or the start of a line. A mention in backticks
+  costs a skipped run; a bare one makes Claude reply. Skills and scripts never
+  write the text except for a deliberate invocation the user asked for: the rule
+  is section 6 of the skill preamble
+  ([`.claude/skills/_shared/preamble.md`](../.claude/skills/_shared/preamble.md#6-no-accidental-trigger)),
+  and [`scripts/stage.sh`](../scripts/README.md#stagesh) and
+  `scripts/risk.sh` refuse a note with it
+  ([STAGE-10](specs/stage-transitions/spec.md#requirement-stage-10-refuse-a-note-with-the-trigger-text)). When writing about the workflow
+  in a comment, refer to it as "the `claude.yml` workflow" rather than writing
+  the mention.
 
 ## When the workflow's review does not count
 

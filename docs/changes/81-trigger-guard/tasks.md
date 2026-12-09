@@ -134,7 +134,7 @@ SKILL-2.2 and SKILL-9.5. Update the header comment's Covers list.
 - **Complexity:** low
 - **Owns:** docs/ai-review.md, scripts/README.md
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Rewrite the "Mentions" bullet of `docs/ai-review.md`: any comment from the
 owner, a member or a collaborator with the trigger text starts the job, even
