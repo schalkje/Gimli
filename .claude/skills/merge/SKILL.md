@@ -52,11 +52,8 @@ report, which changes nothing.
 **Never change the ruleset or the merge settings**, and never merge with
 `--admin`, `--auto` or another method than `--squash` (`CLAUDE.md`).
 
-**No accidental trigger.** Nothing this run writes, no comment or note,
-contains the at-sign followed by the word claude: that text starts the
-`claude.yml` workflow. Write "the AI review" or "Claude". Before every write,
-check the body file or note with `grep -inE '@+claude' <file>`; a hit means
-rewrite it.
+**No accidental trigger.** Follow section 6, "No accidental trigger", of
+`../_shared/preamble.md`, for every comment and note this run writes.
 
 Every comment is saved to a file in the scratchpad and passed with
 `--body-file`. "Stop" below means: write nothing more, start no other skill,

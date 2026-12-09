@@ -45,12 +45,10 @@ follow it with:
 Never ask the owner anything during the run, interactive or not: rounds
 follow each other without a question (SKILL-7.3).
 
-**No accidental trigger (SKILL-7.7).** Nothing this run writes, no comment,
-note, commit message or issue, contains the at-sign followed by the word
-claude: that text starts the `claude.yml` workflow. Write "the AI review" or
-"Claude". When a finding is about a line holding that text, describe the
-line without copying it. Before every write, check the body file or message
-with `grep -inE '@+claude' <file>`; a hit means rewrite it.
+**No accidental trigger (SKILL-7.7).** Follow section 6, "No accidental
+trigger", of `../_shared/preamble.md`, for every comment, note, commit message
+and issue this run writes. When a finding is about a line holding that text,
+describe the line without copying it.
 
 Every comment and body is saved to a file in the scratchpad and passed with
 `--body-file`. "Stop" below means: write nothing more, start no other skill,

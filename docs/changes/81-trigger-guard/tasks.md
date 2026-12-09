@@ -104,7 +104,7 @@ the CI matrix (ubuntu, macos, windows).
 - **Complexity:** low
 - **Owns:** .claude/skills/_shared/preamble.md, .claude/skills/review/SKILL.md, .claude/skills/merge/SKILL.md
 - **Covers:** SKILL-10.1, SKILL-10.2
-- **Status:** todo
+- **Status:** done
 
 Add section 6 "No accidental trigger" to the preamble as Decision 2 says,
 and change its opening line to "Sections 1 to 4 and 6". Replace the "No

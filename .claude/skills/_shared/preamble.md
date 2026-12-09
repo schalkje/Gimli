@@ -8,7 +8,7 @@ Everything here is about the lifecycle contract (`docs/lifecycle.md`, the
 `stage:*` labels, `scripts/stage.sh`, `scripts/risk.sh`); nothing here is
 specific to one repository.
 
-Sections 1 to 4 apply to every skill. Section 5, "The change's worktree",
+Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
 applies when the skill cites it, with the branch it needs.
 
 ## 1. Arguments
@@ -152,3 +152,19 @@ Local `main` is not updated here. Skills branch from and compare with
 `origin/main` after `git fetch origin`. A worktree is removed by hand after
 merge, as `docs/lifecycle.md`, section "Parallel sessions and worktrees",
 describes.
+
+## 6. No accidental trigger
+
+Nothing a skill writes to GitHub (a comment, a stage or risk note, a commit
+message, an issue or pull request body) contains the at-sign followed by the
+word claude, in any case, even inside backticks or a longer word. Any comment
+containing that text, from the owner, a member or a collaborator, starts the
+`claude.yml` workflow, which answers Claude's mention. The exception is a
+deliberate invocation the user asked for in this session. Write "Claude" or
+"the AI review" instead.
+
+Before every write, check the body file, note or commit message with
+`grep -inE '@+claude' <file>`; the `+` keeps the pattern itself from being the
+trigger text. A hit means rewrite it. `scripts/stage.sh` and `scripts/risk.sh`
+refuse such a note with exit 2 (STAGE-10) as a backstop: rewrite the note and
+run again.
