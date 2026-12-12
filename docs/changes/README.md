@@ -136,3 +136,4 @@ ADDED, MODIFIED and REMOVED.
 | [`76-review-merge-skills`](76-review-merge-skills/design.md) | #76: skills for the Review and Merge stages |
 | [`102-skill-worktrees`](102-skill-worktrees/design.md) | #102: stage skills work in the change's worktree |
 | [`81-trigger-guard`](81-trigger-guard/design.md) | #81: notes and comments do not start claude.yml by accident |
+| [`135-parallel-build`](135-parallel-build/design.md) | #135: Build runs the streams of a change folder in parallel |
