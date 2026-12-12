@@ -236,7 +236,8 @@ when they are equal or one is a folder, ending in `/`, that holds the other;
 
 - **WHEN** `tasks.sh` runs with no arguments, with a file that does not
   exist, or with a `tasks.md` where a task has no Stream or Status, or
-  depends on an ID that is not a task
+  depends on an ID that is not a task, or has an Owns value that is neither
+  `none` nor a path in backticks
 - **THEN** it prints nothing on standard output, names the problem, and
   exits with status 2
 
@@ -282,7 +283,8 @@ that runs alone runs in the change worktree, as before.
 
 #### Scenario ROUTE-6.4: One stream builds as before
 
-- **GIVEN** a change folder whose tasks are all in one stream
+- **GIVEN** a change folder whose tasks are all in one stream, none of which
+  fails (a failing task is retried and escalated as ROUTE-8 says)
 - **WHEN** `/build` runs
 - **THEN** every task runs in the change worktree, and the commits, comments
   and stage moves are those Build made before this requirement

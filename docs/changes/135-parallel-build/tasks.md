@@ -2,8 +2,9 @@
 
 Part of the [change folder for #135](design.md).
 
-Build takes the next `todo` task whose dependencies are all `done`, and sets
-its status in the commit that completes it. The format is in
+Build starts the tasks `scripts/tasks.sh` names, several at once when they
+are in different streams, and sets each task's status in the commit that
+completes it. The format is in
 [`docs/changes/README.md`](../README.md#tasksmd).
 
 | Stream | Tasks | Concern |
@@ -176,7 +177,7 @@ per-worktree dependency install. Add it to the index.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** ROUTE-2.3, ROUTE-3.2, ROUTE-3.3, ROUTE-5.1, ROUTE-5.2, ROUTE-5.3, ROUTE-5.4, ROUTE-5.5, ROUTE-5.6, ROUTE-5.7, ROUTE-6.1, ROUTE-6.2, ROUTE-6.3, ROUTE-6.4, ROUTE-7.1, ROUTE-7.2, ROUTE-7.3, ROUTE-7.4, ROUTE-8.1, ROUTE-8.2
-- **Status:** todo
+- **Status:** done
 
 Check `/build` step 3 against design decisions 1 to 11 and ROUTE-3, 6 and
 8, in particular that a one-stream change reads as before (ROUTE-6.4) and

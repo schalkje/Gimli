@@ -152,7 +152,7 @@ the tasks, hand them over, check each result and commit it. Tasks of
 different streams may run at the same time, each in its own stream worktree
 (ROUTE-6, ADR 0009). A task that runs alone runs in the change's worktree
 from step 2, so a change folder with one stream is built one task at a time,
-exactly as before (ROUTE-6.4).
+exactly as before when no task fails (ROUTE-6.4).
 
 **Choose the tasks.** In the change's worktree run
 `scripts/tasks.sh ready <folder>/tasks.md [<running ID>...]` with the IDs of
@@ -163,8 +163,10 @@ pair as one deviation entry, however often it is printed. Run it at the
 start and again each time a task leaves the running set, committed (step 9)
 or deferred; not when a task is returned to its agent, which still runs.
 When it prints no `start` line and no task runs, the tasks are over: a task
-still `todo` depends on a `deferred` one and is deferred as above. If it
-exits with status 2, say what it printed and stop, as for a dirty tree.
+still `todo` depends on a `deferred` one, or the dependencies form a cycle;
+defer it as above, naming which. If it exits with status 2, say what it
+printed and stop, as for a dirty tree; when agents are running, stop as
+"Stopping" below says.
 
 For each task it names:
 
@@ -275,8 +277,9 @@ For each task it names:
 8. For a task in a stream worktree, bring its work over. There, stage the
    changed paths it keeps (`git add -A -- <paths>`) and write
    `git diff --cached --binary` to a file in your scratchpad; then, in the
-   change's worktree, check that `git status --porcelain` is empty and run
-   `git apply --index <file>`. Tasks that run together own different files,
+   change's worktree, check that `git status --porcelain` is empty (if it is
+   not, an agent wrote there from its stream worktree: stop, as "Stopping"
+   says, naming the paths) and run `git apply --index <file>`. Tasks that run together own different files,
    so the patch applies onto the newer tip; if it does not, stop, as
    "Stopping" says, rather than overwrite anything.
 9. In the change's worktree, set the task's status in `tasks.md` and commit
@@ -312,16 +315,18 @@ on it to `deferred` with a deviation entry each, and commit only that status
 change in the change's worktree, so the next task starts from a clean tree.
 Then record the refs and choose the tasks again, as after step 9.
 
-**Stopping (ROUTE-3.2).** When a ref moved (step 5) or a patch did not apply
-(step 8): start nothing more and return nothing to an agent; wait for the
-agents still running, checking each report's processes (step 6); commit
-nothing more and change nothing in the change's worktree; remove every
-stream worktree with `git worktree remove --force`. Do not publish, push or
-move the stage, in an interactive or a non-interactive run. Post one
-`## Build: incomplete` comment naming the ref that moved (a stream
-worktree's `HEAD` by the worktree's path) or the task whose patch did not
-apply, and the tasks whose work was discarded or left uncommitted, which
-stay `todo`, for the user to resolve. Then report, as step 6 says.
+**Stopping (ROUTE-3.2).** When a ref moved (step 5), the change's worktree
+was not clean before a patch, or a patch did not apply (step 8): start
+nothing more and return nothing to an agent; wait for the agents still
+running, checking each report's processes (step 6); commit nothing more and
+change nothing in the change's worktree; remove every stream worktree with
+`git worktree remove --force`. Do not publish, push or move the stage, in an
+interactive or a non-interactive run. Post one `## Build: incomplete`
+comment naming the ref that moved (a stream worktree's `HEAD` by the
+worktree's path), the paths found in the change's worktree, or the task
+whose patch did not apply, and the tasks whose work was discarded or left
+uncommitted, which stay `todo`, for the user to resolve. Then report, as
+step 6 says.
 
 A change planned as a comment, without a change folder, is not routed: you
 implement its Steps yourself, as before (ROUTE-4).

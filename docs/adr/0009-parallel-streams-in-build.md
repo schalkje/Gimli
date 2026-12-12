@@ -46,8 +46,9 @@ running stream and kept escalation in the same issue.
    failed attempt is, is ROUTE-8. Only failures Build can observe count; an
    agent's own confidence never triggers escalation.
 
-The steps, including the limit on agents running at once, are in step 3 of
-the [`/build` skill](../../.claude/skills/build/SKILL.md), "Delegating a task
+The limit on agents running at once, three, is `MAX_AGENTS` in
+[`scripts/tasks.sh`](../../scripts/tasks.sh) (ROUTE-5). The steps are in
+step 3 of the [`/build` skill](../../.claude/skills/build/SKILL.md), "Delegating a task
 of a change folder", and in [Agents](../architecture/agents.md#how-build-uses-an-agent).
 
 ## Considered options
@@ -68,7 +69,11 @@ of a change folder", and in [Agents](../architecture/agents.md#how-build-uses-an
 
 - ADR 0008 still holds and is not changed: a stream worktree holds no branch,
   so the change branch still has exactly one worktree, the change worktree.
-  This ADR extends 0008; it does not supersede it.
+  This ADR extends 0008; it does not supersede it. Read with it, 0008's "one
+  worktree per change" and SKILL-9's "the one worktree that holds that
+  branch" mean the change worktree; while tasks run together, Build adds
+  temporary detached stream worktrees beside it, and the ref check 0008
+  narrowed also covers their `HEAD` (ROUTE-3.2).
 - A stream worktree has no gitignored files, such as `node_modules`. Gimli has
   no dependency install; a project such as Shifu needs one per worktree, as
   [`lifecycle.md`](../lifecycle.md), "Parallel sessions and worktrees",

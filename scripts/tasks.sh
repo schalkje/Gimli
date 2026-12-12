@@ -11,7 +11,8 @@
 # running or chosen task owns one of its files. At most MAX_AGENTS (3) tasks
 # run at once, so at most 3 minus the running tasks get a start line.
 # Owns entries overlap when equal, or when one is a folder (ending in /) that
-# holds the other; none overlaps nothing. A running task counts as running
+# holds the other; none overlaps nothing. Each path is in backticks on the
+# Owns line; any other non-empty value but none is invalid. A running task counts as running
 # whatever the file says, and is not done for its dependants.
 # Exit 2 on invalid input. Spec: ROUTE-5 in docs/specs/task-routing/spec.md;
 # scripts/tests/tasks_test.sh checks this script.
@@ -78,12 +79,13 @@ cur != "" {
       np = split(fval, parts, "`")
       for (k = 2; k < np; k += 2)
         if (parts[k] != "") { no[cur]++; own[cur, no[cur]] = parts[k] }
+      if (!no[cur] && fval != "none" && fval != "") bad[cur] = fval
     }
   }
 }
 END {
   if (failed) exit 2
-  if (n == 0) fail("no tasks in \x27" file "\x27")
+  if (n == 0) fail("no tasks in \047" file "\047")
   # ids in numeric order
   for (i = 1; i <= n; i++) ord[i] = ids[i]
   for (i = 1; i < n; i++)
@@ -94,19 +96,20 @@ END {
     if (stream[t] == "") fail(t " has no Stream")
     if (status[t] == "") fail(t " has no Status")
     if (status[t] != "todo" && status[t] != "done" && status[t] != "deferred")
-      fail(t " has an unknown Status \x27" status[t] "\x27. Valid: todo done deferred")
+      fail(t " has an unknown Status \047" status[t] "\047. Valid: todo done deferred")
+    if (t in bad) fail(t " has Owns without a path in backticks: \047" bad[t] "\047")
     d = deps[t]
     if (d == "none") d = ""
     gsub(/,/, " ", d)
     nd[t] = split(d, dl, " ")
     for (k = 1; k <= nd[t]; k++) {
-      if (!(dl[k] in known)) fail(t " depends on \x27" dl[k] "\x27, which is not a task")
+      if (!(dl[k] in known)) fail(t " depends on \047" dl[k] "\047, which is not a task")
       dep[t, k] = dl[k]
     }
   }
   nr = split(ENVIRON["RUNNING"], ra, " ")
   for (k = 1; k <= nr; k++) {
-    if (!(ra[k] in known)) fail("running task \x27" ra[k] "\x27 is not a task")
+    if (!(ra[k] in known)) fail("running task \047" ra[k] "\047 is not a task")
     if (!(ra[k] in active)) { active[ra[k]] = 1; running[ra[k]] = 1; taken[stream[ra[k]]] = 1; nact++ }
   }
   for (i = 1; i <= n; i++) {

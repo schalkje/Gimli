@@ -619,6 +619,7 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | m | failure | the ROUTE-5.1 a fixture; `ready <f> T9` | the line `tasks.sh: running task 'T9' is not a task` |
 | n | edge | T1 `done` without a Stream line, T2 a valid `todo` task | status 2 and `tasks.sh: T1 has no Stream`: every task is validated, not only the candidates |
 | o | edge | T1 with no Kind, Complexity or Covers lines, otherwise valid and ready | not invalid: stdout `start T1`, status 0 |
+| q | failure | `T1(A; dep none; todo)`, T2 with the raw Owns value `docs/a.md, docs/b.md` | the line `tasks.sh: T2 has Owns without a path in backticks: 'docs/a.md, docs/b.md'` (added at Build after the T10 review) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time

@@ -67,7 +67,7 @@ folders, are later work (#46, Track A step 7).
 - **Depends on:** <task IDs, or none>
 - **Kind:** <kind>
 - **Complexity:** <low | medium | high>
-- **Owns:** <files the task creates or changes, or none>
+- **Owns:** <files the task creates or changes, each in backticks, or none>
 - **Covers:** <scenario IDs the task implements or tests, or none>
 - **Status:** <todo | done | deferred>
 
@@ -81,7 +81,7 @@ folders, are later work (#46, Track A step 7).
 | Depends on | Task IDs that must be `done` first. The dependencies form no cycle. |
 | Kind | One of `design`, `spec`, `test-design` (decides the cases the tests cover and writes `test-design.md`), `implement`, `test-unit`, `test-e2e`, `docs`, `review`. With Complexity, chooses the agent that does the task. |
 | Complexity | `low`, `medium` or `high`. Chooses the agent's model and effort; what each level means for `docs` is in [ROUTE-1](../specs/task-routing/spec.md#requirement-route-1-route-a-task-by-kind-and-complexity). |
-| Owns | The files the task changes. Two tasks in different streams should own different files, so parallel work does not conflict; Build checks the overlap itself and holds back a task that overlaps a running one ([ROUTE-5](../specs/task-routing/spec.md)). |
+| Owns | The files the task changes, each in backticks on the Owns line, or `none`; `scripts/tasks.sh` rejects any other value. Two tasks in different streams should own different files, so parallel work does not conflict; Build checks the overlap itself and holds back a task that overlaps a running one ([ROUTE-5](../specs/task-routing/spec.md)). |
 | Covers | The scenario IDs, in the form of [`specs/README.md`](../specs/README.md#scenario-ids), that the task implements or tests. |
 | Status | `todo` until done. Build sets `done` in the commit that completes the task, or `deferred` with a `## Build: deviation` comment saying why. A task that depends on a `deferred` task is deferred too. On re-entry, a deferred task that review or the return note asks for goes back to `todo`, with the tasks deferred because of it. |
 

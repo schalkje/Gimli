@@ -323,6 +323,8 @@ fx "T1|-|none|done|" "T2|B|none|todo|"
 check_bad $ID "n: every task is validated" "tasks.sh: T1 has no Stream" ready "$F"
 fx "T1|A|none|todo||nokind"
 check_ready $ID "o: no Kind, Complexity or Covers is not invalid" "start T1" "$F"
+fx "T1|A|none|todo|" "T2|B|none|todo|=docs/a.md, docs/b.md"
+check_bad $ID "q: Owns paths without backticks" "tasks.sh: T2 has Owns without a path in backticks: 'docs/a.md, docs/b.md'" ready "$F"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo
