@@ -107,7 +107,7 @@ existing table so there is still one table in the script.
 - **Complexity:** low
 - **Owns:** `scripts/tests/route_test.sh`
 - **Covers:** ROUTE-2.3, ROUTE-7.1, ROUTE-7.2, ROUTE-7.3, ROUTE-7.4
-- **Status:** todo
+- **Status:** done
 
 Add the ROUTE-7 cases and the changed ROUTE-2.3 case from `test-design.md`,
 and update the header comment.
