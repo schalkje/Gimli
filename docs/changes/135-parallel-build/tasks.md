@@ -79,7 +79,7 @@ It reads files with CRLF or LF line endings and runs on bash 3.2.
 - **Complexity:** medium
 - **Owns:** `scripts/tests/tasks_test.sh`
 - **Covers:** ROUTE-5.1, ROUTE-5.2, ROUTE-5.3, ROUTE-5.4, ROUTE-5.5, ROUTE-5.6, ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Write `tasks_test.sh` from the ROUTE-5 cases of `test-design.md`, in the
 pattern of `route_test.sh`: one `ok` or `FAIL` line per check with its
