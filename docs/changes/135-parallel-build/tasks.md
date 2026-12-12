@@ -25,7 +25,7 @@ its status in the commit that completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/specs/task-routing/spec.md`
 - **Covers:** ROUTE-2.3, ROUTE-3.2, ROUTE-3.3, ROUTE-5.1, ROUTE-5.2, ROUTE-5.3, ROUTE-5.4, ROUTE-5.5, ROUTE-5.6, ROUTE-5.7, ROUTE-6.1, ROUTE-6.2, ROUTE-6.3, ROUTE-6.4, ROUTE-7.1, ROUTE-7.2, ROUTE-7.3, ROUTE-7.4, ROUTE-8.1, ROUTE-8.2
-- **Status:** todo
+- **Status:** done
 
 Add ROUTE-5 to ROUTE-8 after ROUTE-4 from the delta, and replace ROUTE-2.3,
 the ROUTE-3 statement, ROUTE-3.2 and ROUTE-3.3 with the delta's MODIFIED
