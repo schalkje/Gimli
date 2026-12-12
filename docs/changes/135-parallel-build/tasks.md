@@ -158,7 +158,7 @@ line.
 - **Complexity:** high
 - **Owns:** `docs/adr/0009-parallel-streams-in-build.md`, `docs/adr/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write ADR 0009, status `Accepted`, from `docs/adr/template.md` (take the
 next number free on `main`): context is AC1 of #46 and today's one task at
