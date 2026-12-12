@@ -120,7 +120,7 @@ and update the header comment.
 - **Complexity:** high
 - **Owns:** `.claude/skills/build/SKILL.md`
 - **Covers:** ROUTE-3.2, ROUTE-3.3, ROUTE-6.1, ROUTE-6.2, ROUTE-6.3, ROUTE-6.4, ROUTE-8.1, ROUTE-8.2
-- **Status:** todo
+- **Status:** done
 
 Rewrite step 3, "Delegating a task of a change folder", from design
 decisions 3 to 9 and 11: `tasks.sh ready` chooses the tasks, a task running
