@@ -139,7 +139,7 @@ before.
 - **Complexity:** medium
 - **Owns:** `docs/architecture/agents.md`, `docs/changes/README.md`, `docs/lifecycle.md`, `scripts/README.md`, `CLAUDE.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Update each document as "Where it lands" in `design.md` says: drop "one
 task at a time" from `agents.md` and describe stream worktrees and

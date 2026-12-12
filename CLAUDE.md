@@ -63,7 +63,7 @@ lifecycle described in `docs/lifecycle.md`.
 - `docs/workflow-dependencies.md`: what the workflows pin and load, and how to
   update a pin or re-vendor the plugin.
 - `docs/repository-settings.md`: the `protect-main` ruleset and merge settings.
-- `scripts/`: the stage, risk, guard, routing and traceability helpers and the
+- `scripts/`: the stage, risk, guard, routing, tasks and traceability helpers and the
   ruleset setup, documented in `scripts/README.md`; their tests in `scripts/tests/`.
 - `.github/workflows/`: the AI review (`claude-code-review.yml`), the
   mention workflow (`claude.yml`), and CI (`ci.yml`), which runs

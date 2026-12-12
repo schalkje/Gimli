@@ -5,7 +5,7 @@ behind change folders are in [ADR 0003](../adr/0003-change-folders.md).
 
 A change folder holds the plan of one large change: how it is built, the work
 split into tasks, and what it changes in the capability specs. It lets a large
-change be delivered as one pull request, with work that can later run in
+change be delivered as one pull request, with work that Build runs in
 parallel streams on the right agent.
 
 A change folder does not restate what lives elsewhere:
@@ -49,7 +49,7 @@ are right when copied.
 | Stage | What happens |
 |---|---|
 | Plan | Plan writes the folder, creates the change branch, commits the folder, opens the draft pull request, and posts the `## Plan` comment linking to it. When the issue returns to Plan, Plan updates the folder on the existing branch and pull request, keeping the status of tasks already done. |
-| Build | Build follows `tasks.md` and applies each delta to its living spec as a `spec` task, so the documentation rule holds. |
+| Build | Build follows `tasks.md`, runs ready tasks of different streams in parallel, and applies each delta to its living spec as a `spec` task, so the documentation rule holds. |
 | Review | The folder is reviewed with the rest of the pull request. |
 | Merge | The folder stays in `docs/changes/` as the record of the change. |
 
@@ -77,11 +77,11 @@ folders, are later work (#46, Track A step 7).
 | Field | Rule |
 |---|---|
 | Task ID | `T1`, `T2`, ... in the order written; never reused within the folder. |
-| Stream | A letter. Tasks in different streams can run in parallel once their dependencies are done. |
+| Stream | A letter. Tasks in different streams run in parallel once their dependencies are done; tasks of one stream run one after another. |
 | Depends on | Task IDs that must be `done` first. The dependencies form no cycle. |
 | Kind | One of `design`, `spec`, `test-design` (decides the cases the tests cover and writes `test-design.md`), `implement`, `test-unit`, `test-e2e`, `docs`, `review`. With Complexity, chooses the agent that does the task. |
 | Complexity | `low`, `medium` or `high`. Chooses the agent's model and effort; what each level means for `docs` is in [ROUTE-1](../specs/task-routing/spec.md#requirement-route-1-route-a-task-by-kind-and-complexity). |
-| Owns | The files the task changes. Two tasks in different streams own different files, so parallel work does not conflict. |
+| Owns | The files the task changes. Two tasks in different streams should own different files, so parallel work does not conflict; Build checks the overlap itself and holds back a task that overlaps a running one ([ROUTE-5](../specs/task-routing/spec.md)). |
 | Covers | The scenario IDs, in the form of [`specs/README.md`](../specs/README.md#scenario-ids), that the task implements or tests. |
 | Status | `todo` until done. Build sets `done` in the commit that completes the task, or `deferred` with a `## Build: deviation` comment saying why. A task that depends on a `deferred` task is deferred too. On re-entry, a deferred task that review or the return note asks for goes back to `todo`, with the tasks deferred because of it. |
 

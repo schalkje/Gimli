@@ -43,7 +43,7 @@ context also lets a cheaper model do the task. `/build` gives each agent:
 | The design decisions | the Decisions section of `design.md` |
 | What it implements or tests | the spec or delta sections for the scenario IDs in the task's Covers field |
 | The cases to test | the folder's `test-design.md`, when the task depends on a `test-design` task |
-| Where it works | the absolute path of the change's worktree; the agent works and runs commands only there |
+| Where it works | the absolute path of the change's worktree, or of the task's stream worktree when tasks run together; the agent works and runs commands only there |
 | What it is reviewed against | the Principles section of the [architecture overview](README.md#principles) |
 
 Anything else, such as a file the task names or an existing pattern to
@@ -52,8 +52,12 @@ follow, the agent reads when it needs it.
 ## How Build uses an agent
 
 1. `scripts/route.sh <kind> <complexity>` gives the agent, model and effort.
-2. Build calls the agent with the context packet, that model and that effort,
-   and waits: one task at a time until parallel Build (#46, Track A step 5).
+2. Build calls the agent with the context packet, that model and that effort.
+   `scripts/tasks.sh` chooses which tasks run together, at most three, one
+   per stream ([ROUTE-5](../specs/task-routing/spec.md)). A task that runs
+   alone works in the change's worktree; tasks that run together each work
+   in a stream worktree and come back as a patch Build applies
+   ([ROUTE-6](../specs/task-routing/spec.md); [ADR 0009](../adr/0009-parallel-streams-in-build.md)).
 3. The agent changes files and reports back. It never commits, pushes,
    changes a label or posts a comment.
 4. Build compares the changed files with the task's Owns list. A change to a
@@ -61,7 +65,8 @@ follow, the agent reads when it needs it.
    the list; if it happens again, Build reverts or keeps it and records a
    `## Build: deviation` either way. It is never committed silently.
    If the change branch, its remote copy or the worktree's HEAD moved while
-   the agent ran, Build stops without publishing and reports it instead of
+   the agent ran, or a stream worktree's HEAD, Build stops without
+   publishing, removes the stream worktrees and reports it instead of
    repairing it. Other branches, tags and the stash are shared by every
    worktree and moved by parallel sessions, so the check ignores them
    ([task routing spec](../specs/task-routing/spec.md), ROUTE-3.2). The check sees tracked and untracked files in the
@@ -87,9 +92,13 @@ follow, the agent reads when it needs it.
    tree. The check is these commands, not a script: there is no parsing worth testing.
 6. Build sets the task's status and commits, with a line
    `Routed: <agent> <model> <effort>` in the message.
+7. A task that fails is tried once more on the same route, then once on the
+   next one from `scripts/route.sh --next`, then deferred. The commit of an
+   escalated task has an `Escalated-from:` line
+   ([ROUTE-8](../specs/task-routing/spec.md)).
 
-The Owns check is what will let parallel Build run tasks of different
-streams side by side without conflicts.
+The Owns check is what lets Build run tasks of different streams side by
+side without conflicts.
 
 ## Deterministic before a model
 
