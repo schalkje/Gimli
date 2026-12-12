@@ -94,7 +94,7 @@ directory.
 - **Complexity:** low
 - **Owns:** `scripts/route.sh`
 - **Covers:** ROUTE-2.3, ROUTE-7.1, ROUTE-7.2, ROUTE-7.3, ROUTE-7.4
-- **Status:** todo
+- **Status:** done
 
 Add `--next <kind> <complexity>` from design decision 10, reusing the
 existing table so there is still one table in the script.
