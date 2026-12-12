@@ -44,7 +44,7 @@ header.
 - **Complexity:** high
 - **Owns:** `docs/changes/135-parallel-build/test-design.md`
 - **Covers:** ROUTE-2.3, ROUTE-3.2, ROUTE-3.3, ROUTE-5.1, ROUTE-5.2, ROUTE-5.3, ROUTE-5.4, ROUTE-5.5, ROUTE-5.6, ROUTE-5.7, ROUTE-6.1, ROUTE-6.2, ROUTE-6.3, ROUTE-6.4, ROUTE-7.1, ROUTE-7.2, ROUTE-7.3, ROUTE-7.4, ROUTE-8.1, ROUTE-8.2
-- **Status:** todo
+- **Status:** done
 
 Write one case table per scenario. For ROUTE-5, the `tasks.md` fixtures
 `tasks_test.sh` writes: folder Owns entries, `none`, CRLF line endings,
