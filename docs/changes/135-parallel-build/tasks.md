@@ -65,7 +65,7 @@ and what is captured (agent start and end times, `git worktree list`,
 - **Complexity:** medium
 - **Owns:** `scripts/tasks.sh`
 - **Covers:** ROUTE-5.1, ROUTE-5.2, ROUTE-5.3, ROUTE-5.4, ROUTE-5.5, ROUTE-5.6, ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Write `scripts/tasks.sh ready <tasks.md> [<running ID>...]` from design
 decisions 1 and 2, in POSIX shell and awk with `lib.sh`, as `route.sh` is.

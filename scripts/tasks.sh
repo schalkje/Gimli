@@ -1,0 +1,146 @@
+#!/usr/bin/env sh
+# Print which tasks of a change folder Build starts now, and which wait.
+#
+#   tasks.sh ready <tasks.md> [<running ID>...]
+#
+# Prints one line per task, lowest ID first:
+#   start T<n>             a task to start now
+#   wait T<n> T<m> <path>  a task held back only because it overlaps T<m> on <path>
+# A task starts when its Status is todo, it is not running, every task it
+# depends on is done, no running or chosen task is in its stream, and no
+# running or chosen task owns one of its files. At most MAX_AGENTS (3) tasks
+# run at once, so at most 3 minus the running tasks get a start line.
+# Owns entries overlap when equal, or when one is a folder (ending in /) that
+# holds the other; none overlaps nothing. A running task counts as running
+# whatever the file says, and is not done for its dependants.
+# Exit 2 on invalid input. Spec: ROUTE-5 in docs/specs/task-routing/spec.md;
+# scripts/tests/tasks_test.sh checks this script.
+
+set -eu
+
+. "$(dirname "$0")/lib.sh"
+
+# The one place the limit is set; never read from the environment.
+MAX_AGENTS=3
+
+[ $# -ge 2 ] || usage >&2
+[ "$1" = "ready" ] || usage >&2
+
+FILE=$2
+shift 2
+
+if [ ! -f "$FILE" ] || [ ! -r "$FILE" ]; then
+  echo "$PROG: cannot read '$FILE'" >&2
+  exit 2
+fi
+
+RC=0
+OUT=$(RUNNING="$*" LC_ALL=C awk -v max="$MAX_AGENTS" -v prog="$PROG" -v file="$FILE" '
+function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
+function fail(msg) { print prog ": " msg; failed = 1; exit 2 }
+function isfolder(s) { return substr(s, length(s)) == "/" }
+function ov(a, b) {
+  if (a == b) return 1
+  if (isfolder(a) && index(b, a) == 1) return 1
+  if (isfolder(b) && index(a, b) == 1) return 1
+  return 0
+}
+function narrower(a, b) {
+  if (a == b) return a
+  if (isfolder(a) && index(b, a) == 1) return b
+  return a
+}
+function field(line, name,    pre) {
+  pre = "- **" name ":**"
+  if (substr(line, 1, length(pre)) != pre) return 0
+  fval = trim(substr(line, length(pre) + 1))
+  return 1
+}
+{ sub(/\r$/, "") }
+/^### T[0-9]+:/ {
+  cur = $0
+  sub(/^### /, "", cur)
+  sub(/:.*/, "", cur)
+  n++
+  ids[n] = cur
+  num[cur] = substr(cur, 2) + 0
+  known[cur] = 1
+  next
+}
+/^## / || /^### / { cur = ""; next }
+cur != "" {
+  if (field($0, "Stream")) { if (!(cur in hasS)) { hasS[cur] = 1; stream[cur] = fval } }
+  else if (field($0, "Status")) { if (!(cur in hasT)) { hasT[cur] = 1; status[cur] = fval } }
+  else if (field($0, "Depends on")) { if (!(cur in hasD)) { hasD[cur] = 1; deps[cur] = fval } }
+  else if (field($0, "Owns")) {
+    if (!(cur in hasO)) {
+      hasO[cur] = 1
+      np = split(fval, parts, "`")
+      for (k = 2; k < np; k += 2)
+        if (parts[k] != "") { no[cur]++; own[cur, no[cur]] = parts[k] }
+    }
+  }
+}
+END {
+  if (failed) exit 2
+  if (n == 0) fail("no tasks in \x27" file "\x27")
+  # ids in numeric order
+  for (i = 1; i <= n; i++) ord[i] = ids[i]
+  for (i = 1; i < n; i++)
+    for (j = i + 1; j <= n; j++)
+      if (num[ord[j]] < num[ord[i]]) { t = ord[i]; ord[i] = ord[j]; ord[j] = t }
+  for (i = 1; i <= n; i++) {
+    t = ord[i]
+    if (stream[t] == "") fail(t " has no Stream")
+    if (status[t] == "") fail(t " has no Status")
+    if (status[t] != "todo" && status[t] != "done" && status[t] != "deferred")
+      fail(t " has an unknown Status \x27" status[t] "\x27. Valid: todo done deferred")
+    d = deps[t]
+    if (d == "none") d = ""
+    gsub(/,/, " ", d)
+    nd[t] = split(d, dl, " ")
+    for (k = 1; k <= nd[t]; k++) {
+      if (!(dl[k] in known)) fail(t " depends on \x27" dl[k] "\x27, which is not a task")
+      dep[t, k] = dl[k]
+    }
+  }
+  nr = split(ENVIRON["RUNNING"], ra, " ")
+  for (k = 1; k <= nr; k++) {
+    if (!(ra[k] in known)) fail("running task \x27" ra[k] "\x27 is not a task")
+    if (!(ra[k] in active)) { active[ra[k]] = 1; running[ra[k]] = 1; taken[stream[ra[k]]] = 1; nact++ }
+  }
+  for (i = 1; i <= n; i++) {
+    t = ord[i]
+    if (status[t] != "todo" || (t in running)) continue
+    blocked = 0
+    for (k = 1; k <= nd[t]; k++)
+      if (status[dep[t, k]] != "done" || (dep[t, k] in running)) blocked = 1
+    if (blocked) continue
+    if (stream[t] in taken) continue
+    if (nact >= max) continue
+    found = 0
+    for (e = 1; e <= no[t] && !found; e++)
+      for (j = 1; j <= n && !found; j++) {
+        m = ord[j]
+        if (!(m in active)) continue
+        for (f = 1; f <= no[m]; f++)
+          if (ov(own[t, e], own[m, f])) {
+            print "wait " t " " m " " narrower(own[t, e], own[m, f])
+            found = 1
+            break
+          }
+      }
+    if (found) continue
+    print "start " t
+    active[t] = 1
+    taken[stream[t]] = 1
+    nact++
+  }
+}
+' "$FILE") || RC=$?
+
+if [ "$RC" -ne 0 ]; then
+  echo "$OUT" >&2
+  exit 2
+fi
+[ -z "$OUT" ] || echo "$OUT"
