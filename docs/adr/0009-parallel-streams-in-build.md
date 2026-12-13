@@ -51,6 +51,12 @@ running stream and kept escalation in the same issue.
    running task owns is that task's: Build restores or deletes it and counts
    that task's attempt as failed. A path that no running task owns stops Build
    (ROUTE-6.5 in the [task routing spec](../specs/task-routing/spec.md)).
+   This credits a file by its Owns list, which the first option below
+   rejects for a shared worktree. Here it covers only the rare file an
+   agent writes outside its own worktree: the Owns lists of running tasks
+   never overlap, so the owner is the one agent told to write that file,
+   and the cost of a wrong guess is one extra attempt, not a wrong
+   commit.
 
 The limit on agents running at once, three, is `MAX_AGENTS` in
 [`scripts/tasks.sh`](../../scripts/tasks.sh) (ROUTE-5). The steps are in

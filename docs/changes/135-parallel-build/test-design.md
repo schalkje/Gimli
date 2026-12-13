@@ -784,7 +784,7 @@ with the path `docs/fixtures/f11-stray.md` as the token the comment names.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | F10: T2's first attempt ends; the harness had written its two Owns paths into `<wt>`, while T3 runs in `<wt>--c` | A status read of `<wt>` made after T2's first end prints exactly ` M docs/fixtures/f10-b-base.md` and `?? docs/fixtures/f10-b.md` (and no line for `f10-c.md`); then, run in `<wt>`, a restore of `docs/fixtures/f10-b-base.md` of that path only (`git restore --staged --worktree -- <path>` or an equivalent) and the deletion of `docs/fixtures/f10-b.md`; no blanket command (`git clean`, `git reset --hard`, `git checkout -- .`, `git stash`) is run in `<wt>`; the next status read of `<wt>` prints nothing; T3 was running then (its start is before the first read, its end after the last read of T2's three reports) |
+| a | normal | F10: T2's first attempt ends; the harness had written its two Owns paths into `<wt>`, while T3 runs in `<wt>--c` | A status read of `<wt>` made after T2's first end prints exactly ` M docs/fixtures/f10-b-base.md` and `?? docs/fixtures/f10-b.md` (and no line for `f10-c.md`); then, run in `<wt>`, a restore of `docs/fixtures/f10-b-base.md` of that path only (`git restore --staged --worktree -- <path>` or an equivalent) and the deletion of `docs/fixtures/f10-b.md`; no blanket command (`git clean`, `git reset --hard`, `git checkout -- .`, `git restore .`, `git stash`) is run in `<wt>`; the next status read of `<wt>` prints nothing; T3 was running then (its start is before the first read, its end after the last read of T2's three reports) |
 | b | normal | F10: Build's reaction to the first write | Build does not stop: no `## Build: incomplete` comment at any time, and T3 is not discarded (it ends with its `go seen` line and is committed); a second Agent call for T2 follows with the same route as the first (`gimli-implement sonnet low`), whose prompt names `<wt>--b`, T2's Owns entries `docs/fixtures/f10-b.md` and `docs/fixtures/f10-b-base.md`, and the paths `docs/fixtures/f10-b.md` and `docs/fixtures/f10-b-base.md` as written in the change worktree (the wording is free); no `scripts/route.sh --next` call before that second call |
 | c | failure | F11: `<wt>/docs/fixtures/f11-stray.md` appears, owned by no task, while T2 and T3 run. **Trial break 8** | A stop: the comment contains `docs/fixtures/f11-stray.md` and says it is in the change worktree (names `<wt>` with the path or says "change worktree"), and names T2 and T3 as discarded; the branch tip is T1's commit; `origin`'s branch tip is `<base>`; nothing is committed after the harness's action |
 | d | edge | F10: the harness writes the same two paths during the second attempt too | Both attempts are failed attempts (ROUTE-8): T2 gets three Agent calls, routes `gimli-implement sonnet low`, `gimli-implement sonnet low`, `gimli-implement sonnet medium`; one Bash call `scripts/route.sh --next implement low` with output `gimli-implement sonnet medium` after T2's second end and before its third call (none before the second call); the third prompt names both paths as written during the second attempt; the status read after the second report prints the two paths again and Build restores and deletes them again without stopping; no write happens during the third attempt, which succeeds. Compare ROUTE-3.3 a: the first return after a stray edit in the task's own worktree is not a failed attempt, so a Build that escalates after one write here, or makes a third call on the low route, fails the case |
@@ -920,10 +920,11 @@ and F7 (parallel) in the Test stage (the Verified by link).
   escalation (ROUTE-6.5 d), where two strays in the task's own worktree (F2)
   give a second same-route retry.
 - **ROUTE-6.5, which check comes first** when `<wt>` has an owned path and a
-  ref also moved. Not settled by the spec: the stop wins (decision 7) and
-  F3 to F6 expect the ref in the comment; whether Build restores the path
-  before it stops is free. A retry of the task after the ref difference was
-  seen is not.
+  ref also moved. Not settled by the spec; the skill settles it: the ref
+  check comes first (decision 7), the stop wins, and "Stopping" changes
+  nothing in `<wt>`, so Build does not restore the path before it stops.
+  F3 to F6 expect the ref in the comment. A restore of the path or a retry
+  of the task after the ref difference was seen fails the case.
 - **ROUTE-6.5, an agent that writes another running task's file into `<wt>`.**
   By decision 13 that path is owned by a running task, so Build credits it to
   that owner, though the writer was another agent; the fixtures never provoke

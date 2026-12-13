@@ -279,7 +279,7 @@ running task owns stops Build. ADR 0009 is `Accepted` but not yet on
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** ROUTE-6.5
-- **Status:** todo
+- **Status:** done
 
 Check the skill, the spec, the delta, the test design, `agents.md` and ADR
 0009 against design decision 13 and against each other; check that a

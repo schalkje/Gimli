@@ -282,7 +282,9 @@ For each task it names:
    step 5 found nothing changed, reverted a second stray change or found a
    path of the task in the change's worktree, or the
    report names no check on an `implement`, `test-unit` or `test-e2e` task
-   whose Covers field lists a scenario. Then either fix it yourself in the
+   whose Covers field lists a scenario. A path of the task in the change's
+   worktree is always returned to the agent, naming the path (ROUTE-6.5).
+   For the other failures, either fix it yourself in the
    task's worktree, recorded as a deviation, and go on with a
    `Fixed-by: build` line under the `Routed:` line, so the routing record
    does not count the task as the agent's success; or follow "Retry,
@@ -293,13 +295,19 @@ For each task it names:
    change's worktree, check that `git status --porcelain` is empty, in a
    command of its own. If it is not, an agent wrote there from its stream
    worktree: treat each path as step 5 says (ROUTE-6.5). A path a running
-   task owns is restored or deleted and counts against that task; a path no
-   running task owns stops Build, as "Stopping" says, naming the paths. Then
+   task owns is restored or deleted and counts against that task; when that
+   task is the one you are bringing over, its attempt failed: return it
+   (step 7) instead of applying its patch. A path no running task owns stops
+   Build, as "Stopping" says, naming the paths. Then
    run `git apply --index <file>`. Tasks that run together own different files,
    so the patch applies onto the newer tip; if it does not, stop, as
    "Stopping" says, rather than overwrite anything.
 9. In the change's worktree, set the task's status in `tasks.md` and commit
-   the agent's changes with it, as one commit. The message body has a line
+   the agent's changes with it, as one commit. Stage `tasks.md` by its path
+   and commit the index, never with `git commit -a` or `git add -A`: other
+   agents may still be running. Before committing, check that
+   `git diff --cached --name-only` names exactly the paths the task keeps and
+   `tasks.md`; a path beyond those is handled as step 5 says. The message body has a line
    `Routed: <agent> <model> <effort>` with what `route.sh` printed, before
    `Refs #<n>`; for an escalated task, `Routed:` names the route that
    finished it, and a line `Escalated-from: <agent> <model> <effort>` under
