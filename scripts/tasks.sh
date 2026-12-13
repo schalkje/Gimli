@@ -73,6 +73,7 @@ function field(line, name,    pre) {
 /^## / || /^### / { cur = ""; pf = ""; next }
 cur != "" {
   if (pf != "" && $0 ~ /^[ \t]/ && $0 !~ /^[ \t]*$/) fail(cur " has a line after its " pf " field that is indented; keep a field on one line")
+  else if (pf != "" && $0 !~ /^[ \t]*$/ && $0 !~ /^- \*\*(Stream|Depends on|Kind|Complexity|Owns|Covers|Status):\*\*/) fail(cur " has a line after its " pf " field that is not a field, a blank line or a heading; keep a field on one line")
   pf = match($0, /^- \*\*(Stream|Depends on|Kind|Complexity|Owns|Covers|Status):\*\*/) ? substr($0, 5, RLENGTH - 7) : ""
   if (field($0, "Stream")) { if (!(cur in hasS)) { hasS[cur] = 1; stream[cur] = fval } }
   else if (field($0, "Status")) { if (!(cur in hasT)) { hasT[cur] = 1; status[cur] = fval } }
@@ -81,6 +82,7 @@ cur != "" {
     if (!(cur in hasO)) {
       hasO[cur] = 1
       np = split(fval, parts, "`")
+      if (fval != "" && np % 2 == 0) odd[cur] = fval
       for (k = 2; k < np; k += 2)
         if (parts[k] != "") { no[cur]++; own[cur, no[cur]] = parts[k] }
       if (!no[cur] && fval != "none" && fval != "") bad[cur] = fval
@@ -101,6 +103,7 @@ END {
     if (status[t] == "") fail(t " has no Status")
     if (status[t] != "todo" && status[t] != "done" && status[t] != "deferred")
       fail(t " has an unknown Status \047" status[t] "\047. Valid: todo done deferred")
+    if (t in odd) fail(t " has an Owns line with an odd number of backticks: \047" odd[t] "\047")
     if (t in bad) fail(t " has Owns without a path in backticks: \047" bad[t] "\047")
     d = deps[t]
     if (d == "none") d = ""

@@ -421,7 +421,7 @@ the ambiguity entry.
 - **Complexity:** low
 - **Owns:** `scripts/tasks.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Apply design decision 15 in `scripts/tasks.sh`, as the T23 cases say.
 
