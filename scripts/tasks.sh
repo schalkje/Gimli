@@ -58,6 +58,9 @@ function field(line, name,    pre) {
   return 1
 }
 { sub(/\r$/, "") }
+/^```/ { fence = !fence; next }
+fence { next }
+/^### T[0-9]+([^0-9:]|$)/ { fail("the heading \047" $0 "\047 has no colon after the task ID") }
 /^### T[0-9]+:/ {
   cur = $0
   sub(/^### /, "", cur)
@@ -100,7 +103,10 @@ END {
   for (i = 1; i <= n; i++) {
     t = ord[i]
     if (stream[t] == "") fail(t " has no Stream")
+    if (stream[t] !~ /^[A-Z]$/) fail(t " has a Stream that is not one capital letter: \047" stream[t] "\047")
     if (status[t] == "") fail(t " has no Status")
+    if (!(t in hasD)) fail(t " has no Depends on")
+    if (!(t in hasO)) fail(t " has no Owns")
     if (status[t] != "todo" && status[t] != "done" && status[t] != "deferred")
       fail(t " has an unknown Status \047" status[t] "\047. Valid: todo done deferred")
     if (t in odd) fail(t " has an Owns line with an odd number of backticks: \047" odd[t] "\047")

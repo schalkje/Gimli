@@ -505,7 +505,7 @@ a valid case where a fenced block in a description holds an example task.
 - **Complexity:** low
 - **Owns:** `scripts/tasks.sh`, `docs/changes/README.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Apply design decision 16 in `scripts/tasks.sh`, as the T29 cases say, and
 state the rules in the field table of `docs/changes/README.md`.
