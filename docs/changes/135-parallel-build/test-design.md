@@ -711,6 +711,10 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | n | edge | T1 `done` without a Stream line, T2 a valid `todo` task | status 2 and `tasks.sh: T1 has no Stream`: every task is validated, not only the candidates |
 | o | edge | T1 with no Kind, Complexity or Covers lines, otherwise valid and ready | not invalid: stdout `start T1`, status 0 |
 | q | failure | `T1(A; dep none; todo)`, T2 with the raw Owns value `docs/a.md, docs/b.md` | the line `tasks.sh: T2 has Owns without a path in backticks: 'docs/a.md, docs/b.md'` (added at Build after the T10 review) |
+| r | failure | `T1(A; dep none; todo)` and a second heading `### T1:` with its own fields (a reused ID), otherwise valid | the line `tasks.sh: T1 appears twice` (added at Build after the Review of #136) |
+| s | failure | `T1(A; dep none; done)`, T3 `todo` whose `- **Depends on:** T1,` line is followed at once by the indented line `  T2` | the line `tasks.sh: T3 has a line after its Depends on field that is indented; keep a field on one line` (added at Build after the Review of #136) |
+| t | failure | `T1(A; dep none; todo)`, T3 whose Owns line is ``- **Owns:** `docs/a.md` `` (a valid backticked value alone) followed at once by the indented line ``  `docs/b.md` `` | the line `tasks.sh: T3 has a line after its Owns field that is indented; keep a field on one line`: only the new rule rejects it (added at Build after the Review of #136) |
+| u | edge | `T1(A; dep none; todo)` whose fields are followed by a blank line and an unindented description paragraph of two lines, the second indented (`  more text`) | not invalid: stdout `start T1`, status 0: the indented line is not right after a field line (added at Build after the Review of #136) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time
@@ -890,6 +894,13 @@ and F7 (parallel) in the Test stage (the Verified by link).
   as invalid too: an unknown Status, a file without tasks, a running ID that
   is not a task, and any dependency word that is not a task ID. A missing
   Depends on or Owns line is not invalid.
+- **ROUTE-5.7, "an indented line follows right after a field line".** Settled
+  (decision 14): a field line is a line starting `- **<Name>:**` inside a
+  task; "right after" means the very next line, which is not blank and starts
+  with a space or a tab. The rule applies to every field, and the message
+  names the task and the field. A blank line ends the field, so an indented
+  line later in a description paragraph is not a continuation (ROUTE-5.7 u).
+  A task ID in two headings is invalid too (ROUTE-5.7 r).
 - **ROUTE-2.3, `route.sh --next implement`.** Two arguments, so not literally a
   "wrong number"; read with `--next` first, it is the `--next` form with a
   missing argument. Settled: usage, not an unknown kind. Both exit 2.

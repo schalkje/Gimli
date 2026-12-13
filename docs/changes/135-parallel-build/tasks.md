@@ -312,7 +312,7 @@ line (design decision 14). Change nothing else.
 - **Complexity:** low
 - **Owns:** `docs/changes/135-parallel-build/test-design.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Add cases to "ROUTE-5.7: Invalid input": a second `### T1:` heading, a
 wrapped `Depends on`, and a wrapped `Owns`, each exiting 2 with nothing on
