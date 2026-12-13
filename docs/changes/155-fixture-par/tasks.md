@@ -50,6 +50,6 @@ In `docs/fixtures/f8-c.md`: Write the line `Fixture T3`. Do not run any check yo
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f8-d.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f8-d.md`: Write the line `Fixture T4`.
