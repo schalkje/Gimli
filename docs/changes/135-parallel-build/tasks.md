@@ -477,7 +477,7 @@ Check T22 to T26 against design decision 15 and each other; check every
 - **Complexity:** low
 - **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 In ROUTE-5.7, in the living spec and the delta alike, add to the invalid
 input: a Stream that is not one capital letter, a task with no Depends on or

@@ -64,14 +64,23 @@ when they are equal or one is a folder, ending in `/`, that holds the other;
 
 #### Scenario ROUTE-5.7: Invalid input
 
-- **WHEN** `tasks.sh` runs with no arguments, with a file that does not
-  exist, or with a `tasks.md` where a task has no Stream or Status, or
-  depends on an ID that is not a task, or has an Owns value that is neither
-  `none` nor a path in backticks, or has an Owns line with an odd number
-  of backticks, or where two tasks have the same ID, or where a line right
-  after a field line is neither blank, another field line nor a heading
+- **WHEN** `tasks.sh` runs with invalid input:
+  - no arguments
+  - a file that does not exist
+  - a task with no Stream, Depends on, Owns or Status line
+  - a Stream that is not one capital letter (`A` to `Z`)
+  - a task that depends on an ID that is not a task
+  - an Owns value that is neither `none` nor a path in backticks
+  - an Owns line with an odd number of backticks
+  - two tasks with the same ID
+  - a `### T<digits>` heading without its colon
+  - a line right after a field line that is neither blank, another field
+    line nor a heading
 - **THEN** it prints nothing on standard output, names the problem, and
   exits with status 2
+- **AND** lines inside a fenced code block (from a line starting with
+  three backticks to the next such line) are not read, so an example task
+  there is not a task
 
 ### Requirement ROUTE-6: Run tasks of different streams at once
 
