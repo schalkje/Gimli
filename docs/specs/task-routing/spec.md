@@ -142,7 +142,7 @@ task to the agent, model and effort `route.sh` gives, starting the tasks
   failed attempt (ROUTE-8)
 - **AND** it never commits such a change without a deviation
 
-**Verified by:** not yet: no fixture run has had an agent change a file outside its Owns list; enforcing the rule instead is #64.
+**Verified by:** [fixture #143](https://github.com/schalkje/Gimli/issues/143#issuecomment-7669623124): T2's stray files in its stream worktree were reverted and the task returned once with its Owns list; a second stray was reverted and counted as a failed attempt; no stray reached a commit (Test comment of PR #136). Enforcing the rule instead is #64.
 
 #### Scenario ROUTE-3.4: Process left running
 
