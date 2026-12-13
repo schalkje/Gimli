@@ -241,7 +241,7 @@ the stream line of each worktree's status is read from its own command.
 - **Complexity:** medium
 - **Owns:** `.claude/skills/build/SKILL.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In step 3 of `.claude/skills/build/SKILL.md`, apply design decision 13: in
 step 5, when tasks run in stream worktrees, also read the change's

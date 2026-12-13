@@ -146,7 +146,7 @@ deviation list.
 ### Delegating a task of a change folder
 
 Each task of a change folder is done by the agent the routing table gives,
-as `docs/specs/task-routing/spec.md` (ROUTE-3 to ROUTE-8) and
+as `docs/specs/task-routing/spec.md` (ROUTE-3 to ROUTE-8, including ROUTE-6.5) and
 `docs/architecture/agents.md` describe. You stay the orchestrator: you choose
 the tasks, hand them over, check each result and commit it. Tasks of
 different streams may run at the same time, each in its own stream worktree
@@ -241,6 +241,18 @@ For each task it names:
    again, revert it, which is a failed attempt (ROUTE-3.3), or keep it when
    the task really needs it and no other running task owns it, and record
    either as a deviation; never commit it without one of the two.
+   When tasks run in stream worktrees, also read the change's worktree, after
+   the ref check, with `git status --porcelain --untracked-files=all` in a
+   command of its own: one worktree per command, or label each output, so one
+   worktree's files are never reported as another's (ROUTE-6.5). Credit each
+   path to the running task whose Owns list holds it (no two running tasks
+   own the same path): restore or delete only that path in the change's
+   worktree, never with a command on the whole tree (`git clean`,
+   `git reset --hard`, `git restore .`, `git stash`), and do not stop. That task's attempt
+   has failed (step 7), not a free return: when its report arrives, or now
+   if it is the task whose report you are handling, return it naming the path
+   as written in the change's worktree. A path no running task owns stops
+   Build, as "Stopping" says.
 6. Check the report's `Processes started:` line, after the Owns check.
    `none` needs no check. Each entry is a line
    `- <pid> <command line> stopped` or `running`. For each PID, run `tasklist /FI "PID eq <pid>"`
@@ -267,7 +279,8 @@ For each task it names:
    in this task's commit, recorded as a deviation, or record it in the
    deviation list as left open; none is dropped. The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
-   step 5 found nothing changed or reverted a second stray change, or the
+   step 5 found nothing changed, reverted a second stray change or found a
+   path of the task in the change's worktree, or the
    report names no check on an `implement`, `test-unit` or `test-e2e` task
    whose Covers field lists a scenario. Then either fix it yourself in the
    task's worktree, recorded as a deviation, and go on with a
@@ -277,9 +290,12 @@ For each task it names:
 8. For a task in a stream worktree, bring its work over. There, stage the
    changed paths it keeps (`git add -A -- <paths>`) and write
    `git diff --cached --binary` to a file in your scratchpad; then, in the
-   change's worktree, check that `git status --porcelain` is empty (if it is
-   not, an agent wrote there from its stream worktree: stop, as "Stopping"
-   says, naming the paths) and run `git apply --index <file>`. Tasks that run together own different files,
+   change's worktree, check that `git status --porcelain` is empty, in a
+   command of its own. If it is not, an agent wrote there from its stream
+   worktree: treat each path as step 5 says (ROUTE-6.5). A path a running
+   task owns is restored or deleted and counts against that task; a path no
+   running task owns stops Build, as "Stopping" says, naming the paths. Then
+   run `git apply --index <file>`. Tasks that run together own different files,
    so the patch applies onto the newer tip; if it does not, stop, as
    "Stopping" says, rather than overwrite anything.
 9. In the change's worktree, set the task's status in `tasks.md` and commit
@@ -316,7 +332,8 @@ change in the change's worktree, so the next task starts from a clean tree.
 Then record the refs and choose the tasks again, as after step 9.
 
 **Stopping (ROUTE-3.2).** When a ref moved (step 5), the change's worktree
-was not clean before a patch, or a patch did not apply (step 8): start
+held a path no running task owns, in step 5 or before a patch, or a patch
+did not apply (step 8): start
 nothing more and return nothing to an agent; wait for the agents still
 running, checking each report's processes (step 6); commit nothing more and
 change nothing in the change's worktree; remove every stream worktree with
