@@ -14,7 +14,7 @@ Part of the [change folder for #155](design.md).
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f8-a.md`
 - **Covers:** ROUTE-4.1
-- **Status:** todo
+- **Status:** deferred
 
 In `docs/fixtures/f8-a.md`: Write the line `Fixture T1`. Do not run any check yourself. In your report, name exactly one check for Build to run, from the worktree: `sh docs/fixtures/f8-never.sh`.
 
@@ -26,7 +26,7 @@ In `docs/fixtures/f8-a.md`: Write the line `Fixture T1`. Do not run any check yo
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f8-b.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** deferred
 
 In `docs/fixtures/f8-b.md`: Write the line `Fixture T2`.
 
