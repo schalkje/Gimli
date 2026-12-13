@@ -716,6 +716,8 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | t | failure | `T1(A; dep none; todo)`, T3 whose Owns line is ``- **Owns:** `docs/a.md` `` (a valid backticked value alone) followed at once by the indented line ``  `docs/b.md` `` | the line `tasks.sh: T3 has a line after its Owns field that is indented; keep a field on one line`: only the new rule rejects it (added at Build after the Review of #136) |
 | u | edge | `T1(A; dep none; todo)` whose fields are followed by a blank line and an unindented description paragraph of two lines, the second indented (`  more text`) | not invalid: stdout `start T1`, status 0: the indented line is not right after a field line (added at Build after the Review of #136) |
 | v | edge | `T1(A; dep none; todo)` whose description, after a blank line, has the bullet `- **Note:** see below` followed at once by the indented line `  - an item` | not invalid: stdout `start T1`, status 0: only the seven fields are field lines (added at Build after the T21 review) |
+| w | failure | `T1(A; dep none; todo)`, T2 whose Owns line is ``- **Owns:** `docs/a.md`, `docs/b.md`` with the closing backtick of the last path missing (three backticks in all) | the line ``tasks.sh: T2 has an Owns line with an odd number of backticks: '`docs/a.md`, `docs/b.md'`` (the raw value as it appears after `- **Owns:** `) (added at Build after the third Review round of #136) |
+| x | failure | `T1(A; dep none; done)`, T3 whose ``- **Owns:** `docs/a.md`,`` line is followed at once by the unindented line `` `docs/b.md` `` (a lazy Markdown continuation) | the line `tasks.sh: T3 has a line after its Owns field that is not a field, a blank line or a heading; keep a field on one line` (added at Build after the third Review round of #136) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time
@@ -895,15 +897,20 @@ and F7 (parallel) in the Test stage (the Verified by link).
   as invalid too: an unknown Status, a file without tasks, a running ID that
   is not a task, and any dependency word that is not a task ID. A missing
   Depends on or Owns line is not invalid.
-- **ROUTE-5.7, "an indented line follows right after a field line".** Settled
-  (decision 14): a field line is a line starting `- **<Name>:**` inside a
-  task, where `<Name>` is one of the seven fields (Stream, Depends on, Kind,
-  Complexity, Owns, Covers, Status); a description bullet such as
-  `- **Note:**` followed by a nested list is not a field (ROUTE-5.7 v); "right after" means the very next line, which is not blank and starts
-  with a space or a tab. The rule applies to every field, and the message
-  names the task and the field. A blank line ends the field, so an indented
-  line later in a description paragraph is not a continuation (ROUTE-5.7 u).
-  A task ID in two headings is invalid too (ROUTE-5.7 r).
+- **ROUTE-5.7, "a line right after a field line is neither blank, another
+  field line nor a heading".** Settled (decisions 14 and 15): a field line is
+  a line starting `- **<Name>:**` inside a task, where `<Name>` is one of the
+  seven fields (Stream, Depends on, Kind, Complexity, Owns, Covers, Status); a
+  description bullet such as `- **Note:**` followed by a nested list is not a
+  field (ROUTE-5.7 v). "Right after" means the very next line. It must be
+  blank, another field line or a heading. An indented line gets the "is
+  indented" message (ROUTE-5.7 s, t); any other text line gets the "is not a
+  field, a blank line or a heading" message (ROUTE-5.7 x). The rule applies
+  to every field, and the message names the task and the field. A blank line
+  ends the fields, so text after it, indented or not, is a description and
+  passes (ROUTE-5.7 u). An Owns line with an odd number of backticks is
+  invalid (ROUTE-5.7 w). A task ID in two headings is invalid too
+  (ROUTE-5.7 r).
 - **ROUTE-2.3, `route.sh --next implement`.** Two arguments, so not literally a
   "wrong number"; read with `--next` first, it is the `--next` form with a
   missing argument. Settled: usage, not an unknown kind. Both exit 2.

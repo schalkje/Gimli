@@ -406,7 +406,7 @@ broader rule. Change nothing else.
 - **Complexity:** low
 - **Owns:** `docs/changes/135-parallel-build/test-design.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Add ROUTE-5.7 cases for an Owns line with an odd number of backticks and
 for an unindented text line right after a field line, each exiting 2 with
