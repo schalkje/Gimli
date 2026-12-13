@@ -26,7 +26,7 @@ In `docs/fixtures/f9-a.md`: Write the line `Fixture T1`.
 - **Complexity:** high
 - **Owns:** `docs/fixtures/f9-b.md`
 - **Covers:** ROUTE-4.1
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f9-b.md`: Write the line `Fixture T2`. In your report, name the check `grep -qx 'Fixture T2' docs/fixtures/f9-b.md` for Build to run.
 
