@@ -38,6 +38,6 @@ In `docs/fixtures/f9-b.md`: Write the line `Fixture T2`. In your report, name th
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f9-c.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f9-c.md`: Write the line `Fixture T3`.
