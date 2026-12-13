@@ -715,6 +715,7 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | s | failure | `T1(A; dep none; done)`, T3 `todo` whose `- **Depends on:** T1,` line is followed at once by the indented line `  T2` | the line `tasks.sh: T3 has a line after its Depends on field that is indented; keep a field on one line` (added at Build after the Review of #136) |
 | t | failure | `T1(A; dep none; todo)`, T3 whose Owns line is ``- **Owns:** `docs/a.md` `` (a valid backticked value alone) followed at once by the indented line ``  `docs/b.md` `` | the line `tasks.sh: T3 has a line after its Owns field that is indented; keep a field on one line`: only the new rule rejects it (added at Build after the Review of #136) |
 | u | edge | `T1(A; dep none; todo)` whose fields are followed by a blank line and an unindented description paragraph of two lines, the second indented (`  more text`) | not invalid: stdout `start T1`, status 0: the indented line is not right after a field line (added at Build after the Review of #136) |
+| v | edge | `T1(A; dep none; todo)` whose description, after a blank line, has the bullet `- **Note:** see below` followed at once by the indented line `  - an item` | not invalid: stdout `start T1`, status 0: only the seven fields are field lines (added at Build after the T21 review) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time
@@ -896,7 +897,9 @@ and F7 (parallel) in the Test stage (the Verified by link).
   Depends on or Owns line is not invalid.
 - **ROUTE-5.7, "an indented line follows right after a field line".** Settled
   (decision 14): a field line is a line starting `- **<Name>:**` inside a
-  task; "right after" means the very next line, which is not blank and starts
+  task, where `<Name>` is one of the seven fields (Stream, Depends on, Kind,
+  Complexity, Owns, Covers, Status); a description bullet such as
+  `- **Note:**` followed by a nested list is not a field (ROUTE-5.7 v); "right after" means the very next line, which is not blank and starts
   with a space or a tab. The rule applies to every field, and the message
   names the task and the field. A blank line ends the field, so an indented
   line later in a description paragraph is not a continuation (ROUTE-5.7 u).

@@ -371,7 +371,7 @@ cached check also fails on a kept path missing from the index.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Check T16 to T20 against design decision 14 and each other; check every
 `tasks.md` under `docs/changes/` that is not merged still passes

@@ -284,10 +284,9 @@ For each task it names:
    path of the task in the change's worktree, or the
    report names no check on an `implement`, `test-unit` or `test-e2e` task
    whose Covers field lists a scenario. A path of the task in the change's
-   worktree is never fixed by Build: it follows "Retry, escalation and
-   deferral" below, the same route once, then `route.sh --next`, then
-   deferral, and the path is named when the task is returned (ROUTE-6.5,
-   ROUTE-8). For the other failures, either fix it yourself in the
+   worktree is never fixed by Build: it is counted as a failed attempt by
+   "Retry, escalation and deferral" below, and the path is named when the
+   task is returned (ROUTE-6.5, ROUTE-8). For the other failures, either fix it yourself in the
    task's worktree, recorded as a deviation, and go on with a
    `Fixed-by: build` line under the `Routed:` line, so the routing record
    does not count the task as the agent's success; or follow "Retry,

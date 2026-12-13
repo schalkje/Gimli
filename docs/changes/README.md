@@ -74,6 +74,9 @@ folders, are later work (#46, Track A step 7).
 <What the task does, in a few sentences.>
 ```
 
+Each field is one line `- **<Field>:** <value>`; `scripts/tasks.sh` rejects
+an indented line right after a field line, so a long value stays on one line.
+
 | Field | Rule |
 |---|---|
 | Task ID | `T1`, `T2`, ... in the order written; never reused within the folder. |

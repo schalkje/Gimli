@@ -73,7 +73,7 @@ function field(line, name,    pre) {
 /^## / || /^### / { cur = ""; pf = ""; next }
 cur != "" {
   if (pf != "" && $0 ~ /^[ \t]/ && $0 !~ /^[ \t]*$/) fail(cur " has a line after its " pf " field that is indented; keep a field on one line")
-  pf = match($0, /^- \*\*[^*]+:\*\*/) ? substr($0, 5, RLENGTH - 7) : ""
+  pf = match($0, /^- \*\*(Stream|Depends on|Kind|Complexity|Owns|Covers|Status):\*\*/) ? substr($0, 5, RLENGTH - 7) : ""
   if (field($0, "Stream")) { if (!(cur in hasS)) { hasS[cur] = 1; stream[cur] = fval } }
   else if (field($0, "Status")) { if (!(cur in hasT)) { hasT[cur] = 1; status[cur] = fval } }
   else if (field($0, "Depends on")) { if (!(cur in hasD)) { hasD[cur] = 1; deps[cur] = fval } }

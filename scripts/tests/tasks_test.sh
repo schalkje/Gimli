@@ -432,6 +432,29 @@ Fixture task 1.
   more text
 EOF
 check_ready $ID "u: blank line and description paragraph after the fields" "start T1" "$T/u.md"
+cat >"$T/v.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+- **Note:** see below
+  - an item
+EOF
+check_ready $ID "v: a description bullet that is not a field" "start T1" "$T/v.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo
