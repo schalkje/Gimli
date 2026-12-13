@@ -325,6 +325,113 @@ fx "T1|A|none|todo||nokind"
 check_ready $ID "o: no Kind, Complexity or Covers is not invalid" "start T1" "$F"
 fx "T1|A|none|todo|" "T2|B|none|todo|=docs/a.md, docs/b.md"
 check_bad $ID "q: Owns paths without backticks" "tasks.sh: T2 has Owns without a path in backticks: 'docs/a.md, docs/b.md'" ready "$F"
+fx "T1|A|none|todo|" "T1|A|none|todo|"
+check_bad $ID "r: a reused ID" "tasks.sh: T1 appears twice" ready "$F"
+cat >"$T/s.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2, T3 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** done
+
+Fixture task 1.
+
+### T2: Task 2
+
+- **Stream:** B
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t2.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+
+### T3: Task 3
+
+- **Stream:** C
+- **Depends on:** T1,
+  T2
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t3.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 3.
+EOF
+check_bad $ID "s: indented line after Depends on" "tasks.sh: T3 has a line after its Depends on field that is indented; keep a field on one line" ready "$T/s.md"
+cat >"$T/t.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T3 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T3: Task 3
+
+- **Stream:** C
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/a.md`
+  `docs/b.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 3.
+EOF
+check_bad $ID "t: indented line after Owns" "tasks.sh: T3 has a line after its Owns field that is indented; keep a field on one line" ready "$T/t.md"
+cat >"$T/u.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+  more text
+EOF
+check_ready $ID "u: blank line and description paragraph after the fields" "start T1" "$T/u.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo

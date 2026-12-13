@@ -341,7 +341,7 @@ commits the file as executable (mode 100755).
 - **Complexity:** low
 - **Owns:** `scripts/tests/tasks_test.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Add the T17 cases to `scripts/tests/tasks_test.sh` and run it. Build commits
 the file as executable, as `route_test.sh` is.
