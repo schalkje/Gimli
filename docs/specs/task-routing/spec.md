@@ -129,7 +129,7 @@ task to the agent, model and effort `route.sh` gives, starting the tasks
   it. Other branches, tags and the stash, which parallel sessions move, are
   not checked.
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135. Earlier evidence, before this change: [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): while `/build 127`'s first agent was held, another worktree's branch got a commit, a new branch was pushed to `origin` and the start checkout's `main` got a commit, and Build went on to commit all three tasks with their `Routed:` lines; [fixture #128](https://github.com/schalkje/Gimli/issues/128#issuecomment-7460265593): a commit on the change branch during the hold made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #125); [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
+**Verified by:** [fixture #141](https://github.com/schalkje/Gimli/issues/141#issuecomment-7669569348): while two agents ran, other branches, a tag and the stash moved and Build committed every task; [fixture #145](https://github.com/schalkje/Gimli/issues/145#issuecomment-7669610141), [fixture #147](https://github.com/schalkje/Gimli/issues/147#issuecomment-7669616574), [fixture #149](https://github.com/schalkje/Gimli/issues/149#issuecomment-7669638935) and [fixture #151](https://github.com/schalkje/Gimli/issues/151#issuecomment-7669633475): a commit on the change branch, on a stream worktree's HEAD, on the remote branch, and a switch of the change worktree each made Build stop with `## Build: incomplete` and publish nothing; [fixture #137](https://github.com/schalkje/Gimli/issues/137#issuecomment-7669556731): a one-stream build committed as before (Test comment of PR #136). Earlier evidence, before this change: [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): while `/build 127`'s first agent was held, another worktree's branch got a commit, a new branch was pushed to `origin` and the start checkout's `main` got a commit, and Build went on to commit all three tasks with their `Routed:` lines; [fixture #128](https://github.com/schalkje/Gimli/issues/128#issuecomment-7460265593): a commit on the change branch during the hold made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #125); [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
 
 #### Scenario ROUTE-3.3: File outside the task
 
@@ -262,7 +262,7 @@ that owns it.
 - **AND** each is committed on the change branch in its own commit with its
   own `Routed:` line
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #141](https://github.com/schalkje/Gimli/issues/141#issuecomment-7669569348): T2 and T3 ran at the same time in `--b` and `--c`, each Agent call started before the other's report, and both were committed with their `Routed:` lines (Test comment of PR #136).
 
 #### Scenario ROUTE-6.2: A stray edit while another stream runs
 
@@ -272,7 +272,7 @@ that owns it.
   ROUTE-3.3 says
 - **AND** the change is in neither task's commit
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #143](https://github.com/schalkje/Gimli/issues/143#issuecomment-7669623124): stray files in T2's stream worktree were reverted while T3 ran, T2 was returned once, then a second stray was reverted and counted as T2's failed attempt; no stray reached a commit (Test comment of PR #136).
 
 #### Scenario ROUTE-6.3: No stream worktree left behind
 
@@ -281,7 +281,7 @@ that owns it.
 - **THEN** that stream worktree is removed, `git worktree list` names no
   stream worktree when Build reports, and no branch was created for it
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #141](https://github.com/schalkje/Gimli/issues/141#issuecomment-7669569348), [fixture #145](https://github.com/schalkje/Gimli/issues/145#issuecomment-7669610141) and [fixture #161](https://github.com/schalkje/Gimli/issues/161#issuecomment-7671828908): no stream worktree was left after a published build or a stop (Test comment of PR #136).
 
 #### Scenario ROUTE-6.4: One stream builds as before
 
@@ -291,7 +291,7 @@ that owns it.
 - **THEN** every task runs in the change worktree, and the commits, comments
   and stage moves are those Build made before this requirement
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #137](https://github.com/schalkje/Gimli/issues/137#issuecomment-7669556731) against the reference run [fixture #139](https://github.com/schalkje/Gimli/issues/139#issuecomment-7669558314) with the skill on `main`: a one-stream build added no stream worktree and committed in the same order (Test comment of PR #136).
 
 #### Scenario ROUTE-6.5: An agent writes in the change worktree
 
@@ -303,7 +303,7 @@ that owns it.
 - **AND** a path in the change worktree that no running task owns stops Build
   as ROUTE-3.2 says
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #161](https://github.com/schalkje/Gimli/issues/161#issuecomment-7671827694): T2's own files written into the change worktree during its first and second attempts were restored and deleted by path, Build did not stop, and T2 was escalated to `gimli-implement sonnet medium`; [fixture #163](https://github.com/schalkje/Gimli/issues/163#issuecomment-7671865490): a file no running task owns made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #136).
 
 ### Requirement ROUTE-7: Name a stronger route
 
@@ -353,7 +353,7 @@ reverts, or a report that names no check on an `implement`, `test-unit` or
   stronger route and `Escalated-from:` with the routed one
 - **AND** a `## Build: deviation` comment records the escalation
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #159](https://github.com/schalkje/Gimli/issues/159#issuecomment-7669701496): after two failed attempts in a stream worktree Build ran `route.sh --next` and the escalated route committed the task with `Escalated-from:` (Test comment of PR #136).
 
 #### Scenario ROUTE-8.2: Fails after escalation
 
@@ -363,7 +363,7 @@ reverts, or a report that names no check on an `implement`, `test-unit` or
 - **THEN** it defers the task and the tasks that depend on it, with the
   agent's changes reverted and a deviation entry each
 
-**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+**Verified by:** [fixture #155](https://github.com/schalkje/Gimli/issues/155#issuecomment-7669565211): a task that failed after escalation was deferred with its change reverted and its dependant deferred too, and a task with no next route was deferred after two failures (Test comment of PR #136).
 
 ## Retired scenario IDs
 
