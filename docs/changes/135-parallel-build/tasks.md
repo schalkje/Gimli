@@ -445,7 +445,7 @@ Add the T23 cases to `scripts/tests/tasks_test.sh` and run it.
 - **Complexity:** medium
 - **Owns:** `.claude/skills/build/SKILL.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Apply the `/build` part of design decision 15: the empty patch, the
 non-interactive allowlist, the stream worktree path and a stale one, and a

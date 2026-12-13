@@ -24,7 +24,8 @@ follow it with:
   `risk:low`**. For a `risk:low` issue a non-interactive run may push the
   branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `scripts/stage.sh <n> test`, and, if publishing fails part
-  way, or a ref moves or a task's patch does not apply while agents run
+  way, or a ref moves, a task's patch does not apply, or the change's
+  worktree holds a path no running task owns, while agents run
   (step 3, "Stopping"), post one comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
@@ -154,6 +155,13 @@ different streams may run at the same time, each in its own stream worktree
 from step 2, so a change folder with one stream is built one task at a time,
 exactly as before when no task fails (ROUTE-6.4).
 
+**Scripts on the branch.** Before the first task, check that the change's
+worktree has `scripts/tasks.sh` and that `scripts/route.sh` supports `--next`
+(for example `grep -q -- '--next' scripts/route.sh`). If either is missing,
+the branch was cut before parallel Build: start nothing and tell the user to
+merge `main` into the branch. In a non-interactive run change nothing and
+report it.
+
 **Choose the tasks.** In the change's worktree run
 `scripts/tasks.sh ready <folder>/tasks.md [<running ID>...]` with the IDs of
 the tasks still running (none at first). It prints `start T<n>` for each
@@ -175,12 +183,23 @@ For each task it names:
    (`git status --porcelain` in it is empty). Each task ends in a commit, so
    it is; if it is not, stop and say what is uncommitted. Otherwise each
    task it names gets a stream worktree: a detached checkout of the change
-   branch's tip beside the change's worktree, named after it with `--` and
-   the task's stream letter in lowercase:
+   branch's tip at `.claude/worktrees/<change worktree name>--<stream letter>`
+   under the main worktree's root (the first `worktree` entry of
+   `git worktree list --porcelain`), where `<change worktree name>` is the
+   last component of the change worktree's path and the stream letter is in
+   lowercase:
 
    ```sh
-   git worktree add --detach <change worktree path>--<stream letter> <branch>
+   git worktree add --detach <main root>/.claude/worktrees/<change worktree name>--<stream letter> <branch>
    ```
+
+   If `git worktree list --porcelain` already lists that path, or the folder
+   exists, an earlier run left it, and no agent of this run uses it. Remove
+   it with `git worktree remove --force <path>` and run `git worktree prune`
+   before adding it. If it cannot be removed, for example on a locked file,
+   use the path with `-2` appended, as step 9 does. Record either as a
+   deviation. If `git worktree add` still fails, stop as "Stopping" says,
+   naming the error.
 
    It holds no branch, so nothing is pushed, merged or deleted for it. A
    task running alone in the change's worktree never gets a neighbour:
@@ -293,7 +312,10 @@ For each task it names:
    escalation and deferral" below.
 8. For a task in a stream worktree, bring its work over. There, stage the
    changed paths it keeps (`git add -A -- <paths>`) and write
-   `git diff --cached --binary` to a file in your scratchpad; then, in the
+   `git diff --cached --binary` to a file in your scratchpad. If it is empty
+   (the task kept no path, as a `review` task or a task with Owns `none`),
+   there is no patch: skip the rest of this step and go to step 9, which
+   commits only the status in `tasks.md`. Otherwise, in the
    change's worktree, check that `git status --porcelain` is empty, in a
    command of its own. If it is not, an agent wrote there from its stream
    worktree: treat each path as step 5 says (ROUTE-6.5). A path a running
@@ -312,7 +334,7 @@ For each task it names:
    index, never with `git commit -a` or a `git add -A` with no paths: other
    agents may still be running. Before committing, check that
    `git diff --cached --name-only` names exactly the paths the task keeps and
-   `tasks.md`; a path beyond those is handled as step 5 says, and a kept path
+   `tasks.md` (only `tasks.md` for a task with no patch); a path beyond those is handled as step 5 says, and a kept path
    that is missing was not staged: stage it before committing. The message body has a line
    `Routed: <agent> <model> <effort>` with what `route.sh` printed, before
    `Refs #<n>`; for an escalated task, `Routed:` names the route that

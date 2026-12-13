@@ -34,8 +34,9 @@ running stream and kept escalation in the same issue.
    worktree. A task that runs alone runs in the change worktree, as before,
    and never gains a neighbour (ROUTE-6).
 3. **Stream worktrees are detached and local.** Build adds each one with
-   `git worktree add --detach` at the change branch's tip, beside the change
-   worktree. It holds no branch. Build applies the task's work to the change
+   `git worktree add --detach` at the change branch's tip, under
+   `.claude/worktrees/` in the main worktree's root, named after the change
+   worktree and the stream letter. It holds no branch. Build applies the task's work to the change
    worktree as a patch, commits it there, and removes the stream worktree
    once the task is committed or deferred. Only Build writes `tasks.md` and
    commits on the change branch.
