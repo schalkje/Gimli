@@ -45,6 +45,12 @@ running stream and kept escalation in the same issue.
    attempt, or when there is no stronger route, it defers the task. What a
    failed attempt is, is ROUTE-8. Only failures Build can observe count; an
    agent's own confidence never triggers escalation.
+5. **A file in the change worktree belongs to the task that owns it.** While
+   tasks run in stream worktrees, Build checks the change worktree's status
+   when it handles each report and before each patch. A path there that a
+   running task owns is that task's: Build restores or deletes it and counts
+   that task's attempt as failed. A path that no running task owns stops Build
+   (ROUTE-6.5 in the [task routing spec](../specs/task-routing/spec.md)).
 
 The limit on agents running at once, three, is `MAX_AGENTS` in
 [`scripts/tasks.sh`](../../scripts/tasks.sh) (ROUTE-5). The steps are in

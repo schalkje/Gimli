@@ -262,7 +262,7 @@ build exactly as it is (ROUTE-6.4).
 - **Complexity:** low
 - **Owns:** `docs/architecture/agents.md`, `docs/adr/0009-parallel-streams-in-build.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Where `docs/architecture/agents.md` (the delegation steps) and ADR 0009
 describe what Build does with files in the change worktree while tasks run

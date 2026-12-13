@@ -64,6 +64,12 @@ follow, the agent reads when it needs it.
    file outside it is reverted and the task returned to the agent once, with
    the list; if it happens again, Build reverts or keeps it and records a
    `## Build: deviation` either way. It is never committed silently.
+   While tasks run in stream worktrees, Build also checks the change
+   worktree's status when it handles each report and before each patch. A
+   file there that a running task owns is that task's: Build restores or
+   deletes it and counts that task's attempt as failed. A file that no running
+   task owns stops Build ([task routing spec](../specs/task-routing/spec.md),
+   ROUTE-6.5).
    If the change branch, its remote copy or the worktree's HEAD moved while
    the agent ran, or a stream worktree's HEAD, Build stops without
    publishing, removes the stream worktrees and reports it instead of
