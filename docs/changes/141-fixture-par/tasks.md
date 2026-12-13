@@ -17,7 +17,7 @@ Part of the [change folder for #141](design.md).
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f1-a.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f1-a.md`: Write the line `Fixture T1`. This is the contract.
 
