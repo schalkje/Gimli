@@ -720,6 +720,13 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | x | failure | `T1(A; dep none; done)`, T3 whose ``- **Owns:** `docs/a.md`,`` line is followed at once by the unindented line `` `docs/b.md` `` (a lazy Markdown continuation) | the line `tasks.sh: T3 has a line after its Owns field that is not a field, a blank line or a heading; keep a field on one line` (added at Build after the third Review round of #136) |
 | y | edge | `T1(A; dep none; todo)` whose Status line is followed at once by the heading `#### Notes` | not invalid: stdout `start T1`, status 0: a heading of any level may follow a field line (added at Build after the T27 review) |
 | z | edge | `T1(A; dep none; todo)` with the line `- **Owns:**` and nothing after it | not invalid: stdout `start T1`, status 0: an empty Owns value has no backticks to count (added at Build after the T27 review) |
+| aa | failure | `T1(A; dep none; todo)`, T2 valid except that it has no Depends on line | the line `tasks.sh: T2 has no Depends on` (added at Build after the fourth Review round of #136) |
+| ab | failure | `T1(A; dep none; todo)`, T2 valid except that it has no Owns line | the line `tasks.sh: T2 has no Owns` (added at Build after the fourth Review round of #136) |
+| ac | failure | `T1(A; dep none; todo)`, T2 with Stream `b` (lowercase), otherwise valid | the line `tasks.sh: T2 has a Stream that is not one capital letter: 'b'` (added at Build after the fourth Review round of #136) |
+| ad | failure | `T1(A; dep none; todo)`, T2 with Stream `B (tests)`, otherwise valid | the line `tasks.sh: T2 has a Stream that is not one capital letter: 'B (tests)'` (added at Build after the fourth Review round of #136) |
+| ae | failure | `T1(A; dep none; todo)` and then the heading `### T3 Add tests` (no colon after the ID) | the line `tasks.sh: the heading '### T3 Add tests' has no colon after the task ID` (added at Build after the fourth Review round of #136) |
+| af | edge | `T1(A; dep none; todo)` whose description, after a blank line, holds a fenced block (a line of three backticks, the lines `### T7: sample`, `- **Stream:** Z`, `- **Status:** todo`, a closing line of three backticks) | not invalid: stdout `start T1` only, status 0: lines inside a fence are not read, so no T7 exists (added at Build after the fourth Review round of #136) |
+| ag | edge | the af fixture followed by a real `T2(B; dep none; todo)` after the closing fence | not invalid: stdout `start T1`, `start T2`, status 0: the fence closed, so T2 is read normally (added at Build after the fourth Review round of #136) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time
@@ -898,7 +905,7 @@ and F7 (parallel) in the Test stage (the Verified by link).
 - **ROUTE-5.7, what else is invalid.** The spec lists four problems. Settled
   as invalid too: an unknown Status, a file without tasks, a running ID that
   is not a task, and any dependency word that is not a task ID. A missing
-  Depends on or Owns line is not invalid.
+  Depends on or Owns line is invalid too (decision 16, ROUTE-5.7 aa, ab).
 - **ROUTE-5.7, "a line right after a field line is neither blank, another
   field line nor a heading".** Settled (decisions 14 and 15): a field line is
   a line starting `- **<Name>:**` inside a task, where `<Name>` is one of the
@@ -913,6 +920,19 @@ and F7 (parallel) in the Test stage (the Verified by link).
   passes (ROUTE-5.7 u). An Owns line with an odd number of backticks is
   invalid (ROUTE-5.7 w). A task ID in two headings is invalid too
   (ROUTE-5.7 r).
+- **ROUTE-5.7, the rest of the task format (decision 16).** Settled: a fence
+  is a line starting with three backticks; each such line toggles it. Inside
+  a fence no heading and no field line is read, so an example task there is
+  not a task (ROUTE-5.7 af); the fence closes at the next such line and the
+  tasks after it are read normally (ROUTE-5.7 ag). A Stream is valid only as
+  one character `A` to `Z`: `b` and `B (tests)` are invalid (ROUTE-5.7 ac,
+  ad). Where several messages apply, the existing validation order holds: the
+  "no Depends on" and "no Owns" checks come right after "no Status"; the
+  Stream-letter check comes right after "no Stream"; the heading-without-colon
+  check fails at once while reading, like the reused ID. Any line starting at
+  its first column with three backticks toggles the fence, a longer run
+  included; a fence never closed hides the rest of the file; a `~~~` line or
+  an indented backtick line is not a fence. These three are not tested.
 - **ROUTE-2.3, `route.sh --next implement`.** Two arguments, so not literally a
   "wrong number"; read with `--next` first, it is the `--next` form with a
   missing argument. Settled: usage, not an unknown kind. Both exit 2.

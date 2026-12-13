@@ -492,7 +492,7 @@ lines inside a fenced code block are not read (design decision 16).
 - **Complexity:** low
 - **Owns:** `docs/changes/135-parallel-build/test-design.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Add ROUTE-5.7 cases for each check of decision 16, with exact messages, and
 a valid case where a fenced block in a description holds an example task.
