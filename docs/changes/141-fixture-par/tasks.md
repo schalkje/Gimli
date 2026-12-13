@@ -53,7 +53,7 @@ In `docs/fixtures/f1-c.md`: First write the line `start <time>` to your file, wi
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f1-b2.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f1-b2.md`: Write the line `Fixture T4`.
 
