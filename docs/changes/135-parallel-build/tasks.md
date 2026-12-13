@@ -298,7 +298,7 @@ worktrees; run `scripts/tests/skills_test.sh` and `scripts/trace.sh`.
 - **Complexity:** low
 - **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 In ROUTE-5.7, in the living spec and the delta alike, add to the invalid
 input a task ID used by two tasks and an indented line right after a field
