@@ -237,8 +237,9 @@ when they are equal or one is a folder, ending in `/`, that holds the other;
 - **WHEN** `tasks.sh` runs with no arguments, with a file that does not
   exist, or with a `tasks.md` where a task has no Stream or Status, or
   depends on an ID that is not a task, or has an Owns value that is neither
-  `none` nor a path in backticks, or where two tasks have the same ID, or
-  where an indented line follows right after a field line
+  `none` nor a path in backticks, or has an Owns line with an odd number
+  of backticks, or where two tasks have the same ID, or where a line right
+  after a field line is neither blank, another field line nor a heading
 - **THEN** it prints nothing on standard output, names the problem, and
   exits with status 2
 

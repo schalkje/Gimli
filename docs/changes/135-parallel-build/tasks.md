@@ -390,7 +390,7 @@ and `scripts/trace.sh`.
 - **Complexity:** low
 - **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 In ROUTE-5.7, in the living spec and the delta alike, add to the invalid
 input an Owns line with an odd number of backticks, and a line right after
