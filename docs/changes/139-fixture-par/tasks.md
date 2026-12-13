@@ -14,7 +14,7 @@ Part of the [change folder for #139](design.md).
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f9r-a.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f9r-a.md`: Write the line `Fixture T1`.
 
