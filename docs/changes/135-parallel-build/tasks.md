@@ -518,7 +518,7 @@ state the rules in the field table of `docs/changes/README.md`.
 - **Complexity:** low
 - **Owns:** `scripts/tests/tasks_test.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Add the T29 cases to `scripts/tests/tasks_test.sh` and run it.
 

@@ -567,6 +567,234 @@ Part of the fixture.
 - **Status:** todo
 EOF
 check_ready $ID "z: an empty Owns value" "start T1" "$T/z.md"
+cat >"$T/aa.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T2: Task 2
+
+- **Stream:** B
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t2.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+EOF
+check_bad $ID "aa: no Depends on" "tasks.sh: T2 has no Depends on" ready "$T/aa.md"
+cat >"$T/ab.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T2: Task 2
+
+- **Stream:** B
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+EOF
+check_bad $ID "ab: no Owns" "tasks.sh: T2 has no Owns" ready "$T/ab.md"
+cat >"$T/ac.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T2: Task 2
+
+- **Stream:** b
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t2.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+EOF
+check_bad $ID "ac: lowercase Stream" "tasks.sh: T2 has a Stream that is not one capital letter: 'b'" ready "$T/ac.md"
+cat >"$T/ad.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T2: Task 2
+
+- **Stream:** B (tests)
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t2.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+EOF
+check_bad $ID "ad: Stream with words" "tasks.sh: T2 has a Stream that is not one capital letter: 'B (tests)'" ready "$T/ad.md"
+cat >"$T/ae.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T3 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T3 Add tests
+
+Fixture task 3.
+EOF
+check_bad $ID "ae: heading without colon" "tasks.sh: the heading '### T3 Add tests' has no colon after the task ID" ready "$T/ae.md"
+cat >"$T/af.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+```
+### T7: sample
+- **Stream:** Z
+- **Status:** todo
+```
+EOF
+check_ready $ID "af: fenced block in a description is ignored" "start T1" "$T/af.md"
+cat >"$T/ag.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+```
+### T7: sample
+- **Stream:** Z
+- **Status:** todo
+```
+
+### T2: Task 2
+
+- **Stream:** B
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t2.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+EOF
+check_ready $ID "ag: task after a fenced block" "start T1${NL}start T2" "$T/ag.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo
