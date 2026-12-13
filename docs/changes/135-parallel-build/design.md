@@ -117,6 +117,19 @@ ADR.
     `docs/adr/README.md` allows no rewrite of an accepted ADR, and 0009 does
     not supersede it. This is narrower than "amends ADR 0008" in the issue's
     AC7; see the plan.
+13. **A file in the change worktree belongs to the running task that owns
+    it.** While tasks run in stream worktrees, Build reads the change
+    worktree's status when it handles each report and before each patch,
+    in a command of its own so its output is not mistaken for a stream
+    worktree's. A path there that a running task owns is that task's,
+    because the Owns lists of running tasks never overlap (ROUTE-5): Build
+    restores or deletes it in the change worktree, does not stop, and
+    counts that task's attempt as failed (ROUTE-8), naming the path when it
+    returns the task. A path that no running task owns cannot be credited
+    to a task, and Build stops (ROUTE-3.2). Added after Test: in fixture
+    runs F3 and F7b an agent wrote its own file into the change worktree
+    although its prompt named only its stream worktree, and Build stopped
+    (ROUTE-6.5).
 
 ## Where it lands
 

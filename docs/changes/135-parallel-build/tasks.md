@@ -17,6 +17,10 @@ completes it. The format is in
 | F | T7 | The `/build` skill |
 | G | T8, T9 | Docs and ADR 0009 |
 | H | T10 | Review of the whole change |
+| I | T11, T12 | ROUTE-6.5 and its test design, from Test |
+| J | T13 | The `/build` skill, for ROUTE-6.5 |
+| K | T14 | Docs, for ROUTE-6.5 |
+| L | T15 | Review of the ROUTE-6.5 fix |
 
 ### T1: Apply the task routing delta
 
@@ -184,3 +188,100 @@ Check `/build` step 3 against design decisions 1 to 11 and ROUTE-3, 6 and
 that every stop removes the stream worktrees; check `tasks.sh` and
 `route.sh` against ROUTE-5 and ROUTE-7; check the docs and ADR 0009 against
 the skill; run `scripts/trace.sh`.
+
+### T11: Add ROUTE-6.5 to the spec and the delta
+
+- **Stream:** I
+- **Depends on:** T10
+- **Kind:** spec
+- **Complexity:** medium
+- **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
+- **Covers:** ROUTE-6.5
+- **Status:** todo
+
+Returned from Test (design decision 13). Add scenario ROUTE-6.5, "An agent
+writes in the change worktree", after ROUTE-6.4, in the living spec and in
+the delta's ADDED ROUTE-6: given tasks running in stream worktrees, when a
+path changes in the change worktree that one running task owns, then Build
+restores or deletes it there and does not stop; and that task's attempt has
+failed, so Build returns it naming the path and retries and escalates as
+ROUTE-8 says; and a path in the change worktree that no running task owns
+stops Build as ROUTE-3.2 says. Give it `**Verified by:** not yet: verified
+by a fixture run in the Test stage of #135.` Add a sentence to the ROUTE-6
+requirement statement, in both files, saying a file in the change worktree
+belongs to the running task that owns it.
+
+### T12: Design the ROUTE-6.5 cases
+
+- **Stream:** I
+- **Depends on:** T11
+- **Kind:** test-design
+- **Complexity:** medium
+- **Owns:** `docs/changes/135-parallel-build/test-design.md`
+- **Covers:** ROUTE-6.5
+- **Status:** todo
+
+Add a `### ROUTE-6.5` section to the Cases, and a fixture run F10 to "The
+runs", in the style of F2: two tasks run in stream worktrees; while T2's
+agent runs, the harness writes T2's own Owns file into the change worktree
+`<wt>` (and, in a second case, a file no task owns into `<wt>` while T3
+runs, which must stop Build). Expected: the first path is restored or
+deleted in `<wt>`, T2 is returned on the same route with the path in its
+prompt, Build does not stop, both tasks are committed with their own files
+only, and the second path stops Build with `## Build: incomplete` naming it.
+Say how a run where the agent itself writes into `<wt>` (as in F3 and F7b)
+is read. Update F3's expectation if decision 13 changes it, and add that
+the stream line of each worktree's status is read from its own command.
+
+### T13: Credit a file in the change worktree to its task in /build
+
+- **Stream:** J
+- **Depends on:** T11
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `.claude/skills/build/SKILL.md`
+- **Covers:** none
+- **Status:** todo
+
+In step 3 of `.claude/skills/build/SKILL.md`, apply design decision 13: in
+step 5, when tasks run in stream worktrees, also read the change's
+worktree status, in a command of its own, and credit each path to the
+running task that owns it (restore or delete it there; that task's attempt
+failed, with the path named in its return); a path no running task owns
+stops Build. In step 8, the check before a patch applies the same rule
+instead of always stopping. Keep "Stopping" for the paths no running task
+owns. Read each worktree's status in its own command or label each output,
+so one worktree's files are never reported as another's. Keep a one-stream
+build exactly as it is (ROUTE-6.4).
+
+### T14: Describe ROUTE-6.5 in the docs
+
+- **Stream:** K
+- **Depends on:** T13
+- **Kind:** docs
+- **Complexity:** low
+- **Owns:** `docs/architecture/agents.md`, `docs/adr/0009-parallel-streams-in-build.md`
+- **Covers:** none
+- **Status:** todo
+
+Where `docs/architecture/agents.md` (the delegation steps) and ADR 0009
+describe what Build does with files in the change worktree while tasks run
+in stream worktrees, say what decision 13 says: such a file is credited to
+the running task that owns it and counts as a failed attempt; one no
+running task owns stops Build. ADR 0009 is `Accepted` but not yet on
+`main`, so it may still change in this pull request.
+
+### T15: Review the ROUTE-6.5 fix
+
+- **Stream:** L
+- **Depends on:** T12, T13, T14
+- **Kind:** review
+- **Complexity:** medium
+- **Owns:** none
+- **Covers:** ROUTE-6.5
+- **Status:** todo
+
+Check the skill, the spec, the delta, the test design, `agents.md` and ADR
+0009 against design decision 13 and against each other; check that a
+one-stream build is unchanged and that every stop still removes the stream
+worktrees; run `scripts/tests/skills_test.sh` and `scripts/trace.sh`.
