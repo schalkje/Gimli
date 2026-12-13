@@ -455,6 +455,75 @@ Part of the fixture.
   - an item
 EOF
 check_ready $ID "v: a description bullet that is not a field" "start T1" "$T/v.md"
+cat >"$T/w.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T2 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 1.
+
+### T2: Task 2
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/a.md`, `docs/b.md
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 2.
+EOF
+check_bad $ID "w: Owns line with an unclosed backtick" "tasks.sh: T2 has an Owns line with an odd number of backticks: '\`docs/a.md\`, \`docs/b.md'" ready "$T/w.md"
+cat >"$T/x.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1, T3 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** done
+
+Fixture task 1.
+
+### T3: Task 3
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/a.md`,
+`docs/b.md`
+- **Covers:** none
+- **Status:** todo
+
+Fixture task 3.
+EOF
+check_bad $ID "x: lazy continuation after Owns" "tasks.sh: T3 has a line after its Owns field that is not a field, a blank line or a heading; keep a field on one line" ready "$T/x.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo

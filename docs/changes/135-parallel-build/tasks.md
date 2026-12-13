@@ -433,7 +433,7 @@ Apply design decision 15 in `scripts/tasks.sh`, as the T23 cases say.
 - **Complexity:** low
 - **Owns:** `scripts/tests/tasks_test.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Add the T23 cases to `scripts/tests/tasks_test.sh` and run it.
 
