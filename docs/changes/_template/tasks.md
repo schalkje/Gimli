@@ -2,8 +2,9 @@
 
 Part of the [change folder for #<issue>](design.md).
 
-Build takes the next `todo` task whose dependencies are all `done`, and sets
-its status in the commit that completes it. The format is in
+Build starts the tasks `scripts/tasks.sh` names, several at once when they
+are in different streams, and sets each task's status in the commit that
+completes it. The format is in
 [`docs/changes/README.md`](../README.md#tasksmd).
 
 | Stream | Tasks | Concern |
@@ -16,7 +17,7 @@ its status in the commit that completes it. The format is in
 - **Depends on:** none
 - **Kind:** <design | spec | test-design | implement | test-unit | test-e2e | docs | review>
 - **Complexity:** <low | medium | high>
-- **Owns:** <files, or none>
+- **Owns:** `<file>`, `<file>`
 - **Covers:** <scenario IDs, or none>
 - **Status:** todo
 

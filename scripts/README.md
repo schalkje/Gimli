@@ -120,7 +120,14 @@ an agent. Reads nothing and calls no `gh`.
 ```sh
 scripts/route.sh implement high   # gimli-implement opus high
 scripts/route.sh docs low         # gimli-docs haiku low
+scripts/route.sh --next implement medium   # the cell of the next complexity level
 ```
+
+`--next` is what `/build` runs to escalate a task that failed twice
+([ROUTE-7](../docs/specs/task-routing/spec.md)). It prints the cell one
+complexity level up the same row. From `high` it prints `opus high` when that
+is stronger than the cell of `high`, and otherwise prints nothing and exits
+with status 1.
 
 The output is one line, `<agent> <model> <effort>`. The table it implements,
 and what each `docs` complexity level means, are in the
@@ -131,6 +138,34 @@ to standard error.
 
 Changing the table means changing the spec and this script together; the
 test below fails until they agree.
+
+## tasks.sh
+
+Print which tasks of a change folder `/build` starts now and which wait. It
+reads only `tasks.md` and calls no `gh`.
+
+```sh
+scripts/tasks.sh ready docs/changes/135-parallel-build/tasks.md        # nothing running
+scripts/tasks.sh ready docs/changes/135-parallel-build/tasks.md T3 T4  # T3 and T4 are running
+```
+
+The output is one line per task, lowest ID first:
+
+| Line | Meaning |
+|---|---|
+| `start T<n>` | Start this task now |
+| `wait T<n> T<m> <path>` | Held back only because it overlaps running or chosen task `T<m>` on `<path>`; Build records each as a `## Build: deviation` |
+
+A task starts when it is `todo`, not running, all its dependencies are
+`done`, no running or chosen task is in its stream, and no running or chosen
+task owns an overlapping file. At most three tasks run at once. The rules
+are [ROUTE-5](../docs/specs/task-routing/spec.md); how `/build` uses the
+lines is in [`.claude/skills/build/SKILL.md`](../.claude/skills/build/SKILL.md).
+
+| Exit | Meaning |
+|---|---|
+| 0 | Lines printed, or none when nothing can start |
+| 2 | Invalid input: a wrong command or argument count, or a `tasks.md` that cannot be read or is malformed. The message is on standard error |
 
 ## trace.sh
 
@@ -188,6 +223,7 @@ and run without network or `gh`:
 
 ```sh
 sh scripts/tests/route_test.sh
+sh scripts/tests/tasks_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
@@ -195,8 +231,9 @@ sh scripts/tests/notes_test.sh
 
 Each prints one line per check and a summary, and exits non-zero if any
 check fails. `route_test.sh` reads the routing table from the task routing
-spec and checks `route.sh` against every cell, then the invalid-input
-scenarios. `trace_test.sh` checks `trace.sh` against the traceability spec.
+spec and checks `route.sh` against every cell, then `--next` (ROUTE-7) and
+the invalid-input scenarios. `tasks_test.sh` checks `tasks.sh` against
+ROUTE-5 with fixture `tasks.md` files. `trace_test.sh` checks `trace.sh` against the traceability spec.
 `skills_test.sh` checks the stage skills in `.claude/skills/` against SKILL-2
 of the stage skills spec: none sets `disable-model-invocation`, and each cites
 the shared preamble and names its stage. It also checks SKILL-10.2: the
@@ -257,7 +294,7 @@ Behaviour worth knowing:
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `protect-main.sh`, `route.sh` and `trace.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `protect-main.sh`, `route.sh`, `tasks.sh` and `trace.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

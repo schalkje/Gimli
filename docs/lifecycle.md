@@ -78,6 +78,10 @@ another session has checked out. The rules ([ADR
   branch checked out in it. The stage skills create and use it as
   [the shared preamble](../.claude/skills/_shared/preamble.md) section 5
   describes.
+- While Build runs the streams of a change folder in parallel, the change
+  also gets temporary stream worktrees beside its own. They are detached, so
+  they hold no branch, and Build removes them when the task ends
+  ([ADR 0009](adr/0009-parallel-streams-in-build.md)).
 - Never run `git checkout` or `git switch` in a checkout another session may
   use.
 - Branch from `origin/main` after `git fetch origin`, and compare with
@@ -171,7 +175,7 @@ The change is implemented on a branch.
 | | |
 |---|---|
 | Entry | Issue has `stage:build`. |
-| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
+| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, running ready tasks of different streams in parallel, each in its own temporary stream worktree when they run together; hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
 | Artifact | A branch with commits, and a draft pull request referencing the issue, opened by Build or, for a change with a folder, by Plan. |
 | Exit | All planned steps are implemented or explicitly deferred with a reason recorded on the issue. The draft pull request exists. |
 | Label | `stage:test` |
