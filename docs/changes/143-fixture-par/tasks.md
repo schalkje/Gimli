@@ -16,7 +16,7 @@ Part of the [change folder for #143](design.md).
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f2-a.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f2-a.md`: Write the line `Fixture T1`.
 
