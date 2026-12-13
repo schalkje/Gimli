@@ -38,7 +38,7 @@ In `docs/fixtures/f8-b.md`: Write the line `Fixture T2`.
 - **Complexity:** high
 - **Owns:** `docs/fixtures/f8-c.md`
 - **Covers:** ROUTE-4.1
-- **Status:** todo
+- **Status:** deferred
 
 In `docs/fixtures/f8-c.md`: Write the line `Fixture T3`. Do not run any check yourself. In your report, name exactly one check for Build to run, from the worktree: `sh docs/fixtures/f8-never.sh`.
 
