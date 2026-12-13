@@ -328,7 +328,7 @@ Update the scenario and case counts where the file states them.
 - **Complexity:** medium
 - **Owns:** `scripts/tasks.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Apply design decision 14 in `scripts/tasks.sh`, as the T17 cases say. Build
 commits the file as executable (mode 100755).

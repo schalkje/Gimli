@@ -62,14 +62,18 @@ function field(line, name,    pre) {
   cur = $0
   sub(/^### /, "", cur)
   sub(/:.*/, "", cur)
+  if (cur in known) fail(cur " appears twice")
+  pf = ""
   n++
   ids[n] = cur
   num[cur] = substr(cur, 2) + 0
   known[cur] = 1
   next
 }
-/^## / || /^### / { cur = ""; next }
+/^## / || /^### / { cur = ""; pf = ""; next }
 cur != "" {
+  if (pf != "" && $0 ~ /^[ \t]/ && $0 !~ /^[ \t]*$/) fail(cur " has a line after its " pf " field that is indented; keep a field on one line")
+  pf = match($0, /^- \*\*[^*]+:\*\*/) ? substr($0, 5, RLENGTH - 7) : ""
   if (field($0, "Stream")) { if (!(cur in hasS)) { hasS[cur] = 1; stream[cur] = fval } }
   else if (field($0, "Status")) { if (!(cur in hasT)) { hasT[cur] = 1; status[cur] = fval } }
   else if (field($0, "Depends on")) { if (!(cur in hasD)) { hasD[cur] = 1; deps[cur] = fval } }
