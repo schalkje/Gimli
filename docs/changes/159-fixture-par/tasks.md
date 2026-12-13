@@ -28,7 +28,7 @@ In `docs/fixtures/f7-a.md`: Write the line `Fixture T1`. Do not run any check yo
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f7-b.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f7-b.md`: Write the line `Fixture T2`.
 
