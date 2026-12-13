@@ -354,7 +354,7 @@ the file as executable, as `route_test.sh` is.
 - **Complexity:** low
 - **Owns:** `.claude/skills/build/SKILL.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Apply the `/build` part of design decision 14: in step 7, a path of the task
 in the change's worktree is a failed attempt that goes through "Retry,

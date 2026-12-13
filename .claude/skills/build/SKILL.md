@@ -249,9 +249,10 @@ For each task it names:
    own the same path): restore or delete only that path in the change's
    worktree, never with a command on the whole tree (`git clean`,
    `git reset --hard`, `git restore .`, `git stash`), and do not stop. That task's attempt
-   has failed (step 7), not a free return: when its report arrives, or now
-   if it is the task whose report you are handling, return it naming the path
-   as written in the change's worktree. A path no running task owns stops
+   has failed (step 7), counted by "Retry, escalation and deferral", not a
+   free return: when its report arrives, or now if it is the task whose
+   report you are handling, return it naming the path as written in the
+   change's worktree. A path no running task owns stops
    Build, as "Stopping" says.
 6. Check the report's `Processes started:` line, after the Owns check.
    `none` needs no check. Each entry is a line
@@ -283,8 +284,10 @@ For each task it names:
    path of the task in the change's worktree, or the
    report names no check on an `implement`, `test-unit` or `test-e2e` task
    whose Covers field lists a scenario. A path of the task in the change's
-   worktree is always returned to the agent, naming the path (ROUTE-6.5).
-   For the other failures, either fix it yourself in the
+   worktree is never fixed by Build: it follows "Retry, escalation and
+   deferral" below, the same route once, then `route.sh --next`, then
+   deferral, and the path is named when the task is returned (ROUTE-6.5,
+   ROUTE-8). For the other failures, either fix it yourself in the
    task's worktree, recorded as a deviation, and go on with a
    `Fixed-by: build` line under the `Routed:` line, so the routing record
    does not count the task as the agent's success; or follow "Retry,
@@ -303,11 +306,15 @@ For each task it names:
    so the patch applies onto the newer tip; if it does not, stop, as
    "Stopping" says, rather than overwrite anything.
 9. In the change's worktree, set the task's status in `tasks.md` and commit
-   the agent's changes with it, as one commit. Stage `tasks.md` by its path
-   and commit the index, never with `git commit -a` or `git add -A`: other
+   the agent's changes with it, as one commit. A task brought over from a
+   stream worktree already has its paths staged by step 8; for a task that
+   ran in the change's worktree, stage the paths it keeps by path
+   (`git add -A -- <paths>`). Stage `tasks.md` by its path and commit the
+   index, never with `git commit -a` or a `git add -A` with no paths: other
    agents may still be running. Before committing, check that
    `git diff --cached --name-only` names exactly the paths the task keeps and
-   `tasks.md`; a path beyond those is handled as step 5 says. The message body has a line
+   `tasks.md`; a path beyond those is handled as step 5 says, and a kept path
+   that is missing was not staged: stage it before committing. The message body has a line
    `Routed: <agent> <model> <effort>` with what `route.sh` printed, before
    `Refs #<n>`; for an escalated task, `Routed:` names the route that
    finished it, and a line `Escalated-from: <agent> <model> <effort>` under
