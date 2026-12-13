@@ -197,7 +197,7 @@ the skill; run `scripts/trace.sh`.
 - **Complexity:** medium
 - **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
 - **Covers:** ROUTE-6.5
-- **Status:** todo
+- **Status:** done
 
 Returned from Test (design decision 13). Add scenario ROUTE-6.5, "An agent
 writes in the change worktree", after ROUTE-6.4, in the living spec and in

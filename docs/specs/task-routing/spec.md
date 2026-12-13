@@ -247,7 +247,9 @@ When `tasks.sh` names more than one task to start, or one while another is
 running, Build SHALL run each in its own stream worktree, a detached
 checkout of the change branch's tip, at the same time as the others, and
 commit each task on the change branch with its own `Routed:` line. A task
-that runs alone runs in the change worktree, as before.
+that runs alone runs in the change worktree, as before. While tasks run in
+stream worktrees, a file in the change worktree belongs to the running task
+that owns it.
 
 #### Scenario ROUTE-6.1: Streams overlap in time
 
@@ -288,6 +290,18 @@ that runs alone runs in the change worktree, as before.
 - **WHEN** `/build` runs
 - **THEN** every task runs in the change worktree, and the commits, comments
   and stage moves are those Build made before this requirement
+
+**Verified by:** not yet: verified by a fixture run in the Test stage of #135.
+
+#### Scenario ROUTE-6.5: An agent writes in the change worktree
+
+- **GIVEN** tasks running in stream worktrees
+- **WHEN** a path changes in the change worktree that one running task owns
+- **THEN** Build restores or deletes it there and does not stop
+- **AND** that task's attempt has failed, so Build returns it naming the path
+  and retries and escalates as ROUTE-8 says
+- **AND** a path in the change worktree that no running task owns stops Build
+  as ROUTE-3.2 says
 
 **Verified by:** not yet: verified by a fixture run in the Test stage of #135.
 
