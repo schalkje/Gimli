@@ -21,6 +21,10 @@ completes it. The format is in
 | J | T13 | The `/build` skill, for ROUTE-6.5 |
 | K | T14 | Docs, for ROUTE-6.5 |
 | L | T15 | Review of the ROUTE-6.5 fix |
+| M | T16, T17 | ROUTE-5.7 and its test design, from Review |
+| N | T18, T19 | `tasks.sh` and its tests, for ROUTE-5.7 |
+| O | T20 | The `/build` skill, from Review |
+| P | T21 | Review of the Review fixes |
 
 ### T1: Apply the task routing delta
 
@@ -285,3 +289,91 @@ Check the skill, the spec, the delta, the test design, `agents.md` and ADR
 0009 against design decision 13 and against each other; check that a
 one-stream build is unchanged and that every stop still removes the stream
 worktrees; run `scripts/tests/skills_test.sh` and `scripts/trace.sh`.
+
+### T16: Add the reused ID and the wrapped field to ROUTE-5.7
+
+- **Stream:** M
+- **Depends on:** none
+- **Kind:** spec
+- **Complexity:** low
+- **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+In ROUTE-5.7, in the living spec and the delta alike, add to the invalid
+input a task ID used by two tasks and an indented line right after a field
+line (design decision 14). Change nothing else.
+
+### T17: Design the ROUTE-5.7 cases for a reused ID and a wrapped field
+
+- **Stream:** M
+- **Depends on:** T16
+- **Kind:** test-design
+- **Complexity:** low
+- **Owns:** `docs/changes/135-parallel-build/test-design.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Add cases to "ROUTE-5.7: Invalid input": a second `### T1:` heading, a
+wrapped `Depends on`, and a wrapped `Owns`, each exiting 2 with nothing on
+standard output and the task named on standard error; and a valid case where
+a task's description paragraph follows its fields, which still exits 0.
+Update the scenario and case counts where the file states them.
+
+### T18: Make tasks.sh reject a reused ID and a wrapped field
+
+- **Stream:** N
+- **Depends on:** T17
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `scripts/tasks.sh`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Apply design decision 14 in `scripts/tasks.sh`, as the T17 cases say. Build
+commits the file as executable (mode 100755).
+
+### T19: Test the ROUTE-5.7 cases for a reused ID and a wrapped field
+
+- **Stream:** N
+- **Depends on:** T17, T18
+- **Kind:** test-unit
+- **Complexity:** low
+- **Owns:** `scripts/tests/tasks_test.sh`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Add the T17 cases to `scripts/tests/tasks_test.sh` and run it. Build commits
+the file as executable, as `route_test.sh` is.
+
+### T20: Fix steps 7 and 9 of /build
+
+- **Stream:** O
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `.claude/skills/build/SKILL.md`
+- **Covers:** none
+- **Status:** todo
+
+Apply the `/build` part of design decision 14: in step 7, a path of the task
+in the change's worktree is a failed attempt that goes through "Retry,
+escalation and deferral", never fixed by Build, so it cannot be returned
+forever; in step 9, a task that ran in the change's worktree has its kept
+paths staged by path (`git add -A -- <paths>`) with `tasks.md`, and the
+cached check also fails on a kept path missing from the index.
+
+### T21: Review the Review fixes
+
+- **Stream:** P
+- **Depends on:** T16, T17, T18, T19, T20
+- **Kind:** review
+- **Complexity:** medium
+- **Owns:** none
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Check T16 to T20 against design decision 14 and each other; check every
+`tasks.md` under `docs/changes/` that is not merged still passes
+`tasks.sh`; run `scripts/tests/tasks_test.sh`, `scripts/tests/skills_test.sh`
+and `scripts/trace.sh`.

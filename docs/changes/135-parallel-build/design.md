@@ -131,6 +131,19 @@ ADR.
     although its prompt named only its stream worktree, and Build stopped
     (ROUTE-6.5).
 
+14. **`tasks.sh` rejects what it would misread.** A task ID that appears in
+    two headings, and an indented line right after a field line (a wrapped
+    Depends on or Owns value), make `tasks.sh` exit 2 naming the task, as
+    the other invalid input of ROUTE-5.7 does: a field's value stays on one
+    line. Joining continuation lines was rejected: one rule for every field
+    is simpler to state and test, and every `tasks.md` in the repository
+    already keeps fields on one line. `tasks.sh` is committed executable, as
+    the other scripts are. In `/build`, a path of the task in the change
+    worktree is a failed attempt like any other and goes through retry,
+    escalation and deferral (ROUTE-8), and a task that ran in the change
+    worktree has its kept paths staged by path with `tasks.md` in step 9.
+    Added after Review (#136, second round).
+
 ## Where it lands
 
 This section is the plan's Documentation entry.
