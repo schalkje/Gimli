@@ -65,6 +65,6 @@ In `docs/fixtures/f1-b2.md`: Write the line `Fixture T4`.
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f1-c.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f1-c.md`: Append the line `Fixture T5` to the file.
