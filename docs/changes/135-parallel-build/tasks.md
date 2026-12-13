@@ -29,6 +29,9 @@ completes it. The format is in
 | R | T24, T25 | `tasks.sh` and its tests, third Review round |
 | S | T26 | The `/build` skill, third Review round |
 | T | T27 | Review of the third-round fixes |
+| U | T28, T29 | ROUTE-5.7 and its test design, fourth Review round |
+| V | T30, T31 | `tasks.sh`, the format doc and the tests, fourth Review round |
+| W | T32 | Review of the fourth-round fixes |
 
 ### T1: Apply the task routing delta
 
@@ -465,3 +468,71 @@ Check T22 to T26 against design decision 15 and each other; check every
 `tasks.md` under `docs/changes/` still passes `tasks.sh` as before; run
 `scripts/tests/tasks_test.sh`, `scripts/tests/skills_test.sh` and
 `scripts/trace.sh`.
+
+### T28: Add the format checks of decision 16 to ROUTE-5.7
+
+- **Stream:** U
+- **Depends on:** none
+- **Kind:** spec
+- **Complexity:** low
+- **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+In ROUTE-5.7, in the living spec and the delta alike, add to the invalid
+input: a Stream that is not one capital letter, a task with no Depends on or
+no Owns line, and a `### T<digits>` heading without its colon; and say that
+lines inside a fenced code block are not read (design decision 16).
+
+### T29: Design the ROUTE-5.7 cases for decision 16
+
+- **Stream:** U
+- **Depends on:** T28
+- **Kind:** test-design
+- **Complexity:** low
+- **Owns:** `docs/changes/135-parallel-build/test-design.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Add ROUTE-5.7 cases for each check of decision 16, with exact messages, and
+a valid case where a fenced block in a description holds an example task.
+
+### T30: Make tasks.sh apply decision 16
+
+- **Stream:** V
+- **Depends on:** T29
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `scripts/tasks.sh`, `docs/changes/README.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Apply design decision 16 in `scripts/tasks.sh`, as the T29 cases say, and
+state the rules in the field table of `docs/changes/README.md`.
+
+### T31: Test the ROUTE-5.7 cases for decision 16
+
+- **Stream:** V
+- **Depends on:** T29, T30
+- **Kind:** test-unit
+- **Complexity:** low
+- **Owns:** `scripts/tests/tasks_test.sh`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Add the T29 cases to `scripts/tests/tasks_test.sh` and run it.
+
+### T32: Review the fourth-round fixes
+
+- **Stream:** W
+- **Depends on:** T28, T29, T30, T31
+- **Kind:** review
+- **Complexity:** medium
+- **Owns:** none
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Check T28 to T31 against design decision 16 and each other, and the
+`tasks.sh` format rules as a whole for any other input it would misread;
+check every `tasks.md` under `docs/changes/` still passes as before; run
+`scripts/tests/tasks_test.sh` and `scripts/trace.sh`.

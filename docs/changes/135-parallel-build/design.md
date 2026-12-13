@@ -158,6 +158,17 @@ ADR.
     Build before any task, telling the user to merge `main` into the
     branch. Added after Review (#136, third round).
 
+16. **`tasks.sh` checks the rest of the task format.** A Stream must be one
+    capital letter (`A` to `Z`), so two streams never share the lowercase
+    stream worktree path; a task needs a Depends on and an Owns line, as it
+    needs Stream and Status, so a deleted line is not read as `none`; a
+    `### T<digits>` heading must have its colon; and lines inside a fenced
+    code block (from a line starting with three backticks to the next) are
+    not read, so an example task in a description is not a task. Each
+    breach exits 2 naming the task (ROUTE-5.7). Every `tasks.md` in the
+    repository already meets these rules. Added after Review (#136, fourth
+    round), on the owner's instruction to return a third time.
+
 ## Where it lands
 
 This section is the plan's Documentation entry.
