@@ -524,6 +524,49 @@ Fixture task 1.
 Fixture task 3.
 EOF
 check_bad $ID "x: lazy continuation after Owns" "tasks.sh: T3 has a line after its Owns field that is not a field, a blank line or a heading; keep a field on one line" ready "$T/x.md"
+cat >"$T/y.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `docs/t1.md`
+- **Covers:** none
+- **Status:** todo
+#### Notes
+
+Fixture task 1.
+EOF
+check_ready $ID "y: a heading right after a field" "start T1" "$T/y.md"
+cat >"$T/z.md" <<'EOF'
+# Tasks: fixture
+
+Part of the fixture.
+
+| Stream | Tasks | Notes |
+|---|---|---|
+| A | T1 | fixture |
+
+### T1: Task 1
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:**
+- **Covers:** none
+- **Status:** todo
+EOF
+check_ready $ID "z: an empty Owns value" "start T1" "$T/z.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo

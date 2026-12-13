@@ -718,6 +718,8 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | v | edge | `T1(A; dep none; todo)` whose description, after a blank line, has the bullet `- **Note:** see below` followed at once by the indented line `  - an item` | not invalid: stdout `start T1`, status 0: only the seven fields are field lines (added at Build after the T21 review) |
 | w | failure | `T1(A; dep none; todo)`, T2 whose Owns line is ``- **Owns:** `docs/a.md`, `docs/b.md`` with the closing backtick of the last path missing (three backticks in all) | the line ``tasks.sh: T2 has an Owns line with an odd number of backticks: '`docs/a.md`, `docs/b.md'`` (the raw value as it appears after `- **Owns:** `) (added at Build after the third Review round of #136) |
 | x | failure | `T1(A; dep none; done)`, T3 whose ``- **Owns:** `docs/a.md`,`` line is followed at once by the unindented line `` `docs/b.md` `` (a lazy Markdown continuation) | the line `tasks.sh: T3 has a line after its Owns field that is not a field, a blank line or a heading; keep a field on one line` (added at Build after the third Review round of #136) |
+| y | edge | `T1(A; dep none; todo)` whose Status line is followed at once by the heading `#### Notes` | not invalid: stdout `start T1`, status 0: a heading of any level may follow a field line (added at Build after the T27 review) |
+| z | edge | `T1(A; dep none; todo)` with the line `- **Owns:**` and nothing after it | not invalid: stdout `start T1`, status 0: an empty Owns value has no backticks to count (added at Build after the T27 review) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time

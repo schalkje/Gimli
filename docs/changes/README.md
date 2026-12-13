@@ -74,8 +74,10 @@ folders, are later work (#46, Track A step 7).
 <What the task does, in a few sentences.>
 ```
 
-Each field is one line `- **<Field>:** <value>`; `scripts/tasks.sh` rejects
-an indented line right after a field line, so a long value stays on one line.
+Each field is one line `- **<Field>:** <value>`. The line after a field line
+is blank, another field line or a heading; `scripts/tasks.sh` rejects any
+other line there, such as a wrapped value, and an Owns line with an odd
+number of backticks, so no value is misread.
 
 | Field | Rule |
 |---|---|

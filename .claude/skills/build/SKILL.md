@@ -24,9 +24,10 @@ follow it with:
   `risk:low`**. For a `risk:low` issue a non-interactive run may push the
   branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `scripts/stage.sh <n> test`, and, if publishing fails part
-  way, or a ref moves, a task's patch does not apply, or the change's
-  worktree holds a path no running task owns, while agents run
-  (step 3, "Stopping"), post one comment headed `## Build: incomplete`.
+  way, or a ref moves, a task's patch does not apply, the change's
+  worktree holds a path no running task owns, a stream worktree cannot be
+  added, or `tasks.sh` exits with status 2 while agents run (step 3,
+  "Stopping"), post one comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
   thing again; it does not apply to these two headings, which report what
@@ -194,11 +195,12 @@ For each task it names:
    ```
 
    If `git worktree list --porcelain` already lists that path, or the folder
-   exists, an earlier run left it, and no agent of this run uses it. Remove
+   exists, an earlier run left it, or a removal in this run failed (step
+   9); no agent uses it, since one task of a stream runs at a time. Remove
    it with `git worktree remove --force <path>` and run `git worktree prune`
    before adding it. If it cannot be removed, for example on a locked file,
-   use the path with `-2` appended, as step 9 does. Record either as a
-   deviation. If `git worktree add` still fails, stop as "Stopping" says,
+   append the lowest `-<n>` (from `-2`) that gives a path not in use. Record
+   either as a deviation. If `git worktree add` still fails, stop as "Stopping" says,
    naming the error.
 
    It holds no branch, so nothing is pushed, merged or deleted for it. A
@@ -341,8 +343,8 @@ For each task it names:
    finished it, and a line `Escalated-from: <agent> <model> <effort>` under
    it names the routed one. Then remove the task's stream worktree, if it
    has one, with `git worktree remove --force <path>`; if that fails, for
-   example on a locked file, keep the path for the report (step 6) and give
-   a later task of that stream the path with `-2` appended. Record the refs
+   example on a locked file, keep the path for the report (step 6); a later
+   task of that stream gets a free path as step 1 says. Record the refs
    (step 4) and choose the tasks again.
 
 **Retry, escalation and deferral (ROUTE-8).** Returning a task, here or in
@@ -369,7 +371,8 @@ Then record the refs and choose the tasks again, as after step 9.
 
 **Stopping (ROUTE-3.2).** When a ref moved (step 5), the change's worktree
 held a path no running task owns, in step 5 or before a patch, or a patch
-did not apply (step 8): start
+did not apply (step 8), a stream worktree could not be added (step 1), or
+`tasks.sh` exited with status 2 while agents ran: start
 nothing more and return nothing to an agent; wait for the agents still
 running, checking each report's processes (step 6); commit nothing more and
 change nothing in the change's worktree; remove every stream worktree with

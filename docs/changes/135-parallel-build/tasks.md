@@ -459,7 +459,7 @@ change branch that lacks the scripts.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Check T22 to T26 against design decision 15 and each other; check every
 `tasks.md` under `docs/changes/` still passes `tasks.sh` as before; run
