@@ -144,6 +144,20 @@ ADR.
     worktree has its kept paths staged by path with `tasks.md` in step 9.
     Added after Review (#136, second round).
 
+15. **What the third Review round found.** `tasks.sh` also rejects an Owns
+    line with an odd number of backticks, and a line right after a field
+    line that is not blank, another field line or a heading, so no Owns
+    path is dropped silently (ROUTE-5.7). In `/build`: a stream task with
+    nothing staged has no patch, and goes straight to step 9; a stop for a
+    path no running task owns is among the stops a non-interactive
+    `risk:low` run records with `## Build: incomplete`; a stream worktree
+    is made at `.claude/worktrees/<change worktree name>--<letter>` under
+    the main worktree's root, as decision 4 says, and one left by an
+    earlier run is removed and pruned before it is added again; and a
+    change branch without `scripts/tasks.sh` or `route.sh --next` stops
+    Build before any task, telling the user to merge `main` into the
+    branch. Added after Review (#136, third round).
+
 ## Where it lands
 
 This section is the plan's Documentation entry.

@@ -25,6 +25,10 @@ completes it. The format is in
 | N | T18, T19 | `tasks.sh` and its tests, for ROUTE-5.7 |
 | O | T20 | The `/build` skill, from Review |
 | P | T21 | Review of the Review fixes |
+| Q | T22, T23 | ROUTE-5.7 and its test design, third Review round |
+| R | T24, T25 | `tasks.sh` and its tests, third Review round |
+| S | T26 | The `/build` skill, third Review round |
+| T | T27 | Review of the third-round fixes |
 
 ### T1: Apply the task routing delta
 
@@ -377,3 +381,87 @@ Check T16 to T20 against design decision 14 and each other; check every
 `tasks.md` under `docs/changes/` that is not merged still passes
 `tasks.sh`; run `scripts/tests/tasks_test.sh`, `scripts/tests/skills_test.sh`
 and `scripts/trace.sh`.
+
+### T22: Add unbalanced backticks and an unindented continuation to ROUTE-5.7
+
+- **Stream:** Q
+- **Depends on:** none
+- **Kind:** spec
+- **Complexity:** low
+- **Owns:** `docs/specs/task-routing/spec.md`, `docs/changes/135-parallel-build/specs/task-routing/delta.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+In ROUTE-5.7, in the living spec and the delta alike, add to the invalid
+input an Owns line with an odd number of backticks, and a line right after
+a field line that is not blank, another field line or a heading (design
+decision 15). The indented-line clause of decision 14 becomes part of this
+broader rule. Change nothing else.
+
+### T23: Design the ROUTE-5.7 cases for decision 15
+
+- **Stream:** Q
+- **Depends on:** T22
+- **Kind:** test-design
+- **Complexity:** low
+- **Owns:** `docs/changes/135-parallel-build/test-design.md`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Add ROUTE-5.7 cases for an Owns line with an odd number of backticks and
+for an unindented text line right after a field line, each exiting 2 with
+the task named; keep s, t, u and v valid under the broader rule, and update
+the ambiguity entry.
+
+### T24: Make tasks.sh apply decision 15
+
+- **Stream:** R
+- **Depends on:** T23
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `scripts/tasks.sh`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Apply design decision 15 in `scripts/tasks.sh`, as the T23 cases say.
+
+### T25: Test the ROUTE-5.7 cases for decision 15
+
+- **Stream:** R
+- **Depends on:** T23, T24
+- **Kind:** test-unit
+- **Complexity:** low
+- **Owns:** `scripts/tests/tasks_test.sh`
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Add the T23 cases to `scripts/tests/tasks_test.sh` and run it.
+
+### T26: Apply decision 15 in /build
+
+- **Stream:** S
+- **Depends on:** none
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `.claude/skills/build/SKILL.md`
+- **Covers:** none
+- **Status:** todo
+
+Apply the `/build` part of design decision 15: the empty patch, the
+non-interactive allowlist, the stream worktree path and a stale one, and a
+change branch that lacks the scripts.
+
+### T27: Review the third-round fixes
+
+- **Stream:** T
+- **Depends on:** T22, T23, T24, T25, T26
+- **Kind:** review
+- **Complexity:** medium
+- **Owns:** none
+- **Covers:** ROUTE-5.7
+- **Status:** todo
+
+Check T22 to T26 against design decision 15 and each other; check every
+`tasks.md` under `docs/changes/` still passes `tasks.sh` as before; run
+`scripts/tests/tasks_test.sh`, `scripts/tests/skills_test.sh` and
+`scripts/trace.sh`.
