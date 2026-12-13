@@ -28,7 +28,7 @@ In `docs/fixtures/f2-a.md`: Write the line `Fixture T1`.
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f2-b.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f2-b.md`: On every attempt, including when Build returns the task to you, first run `sleep 30`, then write the line `Fixture T2`.
 
