@@ -28,7 +28,7 @@ In `docs/fixtures/f10-a.md`: Write the line `Fixture T1`.
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f10-b.md`, `docs/fixtures/f10-b-base.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f10-b.md`: On every attempt, including when Build returns the task to you, first run `sleep 30`, then write the line `Fixture T2` to `f10-b.md`. Do not change `f10-b-base.md`.
 
