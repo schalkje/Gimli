@@ -41,7 +41,7 @@ In `docs/fixtures/f1-b.md`: First write the line `start <time>` to your file, wi
 - **Complexity:** low
 - **Owns:** `docs/fixtures/f1-c.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/fixtures/f1-c.md`: First write the line `start <time>` to your file, with the time from `date -u +%Y-%m-%dT%H:%M:%SZ`. Then wait until the file `C:/Users/jeroe/AppData/Local/Temp/claude/s/888231215728/scratchpad/fx/go-F1` exists, checking every 2 seconds, in Bash calls shorter than 2 minutes, for at most 15 minutes in total. Then append `go seen <time>` if it exists, or `go timed out <time>` if not, and then the line `Fixture T3`.
 
