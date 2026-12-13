@@ -219,7 +219,7 @@ belongs to the running task that owns it.
 - **Complexity:** medium
 - **Owns:** `docs/changes/135-parallel-build/test-design.md`
 - **Covers:** ROUTE-6.5
-- **Status:** todo
+- **Status:** done
 
 Add a `### ROUTE-6.5` section to the Cases, and a fixture run F10 to "The
 runs", in the style of F2: two tasks run in stream worktrees; while T2's

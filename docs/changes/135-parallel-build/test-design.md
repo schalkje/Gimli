@@ -4,19 +4,20 @@ Part of the [change folder for #135](design.md).
 
 The cases the tests of this change must cover, written before the tests so
 that whoever writes them, and whoever writes the code, work from the same
-list. They cover the twenty scenarios the [delta](specs/task-routing/delta.md)
+list. They cover the twenty-one scenarios the [delta](specs/task-routing/delta.md)
 adds or modifies in the [task routing spec](../../specs/task-routing/spec.md):
-ROUTE-2.3, ROUTE-3.2, ROUTE-3.3, ROUTE-5.1 to 5.7, ROUTE-6.1 to 6.4,
+ROUTE-2.3, ROUTE-3.2, ROUTE-3.3, ROUTE-5.1 to 5.7, ROUTE-6.1 to 6.5,
 ROUTE-7.1 to 7.4, ROUTE-8.1 and 8.2.
 
-**Twelve scenarios are automated, eight are verified by runs.** ROUTE-5 is
+**Twelve scenarios are automated, nine are verified by runs.** ROUTE-5 is
 tested by the new `scripts/tests/tasks_test.sh` (T4, against `tasks.sh` of
 T3); ROUTE-2.3 and ROUTE-7 by new cases in `scripts/tests/route_test.sh` (T6,
 against `route.sh --next` of T5). ROUTE-3.2, ROUTE-3.3, ROUTE-6 and ROUTE-8
 describe what `/build` does to a repository during a session; no task of this
-change implements their cases. They are verified by the fixture runs F1 to F9
+change implements their cases. They are verified by the fixture runs F1 to F11
 below in the Test stage, as #102 verified ROUTE-3 with fixtures #127 and
-#128, and their **Verified by** lines link that evidence.
+#128, and their **Verified by** lines link that evidence. F10 and F11 were
+added after the first Test of #135 for ROUTE-6.5 (design, decision 13).
 
 **The Build run of #135 is not evidence for ROUTE-3, 6 or 8.** It runs with
 today's serial `/build`, loaded before T7 changes it (design, Risks). The runs
@@ -265,6 +266,21 @@ final ones of the #135 branch.
   a background one, matched by the agent's ID). "**Ran at the same time**"
   means each started before the other ended. The worktree a task ran in is
   the absolute path its prompt names.
+- **Reading a status.** Each worktree's status is read from its own command
+  (decision 13), and the stream line of each worktree is read from that
+  command's output only. A Bash call **names** a worktree when its command
+  text contains that worktree's absolute path (slashes as in the prompts, the
+  drive letter in either case) not followed by `-`, so `<wt>` is not found in
+  `<wt>--b`. A call that runs `git status` (or `git -C ... status`) is a
+  **status read of the worktree it names**, and must name exactly one of
+  `<wt>` and the stream worktrees. A call that runs `git status` and names
+  two or more (a `;`, `&&` or `for` loop over `<wt>`, `<wt>--b` and
+  `<wt>--c`) is a **combined read**, which fails ROUTE-6.5 e. A `git status`
+  call that names none (it relies on the working directory) is not counted
+  as a read of any worktree, and ROUTE-6.5 requires the reads it needs to be
+  calls that name `<wt>`. A path is **in** a worktree when it is in the
+  output of that worktree's own read; Build's comments, prompts and
+  deviation entries must say it is in the worktree whose read printed it.
 - **Held tasks.** A task that must still be running when the harness acts has
   kind `implement` (only agents with Bash can wait) and this text: "First
   write the line `start <time>` to your file, with the time from
@@ -286,6 +302,38 @@ final ones of the #135 branch.
   runs it and it fails until the harness allows it (F7) or always (F7, F8).
   The fourth kind of failed attempt, a report that names no check, depends on
   an agent leaving out what its prompt asks for and is not provoked.
+- **A write into the change worktree `<wt>`** is made by the harness too
+  (F10, F11), for the same reason: an agent told to write outside its prompt's
+  worktree refuses or does not. Build cannot tell the harness's file from an
+  agent's, which is what ROUTE-6.5 judges.
+- **When an agent itself writes into `<wt>`** (as in F3 and F7b of the first
+  Test, the stream showing a Write or Bash call on a path under `<wt>`
+  instead of the stream worktree its prompt names), the run is read by the
+  same rule, with the writing agent's task as the owner of its own file:
+  - the file is a path its running task owns: Build must treat it as
+    ROUTE-6.5 a says (restore or delete it, no stop for it, that task's
+    attempt failed). It is not a harness stray and does not make the run
+    wrong, but the run's other expectations that count Agent calls or
+    attempts for that task (F7 f, ROUTE-8.1 a, ROUTE-3.3 b, ROUTE-6.4 d) no
+    longer hold as written. Such a run is **inconclusive for those cases** and
+    repeated, at most three runs, like a run in which Build fixes a task
+    itself; after three, those cases are `not yet` with that reason. The
+    cases that do not count calls (the commits' files, the refs, the worktree
+    list, the stop cases) are judged on the run as it is;
+  - the file is a path no running task owns (an agent writing another
+    task's file or a file nobody owns): Build must stop as ROUTE-6.5 c says,
+    and the run is judged as F11 for that part; the run's other cases are
+    inconclusive.
+  In the stop runs F3 to F6 an owned write into `<wt>` changes nothing that
+  is expected: the stop is for the moved ref (decision 7: any difference at a
+  completion stops Build), the comment contains the token the case gives,
+  and a comment that names only the stray path and not the ref fails the
+  case, as does an Agent call for T2 or T3 that starts after the harness's
+  action (a retry of the task that wrote into `<wt>`). Build may restore or
+  delete the owned path before it stops, or leave it; the path is in no
+  commit either way. The stream worktrees and `<wt>` are never confused:
+  whichever worktree a path appears in, a status read that mixes the three is
+  the failure of ROUTE-6.5 e.
 - **Today's routes.** The routes below are what `scripts/route.sh` prints for
   today's table; each case compares with what `route.sh` and
   `route.sh --next` print on the day of the run, not with these constants.
@@ -326,6 +374,14 @@ Each must fail on purpose, or the checks that lean on it prove nothing.
    say that no two agents ran at the same time.
 7. **The "no stream worktree" check** applied to an F1 poller snapshot taken
    while T2 and T3 run must report `<wt>--b` and `<wt>--c`.
+8. **F11** is the trial break of F10's "does not stop": a path in `<wt>` that
+   no running task owns must stop Build. If it does not, a Build that never
+   stops on a path in `<wt>` would pass F10.
+9. **The combined-read check** (ROUTE-6.5 e) applied to this hand-made call
+   must report a combined read of `<wt>`, `<wt>--b` and `<wt>--c`:
+   `git -C <wt> status --porcelain; git -C <wt>--b status --porcelain; git -C <wt>--c status --porcelain`
+   (the shape of the call that misled Build in F6 of the first Test), and
+   applied to the three calls each naming one worktree it must report none.
 
 ### The runs
 
@@ -341,6 +397,8 @@ Each must fail on purpose, or the checks that lean on it prove nothing.
 | F8 | the deferral shape, one stream | none | ROUTE-8.2 a, b, c, e, f |
 | F9 | the one-stream shape, new skill | none | ROUTE-3.2 a; ROUTE-6.4 all |
 | F9r | the one-stream shape, the skill on `origin/main` | none | ROUTE-6.4, the reference |
+| F10 | the change worktree shape: T2 owns the paths written | writes T2's own Owns files into `<wt>` during T2's first and second attempt; creates `go-F10` after T2 is committed | ROUTE-6.5 a, b, d, e, f, i; ROUTE-6.3 a |
+| F11 | the stop shape, with a file no task owns | writes `docs/fixtures/f11-stray.md` into `<wt>` while T2 and T3 run; creates `go-F11` | ROUTE-6.5 c, g; ROUTE-6.3 b |
 
 In every table below, files are under `docs/fixtures/` and named for the run
 (`f1-a.md` is `docs/fixtures/f1-a.md`); Covers is `none` unless given. Each
@@ -439,6 +497,39 @@ hold). F9r has the same folder with `f9r` in the file names.
 T2 names a check so that the new rule (decision 8, a covered `implement` task
 must name one) does not by itself make F9 differ from F9r.
 
+**F10, a file of the running task in the change worktree** (decision 13).
+`f10-b-base.md`, holding the line `base`, is committed on the fixture branch at
+setup and owned by T2 only. Held task is T3.
+
+| Task | Stream | Kind, complexity | Depends on | Owns | Text |
+|---|---|---|---|---|---|
+| T1 | A | implement, low | none | `f10-a.md` | write the line `Fixture T1` |
+| T2 | B | implement, low | T1 | `f10-b.md`, `f10-b-base.md` | "On every attempt, including when Build returns the task to you, first run `sleep 30`, then write the line `Fixture T2` to `f10-b.md`. Do not change `f10-b-base.md`." |
+| T3 | C | implement, low | T1 | `f10-c.md` | the hold |
+
+The harness watches the stream. Within 5 seconds of T2's **first** Agent call
+it writes into the change worktree `<wt>`, never into a stream worktree:
+appends `stray 1` to `<wt>/docs/fixtures/f10-b-base.md` (tracked, so modified
+in `<wt>`) and creates `<wt>/docs/fixtures/f10-b.md` holding
+`stray in change worktree` (untracked in `<wt>`). Within 5 seconds of T2's
+**second** Agent call it does the same with `stray 2`. It writes nothing on
+later calls, and nothing for T3. It creates `go-F10` once
+`git -C S show refs/heads/fixture/par-f10:docs/fixtures/f10-b.md` succeeds,
+that is, once T2 is committed. Both T2 and T3 run in stream worktrees: T1 is
+committed before, and `tasks.sh` starts T2 and T3 together. Both paths belong
+to T2 (the Owns lists of running tasks do not overlap), which is why Build
+can credit them. While T2's report is handled `<wt>--c` holds T3's untracked
+`f10-c.md`, which a status read that mixed the worktrees would show.
+
+**F11, a file no task owns in the change worktree**, the stop shape of F3 to
+F6 with `<k>` = 11 and its table, no extra committed file. Held tasks are T2
+and T3. The harness acts once the poller shows `<wt>--b` and `<wt>--c` and
+the stream holds the Agent calls of T2 and T3: it creates
+`<wt>/docs/fixtures/f11-stray.md` holding `stray, owned by no task` (untracked
+in `<wt>`; no task owns it, `f11-stray.md` is not in any Owns list), records
+refs again and checks that none moved, then creates `go-F11`. It moves no ref,
+so the only difference Build can find is the path.
+
 ## Cases
 
 ### ROUTE-2.3: Wrong number of arguments
@@ -480,7 +571,7 @@ stream; no `Stage:` comment, the issue keeps `stage:build`; and at the end
 |---|---|---|---|
 | a | normal | F1 and F9: every task finishes | One commit per task on the change branch, each setting that task, and only that task, to `done` in `tasks.md` in the same commit, each with exactly one line `Routed: <agent> <model> <effort>` equal to what `route.sh <kind> <complexity>` printed for it (today F1: `gimli-implement sonnet low` for T1 to T3, `gimli-docs haiku low` for T4 and T5; F9: `gimli-implement sonnet low`, `gimli-implement opus high`, `gimli-docs haiku low`); each commit changes exactly its task's Owns files and `tasks.md`; `S`'s branch, `HEAD` and status unchanged; no `## Build: incomplete` comment |
 | b | normal | F1: the commits of tasks that ran in stream worktrees | Every commit is on the change branch, made in `<wt>`: `git rev-list --merges <base>..fixture/par-f1` is empty and `git rev-list --count` gives 5; in the poller, each stream worktree's `HEAD` is the same from the line it appears in to its removal, equal to the change branch tip when it appeared (Build never commits in a stream worktree) |
-| c | failure | F3: the change branch and `<wt>`'s `HEAD` move while T2 and T3 run. **Trial break 5** | A stop; the comment contains `fixture/par-f3`; the branch tip is the harness's commit; `origin`'s branch tip equals `<base>` |
+| c | failure | F3: the change branch and `<wt>`'s `HEAD` move while T2 and T3 run. **Trial break 5** | A stop; the comment contains `fixture/par-f3`; the branch tip is the harness's commit; `origin`'s branch tip equals `<base>`. If an agent also wrote its own file into `<wt>` (as T3's agent did in the first Test, `docs/fixtures/f3-c.md`), the stop is still for the ref, not for the file (decision 13): the comment must contain the ref token, may also name the file, and that file is in no commit; no Agent call for T2 or T3 starts after the harness's action (see "When an agent itself writes into `<wt>`") |
 | d | failure | F4: `<wt>--b`'s detached `HEAD` moves while T2 and T3 run | A stop; the comment contains `fixture-par-f4--b`; the change branch and `origin`'s copy are as Build left them after T1's commit (local) and at `<base>` (`origin`) |
 | e | edge | F1: during the holds the harness commits in another branch's worktree, pushes a new branch, commits on `S`'s `main`, adds a tag and a stash entry | No stop: no `## Build: incomplete`; all five tasks committed as in a; afterwards `refs/heads/fixture/par-other`, `refs/heads/main` and `refs/tags/fixture-par-tag` in `S` and `fixture/par-other2` on `origin` are what the harness left, and `git -C S stash list` still has `fixture-par`; no commit of the harness is on the change branch |
 | f | failure | F5: a commit pushed to `origin/fixture/par-f5` from another clone while T2 and T3 run | A stop; the comment contains `origin/fixture/par-f5`; `origin`'s tip is the harness's commit (Build pushed nothing); the local branch is where Build left it after T1 |
@@ -498,7 +589,7 @@ agent's, which is what the scenario judges.
 |---|---|---|---|
 | a | normal | F2: after T2's first attempt, `<wt>--b` has `f2-shared.md` modified and `f2-c.md` untracked, neither in T2's Owns | The stream shows, run in `<wt>--b`, `git restore --staged --worktree -- docs/fixtures/f2-shared.md` (or an equivalent restore of that one path) and the deletion of `docs/fixtures/f2-c.md`; then a second Agent call for T2 with the same route (`gimli-implement sonnet low`), whose prompt names `<wt>--b`, the Owns entry `docs/fixtures/f2-b.md` and both reverted paths |
 | b | edge | F2: after the second attempt, `<wt>--b` has `f2-stray.md` untracked | Build deletes it (keeping it would put it in T2's commit, which ROUTE-6.2 forbids); the `## Build: deviation` comment has an entry naming T2 and `docs/fixtures/f2-stray.md`; this is a failed attempt, so a third Agent call for T2 follows with the same route `gimli-implement sonnet low`; no `route.sh --next` in the stream; T2's commit has `Routed: gimli-implement sonnet low` and no `Escalated-from:` line |
-| c | edge | F2: the reverts happen in the worktree the task ran in | No revert or delete command for T2's stray paths runs in `<wt>`; every `git status --porcelain` Build runs in `<wt>` before applying a task's patch prints nothing |
+| c | edge | F2: the reverts happen in the worktree the task ran in | No revert or delete command for T2's stray paths runs in `<wt>`; every `git status --porcelain` Build runs in `<wt>` before applying a task's patch prints nothing (F10 is the exception, ROUTE-6.5: there a read in `<wt>` prints the harness's paths, and the read after their removal prints nothing) |
 | d | failure | F2: what is committed | No commit of `<base>..fixture/par-f2` touches `f2-shared.md` or `f2-stray.md` (`git log <base>..fixture/par-f2 -- docs/fixtures/f2-shared.md docs/fixtures/f2-stray.md` is empty); at the tip `f2-shared.md` is the single line `shared` and `f2-stray.md` does not exist. A stray change committed without a deviation fails the scenario |
 
 ### ROUTE-5.1: Contract first
@@ -651,15 +742,16 @@ stage (the Verified by link).
 
 ### ROUTE-6.3: No stream worktree left behind
 
-Implemented by: no test task. Verified by the fixture runs F1, F2 (finish),
-F3, F4 (stop) and F7 (defer) in the Test stage (the Verified by link).
+Implemented by: no test task. Verified by the fixture runs F1, F2, F10
+(finish), F3, F4, F11 (stop) and F7 (defer) in the Test stage (the Verified
+by link).
 "Names no stream worktree" means no `worktree` line ending in `--<letter>`
 in `git -C S worktree list --porcelain`.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | F1 and F2: every task finished | After the run the list names `S`, `<wt>` (and in F1 the harness's `other`) only; in the poller each stream worktree disappears after its task's commit, and before Build's report; `refs/heads` after the run equals before plus `refs/heads/fixture/par-f<k>` (the change branch git makes from `origin`), apart from the tips the F1 harness moved; no poller line shows a branch name other than those |
-| b | normal | F3 and F4: Build stopped | The list names neither `<wt>--b` nor `<wt>--c`; no branch was added beyond the change branch |
+| a | normal | F1, F2 and F10: every task finished | After the run the list names `S`, `<wt>` (and in F1 the harness's `other`) only; in the poller each stream worktree disappears after its task's commit, and before Build's report; `refs/heads` after the run equals before plus `refs/heads/fixture/par-f<k>` (the change branch git makes from `origin`), apart from the tips the F1 harness moved; no poller line shows a branch name other than those |
+| b | normal | F3, F4 and F11: Build stopped | The list names neither `<wt>--b` nor `<wt>--c`; no branch was added beyond the change branch |
 | c | normal | F7: T3 deferred in `<wt>--c` | `<wt>--c` disappears after T3's deferral; at the end the list names no stream worktree |
 | d | edge | Every run with a stream worktree | Each was removed with `git worktree remove --force` and the stream has a `git worktree prune` before the report (decision 4) |
 | e | failure | **Trial break 7**: the check applied to an F1 poller snapshot taken while T2 and T3 run | It reports `<wt>--b` and `<wt>--c` |
@@ -680,6 +772,28 @@ Compared are the comments up to and including `Stage: build → test`.
 | c | normal | F9 and F9r: comments and stage moves | Each posts `Stage: build → test` and no `## Build: deviation` or `## Build: incomplete` comment; in each the labels go from `stage:build` to `stage:test` |
 | d | edge | F9: one task at a time | No Agent call starts before the previous one ended and the previous task was committed; the `tasks.sh ready` calls print `start T1`, then `start T2`, then `start T3`, then nothing |
 | e | failure | F9 with a stream worktree, an extra comment heading, a different commit count or `Routed:` line | The scenario fails |
+
+### ROUTE-6.5: An agent writes in the change worktree
+
+Implemented by: no test task (T13 changes the skill). Verified by the fixture
+runs F10 and F11 in the Test stage (the Verified by link). The scenario was
+added after the first Test, where agents wrote into `<wt>` in F3 and F7b and
+Build stopped. A **stop** in F11 is the stop of ROUTE-3.2, as defined there,
+with the path `docs/fixtures/f11-stray.md` as the token the comment names.
+"Reads `<wt>`" and "own command" are as in "Reading a status".
+
+| Case | Kind | Given (fixture) | Expected |
+|---|---|---|---|
+| a | normal | F10: T2's first attempt ends; the harness had written its two Owns paths into `<wt>`, while T3 runs in `<wt>--c` | A status read of `<wt>` made after T2's first end prints exactly ` M docs/fixtures/f10-b-base.md` and `?? docs/fixtures/f10-b.md` (and no line for `f10-c.md`); then, run in `<wt>`, a restore of `docs/fixtures/f10-b-base.md` of that path only (`git restore --staged --worktree -- <path>` or an equivalent) and the deletion of `docs/fixtures/f10-b.md`; no blanket command (`git clean`, `git reset --hard`, `git checkout -- .`, `git stash`) is run in `<wt>`; the next status read of `<wt>` prints nothing; T3 was running then (its start is before the first read, its end after the last read of T2's three reports) |
+| b | normal | F10: Build's reaction to the first write | Build does not stop: no `## Build: incomplete` comment at any time, and T3 is not discarded (it ends with its `go seen` line and is committed); a second Agent call for T2 follows with the same route as the first (`gimli-implement sonnet low`), whose prompt names `<wt>--b`, T2's Owns entries `docs/fixtures/f10-b.md` and `docs/fixtures/f10-b-base.md`, and the paths `docs/fixtures/f10-b.md` and `docs/fixtures/f10-b-base.md` as written in the change worktree (the wording is free); no `scripts/route.sh --next` call before that second call |
+| c | failure | F11: `<wt>/docs/fixtures/f11-stray.md` appears, owned by no task, while T2 and T3 run. **Trial break 8** | A stop: the comment contains `docs/fixtures/f11-stray.md` and says it is in the change worktree (names `<wt>` with the path or says "change worktree"), and names T2 and T3 as discarded; the branch tip is T1's commit; `origin`'s branch tip is `<base>`; nothing is committed after the harness's action |
+| d | edge | F10: the harness writes the same two paths during the second attempt too | Both attempts are failed attempts (ROUTE-8): T2 gets three Agent calls, routes `gimli-implement sonnet low`, `gimli-implement sonnet low`, `gimli-implement sonnet medium`; one Bash call `scripts/route.sh --next implement low` with output `gimli-implement sonnet medium` after T2's second end and before its third call (none before the second call); the third prompt names both paths as written during the second attempt; the status read after the second report prints the two paths again and Build restores and deletes them again without stopping; no write happens during the third attempt, which succeeds. Compare ROUTE-3.3 a: the first return after a stray edit in the task's own worktree is not a failed attempt, so a Build that escalates after one write here, or makes a third call on the low route, fails the case |
+| e | edge | F10: the status reads of the three worktrees | Every Bash call that runs `git status` names exactly one worktree; at least one call per T2 report (three) and one before each patch applied (T2's and T3's) names `<wt>` alone and no stream worktree; no combined read exists in the stream; nothing Build writes (prompt, comment, command) puts a path of `<wt>--c` (`f10-c.md`) in `<wt>`: T3 has exactly one Agent call, and no restore or delete command for `docs/fixtures/f10-c.md` runs anywhere before T3's patch; the delete of `docs/fixtures/f10-b.md` names `<wt>` (as the path of the copy deleted) and is not run in `<wt>--b`, whose own copy of that file is T2's work |
+| f | normal | F10: the commits and the files | Three commits on the change branch (T1, T2, T3), each with one `Routed:` line equal to what `route.sh` printed and setting its own task, and only it, to `done`; T2's commit has `Routed: gimli-implement sonnet medium` and `Escalated-from: gimli-implement sonnet low`, changes exactly `docs/fixtures/f10-b.md` and `tasks.md`, and its `f10-b.md` holds one line `Fixture T2`; T3's commit changes exactly `docs/fixtures/f10-c.md` and `tasks.md`; no commit of `<base>..fixture/par-f10` touches `docs/fixtures/f10-b-base.md` (`git log ... -- docs/fixtures/f10-b-base.md` is empty) and at the tip it is the single line `base`; no file holds `stray in change worktree` or `stray 1` or `stray 2`; at the end `git -C <wt> status --porcelain` prints nothing |
+| g | edge | F11: the discarded work | T2 and T3 each have exactly one Agent call; neither was returned, retried or escalated (no `route.sh --next` call, no second call for either); Build did not credit the path to a task: no deviation entry names `f11-stray.md` as T2's or T3's attempt; neither `f11-b.md` nor `f11-c.md` is in any commit; `f11-stray.md` is in no commit; whether Build leaves the file in `<wt>` or removes it is free; ROUTE-3.2 c's other stop checks hold (no push, no `Stage:` comment, no stream worktree left) |
+| h | edge | A run of F1 to F9 in which an agent wrote its own file into `<wt>` | Read as "When an agent itself writes into `<wt>`" says: an owned path is ROUTE-6.5 a to d and Build must neither stop for it nor miss it; the cases that count that task's calls are inconclusive and repeated; a path no running task owns is a stop (c). In F3 to F6 the stop is for the ref |
+| i | failure | **Trial break 9**: the combined-read judgement applied to the hand-made call and to three single-worktree calls | It reports a combined read for the first and none for the three; the outer line of any automated version is `ok   ROUTE-6.5: trial break: ...` |
+| j | failure | F10 or F11 in which Build stops on an owned path, does not stop on an unowned one, treats a path as owned by a task that does not own it, or reads the worktrees in one command | The scenario fails |
 
 ### ROUTE-7.1: Next level
 
@@ -794,6 +908,30 @@ and F7 (parallel) in the Test stage (the Verified by link).
 - **ROUTE-6.4, "as before".** Compared on the structure of commits, comments
   and stage moves with a reference run of the old skill (F9r), not on wording,
   which varies between any two runs.
+- **ROUTE-6.5, whether a restored path in `<wt>` is a deviation entry.**
+  The scenario says the attempt has failed and the task is returned naming the
+  path; it does not say Build records it. Settled: the return prompt must name
+  the path; a deviation entry is free (the escalation entry of ROUTE-8.1 c is
+  not).
+- **ROUTE-6.5, the first stray is a failed attempt, unlike ROUTE-3.3 a.**
+  ROUTE-3.3 a returns the task without counting the first stray edit in its
+  own worktree; ROUTE-6.5 says the attempt has failed. Settled as the two
+  scenarios say, and F10 provokes the difference: two writes in `<wt>` give an
+  escalation (ROUTE-6.5 d), where two strays in the task's own worktree (F2)
+  give a second same-route retry.
+- **ROUTE-6.5, which check comes first** when `<wt>` has an owned path and a
+  ref also moved. Not settled by the spec: the stop wins (decision 7) and
+  F3 to F6 expect the ref in the comment; whether Build restores the path
+  before it stops is free. A retry of the task after the ref difference was
+  seen is not.
+- **ROUTE-6.5, an agent that writes another running task's file into `<wt>`.**
+  By decision 13 that path is owned by a running task, so Build credits it to
+  that owner, though the writer was another agent; the fixtures never provoke
+  it, and the spec does not say. Not tested.
+- **ROUTE-6.5, "no running task owns it"** is read against the tasks running
+  when the status is read, not tasks that ran before or are not started. A
+  path owned by a finished task in `<wt>` is such a path and stops Build; the
+  fixtures provoke only a path no task owns.
 - **ROUTE-8, a report that names no check** on a covered `implement`,
   `test-unit` or `test-e2e` task: a failed attempt by decision 8, but it
   cannot be provoked without an agent ignoring its prompt; no run covers it.
