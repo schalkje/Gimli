@@ -194,7 +194,7 @@ check_ready $ID "e: CRLF file, T4 starts" "start T3${NL}start T4" "$F"
 fx "T10|D|none|todo|" "T2|B|none|todo|" "T9|C|none|todo|"
 check_ready $ID "f: numeric ID order" "start T2${NL}start T9${NL}start T10" "$F"
 fx "T1|A|none|done|" "T2|B|T1|todo|" "T3|C|T1|todo||-|- **Status:** done"
-check_ready $ID "g: the first Status counts" "start T2${NL}start T3" "$F"
+check_bad $ID "g: a field written twice" "tasks.sh: T3 has two Status lines" ready "$F"
 TS=$(printf 'todo  \t')
 fx "T1|A|none|done|" "T2|B|T1|$TS|" "T3|C|T1|todo|"
 check_ready $ID "h: trailing spaces and tab in Status" "start T2${NL}start T3" "$F"
@@ -225,7 +225,7 @@ fx "$D1" "T2|B|T1|todo|docs/a.md" "T3|C|T1|todo|docs/"
 check_ready $ID "c: a file inside a folder" "start T2${NL}wait T3 T2 docs/a.md" "$F"
 fx "$D1" "T2|B|T1|todo|docs/" "T3|C|T1|todo|docs/sub/"
 check_ready $ID "d: folder holds folder" "start T2${NL}wait T3 T2 docs/sub/" "$F"
-for pair in "docs/a.md|docs/a.md.bak" "docs|docs/a.md" "docs/|docsx/a.md" "docs/a/|docs/ab.md" "docs/A.md|docs/a.md" "none|none" "none|docs/"; do
+for pair in "docs/a.md|docs/a.md.bak" "docs/|docsx/a.md" "docs/a/|docs/ab.md" "none|none" "none|docs/"; do
   p2=${pair%%|*}
   p3=${pair#*|}
   fx "$D1" "T2|B|T1|todo|$p2" "T3|C|T1|todo|$p3"
@@ -247,7 +247,11 @@ check_ready $ID "l: the limit holds, no wait line" "start T5" "$F" T2 T3
 fx "$D1" "T2|B|T1|todo|docs/a.md" "T3|C|T1|todo|docs/a.md + docs/x.md" "T4|D|T1|todo|docs/x.md" "T5|C|T1|todo|docs/y.md"
 check_ready $ID "m: a waiting task takes neither stream nor files" "start T2${NL}wait T3 T2 docs/a.md${NL}start T4${NL}start T5" "$F"
 fx "$D1" "T2|B|T1|todo|docs/b.md" 'T3|C|T1|todo|=`docs/a.md` and `docs/b.md` (new)'
-check_ready $ID "n: text outside backticks is ignored" "start T2${NL}wait T3 T2 docs/b.md" "$F"
+check_bad $ID "n: text outside backticks" "tasks.sh: T3 has Owns text outside backticks: '\`docs/a.md\` and \`docs/b.md\` (new)'" ready "$F"
+fx "$D1" "T2|B|T1|todo|docs" "T3|C|T1|todo|docs/a.md"
+check_ready $ID "q: an entry holds what starts with it and /" "start T2${NL}wait T3 T2 docs/a.md" "$F"
+fx "$D1" "T2|B|T1|todo|docs/A.md" "T3|C|T1|todo|docs/a.md"
+check_ready $ID "r: case is ignored" "start T2${NL}wait T3 T2 docs/a.md" "$F"
 trial $ID "check_ready fails on an output that ignores the overlap" check_ready $ID x "start T2${NL}start T3" "$F54"
 
 # ---------------------------------------------------------------- ROUTE-5.5
@@ -795,6 +799,21 @@ Fixture task 1.
 Fixture task 2.
 EOF
 check_ready $ID "ag: task after a fenced block" "start T1${NL}start T2" "$T/ag.md"
+fx "T1|A|none|todo|" "T2|B|none|todo||-|- **Owns:** \`x.md\`"
+check_bad $ID "ah: a field written twice" "tasks.sh: T2 has two Owns lines" ready "$F"
+fx "T1|A|none|todo|" "T2|B||todo|"
+check_bad $ID "ai: empty Depends on" "tasks.sh: T2 has an empty Depends on; write none or task IDs" ready "$F"
+fx "T1|A|none|todo|" 'T2|B|none|todo|=`b.md`, a.md'
+check_bad $ID "aj: a path outside backticks" "tasks.sh: T2 has Owns text outside backticks: '\`b.md\`, a.md'" ready "$F"
+fx "T1|A|none|todo|" "T2|B|none|todo|./a.md"
+check_bad $ID "ak: a path starting ./" "tasks.sh: T2 has an Owns path that is not written plainly: './a.md'" ready "$F"
+fx "T1|A|none|todo|" 'T2|B|none|todo|=` a.md`'
+check_bad $ID "al: a space inside the backticks" "tasks.sh: T2 has an Owns path that is not written plainly: ' a.md'" ready "$F"
+fx "T1|A|none|todo|" "T2|B|none|todo|"
+sed 's/^### T2:/#### T2:/' "$F" >"$T/am.md"
+check_bad $ID "am: a task heading at another level" "tasks.sh: the heading '#### T2: Task 2' is not written as ### T<n>: <title>" ready "$T/am.md"
+awk '{ print } /^- \*\*Status:\*\*/ && !d { print "```"; d = 1 }' "$F" >"$T/an.md"
+check_bad $ID "an: a fence right after a field line" "tasks.sh: T1 has a line after its Status field that is not a field, a blank line or a heading; keep a field on one line" ready "$T/an.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo

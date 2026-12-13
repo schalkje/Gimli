@@ -17,7 +17,7 @@ completes it. The format is in
 - **Depends on:** none
 - **Kind:** <design | spec | test-design | implement | test-unit | test-e2e | docs | review>
 - **Complexity:** <low | medium | high>
-- **Owns:** `<file>`, `<file>`, or none
+- **Owns:** `<file>`, `<file>`
 - **Covers:** <scenario IDs, or none>
 - **Status:** todo
 

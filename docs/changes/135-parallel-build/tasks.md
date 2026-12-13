@@ -530,7 +530,7 @@ Add the T29 cases to `scripts/tests/tasks_test.sh` and run it.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Check T28 to T31 against design decision 16 and each other, and the
 `tasks.sh` format rules as a whole for any other input it would misread;

@@ -74,10 +74,12 @@ final ones of the #135 branch.
     for the names `Stream`, `Depends on`, `Owns` and `Status`; the value is the
     rest of the line with leading and trailing spaces and tabs removed. When a
     section has the same field twice (for example a body line repeating
-    `- **Status:**`), the first one counts. Kind, Complexity, Covers and the
-    body text are not read: a task without Kind is still started (Build
-    defers it when routing fails).
-  - Stream: the whole value, compared as text. Missing or empty is invalid.
+    `- **Status:**`), that is invalid (decision 17, ROUTE-5.2 g, ROUTE-5.7
+    ah). The values of Kind, Complexity, Covers and the body text are not
+    read: a task without Kind is still started (Build defers it when routing
+    fails).
+  - Stream: one capital letter `A` to `Z` (decision 16). Missing or empty is
+    invalid.
   - Status: one of `todo`, `done`, `deferred`, exactly. Missing or empty is
     invalid; any other value is invalid.
   - Depends on: `none` (the whole value, exactly) means no dependency; so does
@@ -617,7 +619,7 @@ Implemented by: T4.
 | d | edge | the file of a written with CRLF line endings (each line converted with awk `{ printf "%s\r\n", $0 }`, not `sed`, which on macOS has no `\r`) | stdout `start T2`, `start T3`; no carriage return in stdout |
 | e | edge | the file of c with `<sep>` `T1, T2`, in CRLF | stdout `start T3`, `start T4` |
 | f | edge | `T10(D; dep none; todo)`, `T2(B; dep none; todo)`, `T9(C; dep none; todo)`, written in that order | stdout `start T2`, `start T9`, `start T10`: numeric ID order, not file order or text order |
-| g | edge | a with T3's body holding the extra line `- **Status:** done` after its field list | stdout `start T2`, `start T3`: the first Status counts |
+| g | failure | a with T3's body holding the extra line `- **Status:** done` after its field list | status 2; the line `tasks.sh: T3 has two Status lines` (changed at Build after the fourth Review round of #136: a field written twice is invalid, decision 17) |
 | h | edge | a with T2's Status written `todo` followed by two spaces and a tab | stdout `start T2`, `start T3` |
 | i | failure | **Trial break 2**: `check_ready` on a, expecting `start T3` then `start T2` | that inner check fails; the outer line is `ok   ROUTE-5.2: trial break: ...` |
 
@@ -644,7 +646,7 @@ task depends on T1 and is `todo` unless the case says otherwise.
 | b | edge | `T2(B; owns docs/)`, `T3(C; owns docs/a.md)` | stdout `start T2`, `wait T3 T2 docs/a.md` |
 | c | edge | `T2(B; owns docs/a.md)`, `T3(C; owns docs/)` | stdout `start T2`, `wait T3 T2 docs/a.md` |
 | d | edge | `T2(B; owns docs/)`, `T3(C; owns docs/sub/)` | stdout `start T2`, `wait T3 T2 docs/sub/` |
-| e | edge | No overlap, one fixture per pair (T2's entry, T3's entry): `docs/a.md` and `docs/a.md.bak`; `docs` and `docs/a.md`; `docs/` and `docsx/a.md`; `docs/a/` and `docs/ab.md`; `docs/A.md` and `docs/a.md`; `none` and `none`; `none` and `docs/` | stdout `start T2`, `start T3` for each |
+| e | edge | No overlap, one fixture per pair (T2's entry, T3's entry): `docs/a.md` and `docs/a.md.bak`; `docs/` and `docsx/a.md`; `docs/a/` and `docs/ab.md`; `none` and `none`; `none` and `docs/` | stdout `start T2`, `start T3` for each |
 | f | edge | `T2(B; owns docs/a.md)`, `T3(C; owns docs/a.md)`; `ready tasks.md T2` | stdout `wait T3 T2 docs/a.md` |
 | g | edge | `T2(B; owns docs/a.md + docs/b.md)`, `T3(C; owns x.md + docs/b.md + docs/a.md)` | stdout `start T2`, `wait T3 T2 docs/b.md`: T3's first overlapping entry in Owns order |
 | h | edge | `T2(B; owns docs/)`, `T4(D; owns docs/sub/x.md)`, `T5(E; owns docs/sub/)`; `ready tasks.md T4 T2` | stdout `wait T5 T2 docs/sub/`: the lowest overlapping task, whatever the argument order, and the narrower entry |
@@ -653,7 +655,9 @@ task depends on T1 and is `todo` unless the case says otherwise.
 | k | edge | `T2(B; owns docs/a.md)`, `T3(C; dep T2; owns docs/a.md)` | stdout `start T2`: T3 is held by its dependency |
 | l | edge | `T2(B)`, `T3(C)`, `T5(D)`, `T6(E; owns docs/t2.md)`; `ready tasks.md T2 T3` | stdout `start T5`: T6 overlaps T2 but the limit holds it too, so no `wait` line |
 | m | edge | `T2(B; owns docs/a.md)`, `T3(C; owns docs/a.md + docs/x.md)`, `T4(D; owns docs/x.md)`, `T5(C; owns docs/y.md)` | stdout `start T2`, `wait T3 T2 docs/a.md`, `start T4`, `start T5`: a waiting task takes neither its stream nor its files, and lines are in ID order |
-| n | edge | `T2(B; owns docs/b.md)`, T3 in stream C whose Owns line is ``- **Owns:** `docs/a.md` and `docs/b.md` (new)`` | stdout `start T2`, `wait T3 T2 docs/b.md`: text outside backticks is ignored |
+| n | failure | `T2(B; owns docs/b.md)`, T3 in stream C whose Owns line is ``- **Owns:** `docs/a.md` and `docs/b.md` (new)`` | status 2; the line ``tasks.sh: T3 has Owns text outside backticks: '`docs/a.md` and `docs/b.md` (new)'`` (changed at Build after the fourth Review round of #136, decision 17) |
+| q | edge | `T2(B; owns docs)`, `T3(C; owns docs/a.md)` | stdout `start T2`, `wait T3 T2 docs/a.md`: an entry holds what starts with it and `/` (added at Build after the fourth Review round of #136, T32) |
+| r | edge | `T2(B; owns docs/A.md)`, `T3(C; owns docs/a.md)` | stdout `start T2`, `wait T3 T2 docs/a.md`: case is ignored, and the wait line names T3's own entry (added at Build after the fourth Review round of #136, T32) |
 | o | failure | **Trial break 1**: `check_ready` on a, expecting `start T2`, `start T3` | that inner check fails; the outer line is `ok   ROUTE-5.4: trial break: check_ready fails on an output that ignores the overlap` |
 
 ### ROUTE-5.5: The limit
@@ -727,6 +731,13 @@ line given (see the conventions). `<f>` is the fixture's path as passed.
 | ae | failure | `T1(A; dep none; todo)` and then the heading `### T3 Add tests` (no colon after the ID) | the line `tasks.sh: the heading '### T3 Add tests' has no colon after the task ID` (added at Build after the fourth Review round of #136) |
 | af | edge | `T1(A; dep none; todo)` whose description, after a blank line, holds a fenced block (a line of three backticks, the lines `### T7: sample`, `- **Stream:** Z`, `- **Status:** todo`, a closing line of three backticks) | not invalid: stdout `start T1` only, status 0: lines inside a fence are not read, so no T7 exists (added at Build after the fourth Review round of #136) |
 | ag | edge | the af fixture followed by a real `T2(B; dep none; todo)` after the closing fence | not invalid: stdout `start T1`, `start T2`, status 0: the fence closed, so T2 is read normally (added at Build after the fourth Review round of #136) |
+| ah | failure | `T1(A; dep none; todo)`, T2 valid but with a second Owns line after its field list | the line `tasks.sh: T2 has two Owns lines` (added at Build after the fourth Review round of #136, T32) |
+| ai | failure | T2 with the line `- **Depends on:**` and nothing after it | the line `tasks.sh: T2 has an empty Depends on; write none or task IDs` (added at Build after the fourth Review round of #136, T32) |
+| aj | failure | T2 whose Owns line is ``- **Owns:** `b.md`, a.md`` | the line ``tasks.sh: T2 has Owns text outside backticks: '`b.md`, a.md'`` (added at Build after the fourth Review round of #136, T32) |
+| ak | failure | T2 owning `./a.md` | the line `tasks.sh: T2 has an Owns path that is not written plainly: './a.md'` (added at Build after the fourth Review round of #136, T32) |
+| al | failure | T2 owning `` ` a.md` `` (a space inside the backticks) | the line `tasks.sh: T2 has an Owns path that is not written plainly: ' a.md'` (added at Build after the fourth Review round of #136, T32) |
+| am | failure | T1 valid, then the heading `#### T2: Task 2` | the line `tasks.sh: the heading '#### T2: Task 2' is not written as ### T<n>: <title>` (added at Build after the fourth Review round of #136, T32) |
+| an | failure | T1 whose Status line is followed at once by a line of three backticks | the line `tasks.sh: T1 has a line after its Status field that is not a field, a blank line or a heading; keep a field on one line` (added at Build after the fourth Review round of #136, T32) |
 | p | failure | **Trial break 3**: `check_bad` on the valid ROUTE-5.1 a fixture | that inner check fails; the outer line is `ok   ROUTE-5.7: trial break: ...` |
 
 ### ROUTE-6.1: Streams overlap in time
@@ -933,6 +944,16 @@ and F7 (parallel) in the Test stage (the Verified by link).
   its first column with three backticks toggles the fence, a longer run
   included; a fence never closed hides the rest of the file; a `~~~` line or
   an indented backtick line is not a fence. These three are not tested.
+- **ROUTE-5.7 and ROUTE-5.4, no field read twice and no path read two ways
+  (decision 17).** Settled: a field line written twice in a task, an empty
+  Depends on, text other than commas and spaces outside an Owns line's
+  backticks, an Owns path with `./`, `//`, a backslash or a space at either
+  end, and a task heading in another form than `### T<n>:` are invalid
+  (ROUTE-5.7 ah to an, ROUTE-5.2 g, ROUTE-5.4 n). Owns entries are compared
+  ignoring case and an entry holds what starts with it and `/` (ROUTE-5.4 q,
+  r); a doubtful pair waits rather than runs. Still read as written: a
+  longer backtick fence holding a three-backtick line, a `~~~` fence and an
+  unclosed fence (above); `T01` and `T1` are two tasks.
 - **ROUTE-2.3, `route.sh --next implement`.** Two arguments, so not literally a
   "wrong number"; read with `--next` first, it is the `--next` form with a
   missing argument. Settled: usage, not an unknown kind. Both exit 2.

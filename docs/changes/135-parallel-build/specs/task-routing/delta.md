@@ -16,8 +16,9 @@ and exit with status 0. A task starts when its status is `todo`, it is not
 running, every task it depends on is `done`, no running or already chosen
 task is in its stream, no running or already chosen task owns one of its
 files, and fewer than 3 tasks would be running. Two Owns entries overlap
-when they are equal or one is a folder, ending in `/`, that holds the other;
-`none` overlaps nothing.
+when they are equal or one holds the other, ignoring case: a folder, ending
+in `/`, holds what starts with it, and any entry holds what starts with it
+and `/`; `none` overlaps nothing.
 
 #### Scenario ROUTE-5.1: Contract first
 
@@ -67,13 +68,19 @@ when they are equal or one is a folder, ending in `/`, that holds the other;
 - **WHEN** `tasks.sh` runs with invalid input:
   - no arguments
   - a file that does not exist
-  - a task with no Stream, Depends on, Owns or Status line
+  - a task with no Stream, Depends on, Owns or Status line, or with one of
+    its field lines written twice
+  - a task whose Depends on is empty
   - a Stream that is not one capital letter (`A` to `Z`)
   - a task that depends on an ID that is not a task
   - an Owns value that is neither `none` nor a path in backticks
-  - an Owns line with an odd number of backticks
+  - an Owns line with an odd number of backticks, or with text outside its
+    backticks other than commas and spaces
+  - an Owns path that starts with `/`, `./` or `../`, holds `//`, `/./`,
+    `/../` or a backslash, or starts or ends with a space
   - two tasks with the same ID
-  - a `### T<digits>` heading without its colon
+  - a task heading not written `### T<n>: <title>`, such as one without
+    its colon, at another level or indented
   - a line right after a field line that is neither blank, another field
     line nor a heading
 - **THEN** it prints nothing on standard output, names the problem, and

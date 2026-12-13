@@ -78,8 +78,10 @@ Each field is one line `- **<Field>:** <value>`. The line after a field line
 is blank, another field line or a heading; `scripts/tasks.sh` rejects any
 other line there, such as a wrapped value, and an Owns line with an odd
 number of backticks, so no value is misread. Every task has a Stream, Depends
-on, Owns and Status line (Depends on and Owns may say `none`), and its
-heading is `
+on, Owns and Status line, each once (Depends on and Owns may say `none`),
+and its heading is `### T<n>: <title>`. Owns paths are written plainly,
+without `./`, `//` or backslashes, separated by commas. Lines inside a fenced
+code block are not read.
 
 | Field | Rule |
 |---|---|
@@ -88,7 +90,7 @@ heading is `
 | Depends on | Task IDs that must be `done` first, or `none`; the line is required. The dependencies form no cycle. |
 | Kind | One of `design`, `spec`, `test-design` (decides the cases the tests cover and writes `test-design.md`), `implement`, `test-unit`, `test-e2e`, `docs`, `review`. With Complexity, chooses the agent that does the task. |
 | Complexity | `low`, `medium` or `high`. Chooses the agent's model and effort; what each level means for `docs` is in [ROUTE-1](../specs/task-routing/spec.md#requirement-route-1-route-a-task-by-kind-and-complexity). |
-| Owns | The files the task changes, each in backticks on the Owns line, or `none`; the line is required; `scripts/tasks.sh` rejects any other value. Two tasks in different streams should own different files, so parallel work does not conflict; Build checks the overlap itself and holds back a task that overlaps a running one ([ROUTE-5](../specs/task-routing/spec.md)). |
+| Owns | The files the task changes, each in backticks on the Owns line, or `none`; the line is required; `scripts/tasks.sh` rejects any other value. Paths are compared ignoring case, and `docs` holds `docs/a.md` as `docs/` does. Two tasks in different streams should own different files, so parallel work does not conflict; Build checks the overlap itself and holds back a task that overlaps a running one ([ROUTE-5](../specs/task-routing/spec.md)). |
 | Covers | The scenario IDs, in the form of [`specs/README.md`](../specs/README.md#scenario-ids), that the task implements or tests. |
 | Status | `todo` until done. Build sets `done` in the commit that completes the task, or `deferred` with a `## Build: deviation` comment saying why. A task that depends on a `deferred` task is deferred too. On re-entry, a deferred task that review or the return note asks for goes back to `todo`, with the tasks deferred because of it. |
 

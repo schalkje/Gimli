@@ -169,6 +169,16 @@ ADR.
     repository already meets these rules. Added after Review (#136, fourth
     round), on the owner's instruction to return a third time.
 
+17. **No field is read twice and no path is read two ways.** A field line
+    written twice in one task, an empty Depends on, text outside the
+    backticks of an Owns line other than commas and spaces, an Owns path not
+    written plainly (`./`, `//`, a backslash, a space at either end) and a
+    task heading in any other form than `### T<n>:` all exit 2. Owns entries
+    are compared ignoring case, and any entry holds the paths that start
+    with it and `/`, so `docs` and `docs/a.md` overlap: a doubtful pair
+    waits rather than runs. Found by the review task of the fourth round
+    (T32) and fixed by Build in its commit.
+
 ## Where it lands
 
 This section is the plan's Documentation entry.

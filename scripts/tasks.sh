@@ -10,9 +10,11 @@
 # depends on is done, no running or chosen task is in its stream, and no
 # running or chosen task owns one of its files. At most MAX_AGENTS (3) tasks
 # run at once, so at most 3 minus the running tasks get a start line.
-# Owns entries overlap when equal, or when one is a folder (ending in /) that
-# holds the other; none overlaps nothing. Each path is in backticks on the
-# Owns line; any other non-empty value but none is invalid. A running task counts as running
+# Owns entries overlap when equal, or when one holds the other: a folder
+# (ending in /) holds what starts with it, and any entry holds what starts
+# with it and /; case is ignored; none overlaps nothing. Each path is in
+# backticks on the Owns line, separated by commas or spaces; any other text,
+# or a path not written plainly, is invalid. A running task counts as running
 # whatever the file says, and is not done for its dependants.
 # Exit 2 on invalid input. Spec: ROUTE-5 in docs/specs/task-routing/spec.md;
 # scripts/tests/tasks_test.sh checks this script.
@@ -40,15 +42,15 @@ OUT=$(RUNNING="$*" LC_ALL=C awk -v max="$MAX_AGENTS" -v prog="$PROG" -v file="$F
 function trim(s) { gsub(/^[ \t]+|[ \t]+$/, "", s); return s }
 function fail(msg) { print prog ": " msg; failed = 1; exit 2 }
 function isfolder(s) { return substr(s, length(s)) == "/" }
+function holds(a, b) {
+  return (isfolder(a) && index(b, a) == 1) || index(b, a "/") == 1
+}
 function ov(a, b) {
-  if (a == b) return 1
-  if (isfolder(a) && index(b, a) == 1) return 1
-  if (isfolder(b) && index(a, b) == 1) return 1
-  return 0
+  a = tolower(a); b = tolower(b)
+  return a == b || holds(a, b) || holds(b, a)
 }
 function narrower(a, b) {
-  if (a == b) return a
-  if (isfolder(a) && index(b, a) == 1) return b
+  if (tolower(a) != tolower(b) && holds(tolower(a), tolower(b))) return b
   return a
 }
 function field(line, name,    pre) {
@@ -58,9 +60,13 @@ function field(line, name,    pre) {
   return 1
 }
 { sub(/\r$/, "") }
-/^```/ { fence = !fence; next }
+/^```/ {
+  if (!fence && cur != "" && pf != "") fail(cur " has a line after its " pf " field that is not a field, a blank line or a heading; keep a field on one line")
+  fence = !fence; pf = ""; next
+}
 fence { next }
 /^### T[0-9]+([^0-9:]|$)/ { fail("the heading \047" $0 "\047 has no colon after the task ID") }
+/^[ \t]*#+[ \t]+T[0-9]+/ && !/^### T[0-9]+:/ { fail("the heading \047" $0 "\047 is not written as ### T<n>: <title>") }
 /^### T[0-9]+:/ {
   cur = $0
   sub(/^### /, "", cur)
@@ -78,6 +84,7 @@ cur != "" {
   if (pf != "" && $0 ~ /^[ \t]/ && $0 !~ /^[ \t]*$/) fail(cur " has a line after its " pf " field that is indented; keep a field on one line")
   else if (pf != "" && $0 !~ /^[ \t]*$/ && $0 !~ /^#+ / && $0 !~ /^- \*\*(Stream|Depends on|Kind|Complexity|Owns|Covers|Status):\*\*/) fail(cur " has a line after its " pf " field that is not a field, a blank line or a heading; keep a field on one line")
   pf = match($0, /^- \*\*(Stream|Depends on|Kind|Complexity|Owns|Covers|Status):\*\*/) ? substr($0, 5, RLENGTH - 7) : ""
+  if (pf != "") { if ((cur, pf) in seen) fail(cur " has two " pf " lines"); seen[cur, pf] = 1 }
   if (field($0, "Stream")) { if (!(cur in hasS)) { hasS[cur] = 1; stream[cur] = fval } }
   else if (field($0, "Status")) { if (!(cur in hasT)) { hasT[cur] = 1; status[cur] = fval } }
   else if (field($0, "Depends on")) { if (!(cur in hasD)) { hasD[cur] = 1; deps[cur] = fval } }
@@ -87,7 +94,12 @@ cur != "" {
       np = split(fval, parts, "`")
       if (fval != "" && np % 2 == 0) odd[cur] = fval
       for (k = 2; k < np; k += 2)
-        if (parts[k] != "") { no[cur]++; own[cur, no[cur]] = parts[k] }
+        if (parts[k] != "") {
+          no[cur]++; own[cur, no[cur]] = parts[k]
+          if (parts[k] ~ /^[ \t]|[ \t]$|^\.\.?\/|\/\.\.?\/|^\/|\/\// || index(parts[k], "\\")) plain[cur] = parts[k]
+        }
+      if (np > 1)
+        for (k = 1; k <= np; k += 2) { sep = parts[k]; gsub(/[ \t,]/, "", sep); if (sep != "") out[cur] = fval }
       if (!no[cur] && fval != "none" && fval != "") bad[cur] = fval
     }
   }
@@ -106,10 +118,13 @@ END {
     if (stream[t] !~ /^[A-Z]$/) fail(t " has a Stream that is not one capital letter: \047" stream[t] "\047")
     if (status[t] == "") fail(t " has no Status")
     if (!(t in hasD)) fail(t " has no Depends on")
+    if (deps[t] == "") fail(t " has an empty Depends on; write none or task IDs")
     if (!(t in hasO)) fail(t " has no Owns")
     if (status[t] != "todo" && status[t] != "done" && status[t] != "deferred")
       fail(t " has an unknown Status \047" status[t] "\047. Valid: todo done deferred")
     if (t in odd) fail(t " has an Owns line with an odd number of backticks: \047" odd[t] "\047")
+    if (t in out) fail(t " has Owns text outside backticks: \047" out[t] "\047")
+    if (t in plain) fail(t " has an Owns path that is not written plainly: \047" plain[t] "\047")
     if (t in bad) fail(t " has Owns without a path in backticks: \047" bad[t] "\047")
     d = deps[t]
     if (d == "none") d = ""
