@@ -87,7 +87,7 @@ pattern of the file.
 - **Complexity:** high
 - **Owns:** `.claude/skills/build/SKILL.md`
 - **Covers:** ROUTE-3.2, ROUTE-6.3, ROUTE-6.6
-- **Status:** todo
+- **Status:** done
 
 Change step 1, step 4, step 5, step 9, "Retry, escalation and deferral" and
 "Stopping" as design decisions 2 to 5 say: the record changes only by

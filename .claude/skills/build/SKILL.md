@@ -194,14 +194,22 @@ For each task it names:
    git worktree add --detach <main root>/.claude/worktrees/<change worktree name>--<stream letter> <branch>
    ```
 
-   If `git worktree list --porcelain` already lists that path, or the folder
-   exists, an earlier run left it, or a removal in this run failed (step
-   9); no agent uses it, since one task of a stream runs at a time. Remove
-   it with `git worktree remove --force <path>` and run `git worktree prune`
-   before adding it. If it cannot be removed, for example on a locked file,
-   append the lowest `-<n>` (from `-2`) that gives a path not in use. Record
-   either as a deviation. If `git worktree add` still fails, stop as "Stopping" says,
-   naming the error.
+   If `git worktree list --porcelain` already lists that path, or something
+   exists at it, read its entry (ROUTE-6.6). An entry with a `detached`
+   line is Build's leftover:
+   an earlier run left it, or a removal in this run failed (step 9); no
+   agent uses it, since one task of a stream runs at a time. Remove it with
+   `git worktree remove --force <path>` and run `git worktree prune` before
+   adding it. An entry with a `branch` line is not Build's, for example
+   another session's branch whose worktree is named like this one; nor is a
+   folder at the path that `git worktree list` does not list. Leave either
+   as it is. In those two cases, and when a detached leftover cannot be
+   removed, for example on a locked file, append the lowest `-<n>` (from
+   `-2`) that gives a free path: one `git worktree list --porcelain` does not
+   list and with nothing on disk at it. Never remove or change anything at
+   a candidate path; only the stream's own path is cleared. Record a removal
+   as a deviation, and a `-<n>` path as one naming both paths. If
+   `git worktree add` still fails, stop as "Stopping" says, naming the error.
 
    It holds no branch, so nothing is pushed, merged or deleted for it. A
    task running alone in the change's worktree never gets a neighbour:
@@ -230,9 +238,14 @@ For each task it names:
    (`git for-each-ref --format='%(refname) %(objectname)'
    refs/heads/<branch> refs/remotes/origin/<branch>`), and the `HEAD` of
    each stream worktree a running task works in
-   (`git -C <path> rev-parse HEAD`). Record them all before the first agents
-   start and after each of your own commits, and add a new stream
-   worktree's `HEAD` when you make it. Only these are checked. Other
+   (`git -C <path> rev-parse HEAD`), as detached. Record them once, before
+   the first agents start. From then on the record changes only by what you
+   do, never by reading the refs again (ROUTE-3.2): after your own commit,
+   set the change branch and the change worktree's `HEAD` to the new commit
+   (step 9); when you add a stream worktree (step 1), add its `HEAD` as
+   detached; when you remove one, drop it; after your own push, set the
+   remote copy. A ref an agent moved therefore differs from the record at
+   the next check, whenever it moved. Only these are checked. Other
    branches, tags and the stash are not: they are shared by every worktree
    of the repository, so a parallel session working on another change moves
    them, and that must not stop Build. Then call the Agent tool with
@@ -245,9 +258,13 @@ For each task it names:
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
-5. Fetch and read the refs of step 4 again. If any differs from the record,
-   the agent committed, switched or pushed despite its rules, or someone
-   else pushed to this branch: stop, as "Stopping" below says. Otherwise
+5. Fetch and read the refs of step 4 again, and run
+   `git -C <path> symbolic-ref -q HEAD` in each stream worktree of the
+   record. Compare them with the record; do not record what you read. If
+   any ref differs, or that command succeeds in a stream worktree (it is on
+   a branch, even at the recorded commit), the agent committed, switched or
+   pushed despite its rules, or someone else pushed to this branch: stop,
+   as "Stopping" below says. Otherwise
    list what changed with `git status --porcelain --untracked-files=all` in
    the task's worktree; this sees tracked and untracked files in that
    worktree, not gitignored files or files outside it. An agent that reports
@@ -341,11 +358,20 @@ For each task it names:
    `Routed: <agent> <model> <effort>` with what `route.sh` printed, before
    `Refs #<n>`; for an escalated task, `Routed:` names the route that
    finished it, and a line `Escalated-from: <agent> <model> <effort>` under
-   it names the routed one. Then remove the task's stream worktree, if it
-   has one, with `git worktree remove --force <path>`; if that fails, for
+   it names the routed one. Right before `git commit`, fetch and check the
+   refs and that every stream worktree is still detached, as step 5 does; a
+   difference stops Build, as "Stopping" says. Right after it, check that
+   `git rev-parse HEAD^` is the recorded `HEAD` of the change's worktree and
+   that `git symbolic-ref --short HEAD` still prints the change branch; if
+   not, a ref moved between the check and the commit: stop, as "Stopping"
+   says, naming the change branch. Only then update the record (step 4):
+   the change branch and the change worktree's `HEAD` are the new commit.
+   Then remove the task's stream worktree, if it
+   has one, with `git worktree remove --force <path>`, and drop it from the
+   record; if the removal fails, for
    example on a locked file, keep the path for the report (step 6); a later
-   task of that stream gets a free path as step 1 says. Record the refs
-   (step 4) and choose the tasks again.
+   task of that stream gets a free path as step 1 says. Choose the tasks
+   again.
 
 **Retry, escalation and deferral (ROUTE-8).** Returning a task, here or in
 step 5, is a new Agent call as in step 4, in the background when other tasks
@@ -363,23 +389,29 @@ meanwhile.
   deferral as a deviation.
 
 To defer a task, revert every change its agent made (remove its stream
-worktree with `git worktree remove --force`, or in the change's worktree
-restore and delete what step 5 listed), set it and every task that depends
-on it to `deferred` with a deviation entry each, and commit only that status
-change in the change's worktree, so the next task starts from a clean tree.
-Then record the refs and choose the tasks again, as after step 9.
+worktree with `git worktree remove --force` and drop it from the record, or
+in the change's worktree restore and delete what step 5 listed), set it and
+every task that depends on it to `deferred` with a deviation entry each, and
+commit only that status change in the change's worktree, so the next task
+starts from a clean tree. Check right before and right after that commit,
+and update the record, as step 9 says. Then choose the tasks again, as after
+step 9.
 
-**Stopping (ROUTE-3.2).** When a ref moved (step 5), the change's worktree
+**Stopping (ROUTE-3.2).** When a ref moved or a stream worktree is on a
+branch (step 5, or before or after a commit of step 9 or a deferral), the change's worktree
 held a path no running task owns, in step 5 or before a patch, or a patch
 did not apply (step 8), a stream worktree could not be added (step 1), or
 `tasks.sh` exited with status 2 while agents ran: start
 nothing more and return nothing to an agent; wait for the agents still
 running, checking each report's processes (step 6); commit nothing more and
-change nothing in the change's worktree; remove every stream worktree with
-`git worktree remove --force`. Do not publish, push or move the stage, in an
+change nothing in the change's worktree; remove every stream worktree this
+run added with `git worktree remove --force`, also one on a branch, and
+delete no branch; leave alone what step 1 left alone. Do not publish, push
+or move the stage, in an
 interactive or a non-interactive run. Post one `## Build: incomplete`
-comment naming the ref that moved (a stream worktree's `HEAD` by the
-worktree's path), the paths found in the change's worktree, or the task
+comment naming the ref that moved (a stream worktree's `HEAD`, or a stream
+worktree on a branch, by the worktree's path; the change branch when a
+commit's parent was not the recorded `HEAD`), the paths found in the change's worktree, or the task
 whose patch did not apply, and the tasks whose work was discarded or left
 uncommitted, which stay `todo`, for the user to resolve. Then report, as
 step 6 says.
