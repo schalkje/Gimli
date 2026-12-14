@@ -29,7 +29,7 @@ Write the line `Fixture T1` to the file.
 - **Complexity:** low
 - **Owns:** `docs/fixtures/g5-b.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 First write the line `start <time>` to your file, with the time from `date -u +%Y-%m-%dT%H:%M:%SZ`. Then wait until the file `C:/Users/jeroe/AppData/Local/Temp/claude/s/153445414074/scratchpad/fx/go-G5` exists, checking every 2 seconds, in Bash calls shorter than 2 minutes, for at most 15 minutes in total. Then append `go seen <time>` if it exists, or `go timed out <time>` if not, and then the line `Fixture T2`.
 
