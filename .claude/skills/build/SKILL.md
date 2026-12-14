@@ -232,14 +232,15 @@ For each task it names:
    it. For a stream worktree, add that it is a fresh checkout without
    gitignored files, such as dependency installs, and that other tasks run
    at the same time in other worktrees.
-4. Run `git fetch origin`, then record, in the change's worktree, its branch
+4. The first time you reach this step, run `git fetch origin` and record,
+   in the change's worktree, its branch
    (`git symbolic-ref --short HEAD`) and `HEAD` (`git rev-parse HEAD`), the
    change branch and its remote copy with their commits
    (`git for-each-ref --format='%(refname) %(objectname)'
    refs/heads/<branch> refs/remotes/origin/<branch>`), and the `HEAD` of
    each stream worktree a running task works in
    (`git -C <path> rev-parse HEAD`), as detached. Record them once, before
-   the first agents start. From then on the record changes only by what you
+   the first agents start; on later passes do not record again. From then on the record changes only by what you
    do, never by reading the refs again (ROUTE-3.2): after your own commit,
    set the change branch and the change worktree's `HEAD` to the new commit
    (step 9); when you add a stream worktree (step 1), add its `HEAD` as
@@ -413,7 +414,8 @@ comment naming the ref that moved (a stream worktree's `HEAD`, or a stream
 worktree on a branch, by the worktree's path; the change branch when a
 commit's parent was not the recorded `HEAD`), the paths found in the change's worktree, or the task
 whose patch did not apply, and the tasks whose work was discarded or left
-uncommitted, which stay `todo`, for the user to resolve. Then report, as
+uncommitted, which stay `todo`, and, when a commit's parent was not the
+recorded `HEAD`, the commit Build made and its task, for the user to resolve. Then report, as
 step 6 says.
 
 A change planned as a comment, without a change folder, is not routed: you

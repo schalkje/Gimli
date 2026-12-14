@@ -82,7 +82,9 @@ ROUTE-6.6 states the path rule.
 This section is the plan's Documentation entry.
 
 - `docs/specs/task-routing/spec.md`: ROUTE-3.2 modified (a stream worktree
-  that is no longer detached is a moved ref), ROUTE-6.6 added.
+  that is no longer detached is a moved ref), ROUTE-6.6 added, ROUTE-6.3
+  modified to count only the stream worktrees the run added (found by the
+  review task T7).
 - `scripts/tasks.sh`: decision 1.
 - `scripts/tests/tasks_test.sh`: ROUTE-5.7 case z expects exit 2.
 - `.claude/skills/build/SKILL.md`: step 1 (decision 5), step 4 (decision 2

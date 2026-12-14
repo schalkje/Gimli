@@ -5,7 +5,7 @@
 #
 # Covers ROUTE-5.1 to ROUTE-5.7 in docs/specs/task-routing/spec.md. The cases
 # are those of docs/changes/135-parallel-build/test-design.md, and the ROUTE-5.7
-# cases ao to au those of docs/changes/165-stream-worktree-gaps/test-design.md.
+# cases ao to at and the trial break au those of docs/changes/165-stream-worktree-gaps/test-design.md.
 # Prints one line
 # per check and a summary; exits 1 if any check fails. Fixtures are written to
 # a temporary directory. Uses no network, no gh and no git.

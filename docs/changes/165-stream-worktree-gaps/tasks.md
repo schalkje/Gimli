@@ -118,7 +118,7 @@ is left alone, as "Where it lands" in `design.md` says.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** ROUTE-3.2, ROUTE-5.7, ROUTE-6.6
-- **Status:** todo
+- **Status:** done
 
 Check the diff against `design.md`, the delta and the architecture
 principles, and that the Build skill, the spec and `agents.md` say the same
