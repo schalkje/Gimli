@@ -15,6 +15,7 @@ completes it. The format is in
 | D | T5 | The `/build` skill |
 | E | T6 | Docs |
 | F | T7 | Review of the whole change |
+| G | T8 | The Verified by lines, from Review |
 
 ### T1: Apply the task routing delta
 
@@ -123,3 +124,19 @@ is left alone, as "Where it lands" in `design.md` says.
 Check the diff against `design.md`, the delta and the architecture
 principles, and that the Build skill, the spec and `agents.md` say the same
 thing. Run `scripts/trace.sh` and report its result.
+
+### T8: Verified by lines for ROUTE-3.2 and ROUTE-6.6
+
+- **Stream:** G
+- **Depends on:** T7
+- **Kind:** spec
+- **Complexity:** low
+- **Owns:** `docs/specs/task-routing/spec.md`
+- **Covers:** ROUTE-3.2, ROUTE-6.6
+- **Status:** todo
+
+Review returned the change: the Verified by lines of ROUTE-3.2 and ROUTE-6.6
+still say `not yet` although the fixture runs in the Test stage verified
+them. Replace them with the fixture links, keeping ROUTE-3.2's earlier
+evidence and its parent-of-commit clause `not yet`, as test design case g
+says.
