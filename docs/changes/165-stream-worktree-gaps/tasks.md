@@ -39,7 +39,7 @@ Verified by line.
 - **Complexity:** high
 - **Owns:** `docs/changes/165-stream-worktree-gaps/test-design.md`
 - **Covers:** ROUTE-3.2, ROUTE-5.7, ROUTE-6.6
-- **Status:** todo
+- **Status:** done
 
 Write the cases. For ROUTE-5.7, the changed case z of `tasks_test.sh`: an
 Owns line with no value exits 2, prints nothing on standard output and names
