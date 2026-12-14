@@ -133,7 +133,7 @@ thing. Run `scripts/trace.sh` and report its result.
 - **Complexity:** low
 - **Owns:** `docs/specs/task-routing/spec.md`
 - **Covers:** ROUTE-3.2, ROUTE-6.6
-- **Status:** todo
+- **Status:** done
 
 Review returned the change: the Verified by lines of ROUTE-3.2 and ROUTE-6.6
 still say `not yet` although the fixture runs in the Test stage verified
