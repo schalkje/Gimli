@@ -59,7 +59,7 @@ hits the AC2 window and what is captured, and name the trial break.
 - **Complexity:** low
 - **Owns:** `scripts/tasks.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Make an empty Owns value exit 2 with
 `T<n> has an empty Owns; write none or paths in backticks`, as design

@@ -90,7 +90,7 @@ cur != "" {
   else if (field($0, "Depends on")) { if (!(cur in hasD)) { hasD[cur] = 1; deps[cur] = fval } }
   else if (field($0, "Owns")) {
     if (!(cur in hasO)) {
-      hasO[cur] = 1
+      hasO[cur] = 1; ownsv[cur] = fval
       np = split(fval, parts, "`")
       if (fval != "" && np % 2 == 0) odd[cur] = fval
       for (k = 2; k < np; k += 2)
@@ -100,7 +100,7 @@ cur != "" {
         }
       if (np > 1)
         for (k = 1; k <= np; k += 2) { sep = parts[k]; gsub(/[ \t,]/, "", sep); if (sep != "") out[cur] = fval }
-      if (!no[cur] && fval != "none" && fval != "") bad[cur] = fval
+      if (!no[cur] && fval != "none") bad[cur] = fval
     }
   }
 }
@@ -120,6 +120,7 @@ END {
     if (!(t in hasD)) fail(t " has no Depends on")
     if (deps[t] == "") fail(t " has an empty Depends on; write none or task IDs")
     if (!(t in hasO)) fail(t " has no Owns")
+    if (hasO[t] && ownsv[t] == "") fail(t " has an empty Owns; write none or paths in backticks")
     if (status[t] != "todo" && status[t] != "done" && status[t] != "deferred")
       fail(t " has an unknown Status \047" status[t] "\047. Valid: todo done deferred")
     if (t in odd) fail(t " has an Owns line with an odd number of backticks: \047" odd[t] "\047")
