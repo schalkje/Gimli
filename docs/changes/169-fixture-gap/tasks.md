@@ -53,6 +53,6 @@ Write the line `Fixture T3` to the file.
 - **Complexity:** low
 - **Owns:** `docs/fixtures/g5-d.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write the line `Fixture T4` to the file.
