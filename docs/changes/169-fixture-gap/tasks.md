@@ -17,7 +17,7 @@ Part of the [change folder](design.md).
 - **Complexity:** low
 - **Owns:** `docs/fixtures/g5-a.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write the line `Fixture T1` to the file.
 
