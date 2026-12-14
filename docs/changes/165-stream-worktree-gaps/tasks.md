@@ -73,7 +73,7 @@ decision 1 says. Keep POSIX shell and awk, bash 3.2 safe.
 - **Complexity:** low
 - **Owns:** `scripts/tests/tasks_test.sh`
 - **Covers:** ROUTE-5.7
-- **Status:** todo
+- **Status:** done
 
 Change case z to expect exit 2, nothing on standard output and the task
 named, and add the cases of `test-design.md` for ROUTE-5.7, in the existing

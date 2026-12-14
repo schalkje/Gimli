@@ -4,7 +4,9 @@
 #   sh scripts/tests/tasks_test.sh
 #
 # Covers ROUTE-5.1 to ROUTE-5.7 in docs/specs/task-routing/spec.md. The cases
-# are those of docs/changes/135-parallel-build/test-design.md. Prints one line
+# are those of docs/changes/135-parallel-build/test-design.md, and the ROUTE-5.7
+# cases ao to au those of docs/changes/165-stream-worktree-gaps/test-design.md.
+# Prints one line
 # per check and a summary; exits 1 if any check fails. Fixtures are written to
 # a temporary directory. Uses no network, no gh and no git.
 
@@ -570,7 +572,7 @@ Part of the fixture.
 - **Covers:** none
 - **Status:** todo
 EOF
-check_ready $ID "z: an empty Owns value" "start T1" "$T/z.md"
+check_bad $ID "z: an empty Owns value" "tasks.sh: T1 has an empty Owns; write none or paths in backticks" ready "$T/z.md"
 cat >"$T/aa.md" <<'EOF'
 # Tasks: fixture
 
@@ -814,6 +816,22 @@ sed 's/^### T2:/#### T2:/' "$F" >"$T/am.md"
 check_bad $ID "am: a task heading at another level" "tasks.sh: the heading '#### T2: Task 2' is not written as ### T<n>: <title>" ready "$T/am.md"
 awk '{ print } /^- \*\*Status:\*\*/ && !d { print "```"; d = 1 }' "$F" >"$T/an.md"
 check_bad $ID "an: a fence right after a field line" "tasks.sh: T1 has a line after its Status field that is not a field, a blank line or a heading; keep a field on one line" ready "$T/an.md"
+# ao to at: an empty Owns value (ROUTE-5.7, docs/changes/165-stream-worktree-gaps/test-design.md)
+fx "T1|A|none|todo|" "T2|B|T1|todo|=  "
+check_bad $ID "ao: Owns with three spaces only" "tasks.sh: T2 has an empty Owns; write none or paths in backticks" ready "$F"
+fx "T1|A|none|todo|" "T2|B|T1|todo|="
+awk '{ if ($0 == "- **Owns:** ") printf "- **Owns:**\t\n"; else print }' "$F" >"$T/ap.md"
+check_bad $ID "ap: Owns with one tab only" "tasks.sh: T2 has an empty Owns; write none or paths in backticks" ready "$T/ap.md"
+cp "$T/z.md" "$T/aq.md"
+crlf "$T/aq.md"
+check_bad $ID "aq: empty Owns in a CRLF file" "tasks.sh: T1 has an empty Owns; write none or paths in backticks" ready "$T/aq.md"
+fx "T1|A|none|done|=" "T2|B|T1|todo|"
+check_bad $ID "ar: done task with empty Owns blocks its dependant" "tasks.sh: T1 has an empty Owns; write none or paths in backticks" ready "$F"
+fx "T1|A|none|todo|=  none  "
+check_ready $ID "as: Owns none with spaces around" "start T1" "$F"
+fx "T1|A|none|todo|" "T2|B|T1|todo|=\`\`"
+check_bad $ID "at: Owns of two backticks" "tasks.sh: T2 has Owns without a path in backticks: '\`\`'" ready "$F"
+trial $ID "check_ready fails on an empty Owns value" check_ready $ID x "start T1" "$T/z.md"
 trial $ID "check_bad fails on a valid file" check_bad $ID x "$USAGE" ready "$V"
 
 echo
