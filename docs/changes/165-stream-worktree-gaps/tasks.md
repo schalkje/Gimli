@@ -24,7 +24,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/specs/task-routing/spec.md`
 - **Covers:** ROUTE-3.2, ROUTE-6.6
-- **Status:** todo
+- **Status:** done
 
 Replace ROUTE-3.2 with the delta's MODIFIED text, keeping its ID and its
 Verified by links, and add `not yet: verified by a fixture run in the Test

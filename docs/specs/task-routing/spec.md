@@ -124,12 +124,15 @@ task to the agent, model and effort `route.sh` gives, starting the tasks
   with what `route.sh` gave
 - **AND** the change branch, the branch's remote copy, the `HEAD` of the
   change's worktree and the `HEAD` of every stream worktree are as Build
-  last left them; if not, Build starts nothing more, commits nothing more,
+  last left them, and every stream worktree is still detached, when Build
+  handles a report, right before each of its own commits, and in the parent
+  of that commit; if not, Build starts nothing more, commits nothing more,
   removes the stream worktrees, and stops without publishing and reports
-  it. Other branches, tags and the stash, which parallel sessions move, are
-  not checked.
+  it. "As Build last left them" changes only by Build's own commits, pushes
+  and stream worktrees, never by reading the refs again. Other branches,
+  tags and the stash, which parallel sessions move, are not checked.
 
-**Verified by:** [fixture #141](https://github.com/schalkje/Gimli/issues/141#issuecomment-7669569348): while two agents ran, other branches, a tag and the stash moved and Build committed every task; [fixture #145](https://github.com/schalkje/Gimli/issues/145#issuecomment-7669610141), [fixture #147](https://github.com/schalkje/Gimli/issues/147#issuecomment-7669616574), [fixture #149](https://github.com/schalkje/Gimli/issues/149#issuecomment-7669638935) and [fixture #151](https://github.com/schalkje/Gimli/issues/151#issuecomment-7669633475): a commit on the change branch, on a stream worktree's HEAD, on the remote branch, and a switch of the change worktree each made Build stop with `## Build: incomplete` and publish nothing; [fixture #137](https://github.com/schalkje/Gimli/issues/137#issuecomment-7669556731): a one-stream build committed as before (Test comment of PR #136). Earlier evidence, before this change: [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): while `/build 127`'s first agent was held, another worktree's branch got a commit, a new branch was pushed to `origin` and the start checkout's `main` got a commit, and Build went on to commit all three tasks with their `Routed:` lines; [fixture #128](https://github.com/schalkje/Gimli/issues/128#issuecomment-7460265593): a commit on the change branch during the hold made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #125); [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
+**Verified by:** not yet: verified by a fixture run in the Test stage of #165. Earlier evidence: [fixture #141](https://github.com/schalkje/Gimli/issues/141#issuecomment-7669569348): while two agents ran, other branches, a tag and the stash moved and Build committed every task; [fixture #145](https://github.com/schalkje/Gimli/issues/145#issuecomment-7669610141), [fixture #147](https://github.com/schalkje/Gimli/issues/147#issuecomment-7669616574), [fixture #149](https://github.com/schalkje/Gimli/issues/149#issuecomment-7669638935) and [fixture #151](https://github.com/schalkje/Gimli/issues/151#issuecomment-7669633475): a commit on the change branch, on a stream worktree's HEAD, on the remote branch, and a switch of the change worktree each made Build stop with `## Build: incomplete` and publish nothing; [fixture #137](https://github.com/schalkje/Gimli/issues/137#issuecomment-7669556731): a one-stream build committed as before (Test comment of PR #136). Earlier evidence, before this change: [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): while `/build 127`'s first agent was held, another worktree's branch got a commit, a new branch was pushed to `origin` and the start checkout's `main` got a commit, and Build went on to commit all three tasks with their `Routed:` lines; [fixture #128](https://github.com/schalkje/Gimli/issues/128#issuecomment-7460265593): a commit on the change branch during the hold made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #125); [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): each task committed with its `Routed:` line, no ref moved.
 
 #### Scenario ROUTE-3.3: File outside the task
 
@@ -322,6 +325,18 @@ that owns it.
   as ROUTE-3.2 says
 
 **Verified by:** [fixture #161](https://github.com/schalkje/Gimli/issues/161#issuecomment-7671827694): T2's own files written into the change worktree during its first and second attempts were restored and deleted by path, Build did not stop, and T2 was escalated to `gimli-implement sonnet medium`; [fixture #163](https://github.com/schalkje/Gimli/issues/163#issuecomment-7671865490): a file no running task owns made Build stop with `## Build: incomplete` and publish nothing (Test comment of PR #136).
+
+#### Scenario ROUTE-6.6: A stream worktree path in use
+
+- **GIVEN** a stream worktree path that `git worktree list` already names
+- **WHEN** Build makes the stream worktree for a task
+- **THEN** Build removes the entry and adds the stream worktree there only
+  when the entry is a detached worktree
+- **AND** when the entry holds a branch, or the path is a folder that is no
+  worktree, Build leaves it as it is, adds the stream worktree at the lowest
+  free `-<n>` path from `-2`, and records a deviation naming both paths
+
+**Verified by:** not yet: verified by a fixture run in the Test stage of #165.
 
 ### Requirement ROUTE-7: Name a stronger route
 
