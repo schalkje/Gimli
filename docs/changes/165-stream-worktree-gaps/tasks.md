@@ -104,7 +104,7 @@ stream must read as the same procedure as before.
 - **Complexity:** low
 - **Owns:** `docs/architecture/agents.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In "How Build uses an agent", item 4, add that a stream worktree no longer
 detached also stops Build, and that a stream path held by another worktree
