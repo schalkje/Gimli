@@ -41,7 +41,7 @@ First write the line `start <time>` to your file, with the time from `date -u +%
 - **Complexity:** low
 - **Owns:** `docs/fixtures/g5-c.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write the line `Fixture T3` to the file.
 
