@@ -70,15 +70,23 @@ follow, the agent reads when it needs it.
    deletes it and counts that task's attempt as failed. A file that no running
    task owns stops Build ([task routing spec](../specs/task-routing/spec.md),
    ROUTE-6.5).
-   If the change branch, its remote copy or the worktree's HEAD moved while
-   the agent ran, or a stream worktree's HEAD, Build stops without
-   publishing, removes the stream worktrees and reports it instead of
-   repairing it. Other branches, tags and the stash are shared by every
-   worktree and moved by parallel sessions, so the check ignores them
-   ([task routing spec](../specs/task-routing/spec.md), ROUTE-3.2). The check sees tracked and untracked files in the
-   change's worktree, not gitignored files or files outside it. A task the agent cannot finish is fixed by Build as a
-   deviation, with a `Fixed-by: build` line in its commit, or deferred with
-   the agent's changes reverted.
+   Build checks the change branch, its remote copy, the worktree's HEAD and
+   each stream worktree's HEAD when it handles a report, and right before and
+   right after each of its own commits. If one of them moved, or a stream
+   worktree is no longer detached, Build stops without publishing, removes
+   the stream worktrees and reports it instead of repairing it. The record
+   changes only by Build's own commits, pushes and stream worktrees. Other
+   branches, tags and the stash are shared by every worktree and moved by
+   parallel sessions, so the check ignores them
+   ([task routing spec](../specs/task-routing/spec.md), ROUTE-3.2).
+   Build removes an existing entry at a stream worktree path only when it is
+   a detached worktree. A worktree on a branch there, or a folder that is no
+   worktree, belongs to someone else: Build leaves it and uses the next free
+   `-<n>` path ([task routing spec](../specs/task-routing/spec.md), ROUTE-6.6).
+   The check sees tracked and untracked files in the change's worktree, not
+   gitignored files or files outside it. A task the agent cannot finish is
+   fixed by Build as a deviation, with a `Fixed-by: build` line in its commit,
+   or deferred with the agent's changes reverted.
 5. Build checks each process in the report's `Processes started:` line
    ([Processes](#processes); [scenario ROUTE-3.4](../specs/task-routing/spec.md#scenario-route-34-process-left-running)).
    For each PID it runs `tasklist /FI "PID eq <pid>"` on Windows or

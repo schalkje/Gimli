@@ -146,3 +146,4 @@ ADDED, MODIFIED and REMOVED.
 | [`102-skill-worktrees`](102-skill-worktrees/design.md) | #102: stage skills work in the change's worktree |
 | [`81-trigger-guard`](81-trigger-guard/design.md) | #81: notes and comments do not start claude.yml by accident |
 | [`135-parallel-build`](135-parallel-build/design.md) | #135: Build runs the streams of a change folder in parallel |
+| [`165-stream-worktree-gaps`](165-stream-worktree-gaps/design.md) | #165: close the stream worktree and Owns gaps left by #136 |
