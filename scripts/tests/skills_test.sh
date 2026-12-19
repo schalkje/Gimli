@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Test the frontmatter and preamble of the stage skills in .claude/skills.
+# Test the frontmatter and preamble of the skills in skills/ (the plugin's).
 #
 #   sh scripts/tests/skills_test.sh
 #   SKILLS_DIR=<folder> sh scripts/tests/skills_test.sh
@@ -10,8 +10,8 @@
 # review cite the preamble's section "The change's worktree"; SKILL-10.2: the
 # preamble has a section headed "No accidental trigger" and no file under the
 # skills folder contains the at-sign followed by claude, in any case). First
-# checks the real skills folder (SKILLS_DIR, default .claude/skills under the
-# repository root), then runs fixture folders built in a temporary directory
+# checks the real skills folder (SKILLS_DIR, default skills/ under the
+# repository root; SKILL-2.2 applies to the stage skills, not to setup), then runs fixture folders built in a temporary directory
 # to show that the checker rejects what it must reject and accepts what it
 # must accept. Prints one line per check and a summary; exits 1 if any check
 # fails. Uses no network and no gh.
@@ -20,7 +20,7 @@ set -u
 
 HERE=$(dirname "$0")
 ROOT=$(cd "$HERE/../.." && pwd)
-SKILLS_DIR=${SKILLS_DIR:-$ROOT/.claude/skills}
+SKILLS_DIR=${SKILLS_DIR:-$ROOT/skills}
 
 PASS=0
 FAIL=0
@@ -78,6 +78,8 @@ check_skills() {
     else
       echo "ok SKILL-2.1: $_skill does not set disable-model-invocation"
     fi
+    # SKILL-2.2 applies to stage skills; skills/setup/ is a skill, not a stage.
+    if [ "$_skill" != setup ]; then
     _stage=$(expected_stage "$_f")
     _cite=no
     grep -q -F '_shared/preamble.md' "$_f" && _cite=yes
@@ -91,6 +93,7 @@ check_skills() {
     fi
     if [ "$_cite" = yes ] && [ -n "$_stage" ]; then
       echo "ok SKILL-2.2: $_skill cites _shared/preamble.md and names stage:$_stage"
+    fi
     fi
     # SKILL-9.5: match on the file with CR, LF and tab turned into spaces and
     # runs of spaces squeezed, so a line break or CRLF does not hide a command.
@@ -308,6 +311,10 @@ mkdir -p "$T/no-skill-md/demo"
 echo "Notes only." > "$T/no-skill-md/demo/notes.md"
 body | sed 's|^Follow .*|Read the rules.|' | place both-wrong demo
 
+# setup is not a stage skill: SKILL-2.2 does not apply, SKILL-2.1 still does.
+printf -- '---\nname: setup\ndescription: Set up.\n---\n\nNo stage here.\n' | place setup-skill setup
+flag_line true | place setup-flagged setup
+
 # SKILL-2.1 cases.
 check_is 1 "$T/flagged" "$T/o.flagged" "FAIL SKILL-2.1: demo sets disable-model-invocation in its frontmatter"
 verdict SKILL-2.1 "flagged fixture is rejected" $?
@@ -356,6 +363,17 @@ check_is 1 "$T/nope" "$T/o.nope" "FAIL SKILL-2.1: no skills found in $T/nope" ||
 verdict SKILL-2.1 "a folder with no skills is rejected" "$_none"
 
 # SKILL-2.2 cases.
+_su=0
+run_case "$T/setup-skill" "$T/o2.setup"
+[ "$RUN_STATUS" -eq 0 ] || _su=1
+grep -q 'SKILL-2.2' "$T/o2.setup" && _su=1
+verdict SKILL-2.2 "skills/setup is not held to a stage" "$_su"
+
+_su=0
+run_case "$T/setup-flagged" "$T/o2.setup2"
+grep -q '^FAIL SKILL-2.1: setup sets' "$T/o2.setup2" || _su=1
+verdict SKILL-2.1 "setup is still checked for the flag" "$_su"
+
 check_is 0 "$T/compliant" "$T/o2.compliant" "ok SKILL-2.2: demo cites _shared/preamble.md and names stage:build"
 verdict SKILL-2.2 "compliant fixture is accepted" $?
 

@@ -156,7 +156,7 @@ asks before passing `--ruleset`.
 - **Complexity:** medium
 - **Owns:** `scripts/tests/plugin_test.sh`, `scripts/tests/skills_test.sh`, `scripts/tests/route_test.sh`
 - **Covers:** INSTALL-1.1, INSTALL-1.2, INSTALL-1.3, INSTALL-1.4, INSTALL-1.5, INSTALL-4.1, INSTALL-4.2
-- **Status:** todo
+- **Status:** done
 
 Write `plugin_test.sh` for INSTALL-1 and INSTALL-4 from the test design. It
 runs `claude plugin validate .` only when `claude` is on the path. Point
