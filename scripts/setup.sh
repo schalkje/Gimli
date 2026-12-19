@@ -7,8 +7,10 @@
 # the workflows of templates/workflows/ with the Gimli ref filled in, the
 # stage:*, risk:* and lesson labels, .claude/settings.json pinning the gimli
 # marketplace to the ref, and templates/CLAUDE.gimli.md in CLAUDE.md between
-# <!-- gimli:begin --> and <!-- gimli:end -->. Applies the protect-main
-# ruleset through protect-main.sh only with --ruleset.
+# <!-- gimli:begin --> and <!-- gimli:end -->, in the line ending of the file
+# (that of its first line, LF for a new one), and the line .claude/worktrees/
+# in .gitignore, so that Build's worktrees are not committed. Applies the
+# protect-main ruleset through protect-main.sh only with --ruleset.
 #
 # The ref defaults to v<version> of .claude-plugin/plugin.json. Prints one
 # line per item, "<item>: <status>", the status being created, updated,
@@ -29,6 +31,7 @@ PLUGIN=$(cd "$HERE/.." && pwd)
 
 NL='
 '
+CR=$(printf '\r')
 BEGIN_MARK='<!-- gimli:begin -->'
 END_MARK='<!-- gimli:end -->'
 LABELS="stage:refine stage:plan stage:build stage:test stage:evidence stage:assess stage:review stage:merge risk:low risk:medium risk:high risk:critical lesson"
@@ -341,7 +344,24 @@ settings() {
 
 settings
 
+# crlf: standard input with every line ended in CRLF, an unended last line
+# included.
+crlf() {
+  awk '{ printf "%s\r\n", $0 }'
+}
+
+# first_crlf <file>: succeed if the first line of the file ends in CRLF.
+first_crlf() {
+  _h=$(head -n 1 "$1" | od -An -v -tx1 | tr -d ' \n')
+  case $_h in
+    (*0d0a) return 0 ;;
+  esac
+  return 1
+}
+
 # CLAUDE.md: the template between the markers; the rest of the file is kept.
+# The file's line ending is that of its first line; with CRLF every line of
+# the file written ends in CRLF.
 claude_md() {
   _f=$TOP/CLAUDE.md
   _tpl=$PLUGIN/templates/CLAUDE.gimli.md
@@ -356,36 +376,55 @@ claude_md() {
     fail CLAUDE.md "$_f exists and is not a file"
     return 0
   fi
+  _crlf=''
+  if first_crlf "$_f"; then
+    _crlf=1
+  fi
   _marks=$(awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
     { gsub(/\r/, "") }
     $0 == b { printf "b%d ", NR }
     $0 == e { printf "e%d ", NR }' "$_f")
   set -- $_marks
   if [ $# -eq 0 ]; then
-    _c=$(cat "$_f"; echo x)
-    _c=${_c%x}
-    if [ -n "$_c" ]; then
-      case $_c in
-        *"$NL") ;;
-        *) _c=$_c$NL ;;
-      esac
-      _c=$_c$NL
+    if [ -n "$_crlf" ]; then
+      _c=$(tr -d '\r' < "$_f" | crlf; echo x)
+      _c=${_c%x}
+      _new="$_c$CR$NL$(printf '%s' "$_block" | crlf; echo x)"
+    else
+      _c=$(cat "$_f"; echo x)
+      _c=${_c%x}
+      if [ -n "$_c" ]; then
+        case $_c in
+          *"$NL") ;;
+          *) _c=$_c$NL ;;
+        esac
+        _c=$_c$NL
+      fi
+      _new="$_c${_block}x"
     fi
-    _new="$_c${_block}x"
   elif [ $# -eq 2 ] && [ "${1#b}" != "$1" ] && [ "${2#e}" != "$2" ]; then
     _b=${1#b}
     _e=${2#e}
-    _cur=$(awk -v b="$_b" -v e="$_e" 'NR > b && NR < e' "$_f" | tr -d '\r'; echo x)
-    if [ "$_cur" = "$_lines" ]; then
+    if [ -n "$_crlf" ]; then
+      # Byte for byte, the markers included: a block in LF is repaired.
+      _cur=$(head -n "$_e" "$_f" | tail -n +"$_b"; echo x)
+      _want=$(printf '%s' "$_block" | crlf; echo x)
+    else
+      _cur=$(awk -v b="$_b" -v e="$_e" 'NR > b && NR < e' "$_f" | tr -d '\r'; echo x)
+      _want=$_lines
+    fi
+    if [ "$_cur" = "$_want" ]; then
       item CLAUDE.md unchanged
       return 0
     fi
     _new=$(
-      if [ "$_b" -gt 1 ]; then
-        head -n $((_b - 1)) "$_f"
-      fi
-      printf '%s' "$_block"
-      tail -n +$((_e + 1)) "$_f"
+      {
+        if [ "$_b" -gt 1 ]; then
+          head -n $((_b - 1)) "$_f"
+        fi
+        printf '%s' "$_block"
+        tail -n +$((_e + 1)) "$_f"
+      } | if [ -n "$_crlf" ]; then tr -d '\r' | crlf; else cat; fi
       echo x
     )
   else
@@ -400,6 +439,47 @@ claude_md() {
 }
 
 claude_md
+
+# .gitignore: the line .claude/worktrees/ at its end, so that Build's
+# worktrees are not committed. The file is kept byte for byte and only added
+# to, in its own line ending (that of its first line). A line counts as the
+# entry when, without CR, it is .claude/worktrees/ with or without the leading
+# and the trailing slash.
+gitignore() {
+  _f=$TOP/.gitignore
+  if [ ! -e "$_f" ]; then
+    if write "$_f" ".claude/worktrees/${NL}x"; then
+      item .gitignore created
+    else
+      fail .gitignore "cannot write $_f"
+    fi
+    return 0
+  fi
+  if [ ! -f "$_f" ]; then
+    fail .gitignore "$_f exists and is not a file"
+    return 0
+  fi
+  if tr -d '\r' < "$_f" | grep -Eqx '/?\.claude/worktrees/?'; then
+    item .gitignore unchanged
+    return 0
+  fi
+  _eol=$NL
+  if first_crlf "$_f"; then
+    _eol=$CR$NL
+  fi
+  _pre=''
+  _last=$(tail -c 1 "$_f" | od -An -v -tx1 | tr -d ' \n')
+  if [ -n "$_last" ] && [ "$_last" != 0a ]; then
+    _pre=$_eol
+  fi
+  if (printf '%s' "$_pre.claude/worktrees/$_eol" >> "$_f") 2>/dev/null; then
+    item .gitignore updated
+  else
+    fail .gitignore "cannot write $_f"
+  fi
+}
+
+gitignore
 
 # The ruleset, only when asked: it changes the repository's settings.
 if [ -z "$RULESET" ]; then

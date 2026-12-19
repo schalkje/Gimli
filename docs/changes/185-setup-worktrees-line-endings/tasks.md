@@ -58,7 +58,7 @@ trial break.
 - **Complexity:** medium
 - **Owns:** `scripts/setup.sh`
 - **Covers:** INSTALL-2.6, INSTALL-2.7
-- **Status:** todo
+- **Status:** done
 
 Implement design decisions 2 to 5 in `scripts/setup.sh`, POSIX sh as
 before, and list the new item in its header.
