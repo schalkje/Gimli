@@ -171,7 +171,7 @@ runs `claude plugin validate .` only when `claude` is on the path. Point
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
 - **Covers:** TRACE-5.7, TRACE-5.8
-- **Status:** todo
+- **Status:** done
 
 Add the TRACE-5.7 and TRACE-5.8 cases from the test design to
 `trace_test.sh`, keeping its existing cases.

@@ -1138,7 +1138,7 @@ mkdir -p "$R/scripts/tests" "$R/docs/specs/a"
 cp "$TRACE" "$HERE/../lib.sh" "$R/scripts/"
 printf '#### Scenario CAP-1.1: S\n' > "$R/docs/specs/a/spec.md"
 printf ': > "$0.ran"\necho "ok CAP-1.1: works"\n' > "$R/scripts/tests/a_test.sh"
-_out=$(TRACE_RUNNING=1 sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
+_out=$(cd "$R" && TRACE_RUNNING=1 sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
 _st=$?
 if [ "$_st" -eq 2 ] && [ -z "$_out" ]; then
   ok "TRACE-5.4: a, no arguments inside a test run exits 2"
@@ -1147,7 +1147,8 @@ else
 fi
 check_err "TRACE-5.4: a, standard error says why" "trace.sh: already running the tests"
 check_no_file "TRACE-5.4: a, no test file was run" "$R/scripts/tests/a_test.sh.ran"
-_out=$(env -u TRACE_RUNNING sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
+git init -q "$R"
+_out=$(cd "$R" && env -u TRACE_RUNNING sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
 _st=$?
 if [ "$_st" -eq 0 ] && [ "$_out" = "CAP-1.1 tested a_test.sh" ]; then
   ok "TRACE-5.4: c, outside a test run, no arguments read the repository's folders"
@@ -1288,7 +1289,7 @@ mkdir -p "$R/scripts/tests" "$R/docs/specs/a"
 cp "$TRACE" "$HERE/../lib.sh" "$R/scripts/"
 printf '#### Scenario CAP-1.1: S\n' > "$R/docs/specs/a/spec.md"
 printf ': > "$0.ran"\necho "ok CAP-1.1: works"\n' > "$R/scripts/tests/a_test.sh"
-_out=$(TRACE_RUNNING=1 sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
+_out=$(cd "$R" && TRACE_RUNNING=1 sh "$R/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
 _st=$?
 if [ "$_st" -eq 2 ] && [ -z "$_out" ]; then
   ok "TRACE-5.5: j, no arguments are refused whatever TRACE_RUNNING holds"
@@ -1318,6 +1319,169 @@ else
   check_no_file "TRACE-5.6: b, no test file was run" "$T/a_test.sh.ran"
 fi
 chmod 755 "$D/shut"
+
+# ---- TRACE-5.7 and TRACE-5.8: default folders of the working directory's repository
+
+# P is the script's repository, with a decoy test that leaves a ran file if
+# it is ever run; R is the target repository; O is outside any repository.
+GITENV='-u TRACE_RUNNING -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE'
+fx 57
+P=$D/plugin
+mkp() {
+  mkdir -p "$1/scripts/tests" "$1/docs/specs/x"
+  printf '#### Scenario X-1.1: S\n' > "$1/docs/specs/x/spec.md"
+  printf ': > "$0.ran"\necho "ok X-1.1: works"\n' > "$1/scripts/tests/x_test.sh"
+}
+mkdir -p "$P/scripts/tests" "$P/docs/specs/decoy"
+cp "$TRACE" "$HERE/../lib.sh" "$P/scripts/"
+printf '#### Scenario DECOY-1.1: S\n' > "$P/docs/specs/decoy/spec.md"
+printf ': > "$0.ran"\necho "ok DECOY-1.1: decoy"\n' > "$P/scripts/tests/decoy_test.sh"
+git init -q "$P"
+R=$D/target
+mkp "$R"
+git init -q "$R"
+
+# run0 <folder> [VAR=value]...: trace.sh of P with no arguments from <folder>.
+run0() {
+  _dir=$1
+  shift
+  # shellcheck disable=SC2086
+  _out=$(cd "$_dir" && env $GITENV "$@" sh "$P/scripts/trace.sh" 2> "$TMP/err" < /dev/null)
+  _st=$?
+}
+
+# t57a <label> <folder>: the check of case a, run from <folder>.
+t57a() {
+  rm -f "$P/scripts/tests/decoy_test.sh.ran" "$R/scripts/tests/x_test.sh.ran"
+  run0 "$1"
+  if [ "$_st" -eq 0 ] && [ "$_out" = "X-1.1 tested x_test.sh" ] && [ -e "$R/scripts/tests/x_test.sh.ran" ] && [ ! -e "$P/scripts/tests/decoy_test.sh.ran" ]; then
+    ok "$2"
+  else
+    not_ok "$2: got '$_out' status $_st"
+    return 1
+  fi
+}
+
+t57a "$R" "TRACE-5.7: a, no arguments read the working directory's repository"
+t57a "$R/docs/specs/x" "TRACE-5.7: b, the top level, not the working directory, gives the folders"
+
+fx 57c
+R=$D/my\ target
+mkp "$R"
+git init -q "$R"
+t57a "$R" "TRACE-5.7: c, a repository path with a space"
+
+fx 57d
+R=$D/target
+mkp "$R"
+git init -q "$R"
+git -C "$R" add -A
+git -C "$R" -c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit -q --no-verify -m fixture
+git -C "$R" worktree add -q --detach "$D/wt"
+mkdir -p "$D/wt/docs/specs/y"
+printf '#### Scenario Y-1.1: S\n\n**Verified by:** not yet: r\n' > "$D/wt/docs/specs/y/spec.md"
+run0 "$D/wt"
+if [ "$_st" -eq 0 ] && [ "$_out" = "$(lines 'X-1.1 tested x_test.sh' 'Y-1.1 not-yet r')" ]; then
+  ok "TRACE-5.7: d, a linked worktree reads its own folders"
+else
+  not_ok "TRACE-5.7: d, a linked worktree reads its own folders: got '$_out' status $_st"
+fi
+run0 "$R"
+if [ "$_st" -eq 0 ] && [ "$_out" = "X-1.1 tested x_test.sh" ]; then
+  ok "TRACE-5.7: d, the main worktree does not see the other's folders"
+else
+  not_ok "TRACE-5.7: d, the main worktree does not see the other's folders: got '$_out' status $_st"
+fi
+
+fx 57e
+R=$D/target
+mkp "$R"
+git init -q "$R"
+rm -rf "$R/docs/specs"
+rm -f "$P/scripts/tests/decoy_test.sh.ran"
+run0 "$R"
+_e=$(cat "$TMP/err")
+case $_e in
+  ("trace.sh: not a folder: "*"/docs/specs") _eok=1 ;;
+  (*) _eok=0 ;;
+esac
+if [ "$_st" -eq 2 ] && [ -z "$_out" ] && [ "$_eok" -eq 1 ] && [ ! -e "$R/scripts/tests/x_test.sh.ran" ] && [ ! -e "$P/scripts/tests/decoy_test.sh.ran" ]; then
+  ok "TRACE-5.7: e, a repository without docs/specs exits 2"
+else
+  not_ok "TRACE-5.7: e, a repository without docs/specs exits 2: got '$_out' status $_st error '$_e'"
+fi
+
+fx 57f
+R=$D/target
+mkp "$R"
+git init -q "$R"
+run0 "$R" TRACE_RUNNING=/some/other
+if [ "$_st" -eq 2 ] && [ -z "$_out" ]; then
+  ok "TRACE-5.7: f, the TRACE-5.4 refusal still comes first"
+else
+  not_ok "TRACE-5.7: f, the TRACE-5.4 refusal still comes first: got '$_out' status $_st"
+fi
+check_err_is "TRACE-5.7: f, the refusal text is TRACE-5.4's" "trace.sh: already running the tests; a test must pass folders"
+
+# g, trial break: the check of case a run from P must fail.
+fx 57g
+R=$D/target
+mkp "$R"
+git init -q "$R"
+if (t57a "$P" "inner") > /dev/null; then
+  not_ok "trial-break: the TRACE-5.7 check passed when run from the script's repository"
+else
+  ok "trial-break: the TRACE-5.7 check fails when run from the script's repository"
+fi
+
+# TRACE-5.8
+fx 58
+P=$D/plugin
+mkdir -p "$P/scripts/tests" "$P/docs/specs/decoy"
+cp "$TRACE" "$HERE/../lib.sh" "$P/scripts/"
+printf '#### Scenario DECOY-1.1: S\n' > "$P/docs/specs/decoy/spec.md"
+printf ': > "$0.ran"\necho "ok DECOY-1.1: decoy"\n' > "$P/scripts/tests/decoy_test.sh"
+O=$D/outside
+mkp "$O"
+GIT_CEILING_DIRECTORIES=$(cd "$D" && pwd -P)
+export GIT_CEILING_DIRECTORIES
+if _top=$(cd "$O" && git rev-parse --show-toplevel 2> /dev/null); then
+  not_ok "TRACE-5.8: setup: git finds a repository at $_top above $D"
+else
+  run0 "$O"
+  if [ "$_st" -eq 2 ] && [ -z "$_out" ] && [ ! -e "$O/scripts/tests/x_test.sh.ran" ] && [ ! -e "$P/scripts/tests/decoy_test.sh.ran" ]; then
+    ok "TRACE-5.8: a, outside a repository exits 2 and runs nothing"
+  else
+    not_ok "TRACE-5.8: a, outside a repository exits 2 and runs nothing: got '$_out' status $_st"
+  fi
+  check_err_is "TRACE-5.8: a, standard error is the one line" "trace.sh: not in a git repository; give <specs> <tests>"
+  rm -rf "$O"
+  mkdir "$O"
+  run0 "$O"
+  if [ "$_st" -eq 2 ] && [ -z "$_out" ]; then
+    ok "TRACE-5.8: b, an empty folder outside a repository exits 2"
+  else
+    not_ok "TRACE-5.8: b, an empty folder outside a repository exits 2: got '$_out' status $_st"
+  fi
+  check_err_is "TRACE-5.8: b, standard error is the one line" "trace.sh: not in a git repository; give <specs> <tests>"
+  run0 "$O" TRACE_RUNNING=1
+  if [ "$_st" -eq 2 ] && [ -z "$_out" ]; then
+    ok "TRACE-5.8: c, the TRACE-5.4 refusal comes first"
+  else
+    not_ok "TRACE-5.8: c, the TRACE-5.4 refusal comes first: got '$_out' status $_st"
+  fi
+  check_err_is "TRACE-5.8: c, the refusal text is TRACE-5.4's" "trace.sh: already running the tests; a test must pass folders"
+  rm -rf "$O"
+  mkp "$O"
+  _out=$(cd "$O" && env $GITENV sh "$P/scripts/trace.sh" docs/specs scripts/tests 2> "$TMP/err" < /dev/null)
+  _st=$?
+  if [ "$_st" -eq 0 ] && [ "$_out" = "X-1.1 tested x_test.sh" ]; then
+    ok "TRACE-5.8: d, with two arguments no repository is needed"
+  else
+    not_ok "TRACE-5.8: d, with two arguments no repository is needed: got '$_out' status $_st"
+  fi
+fi
+unset GIT_CEILING_DIRECTORIES
 
 # ---- Trial break: the helper must be able to fail
 
