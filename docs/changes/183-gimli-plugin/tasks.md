@@ -250,7 +250,7 @@ names.
 - **Complexity:** medium
 - **Owns:** `CLAUDE.md`, `docs/lifecycle.md`, `docs/architecture/README.md`, `docs/architecture/agents.md`, `docs/ai-review.md`, `docs/workflow-dependencies.md`, `docs/repository-settings.md`, `docs/risk-assessment.md`, `scripts/README.md`, `scripts/guard.sh`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/work-item.yml`
 - **Covers:** INSTALL-4.1
-- **Status:** todo
+- **Status:** done
 
 Rename skills and agents and move paths as the design's "Where it lands"
 says. In `CLAUDE.md`, put `templates/CLAUDE.gimli.md` between the markers as

@@ -84,7 +84,7 @@ How well do tests prove the change?
    request number and labels the pull request, and the issue keeps its Plan
    label. Assess never lowers a tier a person set: when the diff scores
    lower, it keeps that tier and records the lower one as a proposal in the
-   Risk assessment section (`/assess`,
+   Risk assessment section (`/gimli:assess`,
    [SKILL-5](specs/stage-skills/spec.md#requirement-skill-5-assess)).
 
 ## Escalation

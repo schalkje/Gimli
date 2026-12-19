@@ -81,7 +81,7 @@ of its model provider; a reviewer from another provider is tracked in #1.
   `success`, not `skipped`; a bare one makes Claude reply. Skills and scripts never
   write the text except for a deliberate invocation the user asked for: the rule
   is section 6 of the skill preamble
-  ([`.claude/skills/_shared/preamble.md`](../.claude/skills/_shared/preamble.md#6-no-accidental-trigger)),
+  ([`skills/_shared/preamble.md`](../skills/_shared/preamble.md#6-no-accidental-trigger)),
   and [`scripts/stage.sh`](../scripts/README.md#stagesh) and
   `scripts/risk.sh` refuse a note with it
   ([STAGE-10](specs/stage-transitions/spec.md#requirement-stage-10-refuse-a-note-with-the-trigger-text)). When writing about the workflow
@@ -90,7 +90,7 @@ of its model provider; a reviewer from another provider is tracked in #1.
 
 ## When the workflow's review does not count
 
-`/review` uses the workflow's review only when it is present, complete and
+`/gimli:review` uses the workflow's review only when it is present, complete and
 current ([8. Review](lifecycle.md#8-review)). Otherwise it runs the local
 review itself, and it does so in every round after the first. See SKILL-7 of
 the stage skills spec
@@ -98,7 +98,7 @@ the stage skills spec
 
 ### A failed run
 
-When the review run fails, `/review` reads the failing log lines with
+When the review run fails, `/gimli:review` reads the failing log lines with
 `gh run view <run-id> --log-failed` and names the cause in the `## AI review`
 comment. The common failure is that the action stops with an error saying that
 `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` is required. This happens when
@@ -108,6 +108,6 @@ request.
 To fix it, create a token with `claude setup-token`, then set it with
 `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste the token when asked) in the
 repository whose workflow failed, and re-run the job with
-`gh run rerun <run-id>`. Until then `/review` falls back to the local review,
+`gh run rerun <run-id>`. Until then `/gimli:review` falls back to the local review,
 so Review is not blocked by the failure.
 

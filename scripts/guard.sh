@@ -5,7 +5,7 @@
 #
 # Exit 0: post. Exit 1: do not post. Exit 2: usage error. Exit 3: gh failed.
 # Works on issues and pull requests.
-# See scripts/README.md and .claude/skills/_shared/preamble.md, section 4.
+# See scripts/README.md and skills/_shared/preamble.md, section 4.
 
 # No set -e: every exit here is explicit, so a stray failure can never
 # surface as exit 1 and be read as "skip".

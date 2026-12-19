@@ -2,8 +2,9 @@
 
 Part of the [architecture](README.md).
 
-The agents in [`.claude/agents/`](../../.claude/agents/) do the tasks of a
-[change folder](../changes/README.md) for `/build`. Which agent, model and
+The agents in [`agents/`](../../agents/), named `gimli:<kind>` once the
+plugin loads them, do the tasks of a
+[change folder](../changes/README.md) for `/gimli:build`. Which agent, model and
 effort a task gets is the [task routing spec](../specs/task-routing/spec.md);
 why it works this way is [ADR 0004](../adr/0004-task-routing.md). This page
 says what the agents are and what each one is given.
@@ -12,19 +13,19 @@ says what the agents are and what each one is given.
 
 One agent per task kind. Its frontmatter `model` and `effort` are the
 medium-complexity cell of the routing table, so an agent run without routing
-behaves like a medium task; `/build` passes the cell's model and effort on
+behaves like a medium task; `/gimli:build` passes the cell's model and effort on
 every call.
 
 | Agent | Kind | Default | Tools | Changes files |
 |---|---|---|---|---|
-| [`gimli-design`](../../.claude/agents/gimli-design.md) | `design` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli-spec`](../../.claude/agents/gimli-spec.md) | `spec` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli-implement`](../../.claude/agents/gimli-implement.md) | `implement` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash | Yes |
-| [`gimli-test-design`](../../.claude/agents/gimli-test-design.md) | `test-design` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli-test-unit`](../../.claude/agents/gimli-test-unit.md) | `test-unit` | sonnet, low | Read, Grep, Glob, Edit, Write, Bash | Yes |
-| [`gimli-test-e2e`](../../.claude/agents/gimli-test-e2e.md) | `test-e2e` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash | Yes |
-| [`gimli-docs`](../../.claude/agents/gimli-docs.md) | `docs` | sonnet, medium | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli-review`](../../.claude/agents/gimli-review.md) | `review` | opus, medium | Read, Grep, Glob, Bash | No |
+| [`gimli:design`](../../agents/design.md) | `design` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
+| [`gimli:spec`](../../agents/spec.md) | `spec` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
+| [`gimli:implement`](../../agents/implement.md) | `implement` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash | Yes |
+| [`gimli:test-design`](../../agents/test-design.md) | `test-design` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
+| [`gimli:test-unit`](../../agents/test-unit.md) | `test-unit` | sonnet, low | Read, Grep, Glob, Edit, Write, Bash | Yes |
+| [`gimli:test-e2e`](../../agents/test-e2e.md) | `test-e2e` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash | Yes |
+| [`gimli:docs`](../../agents/docs.md) | `docs` | sonnet, medium | Read, Grep, Glob, Edit, Write | Yes |
+| [`gimli:review`](../../agents/review.md) | `review` | opus, medium | Read, Grep, Glob, Bash | No |
 
 Agents that write code or tests get Bash to run their checks; agents that
 write documents do not need it; the review agent reads and runs checks but
@@ -34,7 +35,7 @@ changes nothing.
 
 An agent starts with only what its task needs, the rule of
 [ADR 0001](../adr/0001-progressive-disclosure.md) applied to agents. Less
-context also lets a cheaper model do the task. `/build` gives each agent:
+context also lets a cheaper model do the task. `/gimli:build` gives each agent:
 
 | Part | From |
 |---|---|
