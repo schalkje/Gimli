@@ -71,7 +71,7 @@ follow `mechanics.md` and record the difference in the commit.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`, `docs/specs/task-routing/spec.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Apply the stage-skills and task-routing deltas: the substitutions they list,
 in the IDs they list, leaving every Verified by line and every ID as it is.
