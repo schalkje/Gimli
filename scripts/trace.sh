@@ -4,7 +4,9 @@
 #   trace.sh [<specs> <tests>]   print "<ID> <status> <source>" per scenario
 #
 # Reads <specs>/*/spec.md (not _template) and runs <tests>/*_test.sh with sh;
-# the defaults are docs/specs and scripts/tests of this repository.
+# the defaults are docs/specs and scripts/tests under the top folder of the git
+# repository the working directory is in (not the script's own repository);
+# outside one, a run with no arguments exits 2.
 # Spec and test files are read in byte order (LC_ALL=C sort, the system's
 # sort where command -p finds one, so not Windows' sort.exe), whatever the
 # locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
@@ -33,7 +35,10 @@ case $# in
        echo "trace.sh: already running the tests; a test must pass folders" >&2
        exit 2
      fi
-     ROOT=$(dirname "$0")/..
+     if ! ROOT=$(git rev-parse --show-toplevel 2> /dev/null) || [ -z "$ROOT" ]; then
+       echo "trace.sh: not in a git repository; give <specs> <tests>" >&2
+       exit 2
+     fi
      SPECS=$ROOT/docs/specs
      TESTS=$ROOT/scripts/tests ;;
   2) SPECS=$1

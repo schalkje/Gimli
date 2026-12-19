@@ -123,7 +123,7 @@ prints `gimli:<kind>`. Follow `mechanics.md` where it differs from the design.
 - **Complexity:** low
 - **Owns:** `scripts/trace.sh`
 - **Covers:** TRACE-5.7, TRACE-5.8
-- **Status:** todo
+- **Status:** done
 
 With no arguments, `trace.sh` reads `docs/specs` and `scripts/tests` under
 `git rev-parse --show-toplevel` of the working directory, and exits 2 with a
