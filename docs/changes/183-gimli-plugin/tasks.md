@@ -216,7 +216,7 @@ scratch is, how it is cleaned up, and what is captured as evidence.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0010-gimli-as-a-plugin.md`, `docs/adr/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Record decisions 1 to 7 of the design, with status `Accepted`: the
 repository root as the plugin, namespaced names, process docs in the plugin,
