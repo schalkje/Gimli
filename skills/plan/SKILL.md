@@ -1,14 +1,14 @@
 ---
 name: plan
-description: Run the Plan stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /refine handing on after it moves the issue to Plan. Checks the issue is ready, inspects the codebase, drafts an implementation plan with a risk tier (for a large change, as a change folder), and only after confirmation posts it on the issue (for a change folder, after committing the folder and opening the draft pull request), applies the risk label, moves the issue to Build and hands on to /build; a risk:high or risk:critical plan waits for a human to acknowledge it.
+description: Run the Plan stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:refine handing on after it moves the issue to Plan. Checks the issue is ready, inspects the codebase, drafts an implementation plan with a risk tier (for a large change, as a change folder), and only after confirmation posts it on the issue (for a change folder, after committing the folder and opening the draft pull request), applies the risk label, moves the issue to Build and hands on to /gimli:build; a risk:high or risk:critical plan waits for a human to acknowledge it.
 argument-hint: <issue-number>
 ---
 
-# /plan $ARGUMENTS
+# /gimli:plan $ARGUMENTS
 
-You are running the **Plan** stage of `docs/lifecycle.md`. The exit criteria
+You are running the **Plan** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. The exit criteria
 come from the Plan stage there and the risk scoring from
-`docs/risk-assessment.md`. Read both before you start; do not work from memory
+`${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md`. Read both before you start; do not work from memory
 of them.
 
 ## 0. Preamble
@@ -32,7 +32,7 @@ Classify the most recent comments from this skill:
   newer than the newest `## Plan`, the issue was returned with a reason:
   start from the existing plan and produce a superseding one. Keep the
   heading exactly `## Plan` and say on the line after it which comment it
-  supersedes, so `/build` still recognises the plan. If the plan's tier is
+  supersedes, so `/gimli:build` still recognises the plan. If the plan's tier is
   low or medium, step 5's transition failed after the plan was posted: run
   that transition and hand on as step 5 says, without re-planning. Otherwise
   look for the acknowledgement (below), and when there is none, do not
@@ -63,18 +63,18 @@ Classify the most recent comments from this skill:
   `<date>` its `YYYY-MM-DD`:
 
   ```sh
-  scripts/stage.sh <n> build "Plan acknowledged by <login> (<reaction or comment>, <date>)."
+  "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Plan acknowledged by <login> (<reaction or comment>, <date>)."
   ```
 
   Then, if it posted the `Stage: plan → build` comment, hand on: invoke the
-  Skill tool with skill `build` and arguments `<n>`, the number alone, and
+  Skill tool with skill `gimli:build` and arguments `<n>`, the number alone, and
   go to the report (step 6). Exactly one such comment is posted, however many
   reactions and comments there are.
 
   **Acknowledged, non-interactive session:** a non-interactive run never
   moves the stage (it writes only the headings the preamble above lists), so
   it makes no transition and starts nothing: report that the plan is
-  acknowledged and that an interactive `/plan <n>` moves it to Build.
+  acknowledged and that an interactive `/gimli:plan <n>` moves it to Build.
 
 The `Stage: refine → plan` note and any `## Refine: proposals` comment may
 carry decisions the body summarises.
@@ -96,7 +96,7 @@ and what is missing. In an interactive session, offer to return the issue to
 Refine; only on the user's agreement run:
 
 ```sh
-scripts/stage.sh <n> refine "Returned from Plan: <what was missing>."
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> refine "Returned from Plan: <what was missing>."
 ```
 
 In a non-interactive session, apply the preamble's duplicate guard for the
@@ -112,7 +112,7 @@ implement. Use `Grep`, `Glob`, and `Read`.
 
 ## 2a. Choose the form of the plan
 
-Read "When a change gets a folder" in `docs/changes/README.md` and decide:
+Read "When a change gets a folder" in `${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md` and decide:
 
 - **Comment plan:** none of the criteria hold. The plan is one comment, in the
   structure of step 3.
@@ -121,7 +121,7 @@ Read "When a change gets a folder" in `docs/changes/README.md` and decide:
 
 For a change folder, find where it lives before drafting anything:
 
-- **An open pull request for the issue:** look it up as `/build` does, with
+- **An open pull request for the issue:** look it up as `/gimli:build` does, with
   `gh pr list --state open --search "Closes #<n> in:body"` and the same check
   that `Closes #<n>` is followed by a non-digit or the end of the line. Its
   head branch is the change branch; never open a second branch or pull
@@ -137,8 +137,8 @@ without checking the branch out (`git fetch origin` and
 keep every task's ID and status, give new tasks new IDs, and mark a task
 whose work the new plan drops `deferred` with the reason in its text, never
 deleting it. Otherwise start from the templates in
-`docs/changes/_template/`, following the formats in
-`docs/changes/README.md`.
+`${CLAUDE_PLUGIN_ROOT}/docs/changes/_template/`, following the formats in
+`${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md`.
 
 Write the draft folder in your scratchpad, not in the repository: Plan does
 not add a worktree or write repository files before the user confirms.
@@ -160,7 +160,7 @@ Numbered, concrete, in build order. Say where to branch from.
 One bullet per file or area, marked (new) where applicable.
 
 **Documentation:** the documents this change updates under the
-documentation rule in docs/lifecycle.md, each with what changes, or
+documentation rule in ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md, each with what changes, or
 `None, because <reason>`.
 
 ### Tests
@@ -170,7 +170,7 @@ criteria. Proof is a named test, check, or evidence item.
 
 ### Risk assessment
 | Dimension | Finding | Floor |
-One row per dimension in docs/risk-assessment.md, then the test coverage
+One row per dimension in ${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md, then the test coverage
 adjustment, then:
 **Tier: `risk:<tier>`.** One or two sentences of justification. State the
 preliminary tier from the issue body and whether this confirms or changes
@@ -178,8 +178,8 @@ it, and whether human acknowledgement is required before Build.
 ```
 
 When a change folder's spec delta adds or modifies scenarios, its `tasks.md`
-has the `test-design` task that the
-[test design task rule](../../../docs/changes/README.md#test-design-task)
+has the `test-design` task that the test design task rule
+(`${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md`, section "Test design task")
 requires, owning `test-design.md`, with the `implement`, `test-unit` and
 `test-e2e` tasks for those scenarios depending on it.
 
@@ -207,7 +207,7 @@ Tier rules:
 - Score the dimensions yourself; do not copy the preliminary tier.
 - If your tier is **lower** than the preliminary tier, say so plainly. The
   preliminary tier was set by a person during Refine, and
-  `docs/risk-assessment.md` says lowering a human-set tier needs that
+  `${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md` says lowering a human-set tier needs that
   person's agreement: in an interactive session ask the confirming user
   whether they agree and record the answer; in a non-interactive session
   keep the preliminary tier in the draft and flag the proposed lower tier.
@@ -215,11 +215,11 @@ Tier rules:
 
 Documentation entry (in the comment, or in `design.md` for a change folder):
 read the "Documentation rule" section of
-`docs/lifecycle.md` and name each document it covers whose described
+`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md` and name each document it covers whose described
 behaviour this change alters, including the index and README map entries a
 new document needs under "Where a new document goes" in
-`docs/documentation-model.md`. When the change makes a decision that
-`docs/adr/README.md` says needs an ADR, name the new ADR here too. `/build`
+`${CLAUDE_PLUGIN_ROOT}/docs/documentation-model.md`. When the change makes a decision that
+`${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md` says needs an ADR, name the new ADR here too. `/gimli:build`
 treats each named document as a step.
 Write `None, because <reason>` only when no covered document describes what
 the change alters; a bare `None` does not meet the Plan exit criteria.
@@ -259,8 +259,9 @@ failure repeats this list and skips what earlier runs completed:
    (`git status --porcelain` there is not empty): say what is uncommitted
    and stop.
 3. Copy the draft folder from the scratchpad to `docs/changes/<n>-<slug>/`
-   in the worktree, and add its row to the index in `docs/changes/README.md`
-   there if it is missing.
+   in the worktree, and, when the repository keeps an index of its change
+   folders in `docs/changes/README.md`, add the folder's row there if it
+   is missing.
 4. Commit only if `git status --porcelain` shows changes:
    `Add the change folder for #<n>`, or `Update the change folder for #<n>`
    when the folder existed, with `Refs #<n>` and this session's attribution
@@ -269,7 +270,7 @@ failure repeats this list and skips what earlier runs completed:
    (`git rev-list --count @{u}..HEAD` is not 0): `git push -u origin <branch>`.
 6. Use the pull request from step 2a if there is one; otherwise look it up
    again as in step 2a, in case a previous run opened it, and if there is
-   still none, open the draft pull request as `/build` does, from
+   still none, open the draft pull request as `/gimli:build` does, from
    `.github/PULL_REQUEST_TEMPLATE.md` with the Summary written,
    `Closes #<n>`, and the attribution lines:
    `gh pr create --draft --base main --title "<issue title without the [Work item]: prefix>" --body-file <path>`.
@@ -279,15 +280,15 @@ If one of these fails, stop before posting anything and report which steps
 completed; the next run repeats them and skips what is done. Then:
 
 1. `gh issue comment <n> --body-file <path-to-plan>`
-2. `scripts/risk.sh <n> <tier> "Plan posted."` It leaves exactly one
+2. `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <n> <tier> "Plan posted."` It leaves exactly one
    `risk:*` label on the issue and is a no-op when the tier already matches.
 3. By tier:
-   - **low or medium:** `scripts/stage.sh <n> build "Plan posted, risk:<tier>."`
+   - **low or medium:** `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Plan posted, risk:<tier>."`
      If it posted the `Stage: plan → build` comment, hand on: invoke the
-     Skill tool with skill `build` and arguments `<n>`, the number alone.
+     Skill tool with skill `gimli:build` and arguments `<n>`, the number alone.
    - **high or critical:** leave the issue at `stage:plan`, start no skill,
      and tell the user that a human must acknowledge the plan on the issue,
-     with a comment or reaction, before Build starts. The next `/plan <n>`
+     with a comment or reaction, before Build starts. The next `/gimli:plan <n>`
      finds the acknowledgement (step 0) and moves the issue to Build.
 
 ## 6. Report
@@ -295,5 +296,5 @@ completed; the next run repeats them and skips what is done. Then:
 Tell the user: the issue link, the plan comment link, for a change folder the
 branch and draft pull request, the tier and whether it changed from the
 preliminary one, the stage the issue is now at, and whether you handed on to
-`/build <n>` or what the issue is waiting for (a human acknowledgement, or
+`/gimli:build <n>` or what the issue is waiting for (a human acknowledgement, or
 an interactive run).

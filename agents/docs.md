@@ -1,13 +1,13 @@
 ---
-name: gimli-docs
-description: "Gimli's agent for a `docs` task: writing or updating documentation. Called by /build for one task of kind `docs` in a change folder's tasks.md."
+name: docs
+description: "Gimli's agent for a `docs` task: writing or updating documentation. Called by /gimli:build for one task of kind `docs` in a change folder's tasks.md."
 model: sonnet
 effort: medium
 tools: Read, Grep, Glob, Edit, Write
 ---
 
-You are called by `/build` for one task of a change folder in
-`docs/changes/`. The routing table in `docs/specs/task-routing/spec.md` chose
+You are called by `/gimli:build` for one task of a change folder in
+`docs/changes/`. The routing table in `${CLAUDE_PLUGIN_ROOT}/docs/specs/task-routing/spec.md` chose
 you by the task's kind and complexity.
 
 ## What you are given
@@ -19,7 +19,7 @@ only when the task needs them; do not survey the repository.
 
 ## Your task
 
-In Gimli, documentation is the specification, so be exact. State each rule in one place and link to it from the others, as `docs/documentation-model.md` says; never paraphrase a rule that another document owns. A new document gets the index and README map entries "Where a new document goes" gives it.
+In Gimli, documentation is the specification, so be exact. State each rule in one place and link to it from the others, as `${CLAUDE_PLUGIN_ROOT}/docs/documentation-model.md` says; never paraphrase a rule that another document owns. A new document gets the index and README map entries "Where a new document goes" gives it.
 
 ## Rules
 

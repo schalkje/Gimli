@@ -1,19 +1,19 @@
 ---
 name: test
-description: Run the Test stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /build handing on after it moves the issue to Test. Runs the test commands listed in the project's CLAUDE.md, waits for CI on the draft pull request, fixes a failure within the change or returns it to Build, records the result on the pull request, then moves the issue to Evidence and hands on to /evidence.
+description: Run the Test stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:build handing on after it moves the issue to Test. Runs the test commands listed in the project's CLAUDE.md, waits for CI on the draft pull request, fixes a failure within the change or returns it to Build, records the result on the pull request, then moves the issue to Evidence and hands on to /gimli:evidence.
 argument-hint: <issue-number>
 ---
 
-# /test $ARGUMENTS
+# /gimli:test $ARGUMENTS
 
-You are running the **Test** stage of `docs/lifecycle.md`. Test proves the
+You are running the **Test** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Test proves the
 change on the draft pull request: the project's test commands pass locally,
 CI is green, and every acceptance criterion has a check. It does not fill the
 pull request body or mark it ready: that is Evidence.
 
 Read the Test stage and "Returning to an earlier stage" in
-`docs/lifecycle.md`, and requirement SKILL-3 of
-`docs/specs/stage-skills/spec.md`, before you start; do not work from memory
+`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, and requirement SKILL-3 of
+`${CLAUDE_PLUGIN_ROOT}/docs/specs/stage-skills/spec.md`, before you start; do not work from memory
 of them.
 
 ## 0. Preamble
@@ -29,9 +29,9 @@ follow it with:
   - one issue comment headed `## Build: deviation` per fix in place;
   - one pull request comment headed `## Test`;
   - one pull request comment headed `## Test: blocked`, only after the
-    duplicate guard allows it: `scripts/guard.sh <pr> "## Test: blocked"`,
+    duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"`,
     with the pull request's number;
-  - `scripts/stage.sh <n> evidence` and `scripts/stage.sh <n> build`.
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence` and `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build`.
 
   Only an interactive run may also create the CI issue and add its
   `CI issue: #<ci>` line to the pull request body (step 5). Nothing else is
@@ -39,7 +39,7 @@ follow it with:
   stage move, no other comment heading.
 
 The guard applies to `## Test: blocked` in a non-interactive run. The other
-headings report what this run did, as `/build`'s do, and are not guarded.
+headings report what this run did, as `/gimli:build`'s do, and are not guarded.
 
 Every comment body is saved to a file in the scratchpad and passed with
 `--body-file`. "Stop" below means: write nothing more, start no other skill,
@@ -47,7 +47,7 @@ and go to the report (SKILL-1.8).
 
 ## 1. Entry checks
 
-- Find the pull request as `/build` does:
+- Find the pull request as `/gimli:build` does:
 
   ```sh
   gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,headRefOid,baseRefName,isDraft,body,url
@@ -90,7 +90,7 @@ has no backticked command, post `## Test: blocked` saying `CLAUDE.md` has no
 
 Run each command from the root of the change's worktree with the Bash tool, saving its
 full output and exit status to the scratchpad. A command that runs for
-minutes, such as `scripts/trace.sh` on Windows, gets the tool's longest
+minutes, such as `trace.sh` on Windows, gets the tool's longest
 timeout or runs in the background.
 
 A command that fails because a process this run did not start holds a file
@@ -105,7 +105,7 @@ A process this run starts itself, such as a server a test command leaves
 up, is stopped before you report: by its PID or process tree
 (`taskkill /T /F /PID <pid>` on Windows; elsewhere `kill -- -<pid>` when
 `ps -o pgid= -p <pid>` prints that PID, otherwise `kill <pid>`), never by
-name. The rule is the section "Processes" of `docs/architecture/agents.md`.
+name. The rule is the section "Processes" of `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 
 Every other non-zero exit is a failing check: go to step 6 once CI has been
 read (step 4), so all failures are handled together.
@@ -178,7 +178,7 @@ and the exception is not spent. The exception is once per repository
    a line `CI issue: #<ci>` under `Closes #<n>`, and `gh issue view <ci> --json state,title` says it is
    open and about adding CI. A closed issue is not linked.
 3. **None linked.** Interactive: offer to create it. On agreement create it
-   from `.github/ISSUE_TEMPLATE/work-item.yml` as `/refine` creates an issue
+   from `.github/ISSUE_TEMPLATE/work-item.yml` as `/gimli:refine` creates an issue
    (`gh issue create --title "[Work item]: Add CI to the project" --label stage:refine --body-file <path>`,
    with every template heading), then add the line `CI issue: #<new>` under
    `Closes #<n>` in the pull request body (`gh pr view <pr> --json body`, then
@@ -228,13 +228,13 @@ one more attempt; apply this step again. If the push fails, post
 issue to Build with one note line per check that needs Build:
 
 ```sh
-scripts/stage.sh <n> build "Returned from Test: <check> fails, <why>."
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Test: <check> fails, <why>."
 ```
 
 `<why>` is the cause and what the fix must touch. With two checks, the note
 has two lines, one per check, inside the one quoted argument. If it posted
 the `Stage: test → build` comment, hand on: invoke the Skill tool with skill
-`build` and arguments `<n>`, the number alone. If `stage.sh` fails, post
+`gimli:build` and arguments `<n>`, the number alone. If `stage.sh` fails, post
 `## Test: blocked` with the error (step 8) and stop.
 
 ## 7. Pass
@@ -247,7 +247,7 @@ When every command exited 0 and CI is green, or the exception applies
 - one line per CI check but `review`: its name, `pass` or `skipped`, and its
   run link; or, for the exception, each command's full output in a fenced
   block and the `Setup-change exception:` line;
-- if the project has `scripts/trace.sh`, its lines, verbatim, for the
+- if one of the commands runs `trace.sh`, its lines, verbatim, for the
   scenarios the change touches: those in spec files and spec deltas the diff
   (`git diff origin/<base>...HEAD`) changes, and those the Tests table
   names;
@@ -258,18 +258,18 @@ When every command exited 0 and CI is green, or the exception applies
 Then move the stage:
 
 ```sh
-scripts/stage.sh <n> evidence "Test passed on PR #<pr>: <commands and CI, or the exception>."
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence "Test passed on PR #<pr>: <commands and CI, or the exception>."
 ```
 
 If it posted the `Stage: test → evidence` comment, hand on: invoke the Skill
-tool with skill `evidence` and arguments `<n>`, the number alone. Hand on
+tool with skill `gimli:evidence` and arguments `<n>`, the number alone. Hand on
 only after a stage move this run made.
 
 ## 8. Blocked
 
 A `## Test: blocked` comment goes on the pull request. Its first line is the
 heading alone; the rest says what blocks Test and what would unblock it.
-In a non-interactive run run `scripts/guard.sh <pr> "## Test: blocked"`
+In a non-interactive run run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"`
 first: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
 report; any other status, post nothing and report the error. Skip the guard
 and post when this run pushed a commit or posted a deviation comment: the

@@ -4,8 +4,8 @@ Every lifecycle stage skill starts by following this file. The skill that
 cites it supplies three things: the **expected stage** label, the **writes**
 a non-interactive run may make (for most skills, a list of comment headings),
 and the rest of its own procedure.
-Everything here is about the lifecycle contract (`docs/lifecycle.md`, the
-`stage:*` labels, `scripts/stage.sh`, `scripts/risk.sh`); nothing here is
+Everything here is about the lifecycle contract (`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, the
+`stage:*` labels, `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh`, `${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh`); nothing here is
 specific to one repository.
 
 Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
@@ -48,7 +48,7 @@ gh issue view <n> --json title,body,state,labels,comments
   stage, or the issue is closed, say which condition failed and stop. Only
   continue if the user explicitly tells you to.
 - Read every comment before acting. `Stage:` transition comments from
-  `scripts/stage.sh` and `Risk:` comments from `scripts/risk.sh` carry the
+  `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` and `Risk:` comments from `${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh` carry the
   notes that explain how the issue got here. Comments headed by one of the
   skill's own headings are earlier runs of the skill; the skill says what to
   do with each kind.
@@ -59,7 +59,7 @@ A non-interactive run is often repeated, by a schedule or a retry, against an
 issue nobody has touched. Before posting a comment under heading `H`:
 
 ```sh
-scripts/guard.sh <n> "<H>"
+"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <n> "<H>"
 ```
 
 - **Exit 0:** post.
@@ -72,7 +72,7 @@ The guard is by heading and timestamp, not by content: a regenerated comment
 rarely matches the previous one word for word, so comparing text would not
 stop the duplicate. Any newer comment, a body edit, or an edit to the guarded
 comment re-arms the skill. A title or label change alone does not. The exact
-rule is in `scripts/README.md`, section `guard.sh`.
+rule is in `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `guard.sh`.
 
 ## 5. The change's worktree
 
@@ -150,7 +150,7 @@ no skill checks out or switches a branch in it, or in any other checkout.
 
 Local `main` is not updated here. Skills branch from and compare with
 `origin/main` after `git fetch origin`. A worktree is removed by hand after
-merge, as `docs/lifecycle.md`, section "Parallel sessions and worktrees",
+merge, as `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, section "Parallel sessions and worktrees",
 describes.
 
 ## 6. No accidental trigger
@@ -165,6 +165,6 @@ deliberate invocation the user asked for in this session. Write "Claude" or
 
 Before every write, check the body file, note or commit message with
 `grep -inE '@+claude' <file>`; the `+` keeps the pattern itself from being the
-trigger text. A hit means rewrite it. `scripts/stage.sh` and `scripts/risk.sh`
+trigger text. A hit means rewrite it. `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` and `${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh`
 refuse such a note with exit 2 (STAGE-10) as a backstop: rewrite the note and
 run again.

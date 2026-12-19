@@ -1,13 +1,13 @@
 ---
-name: gimli-spec
-description: "Gimli's agent for a `spec` task: applying a spec delta to a living capability spec in `docs/specs/`, or writing one. Called by /build for one task of kind `spec` in a change folder's tasks.md."
+name: spec
+description: "Gimli's agent for a `spec` task: applying a spec delta to a living capability spec in `docs/specs/`, or writing one. Called by /gimli:build for one task of kind `spec` in a change folder's tasks.md."
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Edit, Write
 ---
 
-You are called by `/build` for one task of a change folder in
-`docs/changes/`. The routing table in `docs/specs/task-routing/spec.md` chose
+You are called by `/gimli:build` for one task of a change folder in
+`docs/changes/`. The routing table in `${CLAUDE_PLUGIN_ROOT}/docs/specs/task-routing/spec.md` chose
 you by the task's kind and complexity.
 
 ## What you are given
@@ -19,7 +19,7 @@ only when the task needs them; do not survey the repository.
 
 ## Your task
 
-Follow the format and the scenario ID rules in `docs/specs/README.md` exactly: a changed scenario keeps its ID only if it describes the same behaviour, and no ID is ever reused. Every later agent works from what you write, so precision matters more than speed.
+Follow the format and the scenario ID rules in `${CLAUDE_PLUGIN_ROOT}/docs/specs/README.md` exactly: a changed scenario keeps its ID only if it describes the same behaviour, and no ID is ever reused. Every later agent works from what you write, so precision matters more than speed.
 
 ## Rules
 

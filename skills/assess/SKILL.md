@@ -1,19 +1,19 @@
 ---
 name: assess
-description: Run the Assess stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /evidence handing on after it marks the pull request ready and moves the issue to Assess. Scores the pull request's actual diff against docs/risk-assessment.md, compares it with the tier set at Plan, fills the Risk assessment section of the pull request body, labels the pull request with scripts/risk.sh and moves the issue to Review.
+description: Run the Assess stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:evidence handing on after it marks the pull request ready and moves the issue to Assess. Scores the pull request's actual diff against Gimli's risk assessment, compares it with the tier set at Plan, fills the Risk assessment section of the pull request body, labels the pull request with risk.sh and moves the issue to Review.
 argument-hint: <issue-number>
 ---
 
-# /assess $ARGUMENTS
+# /gimli:assess $ARGUMENTS
 
-You are running the **Assess** stage of `docs/lifecycle.md`. Assess sets the
+You are running the **Assess** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Assess sets the
 final risk tier from the actual diff, not the plan, and so selects the review
 path. It changes no code, no other section of the pull request body, and not
 the issue's risk label.
 
-Read the Assess and Review stages in `docs/lifecycle.md`, all of
-`docs/risk-assessment.md`, and requirement SKILL-5 of
-`docs/specs/stage-skills/spec.md` before you start; do not work from memory
+Read the Assess and Review stages in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, all of
+`${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md`, and requirement SKILL-5 of
+`${CLAUDE_PLUGIN_ROOT}/docs/specs/stage-skills/spec.md` before you start; do not work from memory
 of them.
 
 ## 0. Preamble
@@ -25,8 +25,8 @@ follow it with:
 - writes a non-interactive run may make, the same as an interactive run:
   - the Risk assessment section of the pull request body, and nothing else
     in it (`gh pr edit <pr> --body-file <path>`);
-  - `scripts/risk.sh <pr> <tier>`, with the pull request's number;
-  - `scripts/stage.sh <n> review`.
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier>`, with the pull request's number;
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review`.
 
   Nothing else is written in either mode: no comment of its own, no issue
   body edit, no `risk:*` label on the issue, no commit.
@@ -38,7 +38,7 @@ says what is missing.
 
 ## 1. Entry checks
 
-- Find the pull request as `/evidence` does:
+- Find the pull request as `/gimli:evidence` does:
 
   ```sh
   gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,headRefOid,baseRefName,isDraft,body,labels,url
@@ -49,7 +49,7 @@ says what is missing.
   there is no open pull request to label and stop. Below, `<pr>` is its
   number and `<base>` its base branch.
 - `isDraft` is true: the Assess entry criterion (ready for review) is not
-  met. Say so, for `/evidence` to finish, and stop.
+  met. Say so, for `/gimli:evidence` to finish, and stop.
 - The body has no `## Risk assessment` heading: Evidence did not leave the
   template's section. Say so and stop.
 - Follow section 5, "The change's worktree", of `../_shared/preamble.md` with
@@ -91,7 +91,7 @@ acceptance criteria, the plan's Tests table, the `## Build: deviation`
 comments and `Returned from Test:` notes on the issue, and the pull request's
 `## Test` comment and Acceptance criteria and evidence table.
 
-Score each dimension of `docs/risk-assessment.md` with its tables:
+Score each dimension of `${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md` with its tables:
 **Impact**, **Reversibility**, **Uncertainty** and **Size**, each with a
 finding that names the files or facts behind it and its tier floor. Take the
 highest floor, then apply the **Test coverage** adjustment, never below the
@@ -109,7 +109,7 @@ is the scored tier.
   diff scores lower and has a line of its own, after a blank line, starting
   `Proposal for the owner:` that names the scored tier as `risk:<tier>` and
   the reason (SKILL-5.3). The owner lowers it later, with
-  `scripts/risk.sh <pr> <tier>`, if they agree.
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier>`, if they agree.
 
 Only the pull request is labelled; the issue keeps its Plan label in every
 case.
@@ -152,7 +152,7 @@ If not, restore the old body, say what differed, and stop.
 1. Label the pull request:
 
    ```sh
-   scripts/risk.sh <pr> <tier> "Assess: <unchanged from Plan | raised from risk:<plan> by <dimension> | Plan tier kept, risk:<scored> proposed>."
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier> "Assess: <unchanged from Plan | raised from risk:<plan> by <dimension> | Plan tier kept, risk:<scored> proposed>."
    ```
 
    It posts `Risk: <old> → <tier>` first, or prints `#<pr>: already
@@ -163,12 +163,12 @@ If not, restore the old body, say what differed, and stop.
 2. Move the stage:
 
    ```sh
-   scripts/stage.sh <n> review "Assessed PR #<pr>: risk:<tier>, <unchanged from Plan | raised from risk:<plan> | Plan tier kept, risk:<scored> proposed>."
+   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review "Assessed PR #<pr>: risk:<tier>, <unchanged from Plan | raised from risk:<plan> | Plan tier kept, risk:<scored> proposed>."
    ```
 
 3. Hand on only if that posted the `Stage: assess → review` comment. If
    `../review/SKILL.md`, relative to this skill's base directory, exists,
-   invoke the Skill tool with skill `review` and arguments `<n>`, the number
+   invoke the Skill tool with skill `gimli:review` and arguments `<n>`, the number
    alone. Otherwise start no skill: the chain ends here until Review has a
    skill (SKILL-1.9), and the report says `Review is next`.
 
@@ -179,8 +179,8 @@ tier set and why, any proposal for the owner, the `Risk:` comment (or the
 `already` line), and the stage the issue is now at. If the run stopped, say
 what is missing and what would let Assess finish.
 
-After a stage move with no `/review` skill, say `Review is next` and what it
-needs for this tier, from the Review stage in `docs/lifecycle.md`: an AI
+After a stage move with no `/gimli:review` skill, say `Review is next` and what it
+needs for this tier, from the Review stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`: an AI
 review that is present, complete and current for every tier, with its
 findings resolved in a `## AI review` comment; for `risk:low` no human is
 required; for `risk:medium` and higher the owner's instruction to merge,

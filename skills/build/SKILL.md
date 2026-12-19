@@ -1,17 +1,17 @@
 ---
 name: build
-description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /plan handing on after it moves the issue to Build, or by /test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch in the change's own worktree with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /test. Runs unattended only for risk:low issues.
+description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /gimli:plan handing on after it moves the issue to Build, or by /gimli:test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch in the change's own worktree with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /gimli:test. Runs unattended only for risk:low issues.
 argument-hint: <issue-number>
 ---
 
-# /build $ARGUMENTS
+# /gimli:build $ARGUMENTS
 
-You are running the **Build** stage of `docs/lifecycle.md`. Build turns the
+You are running the **Build** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Build turns the
 confirmed plan into commits on a branch and a draft pull request. It does not
 run the test suite, fill the pull request's evidence, or mark it ready: those
 are later stages.
 
-Read the Build stage of `docs/lifecycle.md` and the Conventions section of
+Read the Build stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md` and the Conventions section of
 `CLAUDE.md` before you start; do not work from memory of them.
 
 ## 0. Preamble
@@ -23,7 +23,7 @@ follow it with:
 - writes a non-interactive run may make: **none, unless the issue carries
   `risk:low`**. For a `risk:low` issue a non-interactive run may push the
   branch, post one comment headed `## Build: deviation`, open the draft pull
-  request, run `scripts/stage.sh <n> test`, and, if publishing fails part
+  request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
   way, or a ref moves, a task's patch does not apply, the change's
   worktree holds a path no running task owns, a stream worktree cannot be
   added, or `tasks.sh` exits with status 2 while agents run (step 3,
@@ -50,7 +50,7 @@ branch, no worktree, no comment, no label change.
   session offer to return the issue to Plan; only on the user's agreement run:
 
   ```sh
-  scripts/stage.sh <n> plan "Returned from Build: no confirmed plan."
+  "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> plan "Returned from Build: no confirmed plan."
   ```
 
 - Read the most recent `Stage: … → build` comment. On a first build it is the
@@ -130,8 +130,8 @@ stop.
 ## 3. Implement
 
 Follow the plan's Steps in order. When the plan links to a change folder,
-its `tasks.md` holds the steps, in the format of `docs/changes/README.md`:
-start the tasks `scripts/tasks.sh` names; have their agents do them, as
+its `tasks.md` holds the steps, in the format of `${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md`:
+start the tasks `${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh` names; have their agents do them, as
 "Delegating a task of a change folder" below describes; and set each task's
 status to `done` in the commit that completes it. A task you cannot
 complete gets status `deferred` and an
@@ -148,23 +148,25 @@ deviation list.
 ### Delegating a task of a change folder
 
 Each task of a change folder is done by the agent the routing table gives,
-as `docs/specs/task-routing/spec.md` (ROUTE-3 to ROUTE-8, including ROUTE-6.5) and
-`docs/architecture/agents.md` describe. You stay the orchestrator: you choose
+as `${CLAUDE_PLUGIN_ROOT}/docs/specs/task-routing/spec.md` (ROUTE-3 to ROUTE-8, including ROUTE-6.5) and
+`${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md` describe. You stay the orchestrator: you choose
 the tasks, hand them over, check each result and commit it. Tasks of
 different streams may run at the same time, each in its own stream worktree
 (ROUTE-6, ADR 0009). A task that runs alone runs in the change's worktree
 from step 2, so a change folder with one stream is built one task at a time,
 exactly as before when no task fails (ROUTE-6.4).
 
-**Scripts on the branch.** Before the first task, check that the change's
-worktree has `scripts/tasks.sh` and that `scripts/route.sh` supports `--next`
-(for example `grep -q -- '--next' scripts/route.sh`). If either is missing,
-the branch was cut before parallel Build: start nothing and tell the user to
-merge `main` into the branch. In a non-interactive run change nothing and
+**The plugin's scripts.** Build runs the scripts of the gimli plugin this
+session loaded, not copies on the change branch. Before the first task, check
+that `${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh` exists and that
+`${CLAUDE_PLUGIN_ROOT}/scripts/route.sh` supports `--next` (for example
+`grep -q -- '--next' "${CLAUDE_PLUGIN_ROOT}/scripts/route.sh"`). If either is
+missing, the plugin predates parallel Build: start nothing and tell the user
+to update the gimli plugin. In a non-interactive run change nothing and
 report it.
 
 **Choose the tasks.** In the change's worktree run
-`scripts/tasks.sh ready <folder>/tasks.md [<running ID>...]` with the IDs of
+`"${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh" ready <folder>/tasks.md [<running ID>...]` with the IDs of
 the tasks still running (none at first). It prints `start T<n>` for each
 task to start and `wait T<n> T<m> <path>` for a task held back because the
 running or chosen task `T<m>` owns `<path>` too (ROUTE-5). Record each `wait`
@@ -214,10 +216,11 @@ For each task it names:
    It holds no branch, so nothing is pushed, merged or deleted for it. A
    task running alone in the change's worktree never gets a neighbour:
    tasks start only when one leaves the running set.
-2. Run `scripts/route.sh <kind> <complexity>` with the task's Kind and
-   Complexity. It prints `<agent> <model> <effort>`. A task without a Kind
-   or Complexity, a `route.sh` error, or an agent file missing from
-   `.claude/agents/` cannot be routed: defer it as "Retry, escalation and
+2. Run `"${CLAUDE_PLUGIN_ROOT}/scripts/route.sh" <kind> <complexity>` with the task's Kind and
+   Complexity. It prints `<agent> <model> <effort>`, where `<agent>` is
+   `gimli:<kind>`. A task without a Kind
+   or Complexity, a `route.sh` error, or no agent file
+   `${CLAUDE_PLUGIN_ROOT}/agents/<kind>.md` for it cannot be routed: defer it as "Retry, escalation and
    deferral" below says. So can a task whose Agent call fails, for example
    because the platform rejects the model or effort, or that returns no
    report; that is not a failed attempt.
@@ -225,7 +228,7 @@ For each task it names:
    the Decisions section of `design.md`, the spec or delta sections for the
    scenario IDs in its Covers field, the folder's `test-design.md` when the
    task depends on a `test-design` task, the Principles section of
-   `docs/architecture/README.md`, and the absolute path of the worktree from
+   `${CLAUDE_PLUGIN_ROOT}/docs/architecture/README.md`, and the absolute path of the worktree from
    step 1. Paste them into the prompt; do not tell the agent to
    read the whole folder. Tell the agent to work only in that worktree:
    absolute paths under it for every file, and every shell command run from
@@ -312,7 +315,7 @@ For each task it names:
 
    A report without the line is a deviation; it does not fail the task.
    Never stop a process by name or outside that process tree. The rule is
-   the section "Processes" of `docs/architecture/agents.md`.
+   the section "Processes" of `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 7. Read the agent's report, and run every check it names for Build to run,
    in the task's worktree.
    A `review` task's findings are part of its result: fix each one yourself
@@ -385,7 +388,7 @@ Its report goes through steps 5 to 9 in full; the task keeps running
 meanwhile.
 
 - After a task's first failed attempt, return it to the same route.
-- After its second, run `scripts/route.sh --next <kind> <complexity>`. If it
+- After its second, run `"${CLAUDE_PLUGIN_ROOT}/scripts/route.sh" --next <kind> <complexity>`. If it
   prints a route, return the task to that route once, and record the
   escalation with both routes as a deviation. If it prints nothing (status
   1), defer the task.
@@ -427,7 +430,7 @@ implement its Steps yourself, as before (ROUTE-4).
 
 A process you start yourself in this session follows the same rule: stop it
 by its PID or process tree, never by name, before you report. See the
-section "Processes" of `docs/architecture/agents.md`.
+section "Processes" of `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 
 Add or update the tests or checks the
 plan's Tests table names. Do not invent a test runner the repository lacks;
@@ -435,16 +438,16 @@ if the proof for a criterion is a manual check or a transcript, say so and
 leave it for the Test stage.
 
 The plan's **Documentation** entry is part of its Steps: update each
-document it names, as the documentation rule in `docs/lifecycle.md`
+document it names, as the documentation rule in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`
 describes. A named document left unchanged is a deferred step and goes in
 the deviation list below with the reason. A document the change turns out to
 alter that the plan did not name is updated too, and recorded as a deviation.
 A new document gets the index and README map entries that "Where a new
-document goes" in `docs/documentation-model.md` gives it.
+document goes" in `${CLAUDE_PLUGIN_ROOT}/docs/documentation-model.md` gives it.
 
-A new ADR the plan names is written as `docs/adr/README.md` says: its
-status, its number (the next one not used on `main`), and its entry in the
-index there.
+A new ADR the plan names is written as `${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md`
+says: its status, its number (the next one not used on `main`), and its entry
+in the repository's ADR index.
 
 Commit in logical steps as you go: imperative mood, one logical change per
 commit, ending with the attribution lines this session requires. Reference
@@ -496,7 +499,7 @@ a pull request behind it:
 
    On a first build on Plan's pull request, or on re-entry, push only. The
    existing pull request picks up the commits.
-4. `scripts/stage.sh <n> test "Draft PR #<pr>."` On re-entry, say what the
+4. `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Draft PR #<pr>."` On re-entry, say what the
    return note asked for, for example
    `"Review findings addressed on PR #<pr>."`.
 
@@ -510,7 +513,7 @@ next run of this skill resumes from the existing branch and does not repeat
 the completed steps.
 
 If step 4 posted the `Stage: build → test` comment, hand on: invoke the Skill
-tool with skill `test` and arguments `<n>`, the number alone. Hand on only
+tool with skill `gimli:test` and arguments `<n>`, the number alone. Hand on only
 after a stage move this run made, in an interactive run and in a
 non-interactive `risk:low` run alike. A declined publish confirmation, a
 failed command and a `## Build: incomplete` stop never hand on.
@@ -521,6 +524,6 @@ If this run made stream worktrees (step 3), first run `git worktree prune`.
 
 Tell the user: the branch, the path of its worktree, the pull request link, the deviation comments
 posted, and the stage the issue is now at. Say that you handed on to
-`/test <n>`, or, if the stage was not moved, that nothing was handed on and
+`/gimli:test <n>`, or, if the stage was not moved, that nothing was handed on and
 why. Name each stream worktree that could not be removed, by its path, with
 the error, for the user to remove.

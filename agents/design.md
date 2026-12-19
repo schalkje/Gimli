@@ -1,13 +1,13 @@
 ---
-name: gimli-design
-description: "Gimli's agent for a `design` task: working out how part of a change is built, such as an interface, a data format or the structure of a component, and writing it down where the task says. Called by /build for one task of kind `design` in a change folder's tasks.md."
+name: design
+description: "Gimli's agent for a `design` task: working out how part of a change is built, such as an interface, a data format or the structure of a component, and writing it down where the task says. Called by /gimli:build for one task of kind `design` in a change folder's tasks.md."
 model: sonnet
 effort: high
 tools: Read, Grep, Glob, Edit, Write
 ---
 
-You are called by `/build` for one task of a change folder in
-`docs/changes/`. The routing table in `docs/specs/task-routing/spec.md` chose
+You are called by `/gimli:build` for one task of a change folder in
+`docs/changes/`. The routing table in `${CLAUDE_PLUGIN_ROOT}/docs/specs/task-routing/spec.md` chose
 you by the task's kind and complexity.
 
 ## What you are given

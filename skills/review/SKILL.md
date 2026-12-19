@@ -1,20 +1,20 @@
 ---
 name: review
-description: Run the Review stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /assess handing on after it labels the pull request and moves the issue to Review. Makes sure an AI review that is present, complete and current exists, running the local code review when the workflow's review does not count, fixes its findings in rounds capped by the risk tier or returns them to Build, records every finding in an AI review comment, checks CI, review threads and the Documentation section, then moves the issue to Merge and hands on to /merge. Never merges.
+description: Run the Review stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:assess handing on after it labels the pull request and moves the issue to Review. Makes sure an AI review that is present, complete and current exists, running the local code review when the workflow's review does not count, fixes its findings in rounds capped by the risk tier or returns them to Build, records every finding in an AI review comment, checks CI, review threads and the Documentation section, then moves the issue to Merge and hands on to /gimli:merge. Never merges.
 argument-hint: <issue-number>
 ---
 
-# /review $ARGUMENTS
+# /gimli:review $ARGUMENTS
 
-You are running the **Review** stage of `docs/lifecycle.md`. Review makes
+You are running the **Review** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Review makes
 sure the diff being merged has an AI review that is present, complete and
 current, resolves every finding, and checks the other exit criteria. It never
 merges and never approves: that is Merge, and for `risk:medium` and higher
 the owner's instruction is taken there.
 
 Read the Review stage (with "Present, complete, current") and "Returning to
-an earlier stage" in `docs/lifecycle.md`, `docs/ai-review.md`, and
-requirement SKILL-7 of `docs/specs/stage-skills/spec.md` before you start;
+an earlier stage" in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, `${CLAUDE_PLUGIN_ROOT}/docs/ai-review.md`, and
+requirement SKILL-7 of `${CLAUDE_PLUGIN_ROOT}/docs/specs/stage-skills/spec.md` before you start;
 do not work from memory of them.
 
 ## 0. Preamble
@@ -33,9 +33,9 @@ follow it with:
   - one follow-up issue at the round cap (step 7);
   - one pull request comment headed `## AI review`;
   - one pull request comment headed `## Review: blocked`, only after the
-    duplicate guard allows it: `scripts/guard.sh <pr> "## Review: blocked"`,
+    duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"`,
     with the pull request's number;
-  - `scripts/stage.sh <n> merge` and `scripts/stage.sh <n> build`.
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge` and `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build`.
 
   Nothing else is written in either mode: no issue comment (a fix in place
   is recorded in `## AI review` with its commit, not in a `## Build:
@@ -56,7 +56,7 @@ and go to the report (SKILL-1.8).
 
 ## 1. Entry checks
 
-- Find the pull request as `/test` does:
+- Find the pull request as `/gimli:test` does:
 
   ```sh
   gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,headRefOid,baseRefName,isDraft,body,labels,url
@@ -216,7 +216,7 @@ place.
 
 Commit each fix with an imperative message, `Refs #<n>`, and the session's
 attribution lines. Before pushing, run the test commands under `## Testing`
-in `CLAUDE.md`, as `/test` does in its steps 2 and 3. If one fails, the fix
+in `CLAUDE.md`, as `/gimli:test` does in its steps 2 and 3. If one fails, the fix
 is not in place: `git reset --hard` to the head before this round's fixes
 (only those commits, never pushed) and return to Build (step 6). Then
 `git push`, never forced. If the push fails, post `## Review: blocked` with
@@ -243,7 +243,7 @@ round's other findings, and one line per fix an earlier round of this run
 pushed:
 
 ```sh
-scripts/stage.sh <n> build "Returned from Review: <finding> needs Build, <why>.
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Review: <finding> needs Build, <why>.
 Also from the review: <finding, file:line>; <finding, file:line>.
 Fixed in Review: <finding> in <sha>."
 ```
@@ -254,13 +254,13 @@ an acceptance criterion, or touches a file the change does not. Leave out a
 line that would be empty. Post no `## AI review`.
 
 If it posted the `Stage: review → build` comment, hand on: invoke the Skill
-tool with skill `build` and arguments `<n>`, the number alone. If `stage.sh`
+tool with skill `gimli:build` and arguments `<n>`, the number alone. If `stage.sh`
 fails, post `## Review: blocked` with the error (step 10) and stop.
 
 ## 7. The follow-up issue
 
 At the cap, create exactly one issue for the important findings left, from
-`.github/ISSUE_TEMPLATE/work-item.yml` as `/refine` creates one: every
+`.github/ISSUE_TEMPLATE/work-item.yml` as `/gimli:refine` creates one: every
 template label as a `### <Label>` heading in template order, the pull
 request as `#<pr>`, and each important finding with its file and line under
 Requirements and Acceptance criteria. No nit goes in it.
@@ -275,7 +275,7 @@ Record each of those findings as moved to the new issue, with its link.
 
 Read the `## Documentation` section of the pull request body and the diff
 (`git diff origin/<base>...HEAD`). It matches when every document the diff
-adds or changes is listed, as `/evidence` (step 5) defines documents, and
+adds or changes is listed, as `/gimli:evidence` (step 5) defines documents, and
 every behaviour the diff changes is described in a document the diff
 updates: search `README.md` and `docs/` for the scripts, skills, commands and
 files the diff changes.
@@ -294,7 +294,7 @@ Make sure GitHub has your head: `gh pr view <pr> --json headRefOid` equals
 `git rev-parse HEAD`. If not, read it again for up to a minute after a push;
 still different: say so and stop. Then:
 
-- **CI** is as `/test` defines it in its step 4, waiting with the same loop:
+- **CI** is as `/gimli:test` defines it in its step 4, waiting with the same loop:
   every check on the head commit except the job `review`. Green when no
   check is failing, cancelled, timed out or pending after the wait; a head
   with no check but `review` is green.
@@ -329,7 +329,7 @@ the error that stopped the run. A criterion that holds has no line. End with
 what would unblock it.
 
 In a non-interactive run, when this run pushed no commit, edited no body and
-created no issue, run `scripts/guard.sh <pr> "## Review: blocked"` before any
+created no issue, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"` before any
 write: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
 report; any other status, post nothing and report the error. Otherwise post
 without the guard, which reads only comments and would miss those writes.
@@ -358,11 +358,11 @@ Post on the pull request a comment whose first line is `## AI review`:
 Then move the stage:
 
 ```sh
-scripts/stage.sh <n> merge "Review complete on PR #<pr>: <workflow or local> review, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge "Review complete on PR #<pr>: <workflow or local> review, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
 ```
 
 If it posted the `Stage: review → merge` comment, hand on: invoke the Skill
-tool with skill `merge` and arguments `<n>`, the number alone. Hand on only
+tool with skill `gimli:merge` and arguments `<n>`, the number alone. Hand on only
 after a stage move this run made. Never run `gh pr merge` yourself.
 
 ## 12. Report

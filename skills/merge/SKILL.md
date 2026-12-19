@@ -1,20 +1,20 @@
 ---
 name: merge
-description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /review handing on after it moves the issue to Merge. Checks the Review exit criteria itself, returns an ADR whose number main has taken to Build, squash-merges a risk:low pull request unattended, and for risk:medium and higher merges only on the owner's instruction in an interactive session, recorded first in a Human approval comment; then closes the issue's stage. Never changes the branch of the local checkout.
+description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself, returns an ADR whose number main has taken to Build, squash-merges a risk:low pull request unattended, and for risk:medium and higher merges only on the owner's instruction in an interactive session, recorded first in a Human approval comment; then closes the issue's stage. Never changes the branch of the local checkout.
 argument-hint: <issue-number>
 ---
 
-# /merge $ARGUMENTS
+# /gimli:merge $ARGUMENTS
 
-You are running the **Merge** stage of `docs/lifecycle.md`. Merge squash-merges
+You are running the **Merge** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Merge squash-merges
 a pull request whose Review exit criteria hold and closes the issue. For
 `risk:low` it merges without a question; for `risk:medium` and higher only on
 the owner's explicit instruction in this session.
 
 Read the Review stage (with "Human approval", "What GitHub enforces" and
-"Present, complete, current") and the Merge stage in `docs/lifecycle.md`,
-section Numbering of `docs/adr/README.md`, and requirement SKILL-8 of
-`docs/specs/stage-skills/spec.md` before you start; do not work from memory
+"Present, complete, current") and the Merge stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`,
+section Numbering of `${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md`, and requirement SKILL-8 of
+`${CLAUDE_PLUGIN_ROOT}/docs/specs/stage-skills/spec.md` before you start; do not work from memory
 of them.
 
 ## 0. Preamble
@@ -26,11 +26,11 @@ follow it with:
 - writes a non-interactive run may make:
   - `gh pr merge <pr> --squash --match-head-commit <sha>`, for `risk:low`
     only (step 5);
-  - `scripts/stage.sh <n> close "Merged in #<pr>"` and
-    `scripts/stage.sh <n> build` (step 4);
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> close "Merged in #<pr>"` and
+    `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build` (step 4);
   - one pull request comment headed `## Merge: blocked` or
     `## Merge: waiting`, only after the duplicate guard allows it:
-    `scripts/guard.sh <pr> "<heading>"`, with the pull request's number.
+    `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "<heading>"`, with the pull request's number.
 
   An interactive run may also, after the owner's instruction in this session
   (step 6), post the `Human approval:` comment and merge a `risk:medium` or
@@ -61,7 +61,7 @@ and go to the report (SKILL-1.8).
 
 ## 1. Entry checks
 
-- Find the pull request as `/review` does:
+- Find the pull request as `/gimli:review` does:
 
   ```sh
   gh pr list --state open --search "Closes #<n> in:body" --json number,title,headRefName,headRefOid,baseRefName,isDraft,body,labels,url
@@ -82,7 +82,7 @@ Check each, and keep one line for every criterion that is not met:
 
 - **Risk tier.** The tier is the higher of the pull request's `risk:*` label
   and the issue's: anyone may raise a tier at any time
-  (`docs/risk-assessment.md`, Escalation), and a raise on the issue after
+  (`${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md`, Escalation), and a raise on the issue after
   Assess still counts. No label on the pull request:
   `- Risk: the pull request has no risk:* label`.
 - **AI review.** A pull request comment, by anyone, whose first line is
@@ -95,7 +95,7 @@ Check each, and keep one line for every criterion that is not met:
 
   None newer than the head:
   `- AI review: no ## AI review comment newer than the head commit <sha>`.
-- **CI**, as `/test` defines it in its step 4 and `/review` reads it: every
+- **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
   check on the head commit except the job `review`, runs and statuses.
 
   ```sh
@@ -107,7 +107,7 @@ Check each, and keep one line for every criterion that is not met:
   has bucket `fail`, `cancel` or `pending`; no check at all is green; a
   failed or cancelled `review` job is never red CI. Per check that is not
   green: `- CI: <check> <state>, <link>` (the link when it has one).
-- **Review threads**, read as `/review` reads them:
+- **Review threads**, read as `/gimli:review` reads them:
 
   ```sh
   gh api graphql -f query='query($o:String!,$r:String!,$p:Int!){repository(owner:$o,name:$r){pullRequest(number:$p){reviewThreads(first:100){nodes{isResolved path line comments(first:1){nodes{author{login}}}}}}}}' -f o=<owner> -f r=<repo> -F p=<pr>
@@ -154,15 +154,15 @@ same four digits.
 
 ## 4. Return to Build
 
-Renumbering is Build's work (`docs/adr/README.md`, Numbering). One note line
+Renumbering is Build's work (`${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md`, Numbering). One note line
 per taken number:
 
 ```sh
-scripts/stage.sh <n> build "Returned from Merge: ADR <number> is taken on main; renumber it."
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Merge: ADR <number> is taken on main; renumber it."
 ```
 
 If it posted the `Stage: merge → build` comment, hand on: invoke the Skill
-tool with skill `build` and arguments `<n>`, the number alone. Hand on only
+tool with skill `gimli:build` and arguments `<n>`, the number alone. Hand on only
 after that move. If `stage.sh` fails, post `## Merge: blocked` with the
 error (step 7) and stop.
 
@@ -181,7 +181,7 @@ Then check `gh pr view <pr> --json state,mergedAt,mergeCommit` shows
 `MERGED`, and close the stage:
 
 ```sh
-scripts/stage.sh <n> close "Merged in #<pr>"
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> close "Merged in #<pr>"
 ```
 
 It removes the stage label and records the move whether or not GitHub
@@ -204,7 +204,7 @@ approval is recorded. In an interactive run say the same to the owner. Stop.
 
 **Non-interactive:** post `## Merge: waiting` (step 7) saying the pull
 request is `risk:<tier>` and needs the owner's instruction to merge, given in
-an interactive session (`/merge <n>`). Stop.
+an interactive session (`/gimli:merge <n>`). Stop.
 
 **Interactive:** ask with `AskUserQuestion` whether to merge, naming the pull
 request (number, title, link), its tier, its base and the head commit
@@ -234,7 +234,7 @@ step 2, or the error that stopped the run, is one line starting `- `, and no
 other line starts so; a criterion that holds has no line. End either comment
 with what would let Merge finish.
 
-In a non-interactive run, run `scripts/guard.sh <pr> "<heading>"` before
+In a non-interactive run, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "<heading>"` before
 posting: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
 report; any other status, post nothing and report the error. In an
 interactive run, post without the guard. Either way the issue stays at
@@ -250,7 +250,7 @@ Find the change's worktree, if one holds the head branch: in
 `git worktree list --porcelain`, the entry whose `branch` line is
 `refs/heads/<head>`. Merge does not remove it. Name it in the report as the
 one to remove by hand once the branch tip equals the merged head, as
-`docs/lifecycle.md`, section "Parallel sessions and worktrees", describes:
+`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, section "Parallel sessions and worktrees", describes:
 `git worktree remove <path>`, then `git branch -D <branch>`.
 
 Tell the user: the pull request link and tier, each criterion of step 2 and

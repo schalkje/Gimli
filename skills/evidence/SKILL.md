@@ -1,19 +1,19 @@
 ---
 name: evidence
-description: Run the Evidence stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /test handing on after it moves the issue to Evidence. Fills every section of the pull request body except Risk assessment from the issue, the plan, the Build deviation comments and the Test comment, commits image evidence, then marks the pull request ready, moves the issue to Assess and hands on to /assess.
+description: Run the Evidence stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:test handing on after it moves the issue to Evidence. Fills every section of the pull request body except Risk assessment from the issue, the plan, the Build deviation comments and the Test comment, commits image evidence, then marks the pull request ready, moves the issue to Assess and hands on to /gimli:assess.
 argument-hint: <issue-number>
 ---
 
-# /evidence $ARGUMENTS
+# /gimli:evidence $ARGUMENTS
 
-You are running the **Evidence** stage of `docs/lifecycle.md`. Evidence
+You are running the **Evidence** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Evidence
 completes the pull request body so a reviewer has everything they need, and
 marks the pull request ready. It runs no new tests (that is Test) and leaves
 the Risk assessment section alone (that is Assess).
 
-Read the Evidence stage and the Documentation rule in `docs/lifecycle.md`,
+Read the Evidence stage and the Documentation rule in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`,
 `.github/PULL_REQUEST_TEMPLATE.md`, and requirement SKILL-4 of
-`docs/specs/stage-skills/spec.md` before you start; do not work from memory
+`${CLAUDE_PLUGIN_ROOT}/docs/specs/stage-skills/spec.md` before you start; do not work from memory
 of them.
 
 ## 0. Preamble
@@ -28,10 +28,10 @@ follow it with:
     `docs/changes/<n>-<slug>/evidence/` or `docs/evidence/<n>/` (step 4),
     and a plain `git push` of that branch;
   - one pull request comment headed `## Evidence: blocked`, only after the
-    duplicate guard allows it: `scripts/guard.sh <pr> "## Evidence: blocked"`,
+    duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Evidence: blocked"`,
     with the pull request's number;
   - `gh pr ready <pr>`;
-  - `scripts/stage.sh <n> assess`.
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess`.
 
   Nothing else is written in either mode: no issue body edit, no issue
   comment, no label other than the stage move, no other comment heading.
@@ -42,7 +42,7 @@ and go to the report (SKILL-1.8).
 
 ## 1. Entry checks
 
-- Find the pull request as `/test` does:
+- Find the pull request as `/gimli:test` does:
 
   ```sh
   gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,headRefOid,baseRefName,isDraft,body,url
@@ -86,7 +86,7 @@ only item, naming the missing `## Test` comment; do not write the body.
 **Head moved after Test:** the `## Test` comment names the commit it tested.
 If `git log <tested>..HEAD` has a commit that touches anything other than the
 evidence folders of step 4, the Test result does not cover the head. Go to
-step 6 naming the commits, for `/test` to be run again; do not write the
+step 6 naming the commits, for `/gimli:test` to be run again; do not write the
 body.
 
 ## 3. Evidence per criterion
@@ -94,7 +94,7 @@ body.
 For each `AC<n>`, gather its evidence items from three sources:
 
 - the `## Test` comment: its line for `AC<n>`, a command or CI check that
-  passed, a `scripts/trace.sh` line for a scenario its Tests row names;
+  passed, a `trace.sh` line for a scenario its Tests row names;
 - the Tests table row: a test or check named there that the `## Test`
   comment shows passing, or a file it names that the diff changes;
 - the diff: a file the criterion or its Tests row names.
@@ -151,7 +151,7 @@ the comment:
   sentences on what changed and why, with any design choices the plan left
   open.
 - **Linked issue:** unchanged: `Closes #<n>` as Build left it, and any
-  `CI issue: #<ci>` line `/test` put under it.
+  `CI issue: #<ci>` line `/gimli:test` put under it.
 - **Acceptance criteria and evidence:** the table, one row per `AC<n>` in
   the issue's order and no other rows, each with its items and links from
   steps 3 and 4. Escape a `|` in a cell as `\|`.
@@ -164,7 +164,7 @@ the comment:
   be empty or a bare `None`: write `None` and go to step 6.
 - **Test output:** a link to the `## Test` comment and the head it tested;
   each command with its exit status and each CI check with its run link, or
-  the `Setup-change exception:` line; and the `scripts/trace.sh` lines the
+  the `Setup-change exception:` line; and the `trace.sh` lines the
   comment carries, verbatim, in a fenced block.
 - **Known limitations:** deferred steps from the deviation comments,
   scenarios the trace lines show as `not-yet`, checks left undone; else
@@ -172,7 +172,7 @@ the comment:
 - **Deviations from plan:** a digest of every `## Build: deviation` comment,
   one bullet per item with a link to its comment; `None` when there are none.
 
-Exit checks, from the Evidence exit in `docs/lifecycle.md`: every `AC<n>`
+Exit checks, from the Evidence exit in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`: every `AC<n>`
 row has evidence (no cell begins `missing`), and the Documentation section is
 neither empty nor a bare `None`. Both hold: step 7. Otherwise: step 6.
 
@@ -184,7 +184,7 @@ absent, says the Documentation section would be empty or a bare `None` when
 that is the case, or names the missing `## Test` comment, the moved head or
 the failed command, and what would unblock it.
 
-In a non-interactive run, run `scripts/guard.sh <pr> "## Evidence: blocked"`
+In a non-interactive run, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Evidence: blocked"`
 **before any write of this run**: exit 1, write nothing at all, not the body
 and not an image, and quote its `skip:` line in the report; any other status
 but 0, write nothing and report the error. Exit 0, or an interactive run:
@@ -205,16 +205,16 @@ restore the old body and go to step 6 with the difference.
 Then, in this order:
 
 1. `gh pr ready <pr>`, unless it is already ready. This starts the AI review
-   workflow (`docs/ai-review.md`), which runs while Assess is under way. If
+   workflow (`${CLAUDE_PLUGIN_ROOT}/docs/ai-review.md`), which runs while Assess is under way. If
    it fails, go to step 6 with the error.
 2. Move the stage:
 
    ```sh
-   scripts/stage.sh <n> assess "Evidence complete on PR #<pr>; marked ready for review."
+   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess "Evidence complete on PR #<pr>; marked ready for review."
    ```
 
 3. If it posted the `Stage: evidence → assess` comment, hand on: invoke the
-   Skill tool with skill `assess` and arguments `<n>`, the number alone.
+   Skill tool with skill `gimli:assess` and arguments `<n>`, the number alone.
    Hand on only after a stage move this run made.
 
 ## 8. Report

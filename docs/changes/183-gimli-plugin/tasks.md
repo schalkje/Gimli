@@ -105,7 +105,7 @@ the trial break.
 - **Complexity:** high
 - **Owns:** `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.claude/skills`, `.claude/agents`, `skills/_shared`, `skills/refine`, `skills/plan`, `skills/build`, `skills/test`, `skills/evidence`, `skills/assess`, `skills/review`, `skills/merge`, `agents`, `scripts/route.sh`
 - **Covers:** INSTALL-1.1, INSTALL-1.2, INSTALL-1.3, INSTALL-1.4, INSTALL-1.5
-- **Status:** todo
+- **Status:** done
 
 Add `plugin.json` (name `gimli`, version `0.1.0`) and the marketplace's
 `gimli` entry with source `./`. Move `.claude/skills/*` to `skills/` and
