@@ -155,7 +155,7 @@ another stage.
 
 #### Scenario SKILL-2.2: Every stage skill starts with the preamble
 
-- **WHEN** every `skills/*/SKILL.md` is read
+- **WHEN** the `skills/<stage>/SKILL.md` of every stage skill is read
 - **THEN** each cites `_shared/preamble.md` and names its expected stage as
   `` `stage:<stage>` ``
 
