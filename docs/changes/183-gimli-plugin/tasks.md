@@ -184,7 +184,7 @@ Add the TRACE-5.7 and TRACE-5.8 cases from the test design to
 - **Complexity:** high
 - **Owns:** `scripts/tests/setup_test.sh`
 - **Covers:** INSTALL-2.1, INSTALL-2.2, INSTALL-2.3, INSTALL-2.4, INSTALL-2.5, INSTALL-3.1, INSTALL-3.2
-- **Status:** todo
+- **Status:** done
 
 Write `setup_test.sh` from the test design: a throwaway git repository with a
 `gh` stub that records label and ruleset calls. Cover the first and second
