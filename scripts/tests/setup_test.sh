@@ -3,7 +3,7 @@
 #
 #   sh scripts/tests/setup_test.sh
 #
-# Covers INSTALL-2.1 to INSTALL-2.5, INSTALL-3.1 and INSTALL-3.2 in
+# Covers INSTALL-2.1 to INSTALL-2.5, INSTALL-3.1 to INSTALL-3.3 in
 # docs/specs/installation/spec.md; the cases are in
 # docs/changes/183-gimli-plugin/test-design.md. setup.sh runs in throwaway git
 # repositories under a temporary folder, with a stub gh and a stub claude
@@ -940,8 +940,8 @@ files_ok v0.1.0 settings
 verdict INSTALL-2.4 b "settings that hold the entries are left alone"
 
 # c
-own_settings > "$T/init"
-settings_case c "settings that hold the entries for another ref fail" v0.2.0
+own_settings | sed 's|"gimli": {|"other": { "source": { "repo": "x/y", "ref": "main", "source": "github" } }, "gimli": {|' > "$T/init"
+settings_case c "settings with the entries for another ref and a second ref key fail" v0.2.0
 
 # d
 own_settings | sed 's/"gimli@gimli": true/"gimli@gimli": false/' > "$T/init"
@@ -1215,6 +1215,26 @@ chk 'plain.yml written' test -f "$REPO/.github/workflows/plain.yml"
 ref_change v0.2.0 v0.1.0
 chk 'plain.yml unchanged' grep -qx '.github/workflows/plain.yml: unchanged' "$T/out"
 verdict INSTALL-3.2 e "a workflow without the ref is created and then left alone"
+
+# =====================================================================
+# INSTALL-3.3: move the ref in settings setup did not write
+# =====================================================================
+
+# a
+newrepo 33a
+mkdir -p "$REPO/.claude"
+own_settings > "$REPO/.claude/settings.json"
+own_settings | sed 's/"ref": "v0.1.0"/"ref": "v0.2.0"/' > "$T/want.settings"
+run_setup "$SETUP" --ref v0.2.0
+chk 'status 0' test "$RC" -eq 0
+chk 'standard error empty' err_empty
+chk 'settings updated' grep -qx '.claude/settings.json: updated' "$T/out"
+chk 'only the ref changed' cmp -s "$T/want.settings" "$REPO/.claude/settings.json"
+mark 33a
+run_setup "$SETUP" --ref v0.2.0
+chk 'second run: settings unchanged' grep -qx '.claude/settings.json: unchanged' "$T/out"
+chk 'second run: settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/33a.mark")"
+verdict INSTALL-3.3 a "the ref of settings setup did not write moves, and nothing else"
 
 echo "setup_test: $PASS passed, $FAIL failed"
 if [ "$FAIL" -ne 0 ]; then

@@ -678,6 +678,18 @@ that `ci.yml` is in it.
 | d | edge | A repository set up with `--ref v0.1.0`, then `--ref 3d3c42e5aac5ba805825da76410c181273ba90b1` (a commit), then `--ref feature/x` | Each run as a, writing the value as given; the second leaves no `v0.1.0` |
 | e | edge | A workflow template without `__GIMLI_REF__` (a `mkplugin` copy that adds `templates/workflows/plain.yml`) | `.github/workflows/plain.yml` `created` on the first run and `unchanged` on the second, while the `REFD` workflows are `updated` |
 
+### INSTALL-3.3: Move the ref in settings setup did not write
+
+Implemented by: T15 fix (added in Build after the review of T15).
+
+| Case | Kind | Given (fixture) | Expected |
+|---|---|---|---|
+| a | normal | `own_settings` (the owner's file of INSTALL-2.4 b, ref `v0.1.0`), run with `--ref v0.2.0`, then again | First run: status 0, empty standard error, `.claude/settings.json: updated`, the file equals `own_settings` with only the ref changed. Second run: `unchanged`, not newer than the mark |
+
+INSTALL-2.4 c changes with it: the owner's file at another ref now moves, so
+case c gives the file a second `"ref"` key (another marketplace) and still
+expects `failed`.
+
 ### INSTALL-4.1: Block matches the template
 
 Implemented by: T8 (`check_block`). Fixture roots hold `CLAUDE.md` and

@@ -287,10 +287,12 @@ settings_ref() {
 }
 
 # has_entries <file>: succeed if the file, white space removed, holds the
-# Gimli entries for the ref.
+# Gimli entries for the ref, or for any ref when <ref> is "any".
 has_entries() {
   _flat=$(tr -d ' \t\r\n' < "$1")
-  for _s in '"extraKnownMarketplaces"' '"source":"github"' '"repo":"schalkje/Gimli"' "\"ref\":\"$REF\"" '"gimli@gimli":true'; do
+  _r="\"ref\":\"$REF\""
+  [ "${2:-}" = any ] && _r='"ref":"'
+  for _s in '"extraKnownMarketplaces"' '"source":"github"' '"repo":"schalkje/Gimli"' "$_r" '"gimli@gimli":true'; do
     case $_flat in
       *"$_s"*) ;;
       *) return 1 ;;
@@ -323,6 +325,12 @@ settings() {
   fi
   if has_entries "$_f"; then
     item "$SETTINGS" unchanged
+    return 0
+  fi
+  # A file of the owner's own, or one the claude CLI wrote, with the Gimli
+  # entries at another ref and one "ref" key: move only that ref (INSTALL-3.3).
+  if has_entries "$_f" any && [ "$(tr -d '\r\n' < "$_f" | grep -o '"ref"[[:space:]]*:' | wc -l)" -eq 1 ]; then
+    put "$SETTINGS" "$(tr -d '\r' < "$_f" | sed "s|\(\"ref\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"|\1$REF\"|"; echo x)"
     return 0
   fi
   item "$SETTINGS" failed

@@ -53,9 +53,9 @@ The design is in the [change folder](../changes/183-gimli-plugin/design.md).
    proven by `scripts/tests` in the worktree and by CI.
 5. **Releases are git tags.** A tag is `v<major>.<minor>.<patch>` and matches
    `version` in `plugin.json`. A target repository pins one in the `ref` of its
-   marketplace, and updates with `scripts/setup.sh --ref <tag>`, then
+   marketplace, and updates with `/gimli:setup --ref <tag>`, then
    `claude plugin marketplace update gimli` and
-   `claude plugin update gimli@gimli`. The owner cuts the first tag after this
+   `claude plugin update gimli@gimli --scope project`. The owner cuts the first tag after this
    change merges, as [`releasing.md`](../releasing.md) describes.
 6. **Workflows for target repositories are templates.** They live in
    `templates/workflows/`. The CI template checks out Gimli at the pinned ref to

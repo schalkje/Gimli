@@ -384,6 +384,7 @@ of step 4 shows the traced path.
    ```sh
    . "$S/fixture.env"; cd "$W"
    git status --porcelain       # only .claude/, .github/ and CLAUDE.md
+   printf '\n## Testing\n\n- `for t in scripts/tests/*_test.sh; do sh "$t" || exit 1; done`\n\n## Conventions\n\n- Branch names: `<type>/<short-description>`.\n' >> CLAUDE.md
    git add -A && git commit -m "Set up Gimli with /gimli:setup" && git push origin main
    gh run list --repo "$FIX" --workflow ci.yml --branch main --limit 1 --json databaseId,url
    gh run watch <run-id> --repo "$FIX" --exit-status
@@ -393,9 +394,11 @@ of step 4 shows the traced path.
    The run is green on all three systems, each with the notice
    `No docs/specs or scripts/tests folder yet; nothing to trace.`
 
-2. Make sure the local review can run. `/gimli:review` falls back to the
-   Skill `code-review` when the workflow's review does not count, and
-   `setup.sh` does not provide it.
+2. Make sure the local review can run. `/gimli:review` falls back to
+   Claude Code's own `/code-review` when the workflow's review does not
+   count. Check first that it resolves in a session in `$W`; install
+   `code-review@gimli` only if it does not, and then expect it to skip a pull
+   request Claude has already commented on (its `commands/code-review.md`).
 
    ```sh
    . "$S/fixture.env"; cd "$W"

@@ -1,5 +1,10 @@
 # Shared skill preamble
 
+This file is read, not loaded as a skill, so `${CLAUDE_PLUGIN_ROOT}` in it
+is not filled in. Read it as the plugin root: the folder two levels above this
+file, which the citing skill names in its own `${CLAUDE_PLUGIN_ROOT}` paths.
+Write that path out in every command you run from here.
+
 Every lifecycle stage skill starts by following this file. The skill that
 cites it supplies three things: the **expected stage** label, the **writes**
 a non-interactive run may make (for most skills, a list of comment headings),

@@ -92,7 +92,14 @@ The statuses:
   ```
 
 - **After a new `--ref`:** `claude plugin marketplace update gimli`, then
-  `claude plugin update gimli@gimli`, so the installed copy follows the pin.
+  `claude plugin update gimli@gimli --scope project`, so the installed copy
+  follows the pin.
+- **Add the project's own sections to `CLAUDE.md`,** outside the Gimli
+  markers: `## Testing` with the test commands `/gimli:test` runs, and
+  `## Conventions` with the branch names and commit messages Plan and Build
+  follow. Without `## Testing`, `/gimli:test` stops blocked.
+- **Review the diff before committing.** Setup replaces a workflow, template
+  or `ISSUE_TEMPLATE/config.yml` of the same name and reports it `updated`.
 - **Commit the files.** Setup stages and commits nothing. The written files
   reach `main` through a pull request like any other change.
 - **The workflows need** the Claude GitHub App installed on the repository and

@@ -45,7 +45,7 @@ context also lets a cheaper model do the task. `/gimli:build` gives each agent:
 | What it implements or tests | the spec or delta sections for the scenario IDs in the task's Covers field |
 | The cases to test | the folder's `test-design.md`, when the task depends on a `test-design` task |
 | Where it works | the absolute path of the change's worktree, or of the task's stream worktree when tasks run together; the agent works and runs commands only there |
-| What it is reviewed against | the Principles section of the [architecture overview](README.md#principles) |
+| What it is reviewed against | the Principles section of the working repository's `docs/architecture/README.md`, when it has one; in Gimli's repository, the [architecture overview](README.md#principles) |
 
 Anything else, such as a file the task names or an existing pattern to
 follow, the agent reads when it needs it.

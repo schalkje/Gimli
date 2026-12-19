@@ -149,6 +149,8 @@ inline instead.
 ## 3. Draft the plan
 
 For a comment plan, use exactly this structure.
+In the plan you post, a document of the plugin is named as Gimli's, for
+example "Gimli's lifecycle", never by its path on this machine.
 
 ```
 ## Plan

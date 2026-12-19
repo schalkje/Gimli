@@ -100,7 +100,8 @@ item that already matches.
 The settings `setup.sh` writes SHALL pin the `gimli` marketplace to the
 `--ref` given, by default the `version` in `plugin.json` as `v<version>`, and
 a run with another `--ref` SHALL change only the pinned ref in the settings
-and workflows.
+and workflows, also in settings it did not write that hold the Gimli entries
+with one `"ref"` key.
 
 #### Scenario INSTALL-3.1: Default ref
 
@@ -114,6 +115,16 @@ and workflows.
 - **THEN** the settings and workflows are reported `updated` and pin
   `v0.2.0`
 - **AND** every other item is reported `unchanged`
+
+#### Scenario INSTALL-3.3: Move the ref in settings setup did not write
+
+- **GIVEN** a `.claude/settings.json` that holds the Gimli entries at
+  `v0.1.0`, with one `"ref"` key, written by its owner or by
+  `claude plugin marketplace add`
+- **WHEN** `scripts/setup.sh --ref v0.2.0` runs
+- **THEN** the settings are reported `updated` and their `"ref"` is
+  `v0.2.0`
+- **AND** every other byte of the file is kept
 
 ### Requirement INSTALL-4: One source for shared text
 

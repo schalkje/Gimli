@@ -267,7 +267,7 @@ in both copies of the workflows.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Run `scripts/trace.sh` and report every scenario. Check the spec renames
 against the deltas' lists; that no short skill name, `gimli-<kind>` agent

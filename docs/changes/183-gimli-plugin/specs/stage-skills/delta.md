@@ -34,6 +34,10 @@ and SKILL-7.1 to SKILL-7.8; SKILL-8 and SKILL-8.1 to SKILL-8.7; SKILL-9.1 to
 SKILL-9.5; SKILL-10.2. T3 confirms the list with the same search Plan used
 and adds any ID it finds, recording the addition in its commit.
 
+SKILL-2.2 also changes beyond the rename, decided in Build because
+`skills/` now holds the setup skill, which belongs to no stage. Its WHEN line
+reads: "the `skills/<stage>/SKILL.md` of every stage skill is read".
+
 ## REMOVED
 
 None.

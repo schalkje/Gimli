@@ -28,15 +28,11 @@ use through `${CLAUDE_PLUGIN_ROOT}`, each path naming a file in the plugin.
 - **AND** `.claude-plugin/plugin.json` names `gimli` and a version of the form
   `<major>.<minor>.<patch>`
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-1.2: Every cited path resolves
 
 - **WHEN** every `${CLAUDE_PLUGIN_ROOT}/<path>` in `skills/` and `agents/` is
   read
 - **THEN** each `<path>` names a file in the repository
-
-**Verified by:** not yet: the check is written by a later task of #183.
 
 #### Scenario INSTALL-1.3: No path relative to the working directory
 
@@ -45,8 +41,6 @@ use through `${CLAUDE_PLUGIN_ROOT}`, each path naming a file in the plugin.
   after `${CLAUDE_PLUGIN_ROOT}/`, outside fenced examples of a target
   repository's own files
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-1.4: Namespaced names only
 
 - **WHEN** the skills, agents, `README.md`, `CLAUDE.md`, `docs/` outside
@@ -54,14 +48,10 @@ use through `${CLAUDE_PLUGIN_ROOT}`, each path naming a file in the plugin.
 - **THEN** no stage skill is named in the short form `/<stage>`, and no agent
   as `gimli-<kind>`
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-1.5: No skill or agent left in .claude
 
 - **WHEN** the repository is read
 - **THEN** `.claude/skills/` and `.claude/agents/` hold no skill or agent
-
-**Verified by:** not yet: the check is written by a later task of #183.
 
 ### Requirement INSTALL-2: Setup a target repository
 
@@ -81,8 +71,6 @@ item that already matches.
 - **AND** the workflows name `v0.1.0` as the Gimli ref
 - **AND** it exits with status 0
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-2.2: Second run changes nothing
 
 - **GIVEN** a repository where `scripts/setup.sh --ref v0.1.0` has run
@@ -90,8 +78,6 @@ item that already matches.
 - **THEN** every item is reported `unchanged`
 - **AND** no file's content or modification time changes, and no label is
   written
-
-**Verified by:** not yet: the check is written by a later task of #183.
 
 #### Scenario INSTALL-2.3: CLAUDE.md keeps the project's own text
 
@@ -102,8 +88,6 @@ item that already matches.
 - **AND** a later run with a changed template replaces only the text between
   the markers
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-2.4: Settings it cannot merge
 
 - **GIVEN** a `.claude/settings.json` without the Gimli entries
@@ -112,29 +96,24 @@ item that already matches.
 - **AND** standard error holds the entries to add
 - **AND** it exits with status 1 after the other items
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-2.5: Ruleset only when asked
 
 - **WHEN** `scripts/setup.sh` runs without `--ruleset`
 - **THEN** it does not run `scripts/protect-main.sh`
 - **AND** it reports the ruleset as `skipped`
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 ### Requirement INSTALL-3: Pin and update a release
 
 The settings `setup.sh` writes SHALL pin the `gimli` marketplace to the
 `--ref` given, by default the `version` in `plugin.json` as `v<version>`, and
 a run with another `--ref` SHALL change only the pinned ref in the settings
-and workflows.
+and workflows, also in settings it did not write that hold the Gimli entries
+with one `"ref"` key.
 
 #### Scenario INSTALL-3.1: Default ref
 
 - **WHEN** `scripts/setup.sh` runs without `--ref`
 - **THEN** the settings and workflows pin `v<version>` from `plugin.json`
-
-**Verified by:** not yet: the check is written by a later task of #183.
 
 #### Scenario INSTALL-3.2: Update to another ref
 
@@ -144,7 +123,15 @@ and workflows.
   `v0.2.0`
 - **AND** every other item is reported `unchanged`
 
-**Verified by:** not yet: the check is written by a later task of #183.
+#### Scenario INSTALL-3.3: Move the ref in settings setup did not write
+
+- **GIVEN** a `.claude/settings.json` that holds the Gimli entries at
+  `v0.1.0`, with one `"ref"` key, written by its owner or by
+  `claude plugin marketplace add`
+- **WHEN** `scripts/setup.sh --ref v0.2.0` runs
+- **THEN** the settings are reported `updated` and their `"ref"` is
+  `v0.2.0`
+- **AND** every other byte of the file is kept
 
 ### Requirement INSTALL-4: One source for shared text
 
@@ -157,15 +144,11 @@ SHALL equal the pin of the same action in `.github/workflows/`.
 - **WHEN** this repository's `CLAUDE.md` is read
 - **THEN** the text between its markers equals `templates/CLAUDE.gimli.md`
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario INSTALL-4.2: Pins match
 
 - **WHEN** the workflows in `templates/workflows/` and `.github/workflows/`
   are read
 - **THEN** each action used in both is pinned to the same commit SHA
-
-**Verified by:** not yet: the check is written by a later task of #183.
 
 ## Retired scenario IDs
 

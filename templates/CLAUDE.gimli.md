@@ -4,7 +4,9 @@ This repository follows the Gimli development lifecycle. Gimli is a Claude
 Code plugin, `gimli@gimli`: its stage skills are `/gimli:<stage>`, its agents
 `gimli:<kind>`, and its process documents and scripts ship in the plugin. A
 path written `${CLAUDE_PLUGIN_ROOT}/...` below is in the installed plugin,
-where the skills read and run it. How to install the plugin, set a repository
+where the skills read and run it. Claude Code fills that variable in only in
+a skill's text: outside a skill, run the stage's `/gimli:<stage>` skill, or
+use the plugin's folder that `claude plugin list` shows. How to install the plugin, set a repository
 up with `/gimli:setup` and update to a new release is in
 [Gimli's installing guide](https://github.com/schalkje/Gimli/blob/main/docs/installing.md).
 
@@ -25,7 +27,9 @@ up with `/gimli:setup` and update to a new release is in
   (`.github/workflows/claude-code-review.yml`). It reviews a pull request
   once; if that review skipped, did not finish, or predates later commits,
   run `/code-review <pr>` on the final diff.
-  `@claude` in a comment asks Claude for an explanation or a fix.
+  `@claude` in a comment asks Claude for an explanation or a fix. Both
+  workflows need the Claude GitHub App and the `CLAUDE_CODE_OAUTH_TOKEN`
+  secret.
 - Use the `gh` CLI for all GitHub interaction: reading and updating issues,
   commenting, creating pull requests, applying labels.
 - Move issues between stages with
@@ -34,10 +38,10 @@ up with `/gimli:setup` and update to a new release is in
   `sh "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <issue> <tier> [note]`, never
   by editing `stage:*` or `risk:*` labels directly. See
   `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`.
-- `main` accepts changes only through a squash-merged pull request. The
-  `protect-main` ruleset enforces it, with no bypass for anyone, where
-  `${CLAUDE_PLUGIN_ROOT}/scripts/protect-main.sh` has applied it, which
-  `/gimli:setup --ruleset` runs; see
+- Changes reach `main` only through a squash-merged pull request. Where
+  `/gimli:setup --ruleset` has applied the `protect-main` ruleset
+  (`${CLAUDE_PLUGIN_ROOT}/scripts/protect-main.sh`), GitHub enforces it with
+  no bypass for anyone; see
   `${CLAUDE_PLUGIN_ROOT}/docs/repository-settings.md`. Everything else in
   Review, including human approval, is a process rule GitHub does not check.
 - Merge a `risk:medium` or higher pull request only on the owner's explicit

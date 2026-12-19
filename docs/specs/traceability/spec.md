@@ -260,15 +260,11 @@ a folder being read, which it does not on Git Bash or for root.
 - **THEN** it reads `docs/specs` and `scripts/tests` of that repository, not
   of the repository that holds the script
 
-**Verified by:** not yet: the check is written by a later task of #183.
-
 #### Scenario TRACE-5.8: Outside a git repository
 
 - **WHEN** `scripts/trace.sh` runs with no arguments outside a git repository
 - **THEN** standard error says it found no repository
 - **AND** it exits with status 2 and runs no test
-
-**Verified by:** not yet: the check is written by a later task of #183.
 
 ## Retired scenario IDs
 

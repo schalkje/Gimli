@@ -35,6 +35,23 @@ header of [`scripts/setup.sh`](../scripts/setup.sh).
   rights and the owner's say; see
   [`docs/repository-settings.md`](repository-settings.md).
 - It refuses Gimli's own repository.
+- It replaces an existing file of the same name, such as `.github/workflows/ci.yml`,
+  `claude.yml`, `claude-code-review.yml`, the pull request template or
+  `.github/ISSUE_TEMPLATE/config.yml`, and reports it `updated`. Read
+  `git diff` before committing, and carry over what you want to keep.
+
+Then add the project's own sections to `CLAUDE.md`, outside the
+`<!-- gimli:begin -->` and `<!-- gimli:end -->` markers, which setup owns:
+
+- `## Testing`: the test commands `/gimli:test` runs. Without it,
+  `/gimli:test` stops blocked.
+- `## Conventions`: branch names, commit messages and anything else Plan and
+  Build should follow.
+
+The AI review and `@claude` mentions work once the Claude GitHub App is
+installed on the repository and the secret `CLAUDE_CODE_OAUTH_TOKEN` is set;
+setup does neither. When the workflow's review does not count,
+`/gimli:review` runs Claude Code's own `/code-review` locally.
 
 ## Everyone else on the team
 
@@ -48,16 +65,16 @@ claude plugin install gimli@gimli --scope project
 ## Pin, update and see what changed
 
 The pin is the `ref` in `.claude/settings.json` and in the CI workflow. To move
-to a newer release:
+to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. It
+moves the ref and nothing else, also in a `.claude/settings.json` that you or
+`claude plugin marketplace add` wrote. Then:
 
 ```sh
-scripts/setup.sh --ref <new-tag>
 claude plugin marketplace update gimli
-claude plugin update gimli@gimli
+claude plugin update gimli@gimli --scope project
 ```
 
-`setup.sh` is in the installed plugin; `/gimli:setup` runs it for you. To see
-what changed between two releases, read the release notes of the tags on
+To see what changed between two releases, read the release notes of the tags on
 [GitHub](https://github.com/schalkje/Gimli/releases), or run
 `git log <old-tag>..<new-tag>` in a clone of Gimli.
 
@@ -79,5 +96,13 @@ claude plugin marketplace add <path of the main checkout> --scope local
 claude plugin install gimli@gimli --scope local
 ```
 
-For one session without installing, run `claude --plugin-dir .`. In Git Bash, a
+For one session without installing, run `claude --plugin-dir .`.
+
+One Claude Code account holds one marketplace named `gimli`, whatever the
+scope. If you also work on a repository that uses a release of Gimli, the
+local marketplace and that repository's `schalkje/Gimli` one collide. Work on
+Gimli with `claude --plugin-dir <checkout>` instead of the local marketplace,
+or give one side its own `CLAUDE_CONFIG_DIR`.
+
+In Git Bash, a
 headless run such as `claude -p "/gimli:plan <n>"` needs `MSYS_NO_PATHCONV=1`.

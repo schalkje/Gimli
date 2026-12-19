@@ -6,7 +6,7 @@
 
 Gimli is an agentic software development system that takes work from idea to proven implementation, with human involvement based on risk rather than fixed process gates.
 
-To use Gimli in your own repository, run `/plugin marketplace add schalkje/Gimli`, then `/plugin install gimli@gimli`, then `/gimli:setup`; [`docs/installing.md`](docs/installing.md) has the details and how to pin a release.
+To use Gimli in your own repository, pin a release and set it up as [`docs/installing.md`](docs/installing.md) describes: `claude plugin marketplace add schalkje/Gimli#<tag> --scope project`, `claude plugin install gimli@gimli --scope project`, then `/gimli:setup` in Claude Code.
 
 This README is the starting point. Each section gives the short version and links to the document that holds the detail; the [documentation map](#documentation) lists the documents to start from, and each layer's index lists the rest.
 
