@@ -42,7 +42,9 @@ left open by #183 (PR #184, Known limitations).
    `.gitignore` holds only the entry, with LF.
 4. **The line ending of `CLAUDE.md`** is the ending of its first line: CRLF
    if that line ends in CR, otherwise LF. A new `CLAUDE.md` gets LF, as
-   today.
+   today. When setup writes a CRLF file, every line of it ends in CRLF,
+   including LF-only lines of the project's own, such as the blank line
+   v0.1.0 wrote before its block (settled in Build, from T2).
 5. **Repair.** Comparing the block in the file's own line ending, rather
    than with CR stripped, means a mixed file from v0.1.0 is reported
    `updated` once and then `unchanged`.
