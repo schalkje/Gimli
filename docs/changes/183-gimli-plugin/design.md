@@ -87,8 +87,10 @@ difference, so a second run reports `unchanged` for every item.
 5. **Releases are git tags** `v<major>.<minor>.<patch>` that match `version`
    in `plugin.json`. A target repository pins one in its marketplace `ref` and
    updates by changing the ref (`/gimli:setup --ref <tag>`) and running
-   `claude plugin marketplace update gimli` and
-   `claude plugin update gimli@gimli --scope project`. What changed between two tags is the
+   `claude plugin marketplace add schalkje/Gimli#<tag> --scope project` and
+   `claude plugin update gimli@gimli --scope project` (fixture run 4 showed
+   that `claude plugin marketplace update gimli` keeps the ref recorded at
+   `marketplace add`). What changed between two tags is the
    tags' release notes and `git log <old>..<new>`. Creating the first tag,
    `v0.1.0`, is a step after merge, not part of this pull request: a tag is a
    publication, so it is the owner's call (`docs/releasing.md`).

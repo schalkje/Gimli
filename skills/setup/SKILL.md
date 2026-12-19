@@ -91,9 +91,11 @@ The statuses:
   claude plugin install gimli@gimli --scope project
   ```
 
-- **After a new `--ref`:** `claude plugin marketplace update gimli`, then
+- **After a new `--ref`:** in each clone,
+  `claude plugin marketplace add schalkje/Gimli#<ref> --scope project`, then
   `claude plugin update gimli@gimli --scope project`, so the installed copy
-  follows the pin.
+  follows the pin. `claude plugin marketplace update gimli` keeps the ref
+  recorded when the marketplace was added, so it does not move the install.
 - **Add the project's own sections to `CLAUDE.md`,** outside the Gimli
   markers: `## Testing` with the test commands `/gimli:test` runs, and
   `## Conventions` with the branch names and commit messages Plan and Build

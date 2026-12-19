@@ -274,3 +274,19 @@ against the deltas' lists; that no short skill name, `gimli-<kind>` agent
 name or `.claude/skills` path is left outside `docs/changes/` and
 `docs/adr/`; that every decision in the design reached the file "Where it
 lands" names; and that `mechanics.md`'s findings are reflected in the code.
+
+### T16: Correct the update command
+
+- **Stream:** N
+- **Depends on:** T15
+- **Kind:** docs
+- **Complexity:** low
+- **Owns:** `docs/installing.md`, `skills/setup/SKILL.md`, `docs/adr/0010-gimli-as-a-plugin.md`, `docs/changes/183-gimli-plugin/design.md`, `docs/changes/183-gimli-plugin/test-design.md`, `docs/changes/183-gimli-plugin/fixtures.md`
+- **Covers:** none
+- **Status:** done
+
+Added at the return from Test: fixture run 4 showed that
+`claude plugin marketplace update gimli` keeps the ref recorded at
+`marketplace add`. The update is
+`claude plugin marketplace add schalkje/Gimli#<ref> --scope project`, then
+`claude plugin update gimli@gimli --scope project`.

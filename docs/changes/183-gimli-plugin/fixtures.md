@@ -603,10 +603,13 @@ pin must keep the install at A.
    ```
 
 4. Update the marketplace and the plugin, the two commands the docs give.
+   The first Test run used `claude plugin marketplace update gimli` here,
+   which kept the ref recorded at `marketplace add` (A); that returned the
+   issue to Build, which changed the documented command to this one.
 
    ```sh
    . "$S/fixture.env"; cd "$W"
-   claude plugin marketplace update gimli 2>&1 | tee "$EV/run4-marketplace-update.txt"
+   claude plugin marketplace add "schalkje/Gimli#$B1" --scope project 2>&1 | tee "$EV/run4-marketplace-update.txt"
    grep -A10 '"gimli"' "$CFG/plugins/known_marketplaces.json" | tee "$EV/run4-known-after.txt"
    git -C "$ML" rev-parse HEAD
    claude plugin update gimli@gimli --scope project -y 2>&1 | tee "$EV/run4-update.txt"

@@ -67,12 +67,19 @@ claude plugin install gimli@gimli --scope project
 The pin is the `ref` in `.claude/settings.json` and in the CI workflow. To move
 to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. It
 moves the ref and nothing else, also in a `.claude/settings.json` that you or
-`claude plugin marketplace add` wrote. Then:
+`claude plugin marketplace add` wrote. Commit that change. Then, in each
+clone, after pulling it:
 
 ```sh
-claude plugin marketplace update gimli
+claude plugin marketplace add schalkje/Gimli#<new-tag> --scope project
 claude plugin update gimli@gimli --scope project
 ```
+
+Adding the marketplace again moves it to the new ref; the update then
+installs that commit, and takes effect at the next session.
+`claude plugin marketplace update gimli` is not enough: it refreshes the
+marketplace at the ref recorded when it was added, not at the ref in
+`.claude/settings.json`.
 
 To see what changed between two releases, read the release notes of the tags on
 [GitHub](https://github.com/schalkje/Gimli/releases), or run
