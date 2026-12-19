@@ -233,7 +233,7 @@ editing those ADRs. Add its row to the ADR index.
 - **Complexity:** medium
 - **Owns:** `docs/installing.md`, `docs/releasing.md`, `README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 `docs/installing.md`: add the marketplace, install at project scope, run
 `/gimli:setup`, pin, update, and see what changed between two releases.

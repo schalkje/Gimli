@@ -6,6 +6,8 @@
 
 Gimli is an agentic software development system that takes work from idea to proven implementation, with human involvement based on risk rather than fixed process gates.
 
+To use Gimli in your own repository, run `/plugin marketplace add schalkje/Gimli`, then `/plugin install gimli@gimli`, then `/gimli:setup`; [`docs/installing.md`](docs/installing.md) has the details and how to pin a release.
+
 This README is the starting point. Each section gives the short version and links to the document that holds the detail; the [documentation map](#documentation) lists the documents to start from, and each layer's index lists the rest.
 
 ## How it works
@@ -95,14 +97,14 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | | Stage | Today |
 |---|---|---|
 | 🟨 | Idea | Issue template [`.github/ISSUE_TEMPLATE/work-item.yml`](.github/ISSUE_TEMPLATE/work-item.yml) |
-| 🟦 | Refine | `/refine <issue>` skill |
-| 🟦 | Plan | `/plan <issue>` skill |
-| 🟦 | Build | `/build <issue>` skill; runs unattended only for `risk:low` issues; hands on to `/test` |
-| 🟦 | Test | `/test <issue>` skill: runs the test commands and waits for CI, fixes failures within the change or returns them to Build |
-| 🟦 | Evidence | `/evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
-| 🟦 | Assess | `/assess <issue>` skill: scores the diff and labels the pull request |
-| 🟦 🟨 | Review | `/review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
-| 🟦 | Merge | `/merge <issue>` skill: merges `risk:low` with no human step, and `risk:medium` and higher on the owner's instruction |
+| 🟦 | Refine | `/gimli:refine <issue>` skill |
+| 🟦 | Plan | `/gimli:plan <issue>` skill |
+| 🟦 | Build | `/gimli:build <issue>` skill; runs unattended only for `risk:low` issues; hands on to `/gimli:test` |
+| 🟦 | Test | `/gimli:test <issue>` skill: runs the test commands and waits for CI, fixes failures within the change or returns them to Build |
+| 🟦 | Evidence | `/gimli:evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
+| 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
+| 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
+| 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` with no human step, and `risk:medium` and higher on the owner's instruction |
 
 The symbols match the diagram colours above.
 
@@ -113,7 +115,7 @@ The symbols match the diagram colours above.
 You need [Claude Code](https://claude.com/claude-code), the [GitHub CLI](https://cli.github.com/) (`gh`) signed in to this repository, and a POSIX shell for the scripts (Git Bash on Windows).
 
 1. Open an issue from the **Work item** template.
-2. In Claude Code, run `/refine <issue>`, then `/plan <issue>`, then `/build <issue>`. Each skill stops for your confirmation before it writes to GitHub.
+2. In Claude Code, run `/gimli:refine <issue>`, then `/gimli:plan <issue>`, then `/gimli:build <issue>`. Each skill stops for your confirmation before it writes to GitHub.
 3. Test, fill in the pull request's evidence, and mark it ready for review; that starts the AI review.
 4. Set the final tier, resolve the review findings, and merge.
 
@@ -147,6 +149,8 @@ The documentation is layered: start here and follow the links down. The
 |---|---|
 | [`docs/lifecycle.md`](docs/lifecycle.md) | The specification: principles, stage labels, every stage's entry and exit criteria and artifact, the documentation rule, returning to an earlier stage, and what is automated. |
 | [`docs/risk-assessment.md`](docs/risk-assessment.md) | Risk tiers, the dimensions that score them, the procedure, and escalation. |
+| [`docs/installing.md`](docs/installing.md) | How another repository installs Gimli as a plugin, runs `/gimli:setup`, pins a release, updates, and sees what changed. |
+| [`docs/releasing.md`](docs/releasing.md) | How the owner cuts a release: the version bump, the tag and the release notes. |
 
 ### Review and repository controls
 
@@ -161,19 +165,20 @@ The documentation is layered: start here and follow the links down. The
 
 | Document | What it covers |
 |---|---|
-| [`scripts/README.md`](scripts/README.md) | `stage.sh`, `risk.sh`, `guard.sh`, `route.sh`, `trace.sh`, `protect-main.sh`, the shared `lib.sh` and the tests: usage, behaviour and exit codes. |
-| [`.claude/skills/_shared/preamble.md`](.claude/skills/_shared/preamble.md) | The steps every stage skill starts with: argument parsing, interactive or not, stage check, and the duplicate guard. |
-| [`.claude/skills/refine/SKILL.md`](.claude/skills/refine/SKILL.md) | The `/refine` skill. |
-| [`.claude/skills/plan/SKILL.md`](.claude/skills/plan/SKILL.md) | The `/plan` skill. |
-| [`.claude/skills/build/SKILL.md`](.claude/skills/build/SKILL.md) | The `/build` skill. |
-| [`.claude/agents/gimli-design.md`](.claude/agents/gimli-design.md) | The agent for `design` tasks. |
-| [`.claude/agents/gimli-spec.md`](.claude/agents/gimli-spec.md) | The agent for `spec` tasks. |
-| [`.claude/agents/gimli-implement.md`](.claude/agents/gimli-implement.md) | The agent for `implement` tasks. |
-| [`.claude/agents/gimli-test-unit.md`](.claude/agents/gimli-test-unit.md) | The agent for `test-unit` tasks. |
-| [`.claude/agents/gimli-test-e2e.md`](.claude/agents/gimli-test-e2e.md) | The agent for `test-e2e` tasks. |
-| [`.claude/agents/gimli-test-design.md`](.claude/agents/gimli-test-design.md) | The agent for `test-design` tasks. |
-| [`.claude/agents/gimli-docs.md`](.claude/agents/gimli-docs.md) | The agent for `docs` tasks. |
-| [`.claude/agents/gimli-review.md`](.claude/agents/gimli-review.md) | The agent for `review` tasks. |
+| [`scripts/README.md`](scripts/README.md) | `stage.sh`, `risk.sh`, `guard.sh`, `route.sh`, `trace.sh`, `setup.sh`, `protect-main.sh`, the shared `lib.sh` and the tests: usage, behaviour and exit codes. |
+| [`skills/_shared/preamble.md`](skills/_shared/preamble.md) | The steps every stage skill starts with: argument parsing, interactive or not, stage check, and the duplicate guard. |
+| [`skills/setup/SKILL.md`](skills/setup/SKILL.md) | The `/gimli:setup` skill. |
+| [`skills/refine/SKILL.md`](skills/refine/SKILL.md) | The `/gimli:refine` skill. |
+| [`skills/plan/SKILL.md`](skills/plan/SKILL.md) | The `/gimli:plan` skill. |
+| [`skills/build/SKILL.md`](skills/build/SKILL.md) | The `/gimli:build` skill. |
+| [`agents/design.md`](agents/design.md) | The agent `gimli:design`, for `design` tasks. |
+| [`agents/spec.md`](agents/spec.md) | The agent `gimli:spec`, for `spec` tasks. |
+| [`agents/implement.md`](agents/implement.md) | The agent `gimli:implement`, for `implement` tasks. |
+| [`agents/test-unit.md`](agents/test-unit.md) | The agent `gimli:test-unit`, for `test-unit` tasks. |
+| [`agents/test-e2e.md`](agents/test-e2e.md) | The agent `gimli:test-e2e`, for `test-e2e` tasks. |
+| [`agents/test-design.md`](agents/test-design.md) | The agent `gimli:test-design`, for `test-design` tasks. |
+| [`agents/docs.md`](agents/docs.md) | The agent `gimli:docs`, for `docs` tasks. |
+| [`agents/review.md`](agents/review.md) | The agent `gimli:review`, for `review` tasks. |
 | [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) | The pull request body that carries the evidence and the final risk assessment. |
 
 ### Agent instructions
@@ -193,13 +198,14 @@ The documentation is layered: start here and follow the links down. The
 │   ├── architecture/             how Gimli is built
 │   ├── adr/                      architecture decision records: why
 │   └── changes/                  change folders: how each large change is planned
-├── scripts/                      stage, risk, guard, routing and traceability helpers, ruleset setup, tests
-├── .claude/skills/               one skill per automated lifecycle stage
-├── .claude/agents/               one agent per task kind, for /build
+├── scripts/                      stage, risk, guard, routing and traceability helpers, setup.sh, ruleset setup, tests
+├── skills/                       one skill per automated lifecycle stage, and setup
+├── agents/                       one agent per task kind, for /gimli:build
+├── templates/                    what setup.sh writes into another repository: workflows, settings, CLAUDE.md block
 ├── .github/ISSUE_TEMPLATE/       the work item template that starts the cycle
 ├── .github/PULL_REQUEST_TEMPLATE.md
 ├── .github/workflows/            CI, AI review and @claude workflows
-├── .claude-plugin/               marketplace serving the vendored plugin
+├── .claude-plugin/               plugin.json (the gimli plugin) and marketplace.json (the gimli marketplace, which also serves the vendored plugin)
 ├── vendor/claude-plugins/        the code-review plugin, vendored verbatim
 └── assets/                       logo
 ```
