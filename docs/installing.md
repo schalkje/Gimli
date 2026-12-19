@@ -24,8 +24,9 @@ claude plugin install gimli@gimli --scope project
 
 Then, in Claude Code, run `/gimli:setup`. It runs
 [`scripts/setup.sh`](../scripts/README.md), which writes the issue and pull
-request templates, the workflows, the labels, `.claude/settings.json` and the
-Gimli block of `CLAUDE.md`. Commit the result. What it writes, and what it
+request templates, the workflows, the labels, `.claude/settings.json`, the
+Gimli block of `CLAUDE.md` and the `.claude/worktrees/` line of `.gitignore`.
+Commit the result. What it writes, and what it
 refuses, is in [`skills/setup/SKILL.md`](../skills/setup/SKILL.md) and the
 header of [`scripts/setup.sh`](../scripts/setup.sh).
 

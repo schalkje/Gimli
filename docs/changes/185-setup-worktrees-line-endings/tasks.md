@@ -84,7 +84,7 @@ Add the cases of `test-design.md` to `setup_test.sh`, and add the
 - **Complexity:** low
 - **Owns:** `skills/setup/SKILL.md`, `docs/installing.md`, `scripts/README.md`, `.claude-plugin/plugin.json`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Name the `.gitignore` item where setup's items are listed, say that
 `CLAUDE.md` keeps its line ending, and set `version` to `0.1.1`

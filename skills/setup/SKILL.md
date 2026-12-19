@@ -57,7 +57,8 @@ standard output. Show the user the lines and explain them:
 | `.github/workflows/claude.yml` | Answers a mention of Claude in an issue or pull request comment |
 | `label <name>` | The `stage:*`, `risk:*` and `lesson` labels the lifecycle uses |
 | `.claude/settings.json` | Pins the `gimli` marketplace to the ref and enables `gimli@gimli` |
-| `CLAUDE.md` | The Gimli block between `<!-- gimli:begin -->` and `<!-- gimli:end -->`; the rest of the file is kept |
+| `CLAUDE.md` | The Gimli block between `<!-- gimli:begin -->` and `<!-- gimli:end -->`; the rest of the file is kept, and the block takes the file's line ending (CRLF or LF, from its first line) |
+| `.gitignore` | The line `.claude/worktrees/`, so the worktrees Build creates do not show as untracked; the rest of the file is kept |
 | `ruleset protect-main` | The ruleset, only with `--ruleset` |
 
 The statuses:
