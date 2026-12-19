@@ -47,7 +47,8 @@ its conventions, helpers and stubs are reused.
   standard output: `awk '{ printf "%s\r\n", $0 }'`), and `ends_crlf <file>`:
   the file is non-empty and every LF is preceded by a CR and no other CR
   exists, tested on bytes:
-  `_h=$(od -An -v -tx1 "$1" | tr -d '\n')`, then remove every ` 0d 0a` from
+  `_h=$(od -An -v -tx1 "$1" | tr '\n' ' ' | tr -s ' ')` (one space between
+  bytes on GNU and BSD `od` alike), then remove every ` 0d 0a` from
   `$_h`, and succeed only if `$_h` is non-empty and holds no ` 0d` and no ` 0a`
   (the `od` output of every row starts with a space, so no pair is read at a
   byte offset of its own). A second, independent check is allowed but the byte

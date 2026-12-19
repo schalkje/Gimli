@@ -98,7 +98,7 @@ Name the `.gitignore` item where setup's items are listed, say that
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check `setup.sh` against the delta and the design, check that `setup_test.sh`
 covers every case of `test-design.md`, and run `sh scripts/tests/setup_test.sh`

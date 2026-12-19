@@ -16,6 +16,9 @@ Part of the [change folder for #185](../../design.md). Changes the
 - **AND** after the run each `.gitignore` holds the line `.claude/worktrees/`
   exactly once, with every line it had before kept byte for byte
 - **AND** a second run reports `.gitignore: unchanged`
+- **AND** a line that, with CR removed, is `/.claude/worktrees/`,
+  `.claude/worktrees` or `/.claude/worktrees` also counts as the entry: such
+  a `.gitignore` is reported `unchanged` and nothing is added
 
 #### Scenario INSTALL-2.7: CLAUDE.md keeps its line ending
 

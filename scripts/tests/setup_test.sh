@@ -360,7 +360,8 @@ crlf() { awk '{ printf "%s\r\n", $0 }'; }
 # ends_crlf <file>: non-empty, every LF is preceded by a CR and no other CR exists.
 ends_crlf() {
   [ -s "$1" ] || return 1
-  _h=$(od -An -v -tx1 "$1" | tr -d '\n')
+  # tr -s: macOS od puts two spaces before a byte, GNU od one.
+  _h=$(od -An -v -tx1 "$1" | tr '\n' ' ' | tr -s ' ')
   _h=$(printf '%s' "$_h" | sed 's/ 0d 0a//g')
   case $_h in
     (*" 0d"*|*" 0a"*) return 1 ;;
@@ -1606,6 +1607,14 @@ cl7_run k updated
 awk '/^<!-- gimli:begin -->$/ { p = 1 } p { print } /^<!-- gimli:end -->$/ { p = 0 }' "$REPO/CLAUDE.md" > "$T/k.block"
 block "$TPL" > "$T/k.want"
 chk 'the block is LF and equals the block' cmp -s "$T/k.want" "$T/k.block"
+# Git Bash's awk drops CR on input, so check the block's bytes without it.
+k_no_cr() {
+  _b=$(grep -n 'gimli:begin' "$REPO/CLAUDE.md" | cut -d: -f1)
+  _e=$(grep -n 'gimli:end' "$REPO/CLAUDE.md" | cut -d: -f1)
+  [ -n "$_b" ] && [ -n "$_e" ] || return 1
+  ! head -n "$_e" "$REPO/CLAUDE.md" | tail -n +"$_b" | od -An -v -tx1 | grep -q ' 0d'
+}
+chk 'the block holds no CR byte' k_no_cr
 verdict INSTALL-2.7 k "the ending of the first line decides (LF)"
 cl7_reset
 

@@ -320,6 +320,8 @@ At the repository's top level it writes:
   line ends in CRLF, LF otherwise);
 - `.claude/worktrees/` in `.gitignore`, appended to an existing file or
   created with only that line, so Build's worktrees do not show as untracked.
+  A line `/.claude/worktrees/`, `.claude/worktrees` or `/.claude/worktrees`
+  counts as the entry too; a broader rule such as `.claude/` does not.
 
 `--ref <tag>` sets the Gimli ref; without it the ref is `v` and the version of
 `.claude-plugin/plugin.json`. `--ruleset` also applies the `protect-main`
