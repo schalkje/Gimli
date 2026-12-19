@@ -54,7 +54,7 @@ Plan with the finding.
 - **Complexity:** medium
 - **Owns:** `docs/specs/installation/spec.md`, `docs/specs/traceability/spec.md`, `docs/specs/README.md`
 - **Covers:** INSTALL-1.1, INSTALL-1.2, INSTALL-1.3, INSTALL-1.4, INSTALL-1.5, INSTALL-2.1, INSTALL-2.2, INSTALL-2.3, INSTALL-2.4, INSTALL-2.5, INSTALL-3.1, INSTALL-3.2, INSTALL-4.1, INSTALL-4.2, TRACE-5.7, TRACE-5.8
-- **Status:** todo
+- **Status:** done
 
 Create `docs/specs/installation/spec.md` from the installation delta, from
 the spec template, with each scenario's Verified by line saying `not yet`.
