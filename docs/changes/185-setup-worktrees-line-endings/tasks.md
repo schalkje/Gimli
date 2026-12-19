@@ -71,7 +71,7 @@ before, and list the new item in its header.
 - **Complexity:** medium
 - **Owns:** `scripts/tests/setup_test.sh`
 - **Covers:** INSTALL-2.6, INSTALL-2.7
-- **Status:** todo
+- **Status:** done
 
 Add the cases of `test-design.md` to `setup_test.sh`, and add the
 `.gitignore` line to the item lists the existing cases expect.
