@@ -137,7 +137,7 @@ message outside a git repository. Everything else about TRACE-5 is unchanged.
 - **Complexity:** high
 - **Owns:** `scripts/setup.sh`, `skills/setup`, `templates`
 - **Covers:** INSTALL-2.1, INSTALL-2.2, INSTALL-2.3, INSTALL-2.4, INSTALL-2.5, INSTALL-3.1, INSTALL-3.2, INSTALL-4.1, INSTALL-4.2
-- **Status:** todo
+- **Status:** done
 
 Write `templates/workflows/` (CI that checks out Gimli at the pinned ref and
 runs its `trace.sh`, `claude.yml`, and a review workflow that installs

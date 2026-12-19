@@ -1,0 +1,104 @@
+---
+name: setup
+description: Set up the current git repository for the Gimli lifecycle, or move it to another Gimli release. Runs Gimli's setup.sh, which writes the issue and pull request templates, the CI and AI review workflows pinned to a Gimli ref, the stage, risk and lesson labels, the plugin settings in .claude/settings.json and the Gimli block of CLAUDE.md, and explains each line it prints. Applies the protect-main ruleset only when the owner asks for it. Not a stage skill.
+argument-hint: "[--ref <tag>] [--ruleset]"
+---
+
+# /gimli:setup $ARGUMENTS
+
+You are setting up the repository of the working directory for Gimli, or
+moving it to another Gimli release. This is not a lifecycle stage: there is
+no issue, no stage label and no preamble. The work is done by
+`${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh`; requirement INSTALL-2 and INSTALL-3
+of `${CLAUDE_PLUGIN_ROOT}/docs/specs/installation/spec.md` say what it does.
+Do not write any of its files yourself.
+
+## 1. Choose the arguments
+
+- **The ref.** Pass `--ref <tag>` when the user names a release (a tag such
+  as `v0.2.0`, or a branch or commit to try one). Without it, setup pins the
+  version of the installed plugin, `v<version>` from
+  `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Moving to another
+  release is a run with the new `--ref`.
+- **The ruleset.** `--ruleset` applies the `protect-main` ruleset and the
+  squash-only merge settings to the repository on GitHub, through
+  `${CLAUDE_PLUGIN_ROOT}/scripts/protect-main.sh`. That changes the
+  repository's settings, so pass it only when the owner asks for it in this
+  session. If `$ARGUMENTS` holds `--ruleset` or the user has not said, ask
+  first: say what the ruleset does (changes to `main` only through a
+  squash-merged pull request, no force push, no deletion, no bypass for
+  anyone; see `${CLAUDE_PLUGIN_ROOT}/docs/repository-settings.md`) and that it
+  needs admin rights on the repository. Without a yes, run without it.
+
+## 2. Run it
+
+From the repository's working directory (any folder inside it):
+
+```sh
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" [--ref <tag>] [--ruleset]
+```
+
+It refuses to run, with status 2 and nothing written, outside a git
+repository, in Gimli's own repository, with an argument it does not know, or
+with a ref that is not a plain tag, branch or commit name. Report the message
+and stop.
+
+## 3. Explain the output
+
+Setup prints one line per item, `<item>: <status>`, and nothing else on
+standard output. Show the user the lines and explain them:
+
+| Item | What it is |
+|---|---|
+| `.github/ISSUE_TEMPLATE/<name>` | The work item template every change starts from |
+| `.github/PULL_REQUEST_TEMPLATE.md` | The pull request template that carries the evidence and the risk assessment |
+| `.github/workflows/ci.yml` | CI: checks out Gimli at the pinned ref and runs its `trace.sh` on this repository's `docs/specs/` and `scripts/tests/`; it passes with a notice while either folder is missing |
+| `.github/workflows/claude-code-review.yml` | The AI review, run when a pull request is marked ready, with the `code-review` plugin from Gimli's marketplace |
+| `.github/workflows/claude.yml` | Answers a mention of Claude in an issue or pull request comment |
+| `label <name>` | The `stage:*`, `risk:*` and `lesson` labels the lifecycle uses |
+| `.claude/settings.json` | Pins the `gimli` marketplace to the ref and enables `gimli@gimli` |
+| `CLAUDE.md` | The Gimli block between `<!-- gimli:begin -->` and `<!-- gimli:end -->`; the rest of the file is kept |
+| `ruleset protect-main` | The ruleset, only with `--ruleset` |
+
+The statuses:
+
+- `created`: the item was missing and is now there.
+- `updated`: it differed and was rewritten. For a workflow or template that
+  means edits made to it in this repository are gone; for the settings and
+  `ci.yml` after a new `--ref`, the pinned ref moved.
+- `unchanged`: it already matched; nothing was written.
+- `skipped`: the ruleset, without `--ruleset`.
+- `failed`: the item could not be brought into shape; the reason is on
+  standard error, and setup exits 1 after handling every other item. Two
+  cases need the user:
+  - `.claude/settings.json: failed`: the file exists and lacks the Gimli
+    entries. Setup never overwrites a settings file it did not write. Show
+    the entries it printed and offer to merge them into the file; then run
+    setup again.
+  - `CLAUDE.md: failed`: its markers are broken (a begin without an end, an
+    end first, or two blocks). Show the user and fix the markers with them,
+    then run setup again.
+
+  A failed label or ruleset is usually a `gh` login or permission problem:
+  `gh auth status` shows which account is used.
+
+## 4. What the user does next
+
+- **Install the plugin in each clone.** The settings enable `gimli@gimli`
+  but do not download it. Each person runs, once per clone:
+
+  ```sh
+  claude plugin install gimli@gimli --scope project
+  ```
+
+- **After a new `--ref`:** `claude plugin marketplace update gimli`, then
+  `claude plugin update gimli@gimli`, so the installed copy follows the pin.
+- **Commit the files.** Setup stages and commits nothing. The written files
+  reach `main` through a pull request like any other change.
+- **The workflows need** the Claude GitHub App installed on the repository and
+  the repository secret `CLAUDE_CODE_OAUTH_TOKEN`; setup sets neither.
+- **Start work** with an issue from the work item template and
+  `/gimli:refine <issue>`.
+
+How to install, set up and update is in
+`${CLAUDE_PLUGIN_ROOT}/docs/installing.md`.
