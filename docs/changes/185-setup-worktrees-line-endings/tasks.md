@@ -24,7 +24,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/specs/installation/spec.md`
 - **Covers:** INSTALL-2.6, INSTALL-2.7
-- **Status:** todo
+- **Status:** done
 
 Apply `specs/installation/delta.md`: change the INSTALL-2 requirement text,
 and add INSTALL-2.6 and INSTALL-2.7 after INSTALL-2.5.
