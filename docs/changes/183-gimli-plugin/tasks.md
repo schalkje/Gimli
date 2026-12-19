@@ -199,7 +199,7 @@ run, `CLAUDE.md` with and without a block, settings that cannot be merged,
 - **Complexity:** high
 - **Owns:** `docs/changes/183-gimli-plugin/fixtures.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write the procedures the Test stage runs, with what each must show: install
 the plugin into a fresh scratch repository from this branch's ref and list
