@@ -37,7 +37,7 @@ and add INSTALL-2.6 and INSTALL-2.7 after INSTALL-2.5.
 - **Complexity:** medium
 - **Owns:** `docs/changes/185-setup-worktrees-line-endings/test-design.md`
 - **Covers:** INSTALL-2.6, INSTALL-2.7
-- **Status:** todo
+- **Status:** done
 
 Write the cases for INSTALL-2.6 and INSTALL-2.7 in `test-design.md`:
 - no `.gitignore`, one without the entry, and one with each accepted form of
