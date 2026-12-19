@@ -13,13 +13,17 @@ principles changes are reviewed against. What Gimli does is in the
 ```mermaid
 flowchart LR
 	person[Owner] --> skills[Stage skills]
-	skills --> scripts[Scripts]
+	plugin[gimli plugin] -. ships .-> skills
+	plugin -. ships .-> agents
+	plugin -. ships .-> scripts
+	plugin -. ships .-> docs
+	skills --> scripts
 	skills --> agents[Agents]
 	skills --> github[(GitHub: issues, PRs, labels, comments)]
 	scripts --> github
 	templates[Issue and PR templates] --> github
 	github --> workflows[Workflows]
-	workflows --> plugin[Vendored code-review plugin]
+	workflows --> review[Vendored code-review plugin]
 	workflows --> github
 	docs[Lifecycle documents] -. specify .-> skills
 	docs -. specify .-> scripts
@@ -30,12 +34,13 @@ flowchart LR
 |---|---|---|
 | Lifecycle documents | `docs/` | The specification every other part implements. |
 | Change folders | `docs/changes/` | The design, tasks and spec deltas of each large change, written at Plan and followed by Build. |
-| Stage skills | `.claude/skills/` | Run a lifecycle stage in Claude Code, invoked as `/<stage> <issue>` or by the previous stage's skill; each starts with the shared preamble and hands on to the next ([ADR 0006](../adr/0006-stage-skills-hand-on.md)). |
-| Agents | `.claude/agents/` | Do one task of a change folder each, for `/build`, on the model and effort the routing table gives; described in [Agents](agents.md). |
-| Scripts | `scripts/` | Deterministic helpers for stage and risk labels, the duplicate guard, task routing, traceability (`trace.sh`), and the ruleset. |
-| Templates | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md` | Shape the work item that starts the cycle and the pull request that carries the evidence. |
+| The `gimli` plugin | `.claude-plugin/plugin.json`, the repository root | Packages the skills, agents, scripts and process documents so that another repository uses them without copying them; the skills are `/gimli:<stage>` and the agents `gimli:<kind>` ([ADR 0010](../adr/0010-gimli-as-a-plugin.md), [installing](../installing.md)). |
+| Stage skills | `skills/` | Run a lifecycle stage in Claude Code, invoked as `/gimli:<stage> <issue>` or by the previous stage's skill; each starts with the shared preamble and hands on to the next ([ADR 0006](../adr/0006-stage-skills-hand-on.md)). `/gimli:setup` sets a repository up. |
+| Agents | `agents/` | Do one task of a change folder each, for `/gimli:build`, on the model and effort the routing table gives; described in [Agents](agents.md). |
+| Scripts | `scripts/` | Deterministic helpers for stage and risk labels, the duplicate guard, task routing, traceability (`trace.sh`), setup (`setup.sh`), and the ruleset. |
+| Templates | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `templates/` | Shape the work item that starts the cycle and the pull request that carries the evidence; `templates/` holds what `setup.sh` copies into a target repository besides those two. |
 | Workflows | `.github/workflows/` | Run the tests and the traceability check on every pull request and push to `main` (CI), run the AI review when a pull request is marked ready, and answer `@claude` mentions. |
-| Vendored plugin | `vendor/claude-plugins/`, `.claude-plugin/` | The `code-review` plugin the AI review runs, copied verbatim from upstream. |
+| Vendored plugin | `vendor/claude-plugins/`, `.claude-plugin/marketplace.json` | The `code-review` plugin the AI review runs, copied verbatim from upstream. |
 | GitHub | the repository | The system of record: issues, pull requests, labels, comments, and the `protect-main` ruleset. |
 
 ## Principles
@@ -81,3 +86,5 @@ they are. This table places each one in a layer; a new one is added here.
 | [`ai-review.md`](../ai-review.md) | Architecture | How the AI review workflow and its fallback behave. |
 | [`workflow-dependencies.md`](../workflow-dependencies.md) | Architecture | What the workflows pin and load, and how to update them. |
 | [`repository-settings.md`](../repository-settings.md) | Architecture | The `protect-main` ruleset and merge settings. |
+| [`installing.md`](../installing.md) | Architecture | How to install the plugin, set a repository up with `/gimli:setup` and update to a release. |
+| [`releasing.md`](../releasing.md) | Architecture | How a Gimli release is made. |

@@ -7,8 +7,8 @@ Part of the [Gimli specs](../README.md).
   by [`scripts/tests/route_test.sh`](../../../scripts/tests/route_test.sh);
   [`scripts/tasks.sh`](../../../scripts/tasks.sh), tested by
   [`scripts/tests/tasks_test.sh`](../../../scripts/tests/tasks_test.sh);
-  [`.claude/skills/build/SKILL.md`](../../../.claude/skills/build/SKILL.md)
-  for delegation; the agents in `.claude/agents/`, described in
+  [`skills/build/SKILL.md`](../../../skills/build/SKILL.md)
+  for delegation; the agents in `agents/`, described in
   [Agents](../../architecture/agents.md).
 - **Decisions:** [ADR 0004](../../adr/0004-task-routing.md),
   [ADR 0008](../../adr/0008-one-change-one-worktree.md) and
@@ -25,7 +25,7 @@ the commits itself. The task fields are defined in
 
 Given a task's kind and complexity, the system SHALL print the agent, model
 and effort from this table, as one line `<agent> <model> <effort>`. The agent
-is `gimli-<kind>`; each cell gives the model and the effort, chosen
+is `gimli:<kind>`; each cell gives the model and the effort, chosen
 independently.
 
 | Kind | low | medium | high |
@@ -53,17 +53,17 @@ approval), not a stronger model.
 #### Scenario ROUTE-1.1: High complexity
 
 - **WHEN** `scripts/route.sh implement high` runs
-- **THEN** it prints `gimli-implement opus high` and exits with status 0
+- **THEN** it prints `gimli:implement opus high` and exits with status 0
 
 #### Scenario ROUTE-1.2: Low complexity
 
 - **WHEN** `scripts/route.sh docs low` runs
-- **THEN** it prints `gimli-docs haiku low` and exits with status 0
+- **THEN** it prints `gimli:docs haiku low` and exits with status 0
 
 #### Scenario ROUTE-1.3: Effort independent of model
 
 - **WHEN** `scripts/route.sh review low` runs
-- **THEN** it prints `gimli-review sonnet high` and exits with status 0
+- **THEN** it prints `gimli:review sonnet high` and exits with status 0
 
 #### Scenario ROUTE-1.4: Every cell
 
@@ -104,7 +104,7 @@ task to the agent, model and effort `route.sh` gives, starting the tasks
 - **GIVEN** a `todo` task of kind `implement` and complexity `high` whose
   dependencies are `done`
 - **WHEN** Build takes it
-- **THEN** it calls the agent `gimli-implement` with model `opus` and effort
+- **THEN** it calls the agent `gimli:implement` with model `opus` and effort
   `high`
 - **AND** gives it the task's section of `tasks.md`, its Owns list, the
   Decisions of `design.md`, the spec sections for the scenarios it covers,
@@ -173,9 +173,9 @@ delegating.
 #### Scenario ROUTE-4.1: Comment plan
 
 - **GIVEN** an issue whose `## Plan` comment links no change folder
-- **WHEN** `/build` runs
+- **WHEN** `/gimli:build` runs
 - **THEN** it implements the plan's Steps in the main session and calls no
-  `gimli-*` agent
+  `gimli:*` agent
 
 **Verified by:** [fixture run on #61](https://github.com/schalkje/Gimli/pull/63), summarised under AC6 in [PR #59](https://github.com/schalkje/Gimli/pull/59): a comment plan built in the main session, with no `gimli-*` agent.
 
@@ -276,7 +276,7 @@ that owns it.
 
 - **GIVEN** a change folder with a contract task T1 and two streams that
   depend on it
-- **WHEN** `/build` runs
+- **WHEN** `/gimli:build` runs
 - **THEN** T1 runs and is committed before the streams start
 - **AND** the first tasks of both streams run at the same time, each in its
   own stream worktree
@@ -309,7 +309,7 @@ that owns it.
 
 - **GIVEN** a change folder whose tasks are all in one stream, none of which
   fails (a failing task is retried and escalated as ROUTE-8 says)
-- **WHEN** `/build` runs
+- **WHEN** `/gimli:build` runs
 - **THEN** every task runs in the change worktree, and the commits, comments
   and stage moves are those Build made before this requirement
 
@@ -344,19 +344,19 @@ that owns it.
 
 `scripts/route.sh --next <kind> <complexity>` SHALL print the route of the
 next complexity level in the routing table, `low` to `medium` and `medium`
-to `high`; from `high` it SHALL print `gimli-<kind> opus high` when the
+to `high`; from `high` it SHALL print `gimli:<kind> opus high` when the
 high cell is not `opus high`, and otherwise print nothing and exit with
 status 1.
 
 #### Scenario ROUTE-7.1: Next level
 
 - **WHEN** `scripts/route.sh --next implement low` runs
-- **THEN** it prints `gimli-implement sonnet medium` and exits with status 0
+- **THEN** it prints `gimli:implement sonnet medium` and exits with status 0
 
 #### Scenario ROUTE-7.2: From high to opus
 
 - **WHEN** `scripts/route.sh --next test-unit high` runs
-- **THEN** it prints `gimli-test-unit opus high` and exits with status 0
+- **THEN** it prints `gimli:test-unit opus high` and exits with status 0
 
 #### Scenario ROUTE-7.3: Nothing stronger
 

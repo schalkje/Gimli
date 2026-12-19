@@ -115,9 +115,9 @@ CELLS=0
 # ROUTE-1.4: every cell of the spec's table.
 while read -r kind lm le mm me hm he; do
   [ -n "$kind" ] || continue
-  check_route "ROUTE-1.4" "$kind" low "gimli-$kind $lm $le"
-  check_route "ROUTE-1.4" "$kind" medium "gimli-$kind $mm $me"
-  check_route "ROUTE-1.4" "$kind" high "gimli-$kind $hm $he"
+  check_route "ROUTE-1.4" "$kind" low "gimli:$kind $lm $le"
+  check_route "ROUTE-1.4" "$kind" medium "gimli:$kind $mm $me"
+  check_route "ROUTE-1.4" "$kind" high "gimli:$kind $hm $he"
   CELLS=$((CELLS + 3))
 done <<EOF
 $ROWS
@@ -141,9 +141,9 @@ else
   not_ok "ROUTE-1.4: the spec's table has $TABLE_ROWS rows, $NKINDS of them with three cells"
 fi
 
-check_route "ROUTE-1.1" implement high "gimli-implement opus high"
-check_route "ROUTE-1.2" docs low "gimli-docs haiku low"
-check_route "ROUTE-1.3" review low "gimli-review sonnet high"
+check_route "ROUTE-1.1" implement high "gimli:implement opus high"
+check_route "ROUTE-1.2" docs low "gimli:docs haiku low"
+check_route "ROUTE-1.3" review low "gimli:review sonnet high"
 
 # ROUTE-2.1 compares the whole message, so route.sh naming a kind the spec
 # lacks, or lacking one it has, fails here.
@@ -168,12 +168,12 @@ check_invalid "ROUTE-2.3" "=route.sh: unknown complexity '--next'. Valid: low me
 NEXTCHECKS=0
 while read -r kind lm le mm me hm he; do
   [ -n "$kind" ] || continue
-  check_next "ROUTE-7.1" "$kind" low "gimli-$kind $mm $me" 0
-  check_next "ROUTE-7.1" "$kind" medium "gimli-$kind $hm $he" 0
+  check_next "ROUTE-7.1" "$kind" low "gimli:$kind $mm $me" 0
+  check_next "ROUTE-7.1" "$kind" medium "gimli:$kind $hm $he" 0
   if [ "$hm $he" = "opus high" ]; then
     check_next "ROUTE-7.3" "$kind" high "" 1
   else
-    check_next "ROUTE-7.2" "$kind" high "gimli-$kind opus high" 0
+    check_next "ROUTE-7.2" "$kind" high "gimli:$kind opus high" 0
   fi
   NEXTCHECKS=$((NEXTCHECKS + 3))
 done <<EOF
@@ -187,28 +187,28 @@ else
 fi
 
 # The three named scenarios, with their literal values for today's table.
-check_next "ROUTE-7.1" implement low "gimli-implement sonnet medium" 0
-check_next "ROUTE-7.2" test-unit high "gimli-test-unit opus high" 0
+check_next "ROUTE-7.1" implement low "gimli:implement sonnet medium" 0
+check_next "ROUTE-7.2" test-unit high "gimli:test-unit opus high" 0
 check_next "ROUTE-7.3" implement high "" 1
 
 # Literal values for today's table, every row, so a change to the table
 # shows up as a difference from this list.
-check_next "ROUTE-7.1" design low "gimli-design sonnet high" 0
-check_next "ROUTE-7.1" spec low "gimli-spec sonnet high" 0
-check_next "ROUTE-7.1" test-design low "gimli-test-design sonnet high" 0
-check_next "ROUTE-7.1" implement low "gimli-implement sonnet medium" 0
-check_next "ROUTE-7.1" test-unit low "gimli-test-unit sonnet low" 0
-check_next "ROUTE-7.1" test-e2e low "gimli-test-e2e sonnet medium" 0
-check_next "ROUTE-7.1" docs low "gimli-docs sonnet medium" 0
-check_next "ROUTE-7.1" review low "gimli-review opus medium" 0
-check_next "ROUTE-7.1" design medium "gimli-design opus high" 0
-check_next "ROUTE-7.1" spec medium "gimli-spec opus high" 0
-check_next "ROUTE-7.1" test-design medium "gimli-test-design opus high" 0
-check_next "ROUTE-7.1" implement medium "gimli-implement opus high" 0
-check_next "ROUTE-7.1" test-unit medium "gimli-test-unit sonnet medium" 0
-check_next "ROUTE-7.1" test-e2e medium "gimli-test-e2e opus high" 0
-check_next "ROUTE-7.1" docs medium "gimli-docs opus high" 0
-check_next "ROUTE-7.1" review medium "gimli-review opus high" 0
+check_next "ROUTE-7.1" design low "gimli:design sonnet high" 0
+check_next "ROUTE-7.1" spec low "gimli:spec sonnet high" 0
+check_next "ROUTE-7.1" test-design low "gimli:test-design sonnet high" 0
+check_next "ROUTE-7.1" implement low "gimli:implement sonnet medium" 0
+check_next "ROUTE-7.1" test-unit low "gimli:test-unit sonnet low" 0
+check_next "ROUTE-7.1" test-e2e low "gimli:test-e2e sonnet medium" 0
+check_next "ROUTE-7.1" docs low "gimli:docs sonnet medium" 0
+check_next "ROUTE-7.1" review low "gimli:review opus medium" 0
+check_next "ROUTE-7.1" design medium "gimli:design opus high" 0
+check_next "ROUTE-7.1" spec medium "gimli:spec opus high" 0
+check_next "ROUTE-7.1" test-design medium "gimli:test-design opus high" 0
+check_next "ROUTE-7.1" implement medium "gimli:implement opus high" 0
+check_next "ROUTE-7.1" test-unit medium "gimli:test-unit sonnet medium" 0
+check_next "ROUTE-7.1" test-e2e medium "gimli:test-e2e opus high" 0
+check_next "ROUTE-7.1" docs medium "gimli:docs opus high" 0
+check_next "ROUTE-7.1" review medium "gimli:review opus high" 0
 check_next "ROUTE-7.3" design high "" 1
 check_next "ROUTE-7.3" spec high "" 1
 check_next "ROUTE-7.3" test-design high "" 1
@@ -219,7 +219,7 @@ check_next "ROUTE-7.3" review high "" 1
 
 # Trial break 4: a script that always offers opus high must fail the
 # ROUTE-7.3 check. The check's own lines are discarded here.
-if (check_next "ROUTE-7.3" implement high "gimli-implement opus high" 0) >/dev/null 2>&1; then
+if (check_next "ROUTE-7.3" implement high "gimli:implement opus high" 0) >/dev/null 2>&1; then
   not_ok "ROUTE-7.3: trial break: check_next passed an output that always offers opus"
 else
   ok "ROUTE-7.3: trial break: check_next fails on an output that always offers opus"

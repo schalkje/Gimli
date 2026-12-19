@@ -1,0 +1,115 @@
+# Installing Gimli in another repository
+
+Part of the [Gimli documentation](../README.md#documentation).
+
+Gimli is a Claude Code plugin named `gimli`, served by the marketplace `gimli`
+in this repository ([ADR 0010](adr/0010-gimli-as-a-plugin.md)). The plugin
+carries the stage skills (`/gimli:refine` to `/gimli:merge`), the task agents
+and the scripts. A repository that uses Gimli pins a release of it, so
+everyone on the team runs the same version.
+
+You need [Claude Code](https://claude.com/claude-code), the
+[GitHub CLI](https://cli.github.com/) (`gh`) signed in to the repository, and a
+POSIX shell (Git Bash on Windows).
+
+## Install
+
+In the repository that should use Gimli, with `<tag>` a release such as
+`v0.1.0` (see [releasing](releasing.md)):
+
+```sh
+claude plugin marketplace add schalkje/Gimli#<tag> --scope project
+claude plugin install gimli@gimli --scope project
+```
+
+Then, in Claude Code, run `/gimli:setup`. It runs
+[`scripts/setup.sh`](../scripts/README.md), which writes the issue and pull
+request templates, the workflows, the labels, `.claude/settings.json` and the
+Gimli block of `CLAUDE.md`. Commit the result. What it writes, and what it
+refuses, is in [`skills/setup/SKILL.md`](../skills/setup/SKILL.md) and the
+header of [`scripts/setup.sh`](../scripts/setup.sh).
+
+- Running it twice changes nothing: each item prints `created`, `updated`,
+  `unchanged`, `skipped` or `failed`.
+- The `protect-main` ruleset is applied only with `--ruleset`. It needs admin
+  rights and the owner's say; see
+  [`docs/repository-settings.md`](repository-settings.md).
+- It refuses Gimli's own repository.
+- It replaces an existing file of the same name, such as `.github/workflows/ci.yml`,
+  `claude.yml`, `claude-code-review.yml`, the pull request template or
+  `.github/ISSUE_TEMPLATE/config.yml`, and reports it `updated`. Read
+  `git diff` before committing, and carry over what you want to keep.
+
+Then add the project's own sections to `CLAUDE.md`, outside the
+`<!-- gimli:begin -->` and `<!-- gimli:end -->` markers, which setup owns:
+
+- `## Testing`: the test commands `/gimli:test` runs. Without it,
+  `/gimli:test` stops blocked.
+- `## Conventions`: branch names, commit messages and anything else Plan and
+  Build should follow.
+
+The AI review and `@claude` mentions work once the Claude GitHub App is
+installed on the repository and the secret `CLAUDE_CODE_OAUTH_TOKEN` is set;
+setup does neither. When the workflow's review does not count,
+`/gimli:review` runs Claude Code's own `/code-review` locally.
+
+## Everyone else on the team
+
+`.claude/settings.json` names the marketplace and enables the plugin, but
+enabling does not download it. Each person, once per clone, runs:
+
+```sh
+claude plugin install gimli@gimli --scope project
+```
+
+## Pin, update and see what changed
+
+The pin is the `ref` in `.claude/settings.json` and in the CI workflow. To move
+to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. It
+moves the ref and nothing else, also in a `.claude/settings.json` that you or
+`claude plugin marketplace add` wrote. Commit that change. Then, in each
+clone, after pulling it:
+
+```sh
+claude plugin marketplace add schalkje/Gimli#<new-tag> --scope project
+claude plugin update gimli@gimli --scope project
+```
+
+Adding the marketplace again moves it to the new ref; the update then
+installs that commit, and takes effect at the next session.
+`claude plugin marketplace update gimli` is not enough: it refreshes the
+marketplace at the ref recorded when it was added, not at the ref in
+`.claude/settings.json`.
+
+To see what changed between two releases, read the release notes of the tags on
+[GitHub](https://github.com/schalkje/Gimli/releases), or run
+`git log <old-tag>..<new-tag>` in a clone of Gimli.
+
+## What the target workflows do
+
+The CI workflow checks out Gimli at the pinned ref and runs its `trace.sh` on
+your `docs/specs` and `scripts/tests`; it passes with a notice while you have
+none. The review workflow installs `code-review@gimli` from Gimli's
+marketplace, which is not pinned to the ref. What the workflows pin and load is
+in [`docs/workflow-dependencies.md`](workflow-dependencies.md).
+
+## Gimli itself
+
+Gimli's repository uses its own plugin in place, from a local marketplace, so
+that edits take effect at the next session:
+
+```sh
+claude plugin marketplace add <path of the main checkout> --scope local
+claude plugin install gimli@gimli --scope local
+```
+
+For one session without installing, run `claude --plugin-dir .`.
+
+One Claude Code account holds one marketplace named `gimli`, whatever the
+scope. If you also work on a repository that uses a release of Gimli, the
+local marketplace and that repository's `schalkje/Gimli` one collide. Work on
+Gimli with `claude --plugin-dir <checkout>` instead of the local marketplace,
+or give one side its own `CLAUDE_CONFIG_DIR`.
+
+In Git Bash, a
+headless run such as `claude -p "/gimli:plan <n>"` needs `MSYS_NO_PATHCONV=1`.

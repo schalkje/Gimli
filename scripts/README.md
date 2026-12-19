@@ -79,7 +79,7 @@ Behaviour worth knowing:
 Decide whether a non-interactive skill run may post a comment under a
 heading, so that a run repeated by a schedule or a retry against an untouched
 issue does not post the same comment again. This is the duplicate guard in
-`.claude/skills/_shared/preamble.md`, section 4.
+`skills/_shared/preamble.md`, section 4.
 
 ```sh
 scripts/guard.sh 5 "## Plan: draft"   # exit 0 post, 1 skip; prints one reason line
@@ -114,16 +114,16 @@ trailing whitespace like the comment's first line, and must be one line.
 ## route.sh
 
 Print the agent, model and effort for a task of a change folder, from its
-Kind and Complexity in `tasks.md`. `/build` runs it for each task it hands to
+Kind and Complexity in `tasks.md`. `/gimli:build` runs it for each task it hands to
 an agent. Reads nothing and calls no `gh`.
 
 ```sh
-scripts/route.sh implement high   # gimli-implement opus high
-scripts/route.sh docs low         # gimli-docs haiku low
+scripts/route.sh implement high   # gimli:implement opus high
+scripts/route.sh docs low         # gimli:docs haiku low
 scripts/route.sh --next implement medium   # the cell of the next complexity level
 ```
 
-`--next` is what `/build` runs to escalate a task that failed twice
+`--next` is what `/gimli:build` runs to escalate a task that failed twice
 ([ROUTE-7](../docs/specs/task-routing/spec.md)). It prints the cell one
 complexity level up the same row. From `high` it prints `opus high` when that
 is stronger than the cell of `high`, and otherwise prints nothing and exits
@@ -141,7 +141,7 @@ test below fails until they agree.
 
 ## tasks.sh
 
-Print which tasks of a change folder `/build` starts now and which wait. It
+Print which tasks of a change folder `/gimli:build` starts now and which wait. It
 reads only `tasks.md` and calls no `gh`.
 
 ```sh
@@ -159,8 +159,8 @@ The output is one line per task, lowest ID first:
 A task starts when it is `todo`, not running, all its dependencies are
 `done`, no running or chosen task is in its stream, and no running or chosen
 task owns an overlapping file. At most three tasks run at once. The rules
-are [ROUTE-5](../docs/specs/task-routing/spec.md); how `/build` uses the
-lines is in [`.claude/skills/build/SKILL.md`](../.claude/skills/build/SKILL.md).
+are [ROUTE-5](../docs/specs/task-routing/spec.md); how `/gimli:build` uses the
+lines is in [`skills/build/SKILL.md`](../skills/build/SKILL.md).
 
 | Exit | Meaning |
 |---|---|
@@ -174,9 +174,14 @@ evidenced, marked not yet, failing or uncovered. It is run at the
 [Test stage](../docs/lifecycle.md#5-test). Calls no `gh`.
 
 ```sh
-scripts/trace.sh                        # docs/specs and scripts/tests
+scripts/trace.sh                        # docs/specs and scripts/tests of the working directory's repository
 scripts/trace.sh <specs> <tests>        # other directories
 ```
+
+With no arguments it takes the top folder of the git repository the working
+directory is in, not the repository the script lives in, so a target
+repository's `/gimli:test` runs its own specs and tests. Outside a git
+repository it exits 2.
 
 It reads `<specs>/*/spec.md`, except `_template`, and runs every
 `<tests>/*_test.sh` with `sh`, so a full run takes several minutes on
@@ -211,7 +216,7 @@ format is in the [spec format](../docs/specs/README.md).
 |---|---|
 | 0 | No scenario is uncovered or failing, every test file exited 0, and every scenario heading is well formed with its own ID |
 | 1 | A scenario is uncovered or failing, a test file exited non-zero or printed a `FAIL` line, or a scenario heading is malformed or reuses an ID |
-| 2 | Usage error: not zero or two arguments, or a path that is not a folder or cannot be read; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
+| 2 | Usage error: not zero or two arguments, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
 why they are so is [ADR 0005](../docs/adr/0005-traceability.md).
@@ -234,11 +239,11 @@ check fails. `route_test.sh` reads the routing table from the task routing
 spec and checks `route.sh` against every cell, then `--next` (ROUTE-7) and
 the invalid-input scenarios. `tasks_test.sh` checks `tasks.sh` against
 ROUTE-5 with fixture `tasks.md` files. `trace_test.sh` checks `trace.sh` against the traceability spec.
-`skills_test.sh` checks the stage skills in `.claude/skills/` against SKILL-2
+`skills_test.sh` checks the stage skills in `skills/` against SKILL-2
 of the stage skills spec: none sets `disable-model-invocation`, and each cites
 the shared preamble and names its stage. It also checks SKILL-10.2: the
 preamble has a "No accidental trigger" section, and no trigger text appears
-under `.claude/skills`.
+under `skills/`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.
@@ -291,10 +296,48 @@ Behaviour worth knowing:
 | 1 | More than one ruleset named `protect-main`, with the ids on stderr; delete the extras by hand. Or a `gh` call failed, with its error on stderr |
 | 2 | Usage error: more than one argument, or not `<owner>/<repo>`. `gh` is not called |
 
+## setup.sh
+
+Set up the repository of the working directory for the Gimli lifecycle; what
+`/gimli:setup` runs. How to use it, and what it leaves for you to do, is in
+[`docs/installing.md`](../docs/installing.md); the rules are requirement
+INSTALL-2 of the [installation spec](../docs/specs/installation/spec.md).
+
+```sh
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh"                       # ref v<version> of plugin.json
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" --ref v1.2.0          # pin another tag, branch or commit
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" --ruleset             # also apply protect-main
+```
+
+At the repository's top level it writes:
+
+- the issue and pull request templates;
+- the workflows of `templates/workflows/`, with the Gimli ref filled in;
+- the `stage:*`, `risk:*` and `lesson` labels;
+- `.claude/settings.json`, pinning the `gimli` marketplace to the ref;
+- `templates/CLAUDE.gimli.md` in `CLAUDE.md`, between `<!-- gimli:begin -->`
+  and `<!-- gimli:end -->`.
+
+`--ref <tag>` sets the Gimli ref; without it the ref is `v` and the version of
+`.claude-plugin/plugin.json`. `--ruleset` also applies the `protect-main`
+ruleset through `protect-main.sh`; without it the ruleset is `skipped`.
+
+It prints one line per item, `<item>: <status>`, the status being `created`,
+`updated`, `unchanged`, `skipped` or `failed`, and writes nothing for an item
+that already matches, so a second run changes nothing. An existing
+`.claude/settings.json` that setup did not write is never changed: without
+the Gimli entries it is `failed` and standard error shows them.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Every item is created, updated, unchanged or skipped |
+| 1 | An item failed; the other items were still done |
+| 2 | Usage error, an invalid ref, a working directory outside a git repository, or the Gimli repository itself (a linked worktree included), which setup refuses because Gimli's own workflows run its in-tree scripts. Nothing is written and `gh` is not called |
+
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `protect-main.sh`, `route.sh`, `tasks.sh` and `trace.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

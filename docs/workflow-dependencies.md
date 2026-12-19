@@ -21,6 +21,12 @@ pull request through the lifecycle (`lifecycle.md`).
 | `anthropics/claude-code-action` | `claude-code-review.yml`, `claude.yml` | Commit SHA, version in a trailing comment |
 | `code-review` plugin | `vendor/claude-plugins/code-review/` | A verbatim copy of an upstream commit, recorded in `vendor/claude-plugins/README.md` |
 
+The action pins exist in two copies: `.github/workflows/` runs Gimli's own
+pull requests, and `templates/workflows/` holds the workflows `setup.sh`
+writes into a target repository. A pin updated in one is updated in the
+other; `scripts/tests/plugin_test.sh` fails when they differ
+([INSTALL-4.2](specs/installation/spec.md)).
+
 The upstream plugin is not pinned by pinning a marketplace: the upstream
 marketplace in `anthropics/claude-code` lists `code-review` as a `git-subdir`
 source from `anthropics/claude-plugins-official` at `ref: main`.
@@ -38,7 +44,12 @@ in front of the reviewer through files the plugin reads; see the limits.
   `${{ github.server_url }}/${{ github.repository }}.git` so that it follows a
   rename or a copy of the repository, and clones its default branch. A local
   path (`./`), which the action also accepts, would read the plugin from the
-  pull request's checkout.
+  pull request's checkout. The review workflow `setup.sh` writes into a target
+  repository (`templates/workflows/`) installs `code-review@gimli` from
+  Gimli's marketplace URL, `https://github.com/schalkje/Gimli.git`, which
+  follows Gimli's default branch, not the ref the target pinned for the
+  `gimli` plugin. The vendored copy a target's review runs is therefore
+  Gimli's current one.
 - **The action restores the root configuration from the base branch.** On
   every pull request event, before it installs plugins or starts Claude Code,
   the action copies the pull request's `.claude`, `.mcp.json`,
@@ -170,7 +181,8 @@ it is a setting outside this repository and is not changed here.
    new major version, read its release notes first; that is a change in what
    the workflow does, not only a pin.
 2. Replace the SHA and the trailing version comment in **every** workflow
-   that uses the action, so they stay on the same version:
+   that uses the action, in `.github/workflows/` and in
+   `templates/workflows/`, so they stay on the same version:
 
    ```yaml
    - uses: actions/checkout@<sha> # v7.0.1

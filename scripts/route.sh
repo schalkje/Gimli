@@ -72,7 +72,7 @@ fi
 
 if [ "$NEXT" -eq 0 ]; then
   cell "$KIND" "$LEVEL"
-  echo "gimli-$KIND $CELL"
+  echo "gimli:$KIND $CELL"
   exit 0
 fi
 
@@ -88,4 +88,4 @@ else
   [ "$CELL" != "opus high" ] || exit 1
   CELL="opus high"
 fi
-echo "gimli-$KIND $CELL"
+echo "gimli:$KIND $CELL"

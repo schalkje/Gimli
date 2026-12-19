@@ -5,9 +5,14 @@
     "name": "schalkje"
   },
   "metadata": {
-    "description": "Plugins vendored into Gimli and run by its GitHub workflows. See vendor/claude-plugins/README.md."
+    "description": "Gimli itself, as the gimli plugin at the repository root, and the plugins vendored into Gimli and run by its GitHub workflows. See vendor/claude-plugins/README.md."
   },
   "plugins": [
+    {
+      "name": "gimli",
+      "source": "./",
+      "description": "Gimli's development lifecycle: the stage skills, the task agents and the scripts and process docs they run on."
+    },
     {
       "name": "code-review",
       "source": "./vendor/claude-plugins/code-review",

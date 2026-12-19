@@ -200,14 +200,16 @@ standard output holds only the scenario lines.
 ### Requirement TRACE-5: Folders
 
 The system SHALL read the specs and tests from `docs/specs` and
-`scripts/tests` by default, or from the two folders given as arguments, and
-exit with status 2 and its usage on any other number of arguments. It SHALL
-exit with status 2, naming the folder on standard error and running no
-test, when either folder is not a directory or cannot be read. It runs the tests with
-`TRACE_RUNNING` set, holding the tests folders of the runs above it, and
-SHALL refuse with status 2, running no test, a run without arguments while
-it is set, and a run whose tests folder is one of them, however its path
-is written, so a test cannot start the run that started it.
+`scripts/tests` of the git repository the working directory is in by
+default, or from the two folders given as arguments, and exit with status 2
+and its usage on any other number of arguments. It SHALL exit with status 2,
+running no test, when no arguments are given outside a git repository. It
+SHALL exit with status 2, naming the folder on standard error and running no
+test, when either folder is not a directory or cannot be read. It runs the
+tests with `TRACE_RUNNING` set, holding the tests folders of the runs above
+it, and SHALL refuse with status 2, running no test, a run without arguments
+while it is set, and a run whose tests folder is one of them, however its
+path is written, so a test cannot start the run that started it.
 
 #### Scenario TRACE-5.1: Other folders
 
@@ -249,6 +251,20 @@ is written, so a test cannot start the run that started it.
 
 **Verified by:** not yet: trace_test.sh checks this only where chmod stops
 a folder being read, which it does not on Git Bash or for root.
+
+#### Scenario TRACE-5.7: Default folders of the working directory's repository
+
+- **GIVEN** `scripts/trace.sh` run by path from another repository, as the
+  installed plugin runs it
+- **WHEN** it runs with no arguments in a git repository
+- **THEN** it reads `docs/specs` and `scripts/tests` of that repository, not
+  of the repository that holds the script
+
+#### Scenario TRACE-5.8: Outside a git repository
+
+- **WHEN** `scripts/trace.sh` runs with no arguments outside a git repository
+- **THEN** standard error says it found no repository
+- **AND** it exits with status 2 and runs no test
 
 ## Retired scenario IDs
 

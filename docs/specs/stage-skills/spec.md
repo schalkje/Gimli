@@ -4,15 +4,15 @@ Part of the [Gimli specs](../README.md).
 
 - **Prefix:** `SKILL`
 - **Implemented by:** the stage skills
-  [`refine`](../../../.claude/skills/refine/SKILL.md),
-  [`plan`](../../../.claude/skills/plan/SKILL.md),
-  [`build`](../../../.claude/skills/build/SKILL.md),
-  [`test`](../../../.claude/skills/test/SKILL.md),
-  [`evidence`](../../../.claude/skills/evidence/SKILL.md),
-  [`assess`](../../../.claude/skills/assess/SKILL.md),
-  [`review`](../../../.claude/skills/review/SKILL.md) and
-  [`merge`](../../../.claude/skills/merge/SKILL.md), and the shared
-  preamble [`_shared/preamble.md`](../../../.claude/skills/_shared/preamble.md);
+  [`refine`](../../../skills/refine/SKILL.md),
+  [`plan`](../../../skills/plan/SKILL.md),
+  [`build`](../../../skills/build/SKILL.md),
+  [`test`](../../../skills/test/SKILL.md),
+  [`evidence`](../../../skills/evidence/SKILL.md),
+  [`assess`](../../../skills/assess/SKILL.md),
+  [`review`](../../../skills/review/SKILL.md) and
+  [`merge`](../../../skills/merge/SKILL.md), and the shared
+  preamble [`_shared/preamble.md`](../../../skills/_shared/preamble.md);
   checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh).
 - **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md),
   [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md) and
@@ -35,49 +35,49 @@ reserves the next step for a human or the next stage has no skill.
 
 #### Scenario SKILL-1.1: Build hands on to Test
 
-- **GIVEN** `/build` has published and moved the issue to `stage:test`
+- **GIVEN** `/gimli:build` has published and moved the issue to `stage:test`
 - **WHEN** it finishes
-- **THEN** it starts `/test <issue>`
+- **THEN** it starts `/gimli:test <issue>`
 
 **Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455291003): `/build` posted `Stage: build → test` and started `/test 99`.
 
 #### Scenario SKILL-1.2: Test hands on to Evidence
 
-- **GIVEN** `/test` has moved the issue to `stage:evidence`
+- **GIVEN** `/gimli:test` has moved the issue to `stage:evidence`
 - **WHEN** it finishes
-- **THEN** it starts `/evidence <issue>`
+- **THEN** it starts `/gimli:evidence <issue>`
 
 **Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455044561) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455346281): `/test` posted `Stage: test → evidence` and started `/evidence`.
 
 #### Scenario SKILL-1.3: Evidence hands on to Assess
 
-- **GIVEN** `/evidence` has moved the issue to `stage:assess`
+- **GIVEN** `/gimli:evidence` has moved the issue to `stage:assess`
 - **WHEN** it finishes
-- **THEN** it starts `/assess <issue>`
+- **THEN** it starts `/gimli:assess <issue>`
 
 **Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7455056596) and [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455352914): `/evidence` posted `Stage: evidence → assess` and started `/assess`.
 
 #### Scenario SKILL-1.4: Refine hands on to Plan
 
-- **GIVEN** an interactive `/refine` has written the confirmed body and
+- **GIVEN** an interactive `/gimli:refine` has written the confirmed body and
   moved the issue to `stage:plan`
 - **WHEN** it finishes
-- **THEN** it starts `/plan <issue>`
+- **THEN** it starts `/gimli:plan <issue>`
 
 **Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455271573): an interactive `/refine` posted `Stage: refine → plan` and started `/plan 99`.
 
 #### Scenario SKILL-1.5: Plan hands on to Build at low and medium
 
-- **GIVEN** `/plan` has posted a `risk:low` or `risk:medium` plan and moved
+- **GIVEN** `/gimli:plan` has posted a `risk:low` or `risk:medium` plan and moved
   the issue to `stage:build`
 - **WHEN** it finishes
-- **THEN** it starts `/build <issue>`
+- **THEN** it starts `/gimli:build <issue>`
 
 **Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455281527): `/plan` posted a `risk:low` plan, `Stage: plan → build` and started `/build 99`.
 
 #### Scenario SKILL-1.6: Plan waits at high and critical
 
-- **GIVEN** `/plan` has posted a `risk:high` or `risk:critical` plan
+- **GIVEN** `/gimli:plan` has posted a `risk:high` or `risk:critical` plan
 - **WHEN** it finishes
 - **THEN** the issue stays at `stage:plan`
 - **AND** no other skill is started
@@ -88,10 +88,10 @@ reserves the next step for a human or the next stage has no skill.
 
 - **GIVEN** an issue at `stage:plan` whose `risk:high` plan has a person's
   reaction, or a comment after it that is not a `Stage:` or `Risk:` comment
-- **WHEN** `/plan <issue>` runs in an interactive session
+- **WHEN** `/gimli:plan <issue>` runs in an interactive session
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Plan acknowledged by <login> (<reaction or comment>, <date>).`
-- **AND** it starts `/build <issue>` without drafting a new plan
+- **AND** it starts `/gimli:build <issue>` without drafting a new plan
 
 **Verified by:** [fixture #100](https://github.com/schalkje/Gimli/issues/100#issuecomment-7456583991): after the owner's reaction, `/plan` posted `Plan acknowledged by schalkje (reaction, 2026-12-06).` and started `/build 100`, with one `## Plan` comment.
 
@@ -106,8 +106,8 @@ reserves the next step for a human or the next stage has no skill.
 
 #### Scenario SKILL-1.9: Assess ends the chain until Review has a skill
 
-- **GIVEN** `/assess` has moved the issue to `stage:review`
-- **AND** `.claude/skills/review/` does not exist
+- **GIVEN** `/gimli:assess` has moved the issue to `stage:review`
+- **AND** `skills/review/` does not exist
 - **WHEN** it finishes
 - **THEN** it reports that Review is next and starts no skill
 
@@ -115,18 +115,18 @@ reserves the next step for a human or the next stage has no skill.
 
 #### Scenario SKILL-1.10: Assess hands on to Review
 
-- **GIVEN** `/assess` has moved the issue to `stage:review`
-- **AND** `.claude/skills/review/` exists
+- **GIVEN** `/gimli:assess` has moved the issue to `stage:review`
+- **AND** `skills/review/` exists
 - **WHEN** it finishes
-- **THEN** it starts `/review <issue>`
+- **THEN** it starts `/gimli:review <issue>`
 
 **Verified by:** [fixture #104](https://github.com/schalkje/Gimli/issues/104#issuecomment-7458701244): `/assess` moved the issue to Review and started `/review 104`.
 
 #### Scenario SKILL-1.11: Review hands on to Merge
 
-- **GIVEN** `/review` has moved the issue to `stage:merge`
+- **GIVEN** `/gimli:review` has moved the issue to `stage:merge`
 - **WHEN** it finishes
-- **THEN** it starts `/merge <issue>`
+- **THEN** it starts `/gimli:merge <issue>`
 
 **Verified by:** [fixture #104](https://github.com/schalkje/Gimli/issues/104#issuecomment-7458710476) and [fixture #106](https://github.com/schalkje/Gimli/issues/106#issuecomment-7458792015): `/review` moved the issue to Merge and started `/merge`.
 
@@ -135,10 +135,10 @@ reserves the next step for a human or the next stage has no skill.
 - **GIVEN** an AI review finding whose fix touches a file the change does not
   touch, or changes a spec, the plan, an acceptance criterion or a test
   expectation
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Returned from Review: <finding> needs Build, <why>.`
-- **AND** it starts `/build <issue>`
+- **AND** it starts `/gimli:build <issue>`
 
 **Verified by:** [fixture #108](https://github.com/schalkje/Gimli/issues/108#issuecomment-7458755097): `Returned from Review: scripts/tests/fx_sum_test.sh:4 needs Build, ...` and a hand-on to `/build 108`.
 
@@ -150,26 +150,26 @@ another stage.
 
 #### Scenario SKILL-2.1: No skill is reserved for the user
 
-- **WHEN** the frontmatter of every `.claude/skills/*/SKILL.md` is read
+- **WHEN** the frontmatter of every `skills/*/SKILL.md` is read
 - **THEN** none sets `disable-model-invocation`
 
 #### Scenario SKILL-2.2: Every stage skill starts with the preamble
 
-- **WHEN** every `.claude/skills/*/SKILL.md` is read
+- **WHEN** the `skills/<stage>/SKILL.md` of every stage skill is read
 - **THEN** each cites `_shared/preamble.md` and names its expected stage as
   `` `stage:<stage>` ``
 
 #### Scenario SKILL-2.3: Started on an issue at another stage
 
 - **GIVEN** an issue at `stage:build`
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it says the issue is not at `stage:test` and changes nothing
 
 **Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87): `/test 87` at `stage:build` said so and wrote nothing (transcript quoted in the Test comment of PR #79).
 
 ### Requirement SKILL-3: Test
 
-`/test` SHALL run the project's test commands, wait for CI on the pull
+`/gimli:test` SHALL run the project's test commands, wait for CI on the pull
 request, fix a failure within the change or return it to Build, record the
 result on the pull request, and move the issue to `stage:evidence` only when
 the Test exit criteria hold.
@@ -180,7 +180,7 @@ the Test exit criteria hold.
 - **AND** every command under `## Testing` in `CLAUDE.md` exits 0, every CI
   check on the head commit passes, and every acceptance criterion has a row
   in the plan's Tests table
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it posts a `## Test` comment on the pull request with each
   command's result, each CI run's link and result, and the `scripts/trace.sh`
   lines for the scenarios the change touches
@@ -193,7 +193,7 @@ the Test exit criteria hold.
 - **GIVEN** a test command or CI check fails
 - **AND** the fix touches only files the change already touches, and changes
   no spec, plan, acceptance criterion or test expectation
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it commits and pushes the fix, and posts a `## Build: deviation`
   comment on the issue with a line `Fixed in Test: <check>`, naming the
   failure and the fix
@@ -209,7 +209,7 @@ the Test exit criteria hold.
   with a line starting `Setup-change exception:`
 - **AND** the pull request links an open issue to add CI
 - **AND** every test command exits 0
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** its `## Test` comment has the full local output and a line
   `Setup-change exception: no CI yet; adding it is #<ci-issue>.`
 - **AND** it moves the issue to `stage:evidence`
@@ -221,7 +221,7 @@ the Test exit criteria hold.
 - **GIVEN** a pull request with no check except the AI review
 - **AND** a merged pull request has a `## Test` comment with a
   `Setup-change exception:` line
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it posts `## Test: blocked` saying the project has no CI and the
   exception is used, linking that pull request
 - **AND** the issue stays at `stage:test`
@@ -232,7 +232,7 @@ the Test exit criteria hold.
 
 - **GIVEN** a pull request with no check except the AI review, the exception
   not yet used, and no linked open issue to add CI
-- **WHEN** `/test <issue>` runs interactively
+- **WHEN** `/gimli:test <issue>` runs interactively
 - **THEN** it offers to create the CI issue from the work item template
 - **AND** on agreement creates it, links it from the pull request and
   continues as in SKILL-3.3
@@ -244,7 +244,7 @@ the Test exit criteria hold.
 #### Scenario SKILL-3.6: No test commands
 
 - **GIVEN** a `CLAUDE.md` without a `## Testing` section
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it posts `## Test: blocked` saying the section is missing
 - **AND** the issue stays at `stage:test`
 
@@ -254,7 +254,7 @@ the Test exit criteria hold.
 
 - **GIVEN** a test command fails because a process the skill did not start
   holds a file or a port
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it does not stop that process
 - **AND** it names the process and posts `## Test: blocked`, or in an
   interactive run asks the owner to stop it and runs the command again
@@ -266,10 +266,10 @@ the Test exit criteria hold.
 - **GIVEN** a test command or CI check fails, and its fix would touch a file
   the change does not touch, or change a spec, the plan, an acceptance
   criterion or a test expectation
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Returned from Test: <check> fails, <why>.`
-- **AND** it starts `/build <issue>`
+- **AND** it starts `/gimli:build <issue>`
 
 **Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87#issuecomment-7455011662): `Returned from Test: ... fails, ...` and a hand-on to `/build 87`.
 
@@ -280,7 +280,7 @@ the Test exit criteria hold.
   and the `Returned from Test:` notes on the issue that name it and are newer
   than the newest `## Test` comment, so a return to Build counts as an
   attempt and Build's own deviation comments do not
-- **WHEN** `/test <issue>` runs
+- **WHEN** `/gimli:test <issue>` runs
 - **THEN** it posts a `## Test: blocked` comment on the pull request naming
   the check, its failing lines and both attempts
 - **AND** the issue stays at `stage:test` and no other skill is started
@@ -289,7 +289,7 @@ the Test exit criteria hold.
 
 ### Requirement SKILL-4: Evidence
 
-`/evidence` SHALL fill every section of the pull request template except
+`/gimli:evidence` SHALL fill every section of the pull request template except
 Risk assessment from the issue, the plan, the Build deviation comments and
 the Test comment, and mark the pull request ready only when the Evidence exit
 criteria hold.
@@ -298,7 +298,7 @@ criteria hold.
 
 - **GIVEN** an issue at `stage:evidence` whose pull request has a `## Test`
   comment
-- **WHEN** `/evidence <issue>` runs
+- **WHEN** `/gimli:evidence <issue>` runs
 - **THEN** the pull request body has one evidence row per `AC<n>`, a
   Documentation section listing the documents updated, the Test output, the
   known limitations and a digest of the deviations, and an untouched Risk
@@ -312,7 +312,7 @@ criteria hold.
 
 - **GIVEN** an acceptance criterion with no evidence in the plan's Tests
   table, the Test comment or the diff
-- **WHEN** `/evidence <issue>` runs
+- **WHEN** `/gimli:evidence <issue>` runs
 - **THEN** it writes the body with that row marked missing
 - **AND** posts `## Evidence: blocked` naming the criterion, leaves the pull
   request a draft and the issue at `stage:evidence`
@@ -323,7 +323,7 @@ criteria hold.
 
 - **GIVEN** a change whose diff updates no document and whose plan gives no
   `None, because <reason>`
-- **WHEN** `/evidence <issue>` runs
+- **WHEN** `/gimli:evidence <issue>` runs
 - **THEN** it posts `## Evidence: blocked` saying the Documentation section
   would be empty or a bare `None`
 - **AND** leaves the pull request a draft and the issue at `stage:evidence`
@@ -333,7 +333,7 @@ criteria hold.
 #### Scenario SKILL-4.4: Image evidence
 
 - **GIVEN** evidence that is an image, such as a screenshot the plan names
-- **WHEN** `/evidence <issue>` runs
+- **WHEN** `/gimli:evidence <issue>` runs
 - **THEN** it commits the image to `docs/changes/<n>-<slug>/evidence/`, or
   `docs/evidence/<n>/` for a change without a change folder, and pushes it
 - **AND** links it from the body as
@@ -343,14 +343,14 @@ criteria hold.
 
 ### Requirement SKILL-5: Assess
 
-`/assess` SHALL score the pull request's diff against
+`/gimli:assess` SHALL score the pull request's diff against
 `docs/risk-assessment.md`, set the tier on the pull request, record it in the
 Risk assessment section, and move the issue to `stage:review`.
 
 #### Scenario SKILL-5.1: Same tier as Plan
 
 - **GIVEN** an issue at `stage:assess` whose diff scores the tier set at Plan
-- **WHEN** `/assess <issue>` runs
+- **WHEN** `/gimli:assess <issue>` runs
 - **THEN** the Risk assessment section has the tier, a row per dimension and
   a justification saying the tier is unchanged
 - **AND** it runs `scripts/risk.sh <pr> <tier>` and moves the issue to
@@ -361,7 +361,7 @@ Risk assessment section, and move the issue to `stage:review`.
 #### Scenario SKILL-5.2: Higher than Plan
 
 - **GIVEN** a diff that scores higher than the tier set at Plan
-- **WHEN** `/assess <issue>` runs
+- **WHEN** `/gimli:assess <issue>` runs
 - **THEN** it sets the higher tier on the pull request and says in the
   justification what raised it
 
@@ -370,7 +370,7 @@ Risk assessment section, and move the issue to `stage:review`.
 #### Scenario SKILL-5.3: Lower than Plan
 
 - **GIVEN** a diff that scores lower than the tier set at Plan
-- **WHEN** `/assess <issue>` runs
+- **WHEN** `/gimli:assess <issue>` runs
 - **THEN** it sets the Plan tier on the pull request
 - **AND** records the lower tier and its reason as a proposal for the owner
   in the justification
@@ -379,13 +379,14 @@ Risk assessment section, and move the issue to `stage:review`.
 
 ### Requirement SKILL-6: Declared writes
 
-In a session that cannot ask, `/test`, `/evidence`, `/assess`, `/review` and
-`/merge` SHALL make only the writes their skill declares, and SHALL not post
+In a session that cannot ask, `/gimli:test`, `/gimli:evidence`,
+`/gimli:assess`, `/gimli:review` and `/gimli:merge` SHALL make only the writes their skill declares, and SHALL not post
 a blocked or waiting comment again when nothing has changed.
 
 #### Scenario SKILL-6.1: Non-interactive run
 
-- **WHEN** `/test`, `/evidence`, `/assess`, `/review` or `/merge` runs in
+- **WHEN** `/gimli:test`, `/gimli:evidence`, `/gimli:assess`,
+  `/gimli:review` or `/gimli:merge` runs in
   `claude -p`
 - **THEN** every write it makes is one its skill declares for that mode
 
@@ -403,7 +404,7 @@ a blocked or waiting comment again when nothing has changed.
 
 ### Requirement SKILL-7: Review
 
-`/review` SHALL make sure an AI review that is present, complete and current
+`/gimli:review` SHALL make sure an AI review that is present, complete and current
 exists, resolve its findings in rounds that the risk tier caps, record every
 finding in the `## AI review` comment, check the other Review exit criteria,
 and move the issue to `stage:merge` only when they hold. It SHALL never
@@ -415,7 +416,7 @@ merge.
   review comment posted after its head commit, with no findings
 - **AND** CI is green, every review thread is resolved, and the
   Documentation section matches the diff
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it posts a `## AI review` comment saying the review is present,
   complete and current and has no findings
 - **AND** it moves the issue to `stage:merge` and does not merge
@@ -426,7 +427,7 @@ merge.
 
 - **GIVEN** the workflow's review skipped, posted nothing, was held, was
   cancelled, or a commit landed after it
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs the local `/code-review` on the pull request and treats
   its findings as in SKILL-7.3
 - **AND** its `## AI review` comment says why the workflow's review did not
@@ -439,7 +440,7 @@ merge.
 - **GIVEN** a review with findings whose fixes stay within the files the
   change touches and change no spec, plan, acceptance criterion or test
   expectation
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
   after the first looking only at the commits since the previous round
 - **AND** it stops when a round finds nothing important, without asking the
@@ -454,7 +455,7 @@ merge.
 - **GIVEN** important findings left after the last round the tier allows:
   two rounds for `risk:low` (a full review and a pass over the fixes), three
   for `risk:medium`, five for `risk:high` and `risk:critical`
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it creates one follow-up issue from the work item template
   listing them
 - **AND** its `## AI review` comment records them as moved to that issue,
@@ -465,7 +466,7 @@ merge.
 #### Scenario SKILL-7.5: The review workflow failed
 
 - **GIVEN** the AI review workflow run on the head commit failed
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it reads the run's failing log lines and names the cause in the
   `## AI review` comment, and for a missing or empty credential names the
   secret to set
@@ -478,7 +479,7 @@ merge.
 - **GIVEN** CI is not green, a review thread is unresolved, or the
   Documentation section does not match the diff and the fix is not within
   the change
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it posts `## Review: blocked` on the pull request naming the
   criterion
 - **AND** the issue stays at `stage:review` and no skill is started
@@ -487,7 +488,7 @@ merge.
 
 #### Scenario SKILL-7.7: No accidental trigger
 
-- **WHEN** `/review` writes a comment, a note or a commit message
+- **WHEN** `/gimli:review` writes a comment, a note or a commit message
 - **THEN** none contains the at-sign followed by `claude`, the text that
   starts `claude.yml`
 
@@ -497,7 +498,7 @@ merge.
 
 - **GIVEN** two `Returned from Review:` notes on the issue newer than the
   newest `## AI review` comment, and a finding whose fix needs Build again
-- **WHEN** `/review <issue>` runs
+- **WHEN** `/gimli:review <issue>` runs
 - **THEN** it posts `## Review: blocked` naming the finding, with lines
   starting `Return 1:` and `Return 2:` quoting the earlier notes
 - **AND** the issue stays at `stage:review` and no skill is started
@@ -506,7 +507,7 @@ merge.
 
 ### Requirement SKILL-8: Merge
 
-`/merge` SHALL squash-merge a pull request whose Review exit criteria hold,
+`/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold,
 unattended for `risk:low` and only on the owner's explicit instruction in the
 session for `risk:medium` and higher, recording that instruction before it
 merges, and SHALL close the issue's stage. It SHALL never change the branch
@@ -516,7 +517,7 @@ of the local checkout.
 
 - **GIVEN** an issue at `stage:merge` whose pull request is labelled
   `risk:low`, adds no ADR, and meets the Review exit criteria
-- **WHEN** `/merge <issue>` runs, interactive or not
+- **WHEN** `/gimli:merge <issue>` runs, interactive or not
 - **THEN** it squash-merges the pull request without a question
 - **AND** it runs `scripts/stage.sh <issue> close "Merged in #<pr>"`
 
@@ -526,7 +527,7 @@ of the local checkout.
 
 - **GIVEN** a `risk:low` pull request that adds an ADR whose number `main`
   has not taken
-- **WHEN** `/merge <issue>` runs
+- **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it does not merge and posts `## Merge: waiting` saying the ADR's
   number is checked against `main` at merge by the owner
 
@@ -536,10 +537,10 @@ of the local checkout.
 
 - **GIVEN** a pull request that adds an ADR whose number `main` has taken
   since
-- **WHEN** `/merge <issue>` runs
+- **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Returned from Merge: ADR <number> is taken on main; renumber it.`
-- **AND** it starts `/build <issue>`
+- **AND** it starts `/gimli:build <issue>`
 
 **Verified by:** [fixture #118](https://github.com/schalkje/Gimli/issues/118#issuecomment-7458754554): `Returned from Merge: ADR 0006 is taken on main; renumber it.` and a hand-on to `/build 118`.
 
@@ -547,7 +548,7 @@ of the local checkout.
 
 - **GIVEN** a pull request labelled `risk:medium` or higher that meets the
   Review exit criteria, in an interactive session
-- **WHEN** `/merge <issue>` runs
+- **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it asks the owner whether to merge
 - **AND** on the owner's instruction it posts
   `Human approval: <owner> instructed the merge on <date>.`, then
@@ -559,7 +560,7 @@ of the local checkout.
 #### Scenario SKILL-8.5: Medium and higher, non-interactive
 
 - **GIVEN** a pull request labelled `risk:medium` or higher
-- **WHEN** `/merge <issue>` runs in `claude -p`
+- **WHEN** `/gimli:merge <issue>` runs in `claude -p`
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
@@ -569,7 +570,7 @@ of the local checkout.
 
 - **GIVEN** a pull request without a `## AI review` comment newer than its
   head commit, with CI not green, or with an unresolved review thread
-- **WHEN** `/merge <issue>` runs
+- **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming what is missing, merges
   nothing, and the issue stays at `stage:merge`
 
@@ -577,7 +578,7 @@ of the local checkout.
 
 #### Scenario SKILL-8.7: The local checkout stays
 
-- **WHEN** `/merge <issue>` runs
+- **WHEN** `/gimli:merge <issue>` runs
 - **THEN** the branch of the checkout it runs in is the same afterwards
 
 **Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and every other `/merge` run of #76: the run's checkout was on the same branch before and after, and `main` stayed at d9a13c4.
@@ -592,7 +593,7 @@ branch of the checkout it started in.
 #### Scenario SKILL-9.1: A new branch gets its own worktree
 
 - **GIVEN** a session in a checkout on `main` and no branch for the issue
-- **WHEN** `/build <issue>`, or `/plan <issue>` for a change folder, creates
+- **WHEN** `/gimli:build <issue>`, or `/gimli:plan <issue>` for a change folder, creates
   the change branch
 - **THEN** a worktree at `.claude/worktrees/<type>-<short-description>`
   under the main worktree's root holds the new branch, started from
@@ -604,8 +605,8 @@ branch of the checkout it started in.
 #### Scenario SKILL-9.2: A worktree that holds the branch is reused
 
 - **GIVEN** a worktree holds the change branch
-- **WHEN** `/plan`, `/build`, `/test`, `/evidence`, `/assess` or `/review`
-  runs for the issue
+- **WHEN** `/gimli:plan`, `/gimli:build`, `/gimli:test`, `/gimli:evidence`,
+  `/gimli:assess` or `/gimli:review` runs for the issue
 - **THEN** it works in that worktree and adds no other
 
 **Verified by:** [fixture PR #131](https://github.com/schalkje/Gimli/pull/131#issuecomment-7460283729): `claude -p "/test 126"` found the worktree `/build` had added, ran in it and added none; `/evidence` and `/assess` on #126 did the same (Test comment of PR #125).
@@ -623,7 +624,8 @@ branch of the checkout it started in.
 
 - **GIVEN** a session in a checkout on `main`, and a pull request whose head
   branch is held by a worktree
-- **WHEN** `/test`, `/evidence`, `/assess` or `/review` runs its entry checks
+- **WHEN** `/gimli:test`, `/gimli:evidence`, `/gimli:assess` or
+  `/gimli:review` runs its entry checks
 - **THEN** the dirty-tree check and the `headRefOid` check run in that
   worktree and pass
 - **AND** the starting checkout is still on `main`
@@ -632,7 +634,7 @@ branch of the checkout it started in.
 
 #### Scenario SKILL-9.5: No skill switches a checkout
 
-- **WHEN** every `.claude/skills/*/SKILL.md` is read
+- **WHEN** every `skills/*/SKILL.md` is read
 - **THEN** none runs `git checkout`, `git switch` or `gh pr checkout`
 - **AND** `plan`, `build`, `test`, `evidence`, `assess` and `review` each
   cite the preamble's section "The change's worktree"
@@ -661,7 +663,7 @@ are the first evidence; Evidence links them.
 
 - **WHEN** `scripts/tests/skills_test.sh` runs
 - **THEN** the preamble has a section headed `No accidental trigger`
-- **AND** no file under `.claude/skills` contains the at-sign followed by
+- **AND** no file under `skills` contains the at-sign followed by
   `claude`, in any case
 
 ## Retired scenario IDs

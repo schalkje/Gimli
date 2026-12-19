@@ -24,12 +24,12 @@ flowchart LR
 - **Human involvement follows risk, not ceremony.** Every change is assessed
   using `risk-assessment.md`. Low-risk changes may proceed autonomously;
   higher-risk changes are presented to a human with everything needed for an
-  effective review. Today this means `/build` runs unattended, through to the
+  effective review. Today this means `/gimli:build` runs unattended, through to the
   draft pull request, only for `risk:low` issues. The stage skills hand on to
   the next stage's skill ([ADR 0006](adr/0006-stage-skills-hand-on.md)), so
   after Build the work runs through Test, Evidence, Assess and Review to Merge
   without the owner invoking each stage, and stops where the tier needs a
-  human: `/merge` merges a `risk:low` pull request with no human step and asks
+  human: `/gimli:merge` merges a `risk:low` pull request with no human step and asks
   the owner for `risk:medium` and higher
   ([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
 - **Each stage has explicit exit criteria.** A stage is complete only when its
@@ -54,6 +54,10 @@ audit trail. Change the tier with `scripts/risk.sh <issue> <tier> [note]`,
 which does the same with a `Risk: <old> → <new>` comment. Do not edit stage
 or risk labels by hand.
 
+The scripts named `scripts/<name>.sh` in this document are the plugin's: a
+skill runs them from `${CLAUDE_PLUGIN_ROOT}/scripts/`, and in Gimli's own
+repository that is `scripts/` ([ADR 0010](adr/0010-gimli-as-a-plugin.md)).
+
 ## Parent issues
 
 One change is one issue and one pull request, however large: a large change
@@ -76,7 +80,7 @@ another session has checked out. The rules ([ADR
 
 - One issue has one worktree, under `.claude/worktrees/`, with the change's
   branch checked out in it. The stage skills create and use it as
-  [the shared preamble](../.claude/skills/_shared/preamble.md) section 5
+  [the shared preamble](../skills/_shared/preamble.md) section 5
   describes.
 - While Build runs the streams of a change folder in parallel, the change
   also gets temporary stream worktrees beside its own. They are detached, so
@@ -90,7 +94,7 @@ another session has checked out. The rules ([ADR
   `git pull --ff-only` in that checkout, never from another worktree.
 - After the pull request is merged, remove the worktree and the branch, but
   only once the branch tip equals the merged pull request's head commit.
-  `/merge` names the worktree in its report.
+  `/gimli:merge` names the worktree in its report.
 - Each worktree needs its own dependency install, for a project that has one.
   A test suite sensitive to CPU contention, such as a browser end-to-end
   suite, may need to run in one session at a time.
@@ -108,7 +112,7 @@ everything that describes behaviour:
 - `README.md`: its stage, status and documentation map tables, and the
   colours of its lifecycle diagram, which show who carries out each stage;
 - `scripts/README.md`, when a script's behaviour changes;
-- the skill files under `.claude/skills/`, when a stage's procedure changes;
+- the skill files under `skills/`, when a stage's procedure changes;
 - the issue and pull request templates under `.github/`;
 - the Repository layout section of `CLAUDE.md`.
 
@@ -166,7 +170,7 @@ An implementation plan is produced and recorded on the issue.
 | Activity | Inspect the codebase, identify affected files and components, decide on approach, list steps, identify tests to add or change, identify the documentation to update under the [documentation rule](#documentation-rule), decide whether the change needs an architecture decision record under [`adr/README.md`](adr/README.md#when-to-write-an-adr), decide whether it gets a [change folder](changes/README.md#when-a-change-gets-a-folder), confirm or revise the risk tier. For a change with a folder, write the folder and, after confirmation in an interactive run, create the branch, commit the folder and open the draft pull request before posting the plan comment. |
 | Artifact | A plan posted as an issue comment, headed `## Plan`. For a change with a folder, the comment links to the folder on the change branch, and to where it lands on `main` at merge, and holds the Tests table and the risk assessment; the folder holds the rest. A comment headed `## Plan: draft` is an unconfirmed draft from a non-interactive run and `## Plan: not ready` records that the Refine exit criteria were not met; neither is the Plan artifact. |
 | Exit | The plan, in the comment or in the comment and its change folder, lists concrete steps (the tasks, for a folder), files or areas affected, the documents the change updates under the documentation rule or `None, because <reason>`, including a new architecture decision record when [`adr/README.md`](adr/README.md#when-to-write-an-adr) calls for one, the tests that will prove each acceptance criterion, and the assessed risk tier with reasoning. For `risk:high` and above, a human has acknowledged the plan with a comment or reaction before Build starts. |
-| Label | `risk:<tier>` applied with `scripts/risk.sh`. `stage:build` for low and medium. High and critical stay at `stage:plan` until a human acknowledges the plan; the next interactive `/plan <issue>` then finds the acknowledgement and moves the issue to Build. |
+| Label | `risk:<tier>` applied with `scripts/risk.sh`. `stage:build` for low and medium. High and critical stay at `stage:plan` until a human acknowledges the plan; the next interactive `/gimli:plan <issue>` then finds the acknowledgement and moves the issue to Build. |
 
 ### 4. Build
 
@@ -175,7 +179,7 @@ The change is implemented on a branch.
 | | |
 |---|---|
 | Entry | Issue has `stage:build`. |
-| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, running ready tasks of different streams in parallel, each in its own temporary stream worktree when they run together; hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
+| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, running ready tasks of different streams in parallel, each in its own temporary stream worktree when they run together; hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/gimli:build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
 | Artifact | A branch with commits, and a draft pull request referencing the issue, opened by Build or, for a change with a folder, by Plan. |
 | Exit | All planned steps are implemented or explicitly deferred with a reason recorded on the issue. The draft pull request exists. |
 | Label | `stage:test` |
@@ -192,7 +196,7 @@ Automated tests are run against the change.
 | Exit | CI is green, or, for a project's setup change only, the project has no CI yet, the full local test output is in the `## Test` comment with a `Setup-change exception:` line, and an open issue to add CI is linked; the exception is used once per repository. `scripts/trace.sh` exits 0: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
 | Label | `stage:evidence` |
 
-`/test <issue>` does this stage; what it does is in
+`/gimli:test <issue>` does this stage; what it does is in
 [SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test).
 
 ### 6. Evidence
@@ -207,7 +211,7 @@ The pull request is completed with everything a reviewer needs.
 | Exit | Each acceptance criterion has a stated evidence item. The Documentation section lists the documents updated, or `None, because <reason>`; an empty section or a bare `None` does not meet this criterion (see the [documentation rule](#documentation-rule)). The pull request is marked ready for review, which starts the AI review workflow (see Review); it runs while Assess is under way. |
 | Label | `stage:assess` |
 
-`/evidence <issue>` does this stage; what it does is in
+`/gimli:evidence <issue>` does this stage; what it does is in
 [SKILL-4](specs/stage-skills/spec.md#requirement-skill-4-evidence).
 
 ### 7. Assess
@@ -222,9 +226,9 @@ The final risk tier is determined and the review path is chosen.
 | Exit | Risk tier is final and the review path is selected. |
 | Label | `stage:review` |
 
-`/assess <issue>` does this stage
+`/gimli:assess <issue>` does this stage
 ([SKILL-5](specs/stage-skills/spec.md#requirement-skill-5-assess)). Plan
-labelled the issue; `/assess` labels the pull request with
+labelled the issue; `/gimli:assess` labels the pull request with
 `scripts/risk.sh <pr>`. It never lowers a tier a person set: a lower score is
 recorded as a proposal.
 
@@ -244,7 +248,7 @@ The change is reviewed by the path the risk tier requires.
 | Entry | `stage:review`. |
 | Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
 | Artifact | A `## AI review` comment resolving every AI review finding, the `Human approval:` comment where the tier requires one, and resolved review threads on the pull request. |
-| Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
+| Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
 | Label | `stage:merge` |
 
 **Human approval.** For `risk:medium` and higher, human approval is the
@@ -290,7 +294,7 @@ it, including after a return to Build or commits by `@claude`. In any of
 those cases, run `/code-review <pr>` in Claude Code on the final diff and
 resolve its findings in the `## AI review` comment as well.
 
-`/review <issue>` does this stage
+`/gimli:review <issue>` does this stage
 ([SKILL-7](specs/stage-skills/spec.md#requirement-skill-7-review)). It uses
 the workflow's review when it is present, complete and current, and the local
 review otherwise, and it never merges
@@ -303,12 +307,12 @@ The change is merged and the issue is closed.
 | | |
 |---|---|
 | Entry | `stage:merge`. |
-| Activity | For `risk:medium` and higher, post the `Human approval:` comment first if Review has not. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/merge` merges `risk:low` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, so it is merged by hand. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically. |
+| Activity | For `risk:medium` and higher, post the `Human approval:` comment first if Review has not. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/gimli:merge` merges `risk:low` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, so it is merged by hand. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically. |
 | Artifact | Squash commit on `main`; closed issue. |
 | Exit | Change is on `main`. Issue is closed. |
 | Label | None; the issue is closed. |
 
-`/merge <issue>` does this stage
+`/gimli:merge <issue>` does this stage
 ([SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge)). It checks
 the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
 newer than the head commit, green CI and resolved threads. It returns a pull
@@ -341,11 +345,14 @@ transitions. The skills hand on to each other
 | Stage | Implementation |
 |---|---|
 | Idea | Issue template `.github/ISSUE_TEMPLATE/work-item.yml` |
-| Refine | `/refine <issue>` skill in `.claude/skills/refine/` |
-| Plan | `/plan <issue>` skill in `.claude/skills/plan/` |
-| Build | `/build <issue>` skill in `.claude/skills/build/` |
-| Test | `/test <issue>` skill in `.claude/skills/test/` |
-| Evidence | `/evidence <issue>` skill in `.claude/skills/evidence/`, filling the pull request template `.github/PULL_REQUEST_TEMPLATE.md` |
-| Assess | `/assess <issue>` skill in `.claude/skills/assess/` |
-| Review | `/review <issue>` skill in `.claude/skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/review` falls back to the local `/code-review <pr>`. See [`ai-review.md`](ai-review.md) |
-| Merge | `/merge <issue>` skill in `.claude/skills/merge/` |
+| Refine | `/gimli:refine <issue>` skill in `skills/refine/` |
+| Plan | `/gimli:plan <issue>` skill in `skills/plan/` |
+| Build | `/gimli:build <issue>` skill in `skills/build/` |
+| Test | `/gimli:test <issue>` skill in `skills/test/` |
+| Evidence | `/gimli:evidence <issue>` skill in `skills/evidence/`, filling the pull request template `.github/PULL_REQUEST_TEMPLATE.md` |
+| Assess | `/gimli:assess <issue>` skill in `skills/assess/` |
+| Review | `/gimli:review <issue>` skill in `skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/gimli:review` falls back to the local `/code-review <pr>`. See [`ai-review.md`](ai-review.md) |
+| Merge | `/gimli:merge <issue>` skill in `skills/merge/` |
+
+The skills ship in the `gimli` plugin, with `/gimli:setup`, which sets a
+repository up ([installing Gimli](installing.md)).
