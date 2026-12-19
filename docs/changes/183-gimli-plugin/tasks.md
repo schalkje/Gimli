@@ -31,7 +31,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/183-gimli-plugin/mechanics.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check, in a scratch copy and not in this repository, every mechanic the
 design rests on, and write what was run and seen into `mechanics.md`. The
