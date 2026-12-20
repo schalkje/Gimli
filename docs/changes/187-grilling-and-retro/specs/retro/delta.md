@@ -21,7 +21,8 @@ it, and SHALL write nothing for any other issue.
 - **THEN** it reads the issue's and the pull request's comments, including
   stage and risk notes, Build deviations, Test results, returns to earlier
   stages and AI review findings
-- **AND** each proposal names the comment or commit it comes from
+- **AND** each proposal names the comment or commit it comes from, or, when
+  no comment or commit records it, says it comes from a transcript
 
 #### Scenario RETRO-1.2: Transcripts are summarised
 

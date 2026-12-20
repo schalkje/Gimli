@@ -45,15 +45,8 @@ Done when the mode, and in issue mode `<n>`, are fixed.
 ## 2. What is reviewed
 
 **Issue mode.** `gh issue view <n> --json number,title,state,createdAt,url`;
-not found: say so and stop. Find its pull request as `/gimli:build` does:
-
-```sh
-gh pr list --state merged --search "Closes #<n> in:body" --json number,title,body,url,createdAt,mergedAt,mergeCommit,baseRefName
-```
-
-Keep only a pull request whose body has `Closes #<n>` followed by a non-digit
-or the end of a line; GitHub's closing link is not used, as it exists only for
-merges into the default branch. The issue open, or no pull request left: say
+not found: say so and stop. Find its merged pull request as `reference.md`,
+section "Pull request", says. The issue open, or no pull request: say
 it is not closed by a merged pull request, and stop. Non-interactive: run the
 guard for `## Retro` now: exit 0, go on; 1, quote its `skip:` line and stop;
 any other, report the error and stop.
@@ -71,10 +64,8 @@ said post.
 For each reviewed issue, read:
 
 - **The GitHub record:** the issue's comments, the pull request's body,
-  comments, reviews and commits
-  (`gh pr view <pr> --json body,comments,reviews,commits,files`) and its
-  inline review comments (`gh api repos/<owner>/<repo>/pulls/<pr>/comments --paginate`).
-  Note stage and risk notes, Build deviations, Test results, returns to
+  comments, reviews, commits and inline review comments (`reference.md`,
+  section "Pull request", has the commands). Note stage and risk notes, Build deviations, Test results, returns to
   earlier stages, AI review findings and their fixes. Keep each comment's
   `url` and each commit's short SHA: a proposal cites them as its sources.
 - **The transcripts,** found as `reference.md`, section "Transcripts", says.

@@ -32,7 +32,8 @@ it, and SHALL write nothing for any other issue.
 - **THEN** it reads the issue's and the pull request's comments, including
   stage and risk notes, Build deviations, Test results, returns to earlier
   stages and AI review findings
-- **AND** each proposal names the comment or commit it comes from
+- **AND** each proposal names the comment or commit it comes from, or, when
+  no comment or commit records it, says it comes from a transcript
 
 **Verified by:** [fixture #189](https://github.com/schalkje/Gimli/issues/189#issuecomment-7885855282): the `## Retro` comment cites SEED-1 to SEED-3 on the issue and the review finding on PR #199 with commit 9dee977, each cited URL resolving with `gh`; its two transcript-only proposals say they come from a transcript and cite no GitHub record (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
 

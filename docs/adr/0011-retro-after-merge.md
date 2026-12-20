@@ -27,7 +27,7 @@ requirements are in the [retro spec](../specs/retro/spec.md) and SKILL-8 and
 SKILL-11 of the [stage skills spec](../specs/stage-skills/spec.md).
 
 1. **Retro is not a stage.** It has no `stage:*` label and no stage check. It
-   follows the preamble's sections 1, 2, 4 and 6 and checks instead that the
+   follows the preamble's sections 2, 4 and 6, with its own argument step in place of section 1 (to accept `range`), and checks instead that the
    issue is closed by a merged pull request. `skills_test.sh` treats it like
    `setup` for SKILL-2.2.
 2. **Merge hands on to retro,** extending ADR 0006's hand-on past the last

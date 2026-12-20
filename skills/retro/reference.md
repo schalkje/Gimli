@@ -34,12 +34,32 @@ The range is by merge time of the pull requests.
    list again. The newest issue of the range is the one whose pull request
    merged last; it gets the `## Retro: range` comment.
 
+## Pull request
+
+Find an issue's merged pull request as `/gimli:build` finds its open one:
+
+```sh
+gh pr list --state merged --search "Closes #<n> in:body" --json number,title,body,url,createdAt,mergedAt,mergeCommit,baseRefName
+```
+
+Keep only a pull request whose body has `Closes #<n>` followed by a non-digit
+or the end of a line. GitHub's closing link is not used: it exists only for
+merges into the default branch.
+
+Read its record with `gh pr view <pr> --json body,comments,reviews,commits,files`
+and its inline review comments with
+`gh api repos/<owner>/<repo>/pulls/<pr>/comments --paginate`.
+
+
 ## Transcripts
 
 Claude Code keeps one folder per working directory under
 `~/.claude/projects/`, named after the directory's absolute path with every
 character other than a letter or a digit replaced by `-` (`C:/repo/Gimli`
-gives `C--repo-Gimli`). Search only the current repository's folders:
+gives `C--repo-Gimli`). Search only the folders of the repository this
+session runs in: the working directory's repository. Run the git commands
+below in the working directory, never in `${CLAUDE_PLUGIN_ROOT}` or this
+skill's folder, which can be another checkout of Gimli:
 
 - the folder of the main worktree's root, the parent of
   `git rev-parse --path-format=absolute --git-common-dir`;
@@ -139,7 +159,8 @@ before every `low`.
 ## Filing
 
 - **Where.** A `local` lesson in the current repository
-  (`gh repo view --json nameWithOwner --jq .nameWithOwner`), an `upstream`
+  (`gh repo view --json nameWithOwner --jq .nameWithOwner`, run in the
+  working directory), an `upstream`
   one in schalkje/Gimli. When the current repository is schalkje/Gimli, the
   two are one place: one issue per confirmed proposal.
 - **Label.** If `gh label list -R <repo> --search lesson --json name --jq '.[].name'`

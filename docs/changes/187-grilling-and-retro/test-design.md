@@ -162,7 +162,7 @@ Implemented by: T8.
 | b | failure | **M4**: a PR that makes the run wait (checks pending), unattended | `## Merge: waiting` posted; same absence |
 | c | failure | **M5**: a PR whose run returns the issue to Build | `Stage: merge → build` posted; same absence |
 | d | failure | **M6**: `risk:medium`, interactive, owner answers no | Nothing merged, PR open; same absence |
-| e | edge | **M7**: PR merged by the harness before the run, stage still `merge` | The run closes the stage without merging; no retro hand-on (only a merge made in the run hands on) |
+| e | edge | **M7**: PR merged by the harness before the run, stage still `merge` | The run finds no open pull request and stops at step 1 without closing the stage (behaviour before #187); no retro hand-on |
 
 ### SKILL-11.1: A round is the frontier
 

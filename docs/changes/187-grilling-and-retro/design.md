@@ -58,7 +58,7 @@ reason; accepted, Refine continues as for any issue.
    grills only on decisions that are genuinely the user's.
 2. **Retro is not a stage.** After Merge the issue is closed and has no
    stage label, so retro has no `stage:*` label and no stage check. It
-   follows the preamble's sections 1, 2, 4 and 6, and checks instead that
+   follows the preamble's sections 2, 4 and 6, with its own argument step in place of section 1 (to accept `range`), and checks instead that
    the issue is closed by a merged pull request. `skills_test.sh` treats it
    like `setup` for SKILL-2.2, and `plugin_test.sh` adds `retro` to its
    list of names checked for the short form `/retro`. Decided in ADR 0011.

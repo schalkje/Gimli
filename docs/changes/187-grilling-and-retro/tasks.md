@@ -174,7 +174,7 @@ only, so it should not.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check the skills against the specs and design, the size targets of
 design decision 8, every document named in design.md's Where it lands, the trigger text rule, and that

@@ -603,7 +603,7 @@ checkout.
 - **WHEN** it finishes
 - **THEN** it starts no retro
 
-**Verified by:** [fixture PR #203](https://github.com/schalkje/Gimli/pull/203#issuecomment-7885868495) (`## Merge: blocked`), [PR #204](https://github.com/schalkje/Gimli/pull/204#issuecomment-7885886756) (`## Merge: waiting`), [fixture #197](https://github.com/schalkje/Gimli/issues/197#issuecomment-7885909568) (`Stage: merge → build`, its hand-on to Build denied by the run's permissions) and fixture #198 (pull request merged before the run): no `claude -p` run called a retro skill; the owner's declined merge needs an interactive session (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
+**Verified by:** [fixture PR #203](https://github.com/schalkje/Gimli/pull/203#issuecomment-7885868495) (`## Merge: blocked`), [PR #204](https://github.com/schalkje/Gimli/pull/204#issuecomment-7885886756) (`## Merge: waiting`), [fixture #197](https://github.com/schalkje/Gimli/issues/197#issuecomment-7885909568) (`Stage: merge → build`, its hand-on to Build denied by the run's permissions): no `claude -p` run called a retro skill; the owner's declined merge needs an interactive session (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
