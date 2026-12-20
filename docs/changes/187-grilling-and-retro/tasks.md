@@ -126,7 +126,7 @@ model; point to the best practices page rather than restating it. In `skills/mer
 - **Complexity:** medium
 - **Owns:** `scripts/tests/skills_test.sh`, `scripts/tests/plugin_test.sh`
 - **Covers:** SKILL-11.5, RETRO-7.1
-- **Status:** todo
+- **Status:** done
 
 Add the SKILL-11.5 and RETRO-7.1 checks with their fixture cases; exempt
 `retro` from SKILL-2.2 as `setup` is; add `retro` to the names

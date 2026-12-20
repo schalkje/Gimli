@@ -4,6 +4,7 @@
 #   sh scripts/tests/plugin_test.sh
 #   PLUGIN_TEST_NO_CLAUDE=1 sh scripts/tests/plugin_test.sh   # skip `claude plugin validate`
 #
+# (STAGES also holds retro: its short form /retro is checked like the stages'.)
 # Covers INSTALL-1.1 to INSTALL-1.5, INSTALL-4.1 and INSTALL-4.2 in
 # docs/specs/installation/spec.md; the cases and fixtures are listed in
 # docs/changes/183-gimli-plugin/test-design.md (section "plugin_test.sh").
@@ -21,7 +22,7 @@ set -u
 HERE=$(dirname "$0")
 ROOT=$(cd "$HERE/../.." && pwd)
 
-STAGES='refine plan build test evidence assess review merge'
+STAGES='refine plan build test evidence assess review merge retro'
 KINDS='design docs implement review spec test-design test-e2e test-unit'
 
 PASS=0
