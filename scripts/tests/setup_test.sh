@@ -3,9 +3,11 @@
 #
 #   sh scripts/tests/setup_test.sh
 #
-# Covers INSTALL-2.1 to INSTALL-2.5, INSTALL-3.1 to INSTALL-3.3 in
+# Covers INSTALL-2.1 to INSTALL-2.7, INSTALL-3.1 to INSTALL-3.3 in
 # docs/specs/installation/spec.md; the cases are in
-# docs/changes/183-gimli-plugin/test-design.md. setup.sh runs in throwaway git
+# docs/changes/183-gimli-plugin/test-design.md (INSTALL-2.1 to 2.5, 3.1 to 3.3)
+# and docs/changes/185-setup-worktrees-line-endings/test-design.md
+# (INSTALL-2.6, 2.7). setup.sh runs in throwaway git
 # repositories under a temporary folder, with a stub gh and a stub claude
 # first on PATH and an empty HOME, so no network, no real gh and no jq is
 # used. "No file changed" is measured twice: by cksum of every file outside
@@ -257,6 +259,7 @@ items() {
   done
   echo ".claude/settings.json: $1"
   echo "CLAUDE.md: $1"
+  echo ".gitignore: $1"
   echo "ruleset protect-main: skipped"
 }
 
@@ -349,8 +352,31 @@ settings_entries() {
   return 0
 }
 
-# files_ok <ref> [settings] [claude]: the files of REPO equal the rendered
-# sources of PL; the words skip the settings or CLAUDE.md.
+gitignore_is_entry() { printf '.claude/worktrees/\n' | cmp -s - "$REPO/.gitignore"; }
+
+# crlf: LF text on standard input, CRLF text on standard output.
+crlf() { awk '{ printf "%s\r\n", $0 }'; }
+
+# ends_crlf <file>: non-empty, every LF is preceded by a CR and no other CR exists.
+ends_crlf() {
+  [ -s "$1" ] || return 1
+  # tr -s: macOS od puts two spaces before a byte, GNU od one.
+  _h=$(od -An -v -tx1 "$1" | tr '\n' ' ' | tr -s ' ')
+  _h=$(printf '%s' "$_h" | sed 's/ 0d 0a//g')
+  case $_h in
+    (*" 0d"*|*" 0a"*) return 1 ;;
+  esac
+  return 0
+}
+
+# no_0d <file>: no carriage return byte, read with od.
+no_0d() { ! od -An -v -tx1 "$1" | grep -q ' 0d'; }
+
+# entry_count <file>: how many lines are .claude/worktrees/ (CR removed).
+entry_count() { tr -d '\r' < "$1" | grep -cxF '.claude/worktrees/'; }
+
+# files_ok <ref> [<words>]: the files of REPO equal the rendered sources of PL;
+# the words (one quoted argument) skip settings, claude (CLAUDE.md), gitignore.
 files_ok() {
   _ref=$1
   _skip=" ${2:-} "
@@ -375,6 +401,10 @@ files_ok() {
     *)
       block "$PL/templates/CLAUDE.gimli.md" > "$T/want.claude"
       chk 'CLAUDE.md is the block' cmp -s "$T/want.claude" "$REPO/CLAUDE.md" ;;
+  esac
+  case $_skip in
+    *" gitignore "*) ;;
+    *) chk '.gitignore is the entry' gitignore_is_entry ;;
   esac
   chk 'no __GIMLI_REF__ written' test -z "$(grep -rl __GIMLI_REF__ --exclude-dir=.git "$REPO" 2> /dev/null)"
 }
@@ -458,7 +488,7 @@ chk 'status 0' test "$RC" -eq 0
 chk 'standard error empty' err_empty
 exp created
 chk 'items created, ruleset skipped' out_is_exp
-chk '22 lines' test "$(wc -l < "$T/out" | tr -d ' ')" -eq 22
+chk '23 lines' test "$(wc -l < "$T/out" | tr -d ' ')" -eq 23
 files_ok v0.1.0
 chk 'ci.yml names v0.1.0' grep -qF v0.1.0 "$REPO/.github/workflows/ci.yml"
 chk '13 label creates' creates $LABELS
@@ -1015,7 +1045,7 @@ ruleset_run() {
   exp created "ruleset protect-main" "$_s"
   chk "ruleset $_s, the rest created" out_is_exp
   files_ok v0.1.0
-  chk 'standard output holds only item lines' test "$(wc -l < "$T/out" | tr -d ' ')" -eq 22
+  chk 'standard output holds only item lines' test "$(wc -l < "$T/out" | tr -d ' ')" -eq 23
 }
 
 # b
@@ -1235,6 +1265,391 @@ run_setup "$SETUP" --ref v0.2.0
 chk 'second run: settings unchanged' grep -qx '.claude/settings.json: unchanged' "$T/out"
 chk 'second run: settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/33a.mark")"
 verdict INSTALL-3.3 a "the ref of settings setup did not write moves, and nothing else"
+
+# =====================================================================
+# INSTALL-2.6: Build's worktrees are ignored
+# =====================================================================
+
+# again <mark name> [mark]: the second run, same arguments: all unchanged, nothing written.
+again() {
+  snap "$REPO" > "$T/snap.before"
+  if [ -n "${2:-}" ]; then mark "$1"; fi
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'second run status 0' test "$RC" -eq 0
+  chk 'second run standard error empty' err_empty
+  exp unchanged
+  chk 'second run: every item unchanged' out_is_exp
+  chk 'second run: the snapshots are equal' snap_eq "$T/snap.before"
+  if [ -n "${2:-}" ]; then
+    chk 'second run: nothing newer than the mark' newer_eq "$T/$1.mark"
+  fi
+}
+
+# files_are: the files of REPO are those of a first run, .gitignore included.
+files_are() {
+  {
+    for _f in "$PL"/.github/ISSUE_TEMPLATE/*; do echo "./.github/ISSUE_TEMPLATE/${_f##*/}"; done
+    echo ./.github/PULL_REQUEST_TEMPLATE.md
+    for _f in "$PL"/templates/workflows/*; do echo "./.github/workflows/${_f##*/}"; done
+    echo ./.claude/settings.json
+    echo ./CLAUDE.md
+    echo ./.gitignore
+  } | LC_ALL=C sort > "$T/files.want"
+  (cd "$REPO" && find . -name .git -prune -o -type f -print) | LC_ALL=C sort > "$T/files.got"
+  cmp -s "$T/files.want" "$T/files.got"
+}
+
+GI_COUNT=1
+GI_MARK1=''
+GI_MARK2=''
+
+# gi_run <id> <status>: fixture in $T/init (absent: no .gitignore), wanted in $T/want.
+gi_run() {
+  newrepo "26$1"
+  if [ -e "$T/init" ]; then cp "$T/init" "$REPO/.gitignore"; fi
+  if [ -n "$GI_MARK1" ]; then mark "26$1"; fi
+  run_setup "$SETUP" --ref v0.1.0
+  cp "$T/out" "$T/out.first"
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created .gitignore "$2"
+  chk ".gitignore: $2, every other item created" out_is_exp
+  chk '.gitignore byte for byte' cmp -s "$T/want" "$REPO/.gitignore"
+  chk 'entry count' test "$(entry_count "$REPO/.gitignore")" = "$GI_COUNT"
+  files_ok v0.1.0 gitignore
+  if [ -n "$GI_MARK1" ]; then
+    chk '.gitignore not newer than the mark' test -z "$(cd "$REPO" && find .gitignore -newer "$T/26$1.mark")"
+  fi
+  again "26${1}b" "$GI_MARK2"
+}
+
+# gi_case <letter> <description> <status>
+gi_case() {
+  gi_run "$1" "$3"
+  verdict INSTALL-2.6 "$1" "$2"
+}
+
+# gi_fix <id> <status> <count> <fixture> [<wanted>]: printf %b texts.
+gi_fix() {
+  printf '%b' "$4" > "$T/init"
+  if [ $# -ge 5 ]; then printf '%b' "$5" > "$T/want"; else cp "$T/init" "$T/want"; fi
+  GI_COUNT=$3
+  gi_run "$1" "$2"
+  GI_COUNT=1
+}
+
+# a
+rm -f "$T/init"
+printf '.claude/worktrees/\n' > "$T/want"
+GI_MARK2=1
+gi_run a created
+GI_MARK2=''
+chk '23 lines' test "$(wc -l < "$T/out.first" | tr -d ' ')" -eq 23
+chk 'CLAUDE.md, .gitignore, ruleset on consecutive lines' awk '
+  index($0, "CLAUDE.md: ") == 1 { a = NR }
+  index($0, ".gitignore: ") == 1 { b = NR }
+  index($0, "ruleset protect-main") == 1 { c = NR }
+  END { exit !(a > 0 && b == a + 1 && c == b + 1) }' "$T/out.first"
+chk '19 bytes' test "$(wc -c < "$REPO/.gitignore" | tr -d ' ')" -eq 19
+chk 'git ignores the worktrees' g -C "$REPO" check-ignore -q .claude/worktrees/x
+chk 'the files are those of a first run plus .gitignore' files_are
+chk 'nothing staged or committed' no_staged
+verdict INSTALL-2.6 a "no .gitignore is created with the entry, after CLAUDE.md"
+
+# b
+printf 'node_modules/\n*.log\n' > "$T/init"
+printf 'node_modules/\n*.log\n.claude/worktrees/\n' > "$T/want"
+gi_run b updated
+chk 'git ignores the worktrees' g -C "$REPO" check-ignore -q .claude/worktrees/x
+verdict INSTALL-2.6 b "the entry is appended to a .gitignore without it"
+
+# c
+printf 'node_modules/\n.claude/worktrees/\n*.log\n' > "$T/init"
+cp "$T/init" "$T/want"
+GI_MARK1=1
+gi_case c "a .gitignore with the entry is left alone" unchanged
+GI_MARK1=''
+
+# d
+_n=0
+GI_MARK1=1
+for _fx in '/.claude/worktrees/\n' '.claude/worktrees\n' '/.claude/worktrees\n'; do
+  _n=$((_n + 1))
+  CTX="$_fx: "
+  gi_fix "d$_n" unchanged 0 "node_modules/\\n$_fx"
+done
+GI_MARK1=''
+verdict INSTALL-2.6 d "the other forms of the entry are recognised"
+
+# e
+_n=0
+GI_MARK1=1
+for _fx in 'node_modules/\n.claude/worktrees/' 'node_modules/\n.claude/worktrees'; do
+  _n=$((_n + 1))
+  CTX="$_fx: "
+  _c=1
+  if [ "$_n" -eq 2 ]; then _c=0; fi
+  gi_fix "e$_n" unchanged "$_c" "$_fx"
+done
+GI_MARK1=''
+verdict INSTALL-2.6 e "an entry on a last line without a newline is seen"
+
+# f
+CTX='build: '
+gi_fix f1 updated 1 'build/\ndist/' 'build/\ndist/\n.claude/worktrees/\n'
+CTX='dist: '
+gi_fix f2 updated 1 'dist/' 'dist/\n.claude/worktrees/\n'
+verdict INSTALL-2.6 f "a last line without a newline is ended before the entry"
+
+# g
+gi_fix g updated 1 'node_modules/\r\n*.log\r\n' 'node_modules/\r\n*.log\r\n.claude/worktrees/\r\n'
+verdict INSTALL-2.6 g "a CRLF .gitignore gets the entry in CRLF"
+
+# h
+gi_fix h updated 1 'build/\r\ndist' 'build/\r\ndist\r\n.claude/worktrees/\r\n'
+verdict INSTALL-2.6 h "a CRLF .gitignore without a last newline gets a CRLF first"
+
+# i
+_n=0
+for _fx in 'node_modules/\r\n.claude/worktrees/\r\n' '*.log\r\n/.claude/worktrees\r\n' 'a\r\n.claude/worktrees/'; do
+  _n=$((_n + 1))
+  CTX="$_fx: "
+  _c=1
+  if [ "$_n" -eq 2 ]; then _c=0; fi
+  gi_fix "i$_n" unchanged "$_c" "$_fx"
+done
+verdict INSTALL-2.6 i "a CR does not hide the entry"
+
+# j
+gi_fix j updated 1 '' '.claude/worktrees/\n'
+verdict INSTALL-2.6 j "an empty .gitignore becomes the entry alone"
+
+# k
+_n=0
+for _fx in '.claude/\n' '.claude/*\n' '.claude/worktrees/*\n' '# .claude/worktrees/\n' '!.claude/worktrees/\n' 'docs/.claude/worktrees/\n' ' .claude/worktrees/\n' '.claude/worktrees/ \n'; do
+  _n=$((_n + 1))
+  CTX="$_fx: "
+  gi_fix "k$_n" updated 1 "$_fx" "$_fx.claude/worktrees/\\n"
+done
+verdict INSTALL-2.6 k "rules that are not the entry are not taken for it"
+
+# l
+CTX='LF first: '
+gi_fix l1 updated 1 'a\nb\r\n' 'a\nb\r\n.claude/worktrees/\n'
+CTX='CRLF first: '
+gi_fix l2 updated 1 'a\r\nb\n' 'a\r\nb\n.claude/worktrees/\r\n'
+verdict INSTALL-2.6 l "the ending of the first line decides"
+
+# m
+newrepo 26m
+mkdir -p "$REPO/sub/dir"
+printf '.claude/worktrees/\n' > "$REPO/.git/info/exclude"
+printf '.claude/worktrees/\n' > "$REPO/sub/dir/.gitignore"
+cp "$REPO/.git/info/exclude" "$T/m.exclude"
+cp "$REPO/sub/dir/.gitignore" "$T/m.sub"
+WD=$REPO/sub/dir
+run_setup "$SETUP" --ref v0.1.0
+chk 'status 0' test "$RC" -eq 0
+chk 'standard error empty' err_empty
+exp created
+chk '.gitignore created' out_is_exp
+chk 'the top-level .gitignore is the entry' gitignore_is_entry
+chk 'sub/dir/.gitignore as it was' cmp -s "$T/m.sub" "$REPO/sub/dir/.gitignore"
+chk '.git/info/exclude as it was' cmp -s "$T/m.exclude" "$REPO/.git/info/exclude"
+files_ok v0.1.0
+again 26mb
+verdict INSTALL-2.6 m "only the top-level .gitignore counts and is written"
+
+# n
+newrepo 26n
+mkdir "$REPO/.gitignore"
+run_setup "$SETUP" --ref v0.1.0
+chk 'status 1' test "$RC" -eq 1
+exp created .gitignore failed
+chk '.gitignore failed, the rest created' out_is_exp
+chk 'a .gitignore line on standard error' grep -q '^setup\.sh: \.gitignore: ' "$T/err"
+chk 'the directory is still an empty directory' test -d "$REPO/.gitignore" -a -z "$(ls -A "$REPO/.gitignore")"
+files_ok v0.1.0 gitignore
+verdict INSTALL-2.6 n "a .gitignore that is a directory fails alone"
+
+# =====================================================================
+# INSTALL-2.7: CLAUDE.md keeps its line ending
+# =====================================================================
+
+C7_END=crlf
+C7_MARK=''
+C7_PL=''
+
+own_crlf() { printf '# My project\r\n\r\nOur own rules.\r\n'; }
+block_crlf() { block "$TPL" | crlf; }
+mixed_v010() { own_crlf; printf '\n'; block "$TPL"; }
+not_crlf() { ! ends_crlf "$1"; }
+
+# cl7_run <id> <status>: fixture in $T/init (absent: no CLAUDE.md), wanted in $T/want.
+cl7_run() {
+  newrepo "27$1"
+  if [ -n "$C7_PL" ]; then
+    PL=$C7_PL
+    SETUP=$C7_PL/scripts/setup.sh
+  fi
+  if [ -e "$T/init" ]; then cp "$T/init" "$REPO/CLAUDE.md"; fi
+  if [ -n "$C7_MARK" ] && [ "$2" = unchanged ]; then mark "27$1"; fi
+  run_setup "$SETUP" --ref v0.1.0
+  if [ "$2" = failed ]; then
+    chk 'status 1' test "$RC" -eq 1
+    chk 'a CLAUDE.md line on standard error' grep -q '^setup\.sh: CLAUDE\.md: ' "$T/err"
+  else
+    chk 'status 0' test "$RC" -eq 0
+    chk 'standard error empty' err_empty
+  fi
+  exp created CLAUDE.md "$2"
+  chk "CLAUDE.md: $2, every other item created" out_is_exp
+  if [ -e "$T/want" ]; then chk 'CLAUDE.md byte for byte' cmp -s "$T/want" "$REPO/CLAUDE.md"; fi
+  case $C7_END in
+    crlf) chk 'every line ends in CRLF' ends_crlf "$REPO/CLAUDE.md" ;;
+    lf)
+      chk 'no CR' has_no_cr "$REPO/CLAUDE.md"
+      chk 'no 0d byte' no_0d "$REPO/CLAUDE.md" ;;
+  esac
+  files_ok v0.1.0 claude
+  if [ -n "$C7_MARK" ] && [ "$2" = unchanged ]; then
+    chk 'CLAUDE.md not newer than the mark' test -z "$(cd "$REPO" && find CLAUDE.md -newer "$T/27$1.mark")"
+  fi
+  if [ "$2" != failed ]; then
+    again "27${1}b" "$C7_MARK"
+  fi
+}
+
+cl7_reset() {
+  C7_END=crlf
+  C7_MARK=''
+  C7_PL=''
+}
+
+# cl7 <letter> <description> <status>
+cl7() {
+  cl7_run "$1" "$3"
+  verdict INSTALL-2.7 "$1" "$2"
+  cl7_reset
+}
+
+# a
+own_crlf > "$T/init"
+{ own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
+C7_MARK=1
+cl7 a "a CRLF file gets the block in CRLF" updated
+
+# b
+{ own_crlf; block_crlf; printf 'More own text.\r\n'; } > "$T/init"
+cp "$T/init" "$T/want"
+C7_MARK=1
+cl7 b "a matching CRLF block is unchanged" unchanged
+
+# c
+mixed_v010 > "$T/init"
+{ own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
+chk 'the fixture is mixed' not_crlf "$T/init"
+C7_MARK=1
+cl7_run c updated
+chk 'the files are those of a first run plus .gitignore' files_are
+cp "$REPO/CLAUDE.md" "$T/result7c"
+verdict INSTALL-2.7 c "the file v0.1.0 wrote is repaired to CRLF once"
+cl7_reset
+
+# d
+{ mixed_v010; printf 'Tail.\r\n'; } > "$T/init"
+{ own_crlf; printf '\r\n'; block_crlf; printf 'Tail.\r\n'; } > "$T/want"
+cl7 d "a repaired file keeps the text after the block" updated
+
+# e
+{ own_crlf; printf '\r\n'; block "$TPL" | awk 'NR == 2 { print "EDITED BY HAND"; next } { print }' | crlf; printf 'Tail.\r\n'; } > "$T/init"
+{ own_crlf; printf '\r\n'; block_crlf; printf 'Tail.\r\n'; } > "$T/want"
+cl7 e "a stale CRLF block is put back in CRLF" updated
+
+# f
+printf '# My project\r\n\r\nOur own rules.' > "$T/init"
+{ own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
+cl7 f "a CRLF file without a final newline is ended with CRLF" updated
+
+# g
+printf '# My project\r\nOur own rules.\nMore.\r\n' > "$T/init"
+{ printf '# My project\r\nOur own rules.\r\nMore.\r\n\r\n'; block_crlf; } > "$T/want"
+cl7 g "a CRLF file is CRLF throughout, its LF-only lines included" updated
+
+# h
+own > "$T/init"
+{ own; echo; block "$TPL"; } > "$T/want"
+C7_END=lf
+cl7 h "an LF file stays LF" updated
+
+# i
+{ own; block "$TPL"; printf 'More own text.\n'; } > "$T/init"
+cp "$T/init" "$T/want"
+C7_END=lf
+C7_MARK=1
+cl7 i "an LF file with a matching block is untouched" unchanged
+
+# j
+rm -f "$T/init"
+mkplugin "$T/pl-7j"
+for _f in $(source_files "$T/pl-7j"); do tocrlf "$_f"; done
+block "$TPL" > "$T/want"
+C7_END=lf
+C7_PL=$T/pl-7j
+cl7 j "a new CLAUDE.md is LF whatever the template holds" created
+
+# k
+printf '# My project\nOur own rules.\r\n' > "$T/init"
+rm -f "$T/want"
+C7_END=none
+cl7_run k updated
+awk '/^<!-- gimli:begin -->$/ { p = 1 } p { print } /^<!-- gimli:end -->$/ { p = 0 }' "$REPO/CLAUDE.md" > "$T/k.block"
+block "$TPL" > "$T/k.want"
+chk 'the block is LF and equals the block' cmp -s "$T/k.want" "$T/k.block"
+# Git Bash's awk drops CR on input, so check the block's bytes without it.
+k_no_cr() {
+  _b=$(grep -n 'gimli:begin' "$REPO/CLAUDE.md" | cut -d: -f1)
+  _e=$(grep -n 'gimli:end' "$REPO/CLAUDE.md" | cut -d: -f1)
+  [ -n "$_b" ] && [ -n "$_e" ] || return 1
+  ! head -n "$_e" "$REPO/CLAUDE.md" | tail -n +"$_b" | od -An -v -tx1 | grep -q ' 0d'
+}
+chk 'the block holds no CR byte' k_no_cr
+verdict INSTALL-2.7 k "the ending of the first line decides (LF)"
+cl7_reset
+
+# l
+{ own_crlf; printf '<!-- gimli:begin -->\r\nhalf a block\r\n'; } > "$T/init"
+cp "$T/init" "$T/want"
+C7_END=none
+cl7 l "half a block fails and the file is not touched" failed
+
+# m
+{ own_crlf; printf '\r\n'; } > "$T/init"
+{ own_crlf; printf '\r\n\r\n'; block_crlf; } > "$T/want"
+cl7 m "one blank line is added after a file that ends with one" updated
+
+# n
+: > "$T/init"
+block "$TPL" > "$T/want"
+C7_END=lf
+cl7 n "an empty file becomes the block in LF" updated
+
+# o: trial break
+mixed_v010 > "$T/mixed"
+CASE_BAD_SAVE=$CASE_BAD
+CASE_BAD=''
+if ends_crlf "$T/mixed"; then
+  CASE_BAD="$CASE_BAD[ends_crlf passed on the mixed fixture] "
+fi
+printf '.claude/worktrees/\n.claude/worktrees/\n' > "$T/twice"
+if [ "$(entry_count "$T/twice")" = 1 ]; then
+  CASE_BAD="$CASE_BAD[entry_count passed on a file with two entries] "
+fi
+chk 'entry_count prints 2' test "$(entry_count "$T/twice")" = 2
+chk 'ends_crlf holds on the result of c' ends_crlf "$T/result7c"
+CASE_BAD="$CASE_BAD_SAVE$CASE_BAD"
+verdict INSTALL-2.7 o "trial break: ends_crlf and entry_count can fail"
 
 echo "setup_test: $PASS passed, $FAIL failed"
 if [ "$FAIL" -ne 0 ]; then

@@ -316,7 +316,12 @@ At the repository's top level it writes:
 - the `stage:*`, `risk:*` and `lesson` labels;
 - `.claude/settings.json`, pinning the `gimli` marketplace to the ref;
 - `templates/CLAUDE.gimli.md` in `CLAUDE.md`, between `<!-- gimli:begin -->`
-  and `<!-- gimli:end -->`.
+  and `<!-- gimli:end -->`, in the file's line ending (CRLF when its first
+  line ends in CRLF, LF otherwise);
+- `.claude/worktrees/` in `.gitignore`, appended to an existing file or
+  created with only that line, so Build's worktrees do not show as untracked.
+  A line `/.claude/worktrees/`, `.claude/worktrees` or `/.claude/worktrees`
+  counts as the entry too; a broader rule such as `.claude/` does not.
 
 `--ref <tag>` sets the Gimli ref; without it the ref is `v` and the version of
 `.claude-plugin/plugin.json`. `--ruleset` also applies the `protect-main`
