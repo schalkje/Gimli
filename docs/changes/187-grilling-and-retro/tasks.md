@@ -59,7 +59,7 @@ index in `docs/specs/README.md`.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0011-retro-after-merge.md`, `docs/adr/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Record decisions 2 to 5 and 9 of [design.md](design.md) with status
 `Accepted`: retro outside the stages, Merge's hand-on, unattended retro only
