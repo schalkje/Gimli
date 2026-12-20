@@ -226,9 +226,13 @@ treats each named document as a step.
 Write `None, because <reason>` only when no covered document describes what
 the change alters; a bare `None` does not meet the Plan exit criteria.
 
-Decide design questions in the draft rather than asking batches of
-questions; one confirmation round is the expectation. If a decision is
-genuinely the user's, make a recommendation in the draft and mark it.
+Decide in the draft every design question that has a clear default, and
+say what you decided; facts are looked up, not asked. A decision that is
+genuinely the user's and changes the shape of the plan is asked before you
+draft, by the method in `../_shared/grilling.md`, relative to this skill's
+base directory; show no draft while one is open. In a non-interactive run,
+list such decisions in the `## Plan: draft` comment as numbered questions,
+each with your recommended answer.
 
 ## 4. Confirm, or post the draft and stop
 

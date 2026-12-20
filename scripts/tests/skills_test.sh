@@ -4,12 +4,17 @@
 #   sh scripts/tests/skills_test.sh
 #   SKILLS_DIR=<folder> sh scripts/tests/skills_test.sh
 #
-# Covers SKILL-2.1, SKILL-2.2, SKILL-9.5 and SKILL-10.2 in
-# docs/specs/stage-skills/spec.md (SKILL-9.5: no skill contains git checkout,
+# Covers SKILL-2.1, SKILL-2.2, SKILL-9.5, SKILL-10.2, SKILL-11.5 and RETRO-7.1 in
+# docs/specs/stage-skills/spec.md and docs/specs/retro/spec.md (SKILL-9.5: no skill contains git checkout,
 # git switch or gh pr checkout, and plan, build, test, evidence, assess and
 # review cite the preamble's section "The change's worktree"; SKILL-10.2: the
 # preamble has a section headed "No accidental trigger" and no file under the
-# skills folder contains the at-sign followed by claude, in any case). First
+# skills folder contains the at-sign followed by claude, in any case; SKILL-11.5:
+# _shared/grilling.md exists and credits mattpocock/skills, refine and plan cite
+# it, and no folder grill or grilling is a skill; RETRO-7.1: retro cites the
+# preamble and reference.md, credits mattpocock/skills, names "## Retro" and
+# the lesson label, and retro/reference.md exists; retro is exempt from SKILL-2.2
+# as setup is). First
 # checks the real skills folder (SKILLS_DIR, default skills/ under the
 # repository root; SKILL-2.2 applies to the stage skills, not to setup), then runs fixture folders built in a temporary directory
 # to show that the checker rejects what it must reject and accepts what it
@@ -78,8 +83,8 @@ check_skills() {
     else
       echo "ok SKILL-2.1: $_skill does not set disable-model-invocation"
     fi
-    # SKILL-2.2 applies to stage skills; skills/setup/ is a skill, not a stage.
-    if [ "$_skill" != setup ]; then
+    # SKILL-2.2 applies to stage skills; setup and retro are skills, not stages.
+    if [ "$_skill" != setup ] && [ "$_skill" != retro ]; then
     _stage=$(expected_stage "$_f")
     _cite=no
     grep -q -F '_shared/preamble.md' "$_f" && _cite=yes
@@ -167,6 +172,94 @@ check_trigger() {
     printf 'ok SKILL-10.2: no file under %s contains the at-sign followed by claude\n' "$_dir"
   fi
   [ "$_tbad" -eq 0 ]
+}
+
+# _has <file> <string>: true when the file, with carriage returns removed,
+# contains the string (fixed, case-sensitive).
+_has() {
+  tr -d '\r' < "$1" | grep -q -F -- "$2"
+}
+
+# _no_skills <dir>: true when <dir> is missing or has no entries.
+_no_skills() {
+  [ ! -d "$1" ] || [ -z "$(ls -A "$1" 2>/dev/null)" ]
+}
+
+# check_grilling <dir>: the SKILL-11.5 lines for <dir>. Returns 0 only when it
+# printed no FAIL line.
+check_grilling() {
+  _dir=$1
+  _gbad=0
+  if _no_skills "$_dir"; then
+    echo "FAIL SKILL-11.5: no skills found in $_dir"
+    return 1
+  fi
+  _g="$_dir/_shared/grilling.md"
+  if [ ! -f "$_g" ]; then
+    echo "FAIL SKILL-11.5: _shared/grilling.md does not exist"
+    _gbad=$((_gbad + 1))
+  elif _has "$_g" 'mattpocock/skills'; then
+    echo "ok SKILL-11.5: _shared/grilling.md exists and credits mattpocock/skills"
+  else
+    echo "FAIL SKILL-11.5: _shared/grilling.md does not credit mattpocock/skills"
+    _gbad=$((_gbad + 1))
+  fi
+  for _s in refine plan; do
+    if [ -f "$_dir/$_s/SKILL.md" ] && _has "$_dir/$_s/SKILL.md" '_shared/grilling.md'; then
+      echo "ok SKILL-11.5: $_s cites _shared/grilling.md"
+    else
+      echo "FAIL SKILL-11.5: $_s does not cite _shared/grilling.md"
+      _gbad=$((_gbad + 1))
+    fi
+  done
+  _found=0
+  for _s in grill grilling; do
+    if [ -d "$_dir/$_s" ]; then
+      echo "FAIL SKILL-11.5: folder $_s is a skill, the method is a reference file"
+      _gbad=$((_gbad + 1))
+      _found=1
+    fi
+  done
+  if [ "$_found" -eq 0 ]; then
+    echo "ok SKILL-11.5: no folder named grill or grilling under $_dir"
+  fi
+  [ "$_gbad" -eq 0 ]
+}
+
+# check_retro <dir>: the RETRO-7.1 lines for <dir>. Returns 0 only when it
+# printed no FAIL line.
+check_retro() {
+  _dir=$1
+  _rbad=0
+  if _no_skills "$_dir"; then
+    echo "FAIL RETRO-7.1: no skills found in $_dir"
+    return 1
+  fi
+  _r="$_dir/retro/SKILL.md"
+  if [ ! -f "$_r" ]; then
+    echo "FAIL RETRO-7.1: retro has no SKILL.md"
+    return 1
+  fi
+  _rc() { # <verb> <text> <needle>
+    if _has "$_r" "$3"; then
+      echo "ok RETRO-7.1: retro $1s $2"
+    else
+      echo "FAIL RETRO-7.1: retro does not $1 $2"
+      _rbad=$((_rbad + 1))
+    fi
+  }
+  _rc cite '_shared/preamble.md' '_shared/preamble.md'
+  _rc cite 'reference.md' 'reference.md'
+  _rc credit 'mattpocock/skills' 'mattpocock/skills'
+  _rc name '"## Retro"' '## Retro'
+  _rc name 'the lesson label' '`lesson`'
+  if [ -f "$_dir/retro/reference.md" ]; then
+    echo "ok RETRO-7.1: retro/reference.md exists"
+  else
+    echo "FAIL RETRO-7.1: retro/reference.md does not exist"
+    _rbad=$((_rbad + 1))
+  fi
+  [ "$_rbad" -eq 0 ]
 }
 
 # trig_is <want status> <dir> <output file> <line>...: like check_is, for
@@ -276,6 +369,18 @@ FAIL=$((FAIL + $(grep -c '^FAIL ' "$T/trig.real")))
 if [ "$TRIG_STATUS" -ne 0 ] && [ "$(grep -c '^FAIL ' "$T/trig.real")" -eq 0 ]; then
   FAIL=$((FAIL + 1))
 fi
+
+# The real skills folder for SKILL-11.5 and RETRO-7.1.
+for _fn in check_grilling check_retro; do
+  $_fn "$SKILLS_DIR" > "$T/gr.real"
+  _GS=$?
+  cat "$T/gr.real"
+  PASS=$((PASS + $(grep -c '^ok ' "$T/gr.real")))
+  FAIL=$((FAIL + $(grep -c '^FAIL ' "$T/gr.real")))
+  if [ "$_GS" -ne 0 ] && [ "$(grep -c '^FAIL ' "$T/gr.real")" -eq 0 ]; then
+    FAIL=$((FAIL + 1))
+  fi
+done
 
 # SKILL-2.1 fixtures.
 flag_line true | place flagged demo
@@ -758,6 +863,190 @@ trig_good "$T/tu"
 printf '%s\n' "ask ${_at}claude" > "$T/tu/_shared/notes.md"
 trig_is 1 "$T/tu" "$T/tu.out" "$SEC_OK" "FAIL SKILL-10.2: _shared/notes.md contains the at-sign followed by claude"
 verdict SKILL-10.2 "the trigger text in another file of _shared is rejected" $?
+
+# SKILL-11.5 fixtures and cases. g_ok <dir>: the compliant folder.
+CRED='https://github.com/mattpocock/skills'
+g_ok() {
+  mkdir -p "$1/_shared" "$1/refine" "$1/plan" || return 1
+  printf '%s\n' '# Grilling' "Adapted from $CRED." > "$1/_shared/grilling.md"
+  printf '%s\n' '# /refine' 'Ask by `../_shared/grilling.md`; see _shared/grilling.md.' > "$1/refine/SKILL.md"
+  printf '%s\n' '# /plan' 'Ask by _shared/grilling.md.' > "$1/plan/SKILL.md"
+}
+gl_file="ok SKILL-11.5: _shared/grilling.md exists and credits mattpocock/skills"
+gl_nofold() { echo "ok SKILL-11.5: no folder named grill or grilling under $1"; }
+gl_okset() { printf '%s\n' "$gl_file" "ok SKILL-11.5: refine cites _shared/grilling.md" "ok SKILL-11.5: plan cites _shared/grilling.md" "$(gl_nofold "$1")"; }
+# gcase <want status> <dir> <output> <line>...: runs check_grilling.
+gcase() {
+  _gw=$1; _gd=$2; _go=$3; shift 3
+  check_grilling "$_gd" > "$_go"
+  [ $? -eq "$_gw" ] || return 1
+  has_lines "$_go" "$@"
+}
+
+_o=0
+g_ok "$T/g-ok"
+gcase 0 "$T/g-ok" "$T/g-ok.out" "$gl_file" "ok SKILL-11.5: refine cites _shared/grilling.md" "ok SKILL-11.5: plan cites _shared/grilling.md" "$(gl_nofold "$T/g-ok")" || _o=1
+[ "$(grep -c '^ok SKILL-11.5' "$T/g-ok.out")" -eq 4 ] && [ "$(grep -c '' "$T/g-ok.out")" -eq 4 ] || _o=1
+verdict SKILL-11.5 "compliant folder gives exactly four ok lines" "$_o"
+
+_o=0
+g_ok "$T/g-nocredit"
+printf '%s\n' '# Grilling' > "$T/g-nocredit/_shared/grilling.md"
+gcase 1 "$T/g-nocredit" "$T/g-nocredit.out" "FAIL SKILL-11.5: _shared/grilling.md does not credit mattpocock/skills" || _o=1
+verdict SKILL-11.5 "trial break: no credit to mattpocock/skills is rejected" "$_o"
+
+_o=0
+g_ok "$T/g-nofile"
+rm "$T/g-nofile/_shared/grilling.md"
+gcase 1 "$T/g-nofile" "$T/g-nofile.out" "FAIL SKILL-11.5: _shared/grilling.md does not exist" || _o=1
+grep -q 'credit' "$T/g-nofile.out" && _o=1
+verdict SKILL-11.5 "a missing grilling.md is rejected, with no credit line" "$_o"
+
+_o=0
+g_ok "$T/g-norefine"; printf '%s\n' '# /refine' > "$T/g-norefine/refine/SKILL.md"
+g_ok "$T/g-noplan"; printf '%s\n' '# /plan' > "$T/g-noplan/plan/SKILL.md"
+g_ok "$T/g-both"; printf '%s\n' '# /refine' > "$T/g-both/refine/SKILL.md"; printf '%s\n' '# /plan' > "$T/g-both/plan/SKILL.md"
+gcase 1 "$T/g-norefine" "$T/g1.out" "FAIL SKILL-11.5: refine does not cite _shared/grilling.md" "ok SKILL-11.5: plan cites _shared/grilling.md" || _o=1
+gcase 1 "$T/g-noplan" "$T/g2.out" "ok SKILL-11.5: refine cites _shared/grilling.md" "FAIL SKILL-11.5: plan does not cite _shared/grilling.md" || _o=1
+gcase 1 "$T/g-both" "$T/g3.out" "FAIL SKILL-11.5: refine does not cite _shared/grilling.md" "FAIL SKILL-11.5: plan does not cite _shared/grilling.md" || _o=1
+[ "$(grep -n 'refine does not' "$T/g3.out" | cut -d: -f1)" -lt "$(grep -n 'plan does not' "$T/g3.out" | cut -d: -f1)" ] || _o=1
+verdict SKILL-11.5 "a skill that does not cite the method is rejected, refine before plan" "$_o"
+
+_o=0
+FG='FAIL SKILL-11.5: folder grill is a skill, the method is a reference file'
+FGG='FAIL SKILL-11.5: folder grilling is a skill, the method is a reference file'
+g_ok "$T/g-folder"; mkdir "$T/g-folder/grilling"; printf '%s\n' x > "$T/g-folder/grilling/SKILL.md"
+g_ok "$T/g-folder2"; mkdir "$T/g-folder2/grill"
+g_ok "$T/g-bf"; mkdir "$T/g-bf/grill" "$T/g-bf/grilling"
+gcase 1 "$T/g-folder" "$T/gf1.out" "$FGG" || _o=1
+gcase 1 "$T/g-folder2" "$T/gf2.out" "$FG" || _o=1
+gcase 1 "$T/g-bf" "$T/gf3.out" "$FG" "$FGG" || _o=1
+[ "$(grep -n 'folder grill is' "$T/gf3.out" | cut -d: -f1)" -lt "$(grep -n 'folder grilling is' "$T/gf3.out" | cut -d: -f1)" ] || _o=1
+verdict SKILL-11.5 "a folder grill or grilling is rejected" "$_o"
+
+_o=0
+g_ok "$T/g-case"; printf '%s\n' 'Mattpocock/Skills' > "$T/g-case/_shared/grilling.md"
+g_ok "$T/g-bare"; printf '%s\n' 'See grilling.md.' > "$T/g-bare/refine/SKILL.md"
+g_ok "$T/g-near"; mkdir "$T/g-near/grill-notes" "$T/g-near/_grill"
+gcase 1 "$T/g-case" "$T/gc1.out" "FAIL SKILL-11.5: _shared/grilling.md does not credit mattpocock/skills" || _o=1
+gcase 1 "$T/g-bare" "$T/gc2.out" "FAIL SKILL-11.5: refine does not cite _shared/grilling.md" || _o=1
+gcase 0 "$T/g-near" "$T/gc3.out" "$(gl_nofold "$T/g-near")" || _o=1
+verdict SKILL-11.5 "case and bare names are rejected, near folder names accepted" "$_o"
+
+_o=0
+g_ok "$T/g-crlf"
+for _x in _shared/grilling.md refine/SKILL.md plan/SKILL.md; do to_crlf < "$T/g-crlf/$_x" > "$T/crlf.tmp"; cp "$T/crlf.tmp" "$T/g-crlf/$_x"; done
+g_ok "$T/g-url"; printf '%s\n' "$CRED" > "$T/g-url/_shared/grilling.md"
+gcase 0 "$T/g-crlf" "$T/gx1.out" "$(gl_okset "$T/g-crlf" | head -1)" "$(gl_nofold "$T/g-crlf")" || _o=1
+gcase 0 "$T/g-url" "$T/gx2.out" "$gl_file" || _o=1
+verdict SKILL-11.5 "CRLF and a URL credit are accepted" "$_o"
+
+_o=0
+mkdir -p "$T/g-empty"
+gcase 1 "$T/g-empty" "$T/ge1.out" "FAIL SKILL-11.5: no skills found in $T/g-empty" || _o=1
+gcase 1 "$T/g-nope" "$T/ge2.out" "FAIL SKILL-11.5: no skills found in $T/g-nope" || _o=1
+[ "$(grep -c '' "$T/ge1.out")" -eq 1 ] && [ "$(grep -c '' "$T/ge2.out")" -eq 1 ] || _o=1
+verdict SKILL-11.5 "an empty or missing folder is rejected with one line" "$_o"
+
+# RETRO-7.1 fixtures and cases. r_ok <dir>: the compliant folder.
+r_ok() {
+  mkdir -p "$1/retro" || return 1
+  printf '%s\n' '# /retro' 'Follow `../_shared/preamble.md`.' 'See reference.md.' 'Adapted from mattpocock/skills.' '## Retro' 'Label `lesson`.' > "$1/retro/SKILL.md"
+  printf '%s\n' '# Reference' > "$1/retro/reference.md"
+}
+# r_without <dir> <text>: removes the lines holding <text> from retro/SKILL.md.
+r_without() { grep -v -F -- "$2" "$1/retro/SKILL.md" > "$1/s.tmp"; cp "$1/s.tmp" "$1/retro/SKILL.md"; rm "$1/s.tmp"; }
+rt_ok() { printf '%s\n' 'ok RETRO-7.1: retro cites _shared/preamble.md' 'ok RETRO-7.1: retro cites reference.md' 'ok RETRO-7.1: retro credits mattpocock/skills' 'ok RETRO-7.1: retro names "## Retro"' 'ok RETRO-7.1: retro names the lesson label' 'ok RETRO-7.1: retro/reference.md exists'; }
+# rcase <want status> <dir> <output> <line>...: runs check_retro.
+rcase() {
+  _rw=$1; _rd=$2; _ro=$3; shift 3
+  check_retro "$_rd" > "$_ro"
+  [ $? -eq "$_rw" ] || return 1
+  has_lines "$_ro" "$@"
+}
+RT_PRE='FAIL RETRO-7.1: retro does not cite _shared/preamble.md'
+RT_REF='FAIL RETRO-7.1: retro does not cite reference.md'
+RT_CRE='FAIL RETRO-7.1: retro does not credit mattpocock/skills'
+RT_HEAD='FAIL RETRO-7.1: retro does not name "## Retro"'
+RT_LES='FAIL RETRO-7.1: retro does not name the lesson label'
+
+_o=0
+r_ok "$T/r-ok"
+rt_ok > "$T/rt.want"
+rcase 0 "$T/r-ok" "$T/r-ok.out" || _o=1
+cmp -s "$T/rt.want" "$T/r-ok.out" || _o=1
+verdict RETRO-7.1 "compliant retro gives exactly the six ok lines" "$_o"
+
+# c: one piece missing, one FAIL, the other five ok.
+_o=0
+r_ok "$T/r-nopre"; r_without "$T/r-nopre" '_shared/preamble.md'
+r_ok "$T/r-noref"; r_without "$T/r-noref" 'reference.md'
+r_ok "$T/r-nocredit"; r_without "$T/r-nocredit" 'mattpocock'
+r_ok "$T/r-nohead"; r_without "$T/r-nohead" '## Retro'
+r_ok "$T/r-nolesson"; r_without "$T/r-nolesson" '`lesson`'
+for _c in nopre:"$RT_PRE" noref:"$RT_REF" nocredit:"$RT_CRE" nohead:"$RT_HEAD" nolesson:"$RT_LES"; do
+  _n=${_c%%:*}; _l=${_c#*:}
+  rcase 1 "$T/r-$_n" "$T/r-$_n.out" "$_l" || _o=1
+  [ "$(grep -c '^FAIL ' "$T/r-$_n.out")" -eq 1 ] && [ "$(grep -c '^ok ' "$T/r-$_n.out")" -eq 5 ] || _o=1
+done
+verdict RETRO-7.1 "each missing piece gives one FAIL line and five ok lines" "$_o"
+
+rcase 1 "$T/r-nolesson" "$T/r-d.out" "$RT_LES"
+verdict RETRO-7.1 "trial break: no lesson label is rejected" $?
+
+_o=0
+r_ok "$T/r-nofile"; rm "$T/r-nofile/retro/reference.md"
+rcase 1 "$T/r-nofile" "$T/r-nofile.out" "FAIL RETRO-7.1: retro/reference.md does not exist" || _o=1
+verdict RETRO-7.1 "a missing reference.md is rejected" "$_o"
+
+_o=0
+mkdir -p "$T/r-nofolder/plan"
+rcase 1 "$T/r-nofolder" "$T/r-nofolder.out" "FAIL RETRO-7.1: retro has no SKILL.md" || _o=1
+[ "$(grep -c 'RETRO-7.1' "$T/r-nofolder.out")" -eq 1 ] || _o=1
+verdict RETRO-7.1 "a folder with no retro is rejected with one line" "$_o"
+
+_o=0
+r_ok "$T/r-bare"; sed 's/`lesson`/lesson/' "$T/r-bare/retro/SKILL.md" > "$T/r.tmp"; cp "$T/r.tmp" "$T/r-bare/retro/SKILL.md"
+r_ok "$T/r-lessons"; sed 's/`lesson`/`lessons`/' "$T/r-lessons/retro/SKILL.md" > "$T/r.tmp"; cp "$T/r.tmp" "$T/r-lessons/retro/SKILL.md"
+r_ok "$T/r-lower"; sed 's/## Retro/## retro/' "$T/r-lower/retro/SKILL.md" > "$T/r.tmp"; cp "$T/r.tmp" "$T/r-lower/retro/SKILL.md"
+r_ok "$T/r-range"; sed 's/## Retro/## Retro: range/' "$T/r-range/retro/SKILL.md" > "$T/r.tmp"; cp "$T/r.tmp" "$T/r-range/retro/SKILL.md"
+rcase 1 "$T/r-bare" "$T/rg1.out" "$RT_LES" || _o=1
+rcase 1 "$T/r-lessons" "$T/rg2.out" "$RT_LES" || _o=1
+rcase 1 "$T/r-lower" "$T/rg3.out" "$RT_HEAD" || _o=1
+rcase 0 "$T/r-range" "$T/rg4.out" 'ok RETRO-7.1: retro names "## Retro"' || _o=1
+verdict RETRO-7.1 "near spellings are rejected, a longer heading is accepted" "$_o"
+
+_o=0
+r_ok "$T/r-crlf"
+to_crlf < "$T/r-crlf/retro/SKILL.md" > "$T/r.tmp"; cp "$T/r.tmp" "$T/r-crlf/retro/SKILL.md"
+rcase 0 "$T/r-crlf" "$T/r-crlf.out" || _o=1
+cmp -s "$T/rt.want" "$T/r-crlf.out" || _o=1
+verdict RETRO-7.1 "a CRLF retro is accepted" "$_o"
+
+_o=0
+mkdir -p "$T/r-exempt/retro"
+printf -- '---\nname: retro\ndescription: Retro.\n---\n\nNo stage here.\n' > "$T/r-exempt/retro/SKILL.md"
+run_case "$T/r-exempt" "$T/r-exempt.out"
+[ "$RUN_STATUS" -eq 0 ] || _o=1
+grep -q 'SKILL-2.2' "$T/r-exempt.out" && _o=1
+verdict RETRO-7.1 "retro is not held to a stage (SKILL-2.2 exemption)" "$_o"
+
+_o=0
+mkdir -p "$T/r-flag/retro" "$T/r-cmd/retro"
+printf -- '---\nname: retro\ndisable-model-invocation: true\n---\n\nText.\n' > "$T/r-flag/retro/SKILL.md"
+printf -- '---\nname: retro\n---\n\ngit checkout main\n' > "$T/r-cmd/retro/SKILL.md"
+check_is 1 "$T/r-flag" "$T/r-flag.out" "FAIL SKILL-2.1: retro sets disable-model-invocation in its frontmatter" || _o=1
+check_is 1 "$T/r-cmd" "$T/r-cmd.out" 'FAIL SKILL-9.5: retro contains "git checkout"' || _o=1
+verdict RETRO-7.1 "retro is still checked for the flag and the git commands" "$_o"
+
+_o=0
+mkdir -p "$T/r-two/retro2"
+printf -- '---\nname: retro2\n---\n\nNo stage here.\n' > "$T/r-two/retro2/SKILL.md"
+check_is 1 "$T/r-two" "$T/r-two.out" "FAIL SKILL-2.2: retro2 does not name its expected stage as stage:<stage>" || _o=1
+verdict RETRO-7.1 "a folder named retro2 is not exempt" "$_o"
+
+rcase 1 "$T/g-empty" "$T/r-e1.out" "FAIL RETRO-7.1: no skills found in $T/g-empty"
+verdict RETRO-7.1 "an empty folder is rejected with one line" $?
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

@@ -73,7 +73,7 @@ Each stage has entry and exit criteria and leaves an artifact on GitHub. The spe
 | [Review](docs/lifecycle.md#8-review) | AI review always; human review as the tier requires. | `## AI review` comment, approvals |
 | [Merge](docs/lifecycle.md#9-merge) | Squash merge; the issue is closed. | Commit on `main` |
 
-Work can go back to an earlier stage at any time ([returning to an earlier stage](docs/lifecycle.md#returning-to-an-earlier-stage)).
+Work can go back to an earlier stage at any time ([returning to an earlier stage](docs/lifecycle.md#returning-to-an-earlier-stage)). After Merge, `/gimli:retro` reviews the change and proposes lessons; it is not a stage ([After Merge: retro](docs/lifecycle.md#after-merge-retro)).
 
 ## Human involvement
 
@@ -105,6 +105,7 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
 | 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
 | 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` with no human step, and `risk:medium` and higher on the owner's instruction |
+| 🟦 | (not a stage) Retro | `/gimli:retro <issue>` skill, run after a merge `/gimli:merge` made: proposes lessons from the change |
 
 The symbols match the diagram colours above.
 
@@ -167,6 +168,8 @@ The documentation is layered: start here and follow the links down. The
 |---|---|
 | [`scripts/README.md`](scripts/README.md) | `stage.sh`, `risk.sh`, `guard.sh`, `route.sh`, `trace.sh`, `setup.sh`, `protect-main.sh`, the shared `lib.sh` and the tests: usage, behaviour and exit codes. |
 | [`skills/_shared/preamble.md`](skills/_shared/preamble.md) | The steps every stage skill starts with: argument parsing, interactive or not, stage check, and the duplicate guard. |
+| [`skills/_shared/grilling.md`](skills/_shared/grilling.md) | The method Refine and Plan ask their questions by: rounds over the open decisions, a recommended answer each, facts looked up. |
+| [`skills/retro/SKILL.md`](skills/retro/SKILL.md) | The `/gimli:retro` skill, run after Merge. |
 | [`skills/setup/SKILL.md`](skills/setup/SKILL.md) | The `/gimli:setup` skill. |
 | [`skills/refine/SKILL.md`](skills/refine/SKILL.md) | The `/gimli:refine` skill. |
 | [`skills/plan/SKILL.md`](skills/plan/SKILL.md) | The `/gimli:plan` skill. |

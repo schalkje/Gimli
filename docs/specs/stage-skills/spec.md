@@ -12,11 +12,14 @@ Part of the [Gimli specs](../README.md).
   [`assess`](../../../skills/assess/SKILL.md),
   [`review`](../../../skills/review/SKILL.md) and
   [`merge`](../../../skills/merge/SKILL.md), and the shared
-  preamble [`_shared/preamble.md`](../../../skills/_shared/preamble.md);
+  preamble [`_shared/preamble.md`](../../../skills/_shared/preamble.md) and
+  the shared grilling method
+  [`_shared/grilling.md`](../../../skills/_shared/grilling.md);
   checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh).
 - **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md),
-  [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md) and
-  [ADR 0008](../../adr/0008-one-change-one-worktree.md); the
+  [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
+  [ADR 0008](../../adr/0008-one-change-one-worktree.md) and
+  [ADR 0011](../../adr/0011-retro-after-merge.md); the
   stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
 
 The stage skills run the lifecycle stages of
@@ -510,8 +513,9 @@ merge.
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold,
 unattended for `risk:low` and only on the owner's explicit instruction in the
 session for `risk:medium` and higher, recording that instruction before it
-merges, and SHALL close the issue's stage. It SHALL never change the branch
-of the local checkout.
+merges, and SHALL close the issue's stage. After a merge it made, it SHALL
+start `/gimli:retro <issue>`. It SHALL never change the branch of the local
+checkout.
 
 #### Scenario SKILL-8.1: Low risk merges unattended
 
@@ -582,6 +586,24 @@ of the local checkout.
 - **THEN** the branch of the checkout it runs in is the same afterwards
 
 **Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and every other `/merge` run of #76: the run's checkout was on the same branch before and after, and `main` stayed at d9a13c4.
+
+#### Scenario SKILL-8.8: Merge hands on to Retro
+
+- **GIVEN** `/gimli:merge` merged the pull request and closed the issue's
+  stage in this run
+- **WHEN** it finishes
+- **THEN** it starts `/gimli:retro <issue>`
+
+**Verified by:** [fixture #194](https://github.com/schalkje/Gimli/issues/194#issuecomment-7885947621): `claude -p "/gimli:merge 194"` squash-merged PR #202 into `fixture/base-retro`, posted `Stage: merge → close`, then called the Skill tool with `gimli:retro` and `194`, which posted [`## Retro`](https://github.com/schalkje/Gimli/issues/194#issuecomment-7885969623) (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
+
+#### Scenario SKILL-8.9: No retro without a merge
+
+- **GIVEN** `/gimli:merge` posted `## Merge: blocked` or `## Merge: waiting`,
+  returned the issue to Build, or the owner declined the merge
+- **WHEN** it finishes
+- **THEN** it starts no retro
+
+**Verified by:** [fixture PR #203](https://github.com/schalkje/Gimli/pull/203#issuecomment-7885868495) (`## Merge: blocked`), [PR #204](https://github.com/schalkje/Gimli/pull/204#issuecomment-7885886756) (`## Merge: waiting`), [fixture #197](https://github.com/schalkje/Gimli/issues/197#issuecomment-7885909568) (`Stage: merge → build`, its hand-on to Build denied by the run's permissions): no `claude -p` run called a retro skill; the owner's declined merge needs an interactive session (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
@@ -665,6 +687,59 @@ are the first evidence; Evidence links them.
 - **THEN** the preamble has a section headed `No accidental trigger`
 - **AND** no file under `skills` contains the at-sign followed by
   `claude`, in any case
+
+### Requirement SKILL-11: Ask by the grilling method
+
+`/gimli:refine` and `/gimli:plan` SHALL resolve the decisions that are the
+user's by the shared grilling method in `skills/_shared/grilling.md`: in
+rounds over the frontier of open decisions, each question numbered and
+carrying a recommended answer that "yes" accepts, facts looked up rather
+than asked, and no draft while a decision is open.
+
+#### Scenario SKILL-11.1: A round is the frontier
+
+- **GIVEN** an issue in Refine with open decisions A and B, and C, which
+  depends on the answer to A
+- **WHEN** `/gimli:refine` asks its first round
+- **THEN** it asks A and B, each numbered with a recommended answer
+- **AND** asks C only in a later round, after A is answered
+
+**Verified by:** [shifu#25](https://github.com/schalkje/shifu/issues/25#issuecomment-7887269693): an interactive `/gimli:refine` on this branch asked one round of two independent questions, numbered, each with its recommended answer first, and drafted only after both were answered (owner schalkje, 2026-12-20).
+
+#### Scenario SKILL-11.2: Facts are looked up
+
+- **GIVEN** a gap whose answer is in the repository's code or docs
+- **WHEN** `/gimli:refine` or `/gimli:plan` asks its round
+- **THEN** it does not ask the user for that fact
+- **AND** states it, with where it was found, as a proposal
+
+**Verified by:** [shifu#25](https://github.com/schalkje/shifu/issues/25#issuecomment-7887269693): the same run stated as looked-up facts, not questions, that Shifu has no `.claude/settings.json` and which Gimli copies sit in `.claude/skills/` and `.claude/agents/`, and that the shipped releases lack the new skills.
+
+#### Scenario SKILL-11.3: More than four in a round
+
+- **GIVEN** a frontier of six open decisions
+- **WHEN** the round is asked
+- **THEN** it is asked in two `AskUserQuestion` calls, of four and two
+  questions, before any question of the next round
+
+**Verified by:** not yet: no round so far had more than four questions; waived by the owner for v0.2.0, #187.
+
+#### Scenario SKILL-11.4: No draft while a decision is open
+
+- **GIVEN** an open decision the user has not answered
+- **WHEN** `/gimli:refine` would draft the body, or `/gimli:plan` the plan
+- **THEN** it asks that decision first and shows no draft
+
+**Verified by:** [shifu#25](https://github.com/schalkje/shifu/issues/25#issuecomment-7887269693): the same run showed no draft while either decision was open, and wrote the body only after the owner confirmed it.
+
+#### Scenario SKILL-11.5: The method in one place
+
+- **WHEN** `scripts/tests/skills_test.sh` runs
+- **THEN** `skills/_shared/grilling.md` exists and credits mattpocock/skills
+- **AND** `skills/refine/SKILL.md` and `skills/plan/SKILL.md` each cite
+  `_shared/grilling.md`
+- **AND** no folder under `skills` is named `grill` or `grilling`: the
+  method is a reference file, not a skill
 
 ## Retired scenario IDs
 

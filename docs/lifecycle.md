@@ -151,6 +151,10 @@ template.
 
 The issue is clarified interactively until it is sufficiently defined to plan.
 Gimli asks questions, proposes wording, and updates the issue body.
+It asks by the [grilling method](../skills/_shared/grilling.md)
+([SKILL-11](specs/stage-skills/spec.md#requirement-skill-11-ask-by-the-grilling-method)).
+An issue labelled `lesson` is triaged first: see
+[After Merge: retro](#after-merge-retro).
 
 | | |
 |---|---|
@@ -167,7 +171,7 @@ An implementation plan is produced and recorded on the issue.
 | | |
 |---|---|
 | Entry | Issue has `stage:plan`. |
-| Activity | Inspect the codebase, identify affected files and components, decide on approach, list steps, identify tests to add or change, identify the documentation to update under the [documentation rule](#documentation-rule), decide whether the change needs an architecture decision record under [`adr/README.md`](adr/README.md#when-to-write-an-adr), decide whether it gets a [change folder](changes/README.md#when-a-change-gets-a-folder), confirm or revise the risk tier. For a change with a folder, write the folder and, after confirmation in an interactive run, create the branch, commit the folder and open the draft pull request before posting the plan comment. |
+| Activity | Inspect the codebase, identify affected files and components, decide on approach, list steps, identify tests to add or change, identify the documentation to update under the [documentation rule](#documentation-rule), decide whether the change needs an architecture decision record under [`adr/README.md`](adr/README.md#when-to-write-an-adr), decide whether it gets a [change folder](changes/README.md#when-a-change-gets-a-folder), confirm or revise the risk tier. Open decisions are asked by the same [grilling method](../skills/_shared/grilling.md). For a change with a folder, write the folder and, after confirmation in an interactive run, create the branch, commit the folder and open the draft pull request before posting the plan comment. |
 | Artifact | A plan posted as an issue comment, headed `## Plan`. For a change with a folder, the comment links to the folder on the change branch, and to where it lands on `main` at merge, and holds the Tests table and the risk assessment; the folder holds the rest. A comment headed `## Plan: draft` is an unconfirmed draft from a non-interactive run and `## Plan: not ready` records that the Refine exit criteria were not met; neither is the Plan artifact. |
 | Exit | The plan, in the comment or in the comment and its change folder, lists concrete steps (the tasks, for a folder), files or areas affected, the documents the change updates under the documentation rule or `None, because <reason>`, including a new architecture decision record when [`adr/README.md`](adr/README.md#when-to-write-an-adr) calls for one, the tests that will prove each acceptance criterion, and the assessed risk tier with reasoning. For `risk:high` and above, a human has acknowledged the plan with a comment or reaction before Build starts. |
 | Label | `risk:<tier>` applied with `scripts/risk.sh`. `stage:build` for low and medium. High and critical stay at `stage:plan` until a human acknowledges the plan; the next interactive `/gimli:plan <issue>` then finds the acknowledgement and moves the issue to Build. |
@@ -320,7 +324,28 @@ request whose ADR number `main` has taken to Build, merges `risk:low` with no
 question unless it adds an ADR, and for `risk:medium` and higher merges only
 on the owner's instruction in an interactive session, recording the
 `Human approval:` comment first. It never changes the local checkout's branch
-([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
+([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)). After a merge it
+made, it hands on to `/gimli:retro`, which is not a stage (below).
+
+## After Merge: retro
+
+`/gimli:retro <issue>` reviews a merged change and proposes what to learn from
+it. It is not a stage: it has no stage label, and it only checks that the
+issue is closed by a merged pull request. Its rules are in the
+[retro spec](specs/retro/spec.md) and
+[ADR 0011](adr/0011-retro-after-merge.md); the hand-on from Merge is in
+[SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge).
+
+- Unattended, it posts one `## Retro` comment and files nothing. Interactively,
+  it files each confirmed proposal as a work item labelled `lesson`.
+- A lesson for Gimli itself is filed in `schalkje/Gimli` and is a candidate,
+  not a decision. Refine on a `lesson` issue first asks whether it elevates the
+  framework: true to the vision and general beyond the repository it came from.
+  A declined lesson is closed as not planned with the reason, and its stage
+  closed with `scripts/stage.sh <issue> close`
+  ([RETRO-6](specs/retro/spec.md#requirement-retro-6-a-lesson-is-a-candidate)).
+- `/gimli:retro range` reviews the issues merged since the last
+  `## Retro: range` comment.
 
 ## Returning to an earlier stage
 
@@ -353,6 +378,7 @@ transitions. The skills hand on to each other
 | Assess | `/gimli:assess <issue>` skill in `skills/assess/` |
 | Review | `/gimli:review <issue>` skill in `skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/gimli:review` falls back to the local `/code-review <pr>`. See [`ai-review.md`](ai-review.md) |
 | Merge | `/gimli:merge <issue>` skill in `skills/merge/` |
+| (not a stage) | `/gimli:retro <issue>` skill in `skills/retro/`, run after Merge; see [After Merge: retro](#after-merge-retro) |
 
 The skills ship in the `gimli` plugin, with `/gimli:setup`, which sets a
 repository up ([installing Gimli](installing.md)).
