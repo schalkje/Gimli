@@ -75,4 +75,5 @@ A change with a change folder states what it does to a spec in a
 | [Task routing](task-routing/spec.md) | `ROUTE` | Choosing the agent, model and effort for a task of a change folder, and Build delegating it. |
 | [Traceability](traceability/spec.md) | `TRACE` | Listing every scenario with whether a passing check, evidence or a stated gap backs it, with `scripts/trace.sh`. |
 | [Stage skills](stage-skills/spec.md) | `SKILL` | Running the lifecycle stages as Claude Code skills that hand on to each other: Test, Evidence and Assess, and the hand-on from Refine, Plan and Build. |
+| [Retro](retro/spec.md) | `RETRO` | Reviewing a merged change or a range of them with `/gimli:retro`, and filing confirmed lessons locally and upstream. |
 | [Installation](installation/spec.md) | `INSTALL` | Installing Gimli into another repository as a Claude Code plugin, and setting up that repository with `scripts/setup.sh`. |
