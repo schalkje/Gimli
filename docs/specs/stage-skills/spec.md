@@ -704,7 +704,7 @@ than asked, and no draft while a decision is open.
 - **THEN** it asks A and B, each numbered with a recommended answer
 - **AND** asks C only in a later round, after A is answered
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** [shifu#25](https://github.com/schalkje/shifu/issues/25#issuecomment-7887269693): an interactive `/gimli:refine` on this branch asked one round of two independent questions, numbered, each with its recommended answer first, and drafted only after both were answered (owner schalkje, 2026-12-20).
 
 #### Scenario SKILL-11.2: Facts are looked up
 
@@ -713,7 +713,7 @@ than asked, and no draft while a decision is open.
 - **THEN** it does not ask the user for that fact
 - **AND** states it, with where it was found, as a proposal
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** [shifu#25](https://github.com/schalkje/shifu/issues/25#issuecomment-7887269693): the same run stated as looked-up facts, not questions, that Shifu has no `.claude/settings.json` and which Gimli copies sit in `.claude/skills/` and `.claude/agents/`, and that the shipped releases lack the new skills.
 
 #### Scenario SKILL-11.3: More than four in a round
 
@@ -722,7 +722,7 @@ than asked, and no draft while a decision is open.
 - **THEN** it is asked in two `AskUserQuestion` calls, of four and two
   questions, before any question of the next round
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** not yet: no round so far had more than four questions; waived by the owner for v0.2.0, #187.
 
 #### Scenario SKILL-11.4: No draft while a decision is open
 
@@ -730,7 +730,7 @@ than asked, and no draft while a decision is open.
 - **WHEN** `/gimli:refine` would draft the body, or `/gimli:plan` the plan
 - **THEN** it asks that decision first and shows no draft
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** [shifu#25](https://github.com/schalkje/shifu/issues/25#issuecomment-7887269693): the same run showed no draft while either decision was open, and wrote the body only after the owner confirmed it.
 
 #### Scenario SKILL-11.5: The method in one place
 

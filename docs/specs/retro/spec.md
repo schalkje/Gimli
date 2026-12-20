@@ -131,7 +131,7 @@ proposal and filed issue in its `## Retro` comment.
 - **THEN** an issue is created in the current repository with the `lesson`
   label, every work item template heading, and a link to the source issue
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** not yet: needs an interactive session with the owner; waived by the owner for v0.2.0, #187.
 
 #### Scenario RETRO-4.2: A confirmed upstream lesson
 
@@ -148,7 +148,7 @@ proposal and filed issue in its `## Retro` comment.
 - **THEN** no issue is created for it
 - **AND** the `## Retro` comment lists it as declined
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** not yet: needs an interactive session with the owner; waived by the owner for v0.2.0, #187.
 
 #### Scenario RETRO-4.4: In Gimli's own repository
 
@@ -156,7 +156,7 @@ proposal and filed issue in its `## Retro` comment.
 - **WHEN** the user confirms an `upstream` proposal
 - **THEN** one issue is created, in schalkje/Gimli
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** not yet: needs an interactive session with the owner; waived by the owner for v0.2.0, #187.
 
 ### Requirement RETRO-5: A range of changes
 
@@ -202,7 +202,7 @@ reason.
 - **THEN** Refine continues as for any issue
 - **AND** its stage note records the acceptance
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** not yet: needs an interactive session with the owner; waived by the owner for v0.2.0, #187.
 
 #### Scenario RETRO-6.2: Declined
 
@@ -210,7 +210,7 @@ reason.
 - **THEN** the issue is closed as not planned with a comment giving the
   reason, and its stage is closed with `stage.sh`
 
-**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+**Verified by:** not yet: needs an interactive session with the owner; waived by the owner for v0.2.0, #187.
 
 ### Requirement RETRO-7: The retro skill's shape
 
