@@ -90,7 +90,7 @@ session, and what the transcript or GitHub must show.
 - **Complexity:** high
 - **Owns:** `skills/_shared/grilling.md`, `skills/refine/SKILL.md`, `skills/plan/SKILL.md`
 - **Covers:** SKILL-11.1, SKILL-11.2, SKILL-11.3, SKILL-11.4, SKILL-11.5, RETRO-6.1, RETRO-6.2
-- **Status:** todo
+- **Status:** done
 
 Write `skills/_shared/grilling.md` adapted from upstream `grilling`, about
 50 lines, with the credit line (design decision 10). Make Refine's step 3 and Plan's open

@@ -1,6 +1,6 @@
 ---
 name: refine
-description: Run the Refine stage of the Gimli lifecycle on a GitHub issue. Started by the user. Reads the issue, reports gaps against the work item template, asks the user about them in small batches, drafts the refined body, and only after confirmation writes it back, moves the issue to the Plan stage and hands on to /gimli:plan.
+description: Run the Refine stage of the Gimli lifecycle on a GitHub issue. Started by the user. Reads the issue, first asks whether a `lesson` issue elevates the framework and closes a declined one, reports gaps against the work item template, asks the user about them by the shared grilling method, drafts the refined body, and only after confirmation writes it back, moves the issue to the Plan stage and hands on to /gimli:plan.
 argument-hint: <issue-number>
 ---
 
@@ -25,6 +25,33 @@ follow it with:
 A comment headed `## Refine: proposals` is a previous non-interactive run of
 this skill; start from it.
 
+## 0a. A lesson is a candidate
+
+Only for an issue labelled `lesson`, a lesson filed by `/gimli:retro`, and
+before the gap report: decide whether it elevates the framework, that is,
+whether it is true to the vision in the README and general beyond the
+repository it came from.
+
+- **Interactive:** ask that one question with `AskUserQuestion`, before any
+  other question and any write, with your recommendation and its reason as
+  the first option.
+  - **Accepted:** continue at step 1 as for any issue. The step 5 stage note
+    starts with `Lesson accepted.`
+  - **Declined:** the user gives the reason; if they did not, ask for it.
+    Post the reason as a comment, close the issue as not planned, then close
+    its stage. The order matters: `stage.sh close` closes an issue that is
+    still open as completed.
+
+    ```sh
+    gh issue comment <n> --body-file <path-to-reason>
+    gh issue close <n> --reason "not planned"
+    "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> close "Lesson declined: <reason>"
+    ```
+
+    Hand on to nothing; go to the report (step 6).
+- **Non-interactive:** step 1's comment puts this question first, with your
+  recommended answer.
+
 ## 1. Gap report, before any question
 
 Compare the body against the template sections, in template order. For each
@@ -44,7 +71,9 @@ Show the gap report to the user as a short table. Then:
   `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` call in step 5 and leave the body untouched.
 - **Non-interactive session:** apply the preamble's duplicate guard for the
   heading `## Refine: proposals`. If it allows posting, post the gap report
-  and your proposed answers to every gap as one comment under that heading.
+  and the open decisions as numbered questions, each with your recommended
+  answer (for a lesson, the question of step 0a first), as one comment under
+  that heading.
   Either way, stop here. Do not edit the body or move the stage.
 - Otherwise continue.
 
@@ -55,14 +84,17 @@ so your questions and proposed answers are concrete. Use `Grep`, `Glob`, and
 `Read`. Note affected files and existing patterns for the Technical
 considerations section. Keep this short; you are refining, not planning.
 
-## 3. Ask about gaps, in batches
+## 3. Ask about gaps, by the grilling method
 
-- At most four questions per batch. Start with the gaps that change the shape
-  of the work (goal, scope, acceptance criteria), then the rest.
-- Every question carries a proposed answer the user can accept by saying so.
-  Prefer `AskUserQuestion` with the proposal as the first, recommended option.
-- When a question could be answered by reading the code or an existing doc,
-  answer it yourself and present it as a proposal instead.
+Read `../_shared/grilling.md`, relative to this skill's base directory, and
+follow it for the gaps:
+
+- The decisions are the gaps only the user can settle. The ones that change
+  the shape of the work (goal, scope, acceptance criteria) are usually the
+  first frontier; the rest often hang on them.
+- A gap the code or an existing doc answers is not a question: state the
+  answer as a proposal, with where you found it.
+- Step 4 waits until the frontier is empty.
 - If the issue is too large for one pull request, say so and propose a split:
   what stays in this issue and what becomes new issues. Only after the user
   agrees, create each new issue with the template's title prefix and a body
@@ -96,7 +128,8 @@ gh issue edit <n> --body-file <path-to-draft>
 The note should say what the conversation decided, for example which scope
 items were cut or which criteria were added, so the Plan stage can see it
 without diffing the body. If the body was already complete and left
-untouched, say so in the note.
+untouched, say so in the note. For an accepted lesson (step 0a), the note
+starts with `Lesson accepted.`
 
 If `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` posted the `Stage: refine → plan` comment, hand on:
 invoke the Skill tool with skill `gimli:plan` and arguments `<n>`, the number
@@ -106,5 +139,6 @@ never moves the stage, so it never hands on.
 ## 6. Report
 
 Tell the user: the issue link, the stage it is now at, the decisions recorded,
-and any new issues created by a split. Say that you handed on to `/gimli:plan <n>`,
+and any new issues created by a split. For a declined lesson, say it was
+closed as not planned and why. Say that you handed on to `/gimli:plan <n>`,
 or, if the stage was not moved, that nothing was handed on.
