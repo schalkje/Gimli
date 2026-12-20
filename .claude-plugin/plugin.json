@@ -1,6 +1,6 @@
 {
   "name": "gimli",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Gimli's development lifecycle as a Claude Code plugin: the stage skills /gimli:refine to /gimli:merge, the task agents /gimli:build hands work to, and the scripts and process docs they run on.",
   "author": {
     "name": "schalkje"
