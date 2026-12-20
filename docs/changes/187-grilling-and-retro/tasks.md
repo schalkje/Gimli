@@ -156,7 +156,7 @@ run could not be made. Close the fixture issues it opens.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `README.md`, `CLAUDE.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In `docs/lifecycle.md`: a section "After Merge: retro", lesson triage, the
 grilling method in the Refine activity, `/gimli:retro` in the skill table.

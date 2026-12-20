@@ -122,8 +122,10 @@ refuses.
   evidence and the final risk assessment.
 - `skills/`: one skill per automated lifecycle stage, invoked as
   `/gimli:<stage> <issue>`, each handing on to the next stage's skill (ADR
-  0006), and `setup` (`/gimli:setup`). The table at the end of
-  `docs/lifecycle.md` says which stages have one.
+  0006), `setup` (`/gimli:setup`) and `retro` (`/gimli:retro`, a review after
+  Merge that is not a stage, ADR 0011). `skills/_shared/` holds what the skills
+  share, including the grilling method Refine and Plan ask by. The table at
+  the end of `docs/lifecycle.md` says which stages have one.
 - `agents/`: one agent per task kind (`gimli:<kind>`, file `agents/<kind>.md`),
   which `/gimli:build` hands the tasks of a change folder to; see
   `docs/architecture/agents.md`.
