@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself, returns an ADR whose number main has taken to Build, squash-merges a risk:low pull request unattended, and for risk:medium and higher merges only on the owner's instruction in an interactive session, recorded first in a Human approval comment; then closes the issue's stage. Never changes the branch of the local checkout.
+description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself, returns an ADR whose number main has taken to Build, squash-merges a risk:low pull request unattended, and for risk:medium and higher merges only on the owner's instruction in an interactive session, recorded first in a Human approval comment; then closes the issue's stage and hands on to /gimli:retro on the issue. Never hands on to it after a blocked or waiting comment, a return to Build or a declined merge. Never changes the branch of the local checkout.
 argument-hint: <issue-number>
 ---
 
@@ -36,7 +36,8 @@ follow it with:
   (step 6), post the `Human approval:` comment and merge a `risk:medium` or
   higher pull request. Nothing else is written in either mode: no issue
   comment of its own, no body edit, no label other than through `stage.sh`,
-  no resolved thread, no commit, no push.
+  no resolved thread, no commit, no push. After a merge this run made, it
+  hands on to `/gimli:retro <n>` (step 5), whose writes are its own.
 
 **The local checkout stays (SKILL-8.7).** Never check out or
 switch a branch (by any command, `gh pr` ones included), pull, merge, reset,
@@ -188,7 +189,15 @@ It removes the stage label and records the move whether or not GitHub
 already closed the issue. If `gh pr merge` fails, post `## Merge: blocked`
 with the error (step 7) and stop: do not retry with another method or flag,
 and change no setting. If `stage.sh` fails after a merge, report the error
-and the merged pull request. There is no next stage: start no skill.
+and the merged pull request, and start no skill.
+
+**Hand on to Retro (SKILL-8.8).** Merge is the last stage, and Retro follows
+it without being one (`${CLAUDE_PLUGIN_ROOT}/docs/adr/0011-retro-after-merge.md`). When this run
+merged the pull request and `stage.sh` closed the stage, hand on: invoke the
+Skill tool with skill `gimli:retro` and arguments `<n>`, the number alone.
+Only then: never after `## Merge: blocked` or `## Merge: waiting`, a return
+to Build, a declined or unanswered question, or a pull request found already
+merged (SKILL-8.9).
 
 ## 6. `risk:medium` and higher: the owner's instruction
 
@@ -221,10 +230,10 @@ request (number, title, link), its tier, its base and the head commit
   Human approval: <owner> instructed the merge on <date>.
   ```
 
-  Then merge with `gh pr merge <pr> --squash --match-head-commit <sha>` and
-  close the stage as in step 5. A head that moved while the owner answered
-  makes the merge fail: post `## Merge: blocked` with the error, so the next
-  run checks and asks again about the new head.
+  Then merge with `gh pr merge <pr> --squash --match-head-commit <sha>`,
+  close the stage and hand on to Retro, as in step 5. A head that moved
+  while the owner answered makes the merge fail: post `## Merge: blocked`
+  with the error, so the next run checks and asks again about the new head.
 
 ## 7. Blocked and waiting
 
@@ -256,4 +265,5 @@ one to remove by hand once the branch tip equals the merged head, as
 Tell the user: the pull request link and tier, each criterion of step 2 and
 whether it held, any ADR and its number against `main`, whether it merged
 (the merge commit) or not and why, the comment posted (or the guard's
-`skip:` line), and the stage the issue is now at, or that it is closed.
+`skip:` line), the stage the issue is now at, or that it is closed, and
+whether it handed on to `/gimli:retro <n>`.

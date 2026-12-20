@@ -106,7 +106,7 @@ labelled `lesson`.
 - **Complexity:** high
 - **Owns:** `skills/retro/SKILL.md`, `skills/retro/reference.md`, `skills/merge/SKILL.md`
 - **Covers:** SKILL-8.8, SKILL-8.9, RETRO-1.1, RETRO-1.2, RETRO-1.3, RETRO-1.4, RETRO-2.1, RETRO-2.2, RETRO-2.3, RETRO-3.1, RETRO-3.2, RETRO-4.1, RETRO-4.2, RETRO-4.3, RETRO-4.4, RETRO-5.1, RETRO-5.2, RETRO-5.3, RETRO-7.1, RETRO-8.1, RETRO-8.2, RETRO-8.3, RETRO-9.1, RETRO-9.2
-- **Status:** todo
+- **Status:** done
 
 Write `skills/retro/SKILL.md` adapted from upstream `retro`, with the credit
 line: the steps and their completion criteria only (arguments, a number or
