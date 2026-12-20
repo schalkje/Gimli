@@ -30,7 +30,7 @@ No file of this change may contain the at-sign followed by the word claude.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-8.8, SKILL-8.9, SKILL-11.1, SKILL-11.2, SKILL-11.3, SKILL-11.4, SKILL-11.5
-- **Status:** todo
+- **Status:** done
 
 Apply [the delta](specs/stage-skills/delta.md): SKILL-8 as modified, SKILL-8.8
 and SKILL-8.9 after SKILL-8.7, SKILL-11 after SKILL-10. Add
