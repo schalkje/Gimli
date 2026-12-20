@@ -9,4 +9,4 @@ set -u
 
 
 NAME=${1:-fixture}
-echo $NAME
+echo "$NAME"
