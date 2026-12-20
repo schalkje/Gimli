@@ -141,7 +141,7 @@ Add the SKILL-11.5 and RETRO-7.1 checks with their fixture cases; exempt
 - **Complexity:** high
 - **Owns:** `docs/changes/187-grilling-and-retro/fixtures.md`, `docs/specs/stage-skills/spec.md`, `docs/specs/retro/spec.md`
 - **Covers:** SKILL-8.8, SKILL-8.9, SKILL-11.1, SKILL-11.2, SKILL-11.3, SKILL-11.4, RETRO-1.1, RETRO-1.2, RETRO-1.3, RETRO-1.4, RETRO-2.1, RETRO-2.2, RETRO-2.3, RETRO-3.1, RETRO-3.2, RETRO-4.1, RETRO-4.2, RETRO-4.3, RETRO-4.4, RETRO-5.1, RETRO-5.2, RETRO-5.3, RETRO-6.1, RETRO-6.2, RETRO-8.1, RETRO-8.2, RETRO-8.3, RETRO-9.1, RETRO-9.2
-- **Status:** todo
+- **Status:** done
 
 Run the fixtures of `test-design.md` on fixture issues in schalkje/Gimli,
 as #76 did, record each in `fixtures.md`, and add each scenario's Verified

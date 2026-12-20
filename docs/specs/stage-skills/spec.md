@@ -594,12 +594,16 @@ checkout.
 - **WHEN** it finishes
 - **THEN** it starts `/gimli:retro <issue>`
 
+**Verified by:** [fixture #194](https://github.com/schalkje/Gimli/issues/194#issuecomment-7885947621): `claude -p "/gimli:merge 194"` squash-merged PR #202 into `fixture/base-retro`, posted `Stage: merge → close`, then called the Skill tool with `gimli:retro` and `194`, which posted [`## Retro`](https://github.com/schalkje/Gimli/issues/194#issuecomment-7885969623) (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
+
 #### Scenario SKILL-8.9: No retro without a merge
 
 - **GIVEN** `/gimli:merge` posted `## Merge: blocked` or `## Merge: waiting`,
   returned the issue to Build, or the owner declined the merge
 - **WHEN** it finishes
 - **THEN** it starts no retro
+
+**Verified by:** [fixture PR #203](https://github.com/schalkje/Gimli/pull/203#issuecomment-7885868495) (`## Merge: blocked`), [PR #204](https://github.com/schalkje/Gimli/pull/204#issuecomment-7885886756) (`## Merge: waiting`), [fixture #197](https://github.com/schalkje/Gimli/issues/197#issuecomment-7885909568) (`Stage: merge → build`, its hand-on to Build denied by the run's permissions) and fixture #198 (pull request merged before the run): no `claude -p` run called a retro skill; the owner's declined merge needs an interactive session (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
@@ -700,12 +704,16 @@ than asked, and no draft while a decision is open.
 - **THEN** it asks A and B, each numbered with a recommended answer
 - **AND** asks C only in a later round, after A is answered
 
+**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+
 #### Scenario SKILL-11.2: Facts are looked up
 
 - **GIVEN** a gap whose answer is in the repository's code or docs
 - **WHEN** `/gimli:refine` or `/gimli:plan` asks its round
 - **THEN** it does not ask the user for that fact
 - **AND** states it, with where it was found, as a proposal
+
+**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
 
 #### Scenario SKILL-11.3: More than four in a round
 
@@ -714,11 +722,15 @@ than asked, and no draft while a decision is open.
 - **THEN** it is asked in two `AskUserQuestion` calls, of four and two
   questions, before any question of the next round
 
+**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
+
 #### Scenario SKILL-11.4: No draft while a decision is open
 
 - **GIVEN** an open decision the user has not answered
 - **WHEN** `/gimli:refine` would draft the body, or `/gimli:plan` the plan
 - **THEN** it asks that decision first and shows no draft
+
+**Verified by:** not yet: needs an interactive session with the owner before Evidence, #187.
 
 #### Scenario SKILL-11.5: The method in one place
 
