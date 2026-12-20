@@ -75,7 +75,7 @@ plugin. Add the index row.
 - **Complexity:** medium
 - **Owns:** `docs/changes/187-grilling-and-retro/test-design.md`
 - **Covers:** SKILL-8.8, SKILL-8.9, SKILL-11.1, SKILL-11.2, SKILL-11.3, SKILL-11.4, SKILL-11.5, RETRO-1.1, RETRO-1.2, RETRO-1.3, RETRO-1.4, RETRO-2.1, RETRO-2.2, RETRO-2.3, RETRO-3.1, RETRO-3.2, RETRO-4.1, RETRO-4.2, RETRO-4.3, RETRO-4.4, RETRO-5.1, RETRO-5.2, RETRO-5.3, RETRO-6.1, RETRO-6.2, RETRO-7.1, RETRO-8.1, RETRO-8.2, RETRO-8.3, RETRO-9.1, RETRO-9.2
-- **Status:** todo
+- **Status:** done
 
 Write `test-design.md`. SKILL-11.5 and RETRO-7.1 are checked by
 `skills_test.sh` with fixture folders, including a trial break. The other
