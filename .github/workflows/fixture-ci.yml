@@ -1,0 +1,19 @@
+name: Fixture CI
+
+on:
+  pull_request:
+    branches: [fixture/base-225]
+
+permissions: {}
+
+jobs:
+  failing-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: exit 1
+  waiting-check:
+    runs-on: fixture-none
+    timeout-minutes: 5
+    steps:
+      - run: echo checked
