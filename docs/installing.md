@@ -44,8 +44,10 @@ header of [`scripts/setup.sh`](../scripts/setup.sh).
 Then add the project's own sections to `CLAUDE.md`, outside the
 `<!-- gimli:begin -->` and `<!-- gimli:end -->` markers, which setup owns:
 
-- `## Testing`: the test commands `/gimli:test` runs. Without it,
-  `/gimli:test` stops blocked.
+- `## Testing`: the project's test commands. `/gimli:test` takes CI's result
+  for those CI runs and runs the others
+  ([ADR 0012](adr/0012-ci-proves-what-ci-runs.md)). Without it, `/gimli:test`
+  stops blocked.
 - `## Conventions`: branch names, commit messages and anything else Plan and
   Build should follow.
 

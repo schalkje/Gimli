@@ -14,7 +14,8 @@ Everything here is about the lifecycle contract (`${CLAUDE_PLUGIN_ROOT}/docs/lif
 specific to one repository.
 
 Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
-applies when the skill cites it, with the branch it needs.
+applies when the skill cites it, with the branch it needs. Section 7, "Test
+commands and CI", also applies only when the skill cites it.
 
 ## 1. Arguments
 
@@ -173,3 +174,61 @@ Before every write, check the body file, note or commit message with
 trigger text. A hit means rewrite it. `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` and `${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh`
 refuse such a note with exit 2 (STAGE-10) as a backstop: rewrite the note and
 run again.
+
+## 7. Test commands and CI
+
+A test command that CI ran on the pull request's head commit is not run again
+locally. This section says, for each command under `## Testing` in
+`CLAUDE.md`, whether CI covers it. That takes two signs.
+
+**Sign (a): a job runs it.** Read the workflow files under
+`.github/workflows/` in the change's worktree. A step of a job runs the
+command on the change's code, and nothing hides its exit status.
+
+- The change's code is the pull request's head, or GitHub's merge of it into
+  the base, which a `pull_request` workflow checks out by default. A checkout
+  with another `ref:` is not. A `pull_request_target` workflow never counts:
+  GitHub runs the base branch's copy of it, not the one you read.
+- An interpreter in front, or another path to the same script, is the same
+  command: a step that runs `sh` on the copy of `trace.sh` under `.gimli/`
+  runs a listed `trace.sh`, unless the change edits either, or a file either
+  loads. Other or fewer arguments, a part of the suite (also when an `env:`
+  setting skips tests), or another script that only has the same name is not.
+  Neither is the same text run in another folder than the repository's root
+  (`working-directory`, a `cd` before it), nor a wrapper you would have to
+  follow, such as `make ci` or another action.
+- The exit status is hidden by `|| true` or another `||` that succeeds, by
+  `continue-on-error` on the step or the job, by a pipe in a shell without
+  `pipefail` (on Linux or macOS, a step with no `shell:` set), and by a later
+  command where the shell does not stop at the failure: after `set +e`, with
+  `shell: bash {0}`, in PowerShell (the default on Windows), or after a line
+  such as `cmd && other`, whose failing `cmd` does not stop the shell.
+
+**Sign (b): the job ran it.** That job passed on the pull request's head
+commit, and its log shows the command ran, by the command's own output. Output
+that shows a failure is no proof, whatever the job's result. GitHub's echo of
+the step's script (`Run ...`) is no proof: it appears whether or not the line
+was reached. Read the job's log:
+
+```sh
+gh run view <run-id> --job <job-id> --log
+```
+
+The job's `link` in `gh pr checks` ends in `/job/<job-id>`, with the run ID
+before it; `gh run view <run-id> --json jobs` lists the job IDs too. One job,
+or one matrix leg, with both signs is enough.
+
+What follows:
+
+- **Both signs:** CI covers the command. Do not run it locally.
+- **Anything else:** run it locally. That is when it is unclear whether a job
+  runs the command, or the job was skipped or is not among the checks once
+  they have finished, or it passed without proof in its log, or the log cannot
+  be read.
+- **No CI** (no check but `review`): every command runs locally.
+- A failed, cancelled or pending check is handled as the skill says, whatever
+  it runs. A local pass never replaces or outweighs it.
+
+A command without sign (a) does not wait for CI: it runs locally while CI
+runs, or before a push where the skill says so. A command with sign (a) waits
+for CI first, and runs locally only when sign (b) turns out to be missing.

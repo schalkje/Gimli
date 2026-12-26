@@ -4,8 +4,10 @@
 #   sh scripts/tests/skills_test.sh
 #   SKILLS_DIR=<folder> sh scripts/tests/skills_test.sh
 #
-# Covers SKILL-2.1, SKILL-2.2, SKILL-9.5, SKILL-10.2, SKILL-11.5 and RETRO-7.1 in
-# docs/specs/stage-skills/spec.md and docs/specs/retro/spec.md (SKILL-9.5: no skill contains git checkout,
+# Covers SKILL-2.1, SKILL-2.2, SKILL-3.12, SKILL-9.5, SKILL-10.2, SKILL-11.5 and
+# RETRO-7.1 in docs/specs/stage-skills/spec.md and docs/specs/retro/spec.md
+# (SKILL-3.12: the preamble has a section headed "Test commands and CI" and test
+# and review cite it; SKILL-9.5: no skill contains git checkout,
 # git switch or gh pr checkout, and plan, build, test, evidence, assess and
 # review cite the preamble's section "The change's worktree"; SKILL-10.2: the
 # preamble has a section headed "No accidental trigger" and no file under the
@@ -262,6 +264,48 @@ check_retro() {
   [ "$_rbad" -eq 0 ]
 }
 
+# check_ci_rule <dir>: the SKILL-3.12 lines for <dir>: the section, test,
+# review. A skill cites the section as in SKILL-9.5. Returns 0 only when it
+# printed no FAIL line.
+check_ci_rule() {
+  _dir=$1
+  _cbad=0
+  if _no_skills "$_dir"; then
+    echo "FAIL SKILL-3.12: no skills found in $_dir"
+    return 1
+  fi
+  _pre="$_dir/_shared/preamble.md"
+  if [ ! -f "$_pre" ]; then
+    echo "FAIL SKILL-3.12: no _shared/preamble.md in $_dir"
+    _cbad=$((_cbad + 1))
+  elif tr -d '\r' < "$_pre" | grep -q -E '^#{1,6} ([0-9]+\. )?Test commands and CI *$'; then
+    echo 'ok SKILL-3.12: _shared/preamble.md has a section headed "Test commands and CI"'
+  else
+    echo 'FAIL SKILL-3.12: _shared/preamble.md has no section headed "Test commands and CI"'
+    _cbad=$((_cbad + 1))
+  fi
+  for _s in test review; do
+    _flat=
+    if [ -f "$_dir/$_s/SKILL.md" ]; then
+      _flat=$(tr '\r\n\t' '   ' < "$_dir/$_s/SKILL.md" | tr -s ' ')
+    fi
+    _cite=no
+    case "$_flat" in
+      (*'_shared/preamble.md'*)
+        case "$_flat" in
+          (*'Test commands and CI'*) _cite=yes ;;
+        esac ;;
+    esac
+    if [ "$_cite" = yes ]; then
+      echo "ok SKILL-3.12: $_s cites \"Test commands and CI\" of _shared/preamble.md"
+    else
+      echo "FAIL SKILL-3.12: $_s does not cite \"Test commands and CI\" of _shared/preamble.md"
+      _cbad=$((_cbad + 1))
+    fi
+  done
+  [ "$_cbad" -eq 0 ]
+}
+
 # trig_is <want status> <dir> <output file> <line>...: like check_is, for
 # check_trigger.
 trig_is() {
@@ -370,8 +414,8 @@ if [ "$TRIG_STATUS" -ne 0 ] && [ "$(grep -c '^FAIL ' "$T/trig.real")" -eq 0 ]; t
   FAIL=$((FAIL + 1))
 fi
 
-# The real skills folder for SKILL-11.5 and RETRO-7.1.
-for _fn in check_grilling check_retro; do
+# The real skills folder for SKILL-11.5, RETRO-7.1 and SKILL-3.12.
+for _fn in check_grilling check_retro check_ci_rule; do
   $_fn "$SKILLS_DIR" > "$T/gr.real"
   _GS=$?
   cat "$T/gr.real"
@@ -1047,6 +1091,106 @@ verdict RETRO-7.1 "a folder named retro2 is not exempt" "$_o"
 
 rcase 1 "$T/g-empty" "$T/r-e1.out" "FAIL RETRO-7.1: no skills found in $T/g-empty"
 verdict RETRO-7.1 "an empty folder is rejected with one line" $?
+
+# SKILL-3.12 fixtures and cases. Case a is the real folder, checked above. Each
+# other case is a copy of the compliant folder with one thing changed; ci_ok
+# <name>... writes such folders, with one mkdir for all of them.
+CI_H='## 7. Test commands and CI'
+CI_C='Section "Test commands and CI" of `../_shared/preamble.md`.'
+ci_pre() { printf '%s\n' '# Preamble' '' "$2" > "$T/$1/_shared/preamble.md"; }
+ci_skill() { printf '%s\n' "# /$2" "$3" > "$T/$1/$2/SKILL.md"; }
+ci_ok() {
+  _dirs=
+  for _n in "$@"; do _dirs="$_dirs $_n/_shared $_n/test $_n/review"; done
+  # The names are fixed words, so splitting them is safe.
+  (cd "$T" && mkdir -p $_dirs) || return 1
+  for _n in "$@"; do
+    ci_pre "$_n" "$CI_H"
+    ci_skill "$_n" test "$CI_C"
+    ci_skill "$_n" review "$CI_C"
+  done
+}
+# cicase <want status> <dir> <line>...: true when check_ci_rule returns the
+# status and prints exactly these lines, in this order.
+cicase() {
+  _xw=$1
+  _xd=$2
+  shift 2
+  _xo=$(check_ci_rule "$_xd")
+  [ $? -eq "$_xw" ] || return 1
+  [ "$_xo" = "$(printf '%s\n' "$@")" ]
+}
+SP='ok SKILL-3.12: _shared/preamble.md has a section headed "Test commands and CI"'
+SM='FAIL SKILL-3.12: _shared/preamble.md has no section headed "Test commands and CI"'
+TP='ok SKILL-3.12: test cites "Test commands and CI" of _shared/preamble.md'
+TM='FAIL SKILL-3.12: test does not cite "Test commands and CI" of _shared/preamble.md'
+RP='ok SKILL-3.12: review cites "Test commands and CI" of _shared/preamble.md'
+RM='FAIL SKILL-3.12: review does not cite "Test commands and CI" of _shared/preamble.md'
+
+ci_ok ci-b ci-c ci-d ci-e ci-f ci-g1 ci-g2 ci-g3 ci-h ci-i ci-j ci-k ci-l ci-m1 ci-m2
+
+cicase 0 "$T/ci-b" "$SP" "$TP" "$RP"
+verdict SKILL-3.12 "compliant folder is accepted, with exactly the three ok lines" $?
+
+ci_skill ci-c review 'See `../_shared/preamble.md`.'
+cicase 1 "$T/ci-c" "$SP" "$TP" "$RM"
+verdict SKILL-3.12 "trial break: review without the phrase is rejected" $?
+
+ci_skill ci-d test 'See `../_shared/preamble.md`.'
+cicase 1 "$T/ci-d" "$SP" "$TM" "$RP"
+verdict SKILL-3.12 "test without the phrase is rejected" $?
+
+ci_skill ci-e test 'See `../_shared/preamble.md`.'
+ci_skill ci-e review 'See `../_shared/preamble.md`.'
+cicase 1 "$T/ci-e" "$SP" "$TM" "$RM"
+verdict SKILL-3.12 "test and review without the phrase give two lines" $?
+
+ci_pre ci-f 'See Test commands and CI below.'
+cicase 1 "$T/ci-f" "$SM" "$TP" "$RP"
+verdict SKILL-3.12 "a preamble with the phrase only in prose has no section" $?
+
+_o=0
+ci_pre ci-g1 '## 7. Test Commands and CI'
+ci_pre ci-g2 '## 7. Test commands and CI checks'
+ci_pre ci-g3 '## 7) Test commands and CI'
+for _n in ci-g1 ci-g2 ci-g3; do cicase 1 "$T/$_n" "$SM" "$TP" "$RP" || _o=1; done
+verdict SKILL-3.12 "a heading in other case or with other words is rejected" "$_o"
+
+ci_pre ci-h '### Test commands and CI'
+cicase 0 "$T/ci-h" "$SP" "$TP" "$RP"
+verdict SKILL-3.12 "the heading level is free and the number optional" $?
+
+rm "$T/ci-i/_shared/preamble.md"
+cicase 1 "$T/ci-i" "FAIL SKILL-3.12: no _shared/preamble.md in $T/ci-i" "$TP" "$RP"
+verdict SKILL-3.12 "a folder with no _shared/preamble.md is rejected" $?
+
+printf '%s\n' '`../_shared/preamble.md`: Test commands' 'and CI.' > "$T/ci-j/review/SKILL.md"
+printf '`../_shared/preamble.md`: Test  commands\tand CI.\n' > "$T/ci-j/test/SKILL.md"
+cicase 0 "$T/ci-j" "$SP" "$TP" "$RP"
+verdict SKILL-3.12 "the phrase with a line break, two spaces or a tab is accepted" $?
+
+printf '%s\r\n' '# Preamble' '' "$CI_H" > "$T/ci-k/_shared/preamble.md"
+printf '%s\r\n' '`../_shared/preamble.md`: Test commands' 'and CI.' > "$T/ci-k/test/SKILL.md"
+printf '%s\r\n' '# /review' "$CI_C" > "$T/ci-k/review/SKILL.md"
+cicase 0 "$T/ci-k" "$SP" "$TP" "$RP"
+verdict SKILL-3.12 "CRLF files are accepted" $?
+
+ci_skill ci-l test 'Section "Test commands and CI".'
+ci_skill ci-l review 'Section "test commands and CI" of `../_shared/preamble.md`.'
+cicase 1 "$T/ci-l" "$SP" "$TM" "$RM"
+verdict SKILL-3.12 "the phrase without the path, or in other case, is rejected" $?
+
+_o=0
+rm -r "$T/ci-m1/review"
+rm "$T/ci-m2/review/SKILL.md"
+cicase 1 "$T/ci-m1" "$SP" "$TP" "$RM" || _o=1
+cicase 1 "$T/ci-m2" "$SP" "$TP" "$RM" || _o=1
+verdict SKILL-3.12 "a missing review folder or SKILL.md is rejected" "$_o"
+
+_o=0
+cicase 1 "$T/g-empty" "FAIL SKILL-3.12: no skills found in $T/g-empty" || _o=1
+cicase 1 "$T/ci-nope" "FAIL SKILL-3.12: no skills found in $T/ci-nope" || _o=1
+verdict SKILL-3.12 "an empty or missing folder is rejected with one line" "$_o"
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

@@ -163,8 +163,9 @@ the comment:
   If the plan gives no reason (a bare `None`, or no entry), the section would
   be empty or a bare `None`: write `None` and go to step 6.
 - **Test output:** a link to the `## Test` comment and the head it tested;
-  each command with its exit status and each CI check with its run link, or
-  the `Setup-change exception:` line; and the `trace.sh` lines the
+  each command with its result and where it ran (in CI, with the job and run
+  link, or locally, with why) and each CI check with its run link, or the
+  `Setup-change exception:` line; and the `trace.sh` lines the
   comment carries, verbatim, in a fenced block.
 - **Known limitations:** deferred steps from the deviation comments,
   scenarios the trace lines show as `not-yet`, checks left undone; else

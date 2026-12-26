@@ -74,3 +74,4 @@ status line.
 | [0009](0009-parallel-streams-in-build.md) | Build runs streams in parallel in detached stream worktrees, and escalates failed tasks | Accepted |
 | [0010](0010-gimli-as-a-plugin.md) | Gimli as a Claude Code plugin: the repository root is the plugin, released as git tags | Accepted |
 | [0011](0011-retro-after-merge.md) | Retro after Merge: lessons proposed unattended, filed on confirmation, triaged upstream as candidates | Accepted |
+| [0012](0012-ci-proves-what-ci-runs.md) | CI proves what CI runs: a test command CI clearly ran on the head commit is not run locally | Accepted |

@@ -143,7 +143,8 @@ refuses.
 
 ## Testing
 
-The test commands `/gimli:test` runs, from the repository root:
+The project's test commands, run from the repository root. `/gimli:test` proves
+each by CI or by a local run:
 
 - `scripts/trace.sh`: runs every `scripts/tests/*_test.sh` and reports each
   spec scenario as tested, evidenced, not yet, failing or uncovered.
