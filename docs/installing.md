@@ -63,11 +63,43 @@ enabling does not download it. Each person, once per clone, runs:
 claude plugin install gimli@gimli --scope project
 ```
 
+## Unattended merges in auto mode
+
+`/gimli:merge` merges a `risk:low` or `risk:medium` pull request without asking when the
+[Review stage](lifecycle.md#8-review) allows it. Claude Code's
+[auto mode](https://code.claude.com/docs/en/permission-modes.md) blocks by
+default the merge of a pull request that no human approved. `/gimli:merge`
+then posts `## Merge: waiting` on the pull request, and the owner merges it.
+After a merge by hand, ask Claude to close the issue's stage, clean up the
+worktree and run `/gimli:retro`; the comment says how.
+
+To let auto mode allow these merges, add a rule to `autoMode.allow`, a list of
+rules in natural language, in your own `~/.claude/settings.json`:
+
+```json
+{
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "In a repository that uses the Gimli plugin, /gimli:merge may merge a pull request labelled risk:low or risk:medium that no human approved, but only with a squash merge pinned to the head commit it reviewed: gh pr merge <pr> --squash --match-head-commit <sha>. This rule allows no other merge."
+    ]
+  }
+}
+```
+
+- Keep `"$defaults"` in the list.
+- Claude Code reads `autoMode.allow` from `~/.claude/settings.json`, managed
+  settings or the `--settings` flag. It does not read it from a project's
+  `.claude/settings.json` or `.claude/settings.local.json`
+  ([auto mode configuration](https://code.claude.com/docs/en/auto-mode-config.md)).
+- Adding the rule is your own choice. Gimli never writes it, and `/gimli:setup`
+  does not either.
+
 ## Pin, update and see what changed
 
 The pin is the `ref` in `.claude/settings.json` and in the CI workflow. To move
-to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. It
-moves the ref and nothing else, also in a `.claude/settings.json` that you or
+to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. In the
+settings it moves the ref and nothing else, also in a `.claude/settings.json` that you or
 `claude plugin marketplace add` wrote. Commit that change. Then, in each
 clone, after pulling it:
 
@@ -81,6 +113,12 @@ installs that commit, and takes effect at the next session.
 `claude plugin marketplace update gimli` is not enough: it refreshes the
 marketplace at the ref recorded when it was added, not at the ref in
 `.claude/settings.json`.
+
+Last, once per repository, start a new session, so the new release is loaded,
+run `/gimli:setup --ref <new-tag>` again and commit what it changes. The first
+run still used the old release, so it left the old release's Gimli block in
+`CLAUDE.md`, whose rules, such as which pull requests merge without you, can
+differ from the new skills.
 
 To see what changed between two releases, read the release notes of the tags on
 [GitHub](https://github.com/schalkje/Gimli/releases), or run

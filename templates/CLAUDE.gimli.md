@@ -44,12 +44,15 @@ up with `/gimli:setup` and update to a new release is in
   no bypass for anyone; see
   `${CLAUDE_PLUGIN_ROOT}/docs/repository-settings.md`. Everything else in
   Review, including human approval, is a process rule GitHub does not check.
-- Merge a `risk:medium` or higher pull request only on the owner's explicit
-  instruction in that session, and record it in a pull request comment first:
+- Merge a `risk:high` or higher pull request, or a `risk:medium` one that adds
+  an ADR, only on the owner's explicit instruction in that session, and record
+  it in a pull request comment first:
   `Human approval: <owner> instructed the merge on <date>.` `/gimli:merge`
-  follows this rule: it merges `risk:low` pull requests with no human step,
-  except one that adds an ADR, and asks the owner for `risk:medium` and
-  higher.
+  follows this rule: it merges `risk:low` and `risk:medium` pull requests that
+  meet the Review exit criteria with no human step, except one that adds an
+  ADR, which stays with the owner. It waits while a person's objection is
+  open, and for `risk:medium` records a `Standing approval:` comment first, as
+  Review in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md` says.
 - Do not change, disable or delete the ruleset or the repository's merge
   settings unless the owner asks in that session. The admin credentials Claude
   runs with could; that is why this rule exists.

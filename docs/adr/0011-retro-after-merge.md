@@ -2,7 +2,7 @@
 
 Part of the [architecture decision records](README.md).
 
-- **Status:** Accepted
+- **Status:** Accepted; point 4 superseded by [0012](0012-stop-only-for-the-owners-decisions.md) for a lesson its own author filed
 - **Date:** 2026-12-20
 - **Issue:** #187
 

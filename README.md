@@ -27,8 +27,8 @@ flowchart LR
 	idea[Idea] --> refine[Refine] --> plan[Plan] --> build[Build]
 	build --> test[Test] --> evidence[Evidence] --> assess[Assess]
 	assess --> aiReview[AI review]
-	aiReview -->|Low risk| merge[Merge, when ready]
-	aiReview -->|Higher risk| humanReview[Human review]
+	aiReview -->|Low or medium risk| merge[Merge, when ready]
+	aiReview -->|High or critical risk| humanReview[Human review]
 	humanReview --> merge
 
 	classDef human fill:#fde68a,stroke:#b45309,color:#1f2937
@@ -77,18 +77,20 @@ Work can go back to an earlier stage at any time ([returning to an earlier stage
 
 ## Human involvement
 
-Gimli assesses the complexity, impact, and risk of every change. Small, well-understood changes can follow a highly autonomous path through implementation, testing, and AI review, and may merge without manual intervention. Larger or higher-risk changes are presented to a human with the implementation, reasoning, test results, and evidence needed for an effective review.
+Gimli assesses the complexity, impact, and risk of every change. Low- and medium-risk changes follow a highly autonomous path through implementation, testing, and AI review, and may merge without manual intervention. Higher-risk changes are presented to a human with the implementation, reasoning, test results, and evidence needed for an effective review.
+
+Gimli asks only for the decisions that are the owner's: product direction, scope, cost, or something hard to undo. It takes the others itself and lists them with the reason on the issue, where anyone can object ([ADR 0012](docs/adr/0012-stop-only-for-the-owners-decisions.md)).
 
 The tier is scored on impact, reversibility, uncertainty, size and test coverage, as [`docs/risk-assessment.md`](docs/risk-assessment.md) defines:
 
 | Tier | Review before merge |
 |---|---|
-| `risk:low` | AI review. A human may review but is not required. |
-| `risk:medium` | AI review plus the owner's explicit instruction to merge. |
-| `risk:high` | As medium; the owner also acknowledges the plan before Build and confirms the evidence. |
+| `risk:low` | AI review, green checks and no open objection. A human may review but is not required. |
+| `risk:medium` | AI review, green checks and no open objection. A human may review but is not required. |
+| `risk:high` | AI review plus the owner's explicit instruction to merge; the owner also acknowledges the plan before Build and confirms the evidence. |
 | `risk:critical` | As high, plus a second human approval, which one maintainer cannot give today. |
 
-The exact review paths and what counts as human approval are in the [Review stage](docs/lifecycle.md#8-review). How the AI review runs is in [`docs/ai-review.md`](docs/ai-review.md).
+A pull request that adds an architecture decision record is left to the owner, whatever its tier. The exact review paths and what counts as human approval are in the [Review stage](docs/lifecycle.md#8-review). How the AI review runs is in [`docs/ai-review.md`](docs/ai-review.md).
 
 ## Status
 
@@ -99,12 +101,12 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟨 | Idea | Issue template [`.github/ISSUE_TEMPLATE/work-item.yml`](.github/ISSUE_TEMPLATE/work-item.yml) |
 | 🟦 | Refine | `/gimli:refine <issue>` skill |
 | 🟦 | Plan | `/gimli:plan <issue>` skill |
-| 🟦 | Build | `/gimli:build <issue>` skill; runs unattended only for `risk:low` issues; hands on to `/gimli:test` |
+| 🟦 | Build | `/gimli:build <issue>` skill; runs unattended only for `risk:low` and `risk:medium` issues; hands on to `/gimli:test` |
 | 🟦 | Test | `/gimli:test <issue>` skill: runs the test commands and waits for CI, fixes failures within the change or returns them to Build |
 | 🟦 | Evidence | `/gimli:evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
 | 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
 | 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
-| 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` with no human step, and `risk:medium` and higher on the owner's instruction |
+| 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` and `risk:medium` with no human step, and `risk:high` on the owner's instruction; leaves `risk:critical` to the owner |
 | 🟦 | (not a stage) Retro | `/gimli:retro <issue>` skill, run after a merge `/gimli:merge` made: proposes lessons from the change |
 
 The symbols match the diagram colours above.
@@ -116,7 +118,7 @@ The symbols match the diagram colours above.
 You need [Claude Code](https://claude.com/claude-code), the [GitHub CLI](https://cli.github.com/) (`gh`) signed in to this repository, and a POSIX shell for the scripts (Git Bash on Windows).
 
 1. Open an issue from the **Work item** template.
-2. In Claude Code, run `/gimli:refine <issue>`, then `/gimli:plan <issue>`, then `/gimli:build <issue>`. Each skill stops for your confirmation before it writes to GitHub.
+2. In Claude Code, run `/gimli:refine <issue>`, then `/gimli:plan <issue>`, then `/gimli:build <issue>`. Refine and Plan ask you the decisions that are yours. For high and critical risk, all three also ask for your confirmation before they write their draft to GitHub.
 3. Test, fill in the pull request's evidence, and mark it ready for review; that starts the AI review.
 4. Set the final tier, resolve the review findings, and merge.
 
@@ -150,7 +152,7 @@ The documentation is layered: start here and follow the links down. The
 |---|---|
 | [`docs/lifecycle.md`](docs/lifecycle.md) | The specification: principles, stage labels, every stage's entry and exit criteria and artifact, the documentation rule, returning to an earlier stage, and what is automated. |
 | [`docs/risk-assessment.md`](docs/risk-assessment.md) | Risk tiers, the dimensions that score them, the procedure, and escalation. |
-| [`docs/installing.md`](docs/installing.md) | How another repository installs Gimli as a plugin, runs `/gimli:setup`, pins a release, updates, and sees what changed. |
+| [`docs/installing.md`](docs/installing.md) | How another repository installs Gimli as a plugin, runs `/gimli:setup`, pins a release, updates, and sees what changed, and what auto mode needs to merge `risk:medium` unattended. |
 | [`docs/releasing.md`](docs/releasing.md) | How the owner cuts a release: the version bump, the tag and the release notes. |
 
 ### Review and repository controls
@@ -168,7 +170,7 @@ The documentation is layered: start here and follow the links down. The
 |---|---|
 | [`scripts/README.md`](scripts/README.md) | `stage.sh`, `risk.sh`, `guard.sh`, `route.sh`, `trace.sh`, `setup.sh`, `protect-main.sh`, the shared `lib.sh` and the tests: usage, behaviour and exit codes. |
 | [`skills/_shared/preamble.md`](skills/_shared/preamble.md) | The steps every stage skill starts with: argument parsing, interactive or not, stage check, and the duplicate guard. |
-| [`skills/_shared/grilling.md`](skills/_shared/grilling.md) | The method Refine and Plan ask their questions by: rounds over the open decisions, a recommended answer each, facts looked up. |
+| [`skills/_shared/grilling.md`](skills/_shared/grilling.md) | The method Refine and Plan ask their questions by: which decisions are the owner's, rounds over the open ones, a recommended answer each, facts looked up. |
 | [`skills/retro/SKILL.md`](skills/retro/SKILL.md) | The `/gimli:retro` skill, run after Merge. |
 | [`skills/setup/SKILL.md`](skills/setup/SKILL.md) | The `/gimli:setup` skill. |
 | [`skills/refine/SKILL.md`](skills/refine/SKILL.md) | The `/gimli:refine` skill. |

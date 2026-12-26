@@ -14,7 +14,10 @@
 # it, and no folder grill or grilling is a skill; RETRO-7.1: retro cites the
 # preamble and reference.md, credits mattpocock/skills, names "## Retro" and
 # the lesson label, and retro/reference.md exists; retro is exempt from SKILL-2.2
-# as setup is). First
+# as setup is). Also the text checks of #225 (check_stops, lines "ok text <ID>:"):
+# SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10 to
+# SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3: each
+# skill states its rule, run on the real skills folder and on fixtures. First
 # checks the real skills folder (SKILLS_DIR, default skills/ under the
 # repository root; SKILL-2.2 applies to the stage skills, not to setup), then runs fixture folders built in a temporary directory
 # to show that the checker rejects what it must reject and accepts what it
@@ -1047,6 +1050,235 @@ verdict RETRO-7.1 "a folder named retro2 is not exempt" "$_o"
 
 rcase 1 "$T/g-empty" "$T/r-e1.out" "FAIL RETRO-7.1: no skills found in $T/g-empty"
 verdict RETRO-7.1 "an empty folder is rejected with one line" $?
+
+# Text checks for #225. They show that a skill states a rule, not that a run
+# follows it, so the lines read "ok text <ID>:", which scripts/trace.sh does not
+# take as proof of a scenario. One row per line: <ID>|<file>|says or never|<string>.
+stops_table() {
+  cat <<'EOF'
+SKILL-12.5|_shared/grilling.md|says|product direction, scope, cost
+SKILL-12.5|_shared/grilling.md|says|hard to undo
+SKILL-12.5|_shared/grilling.md|says|Decided without asking
+SKILL-12.1|_shared/grilling.md|never|Act on the result only once the user confirms
+SKILL-1.4|refine/SKILL.md|says|skill gimli:plan and arguments <n>
+SKILL-12.1|refine/SKILL.md|says|without a question
+SKILL-12.1|refine/SKILL.md|never|only after confirmation
+SKILL-12.4|refine/SKILL.md|says|High or Critical
+SKILL-12.4|refine/SKILL.md|says|until the user confirms
+SKILL-12.5|refine/SKILL.md|says|Decided without asking
+RETRO-6.3|refine/SKILL.md|says|gh api user --jq .login
+RETRO-6.3|refine/SKILL.md|says|Lesson accepted when it was filed.
+SKILL-12.2|plan/SKILL.md|says|without a question
+SKILL-12.2|plan/SKILL.md|never|only after confirmation
+SKILL-12.2|plan/SKILL.md|never|ask the confirming user
+SKILL-12.4|plan/SKILL.md|says|until the user confirms
+SKILL-12.5|plan/SKILL.md|says|Decided without asking
+SKILL-13.1|plan/SKILL.md|says|origin/main:CLAUDE.md
+SKILL-13.1|plan/SKILL.md|says|## Testing
+SKILL-13.2|plan/SKILL.md|says|10 minutes
+SKILL-13.2|plan/SKILL.md|says|baseline
+SKILL-12.3|build/SKILL.md|says|without a question
+SKILL-12.3|build/SKILL.md|says|risk:low or risk:medium
+SKILL-12.3|build/SKILL.md|never|anything other than risk:low
+SKILL-12.3|build/SKILL.md|never|Runs unattended only for risk:low issues
+SKILL-12.4|build/SKILL.md|says|Ask whether to publish
+SKILL-12.4|build/SKILL.md|says|needs an interactive session
+SKILL-8.12|_shared/preamble.md|never|removed by hand after merge
+SKILL-8.4|merge/SKILL.md|says|Human approval: <owner> instructed the merge on <date>.
+SKILL-8.5|merge/SKILL.md|says|needs the owner's instruction
+SKILL-8.10|merge/SKILL.md|says|objection
+SKILL-8.10|merge/SKILL.md|says|thumbs-down
+SKILL-8.10|merge/SKILL.md|says|[bot]
+SKILL-8.11|merge/SKILL.md|says|autoMode.allow
+SKILL-8.11|merge/SKILL.md|says|docs/installing.md
+SKILL-8.12|merge/SKILL.md|says|--ignored=matching
+SKILL-8.12|merge/SKILL.md|says|.env
+SKILL-8.12|merge/SKILL.md|says|git worktree remove
+SKILL-8.12|merge/SKILL.md|says|git update-ref -d
+SKILL-8.12|merge/SKILL.md|never|git branch -D
+SKILL-8.12|merge/SKILL.md|never|worktree remove --force
+SKILL-8.13|merge/SKILL.md|says|Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
+SKILL-8.13|merge/SKILL.md|never|risk:medium and higher
+SKILL-3.13|test/SKILL.md|says|gh run rerun <run-id> --failed
+SKILL-3.13|test/SKILL.md|says|run_attempt
+SKILL-7.10|review/SKILL.md|says|.github/workflows/claude-code-review.yml
+SKILL-7.10|review/SKILL.md|says|without waiting
+SKILL-8.13|review/SKILL.md|never|risk:medium and higher
+SKILL-8.13|assess/SKILL.md|never|risk:medium and higher
+SKILL-12.4|refine/SKILL.md|says|the issue's risk: label
+SKILL-12.4|plan/SKILL.md|says|the issue's risk: label and the tier of the newest ## Plan comment
+SKILL-8.10|merge/SKILL.md|says|risk:low and risk:medium: open objections
+SKILL-8.12|merge/SKILL.md|says|no other entry of that list lies inside <path>
+EOF
+}
+
+# join_text <file>: the file as one line, without backticks and *, with CR, LF
+# and tab turned into spaces and runs of spaces squeezed.
+join_text() {
+  LC_ALL=C tr -d '`*' < "$1" | LC_ALL=C tr -s '\r\n\t ' '    '
+}
+
+# check_stops <dir>: one line per row of the table $T/stops.tbl, in its order.
+# A file is joined again only when the row before it names another file. Returns 0 only
+# when it printed no FAIL line.
+check_stops() {
+  _dir=$1
+  _sbad=0
+  if _no_skills "$_dir"; then
+    printf 'FAIL text SKILL-12.1: no skills found in %s\n' "$_dir"
+    return 1
+  fi
+  _last=
+  _flat=
+  while IFS='|' read -r _id _file _kind _str; do
+    if [ ! -f "$_dir/$_file" ]; then
+      printf 'FAIL text %s: %s does not exist\n' "$_id" "$_file"
+      _sbad=$((_sbad + 1))
+      continue
+    fi
+    if [ "$_file" != "$_last" ]; then
+      _flat=$(join_text "$_dir/$_file")
+      _last=$_file
+    fi
+    _in=no
+    case "$_flat" in (*"$_str"*) _in=yes ;; esac
+    case "$_kind:$_in" in
+      (says:yes) printf 'ok text %s: %s says "%s"\n' "$_id" "$_file" "$_str" ;;
+      (never:no) printf 'ok text %s: %s does not say "%s"\n' "$_id" "$_file" "$_str" ;;
+      (says:no)
+        printf 'FAIL text %s: %s does not say "%s"\n' "$_id" "$_file" "$_str"
+        _sbad=$((_sbad + 1)) ;;
+      (*)
+        printf 'FAIL text %s: %s still says "%s"\n' "$_id" "$_file" "$_str"
+        _sbad=$((_sbad + 1)) ;;
+    esac
+  done < "$T/stops.tbl"
+  [ "$_sbad" -eq 0 ]
+}
+
+# stops_case <want status> <dir> <output file>: runs check_stops and sets
+# N_OK, N_FAIL and N_ALL, the ok, FAIL and total lines of its output.
+stops_case() {
+  check_stops "$2" > "$3"
+  _sst=$?
+  N_OK=$(grep -c '^ok text ' "$3")
+  N_FAIL=$(grep -c '^FAIL text ' "$3")
+  N_ALL=$(grep -c '' "$3")
+  [ "$_sst" -eq "$1" ]
+}
+
+# stops_counts <ok> <FAIL>: true when the last stops_case printed exactly these.
+stops_counts() {
+  [ "$N_OK" -eq "$1" ] && [ "$N_FAIL" -eq "$2" ] && [ "$N_ALL" -eq $(($1 + $2)) ]
+}
+
+stops_table > "$T/stops.tbl"
+
+# The fixtures s-ok (each file holds its says strings), s-none (each file holds
+# only "# x") and s-stale (s-ok plus each never string), and the lines s-ok
+# must give.
+mkdir -p "$T/s-ok/_shared" "$T/s-ok/refine" "$T/s-ok/plan" "$T/s-ok/build" \
+  "$T/s-ok/merge" "$T/s-ok/test" "$T/s-ok/review" "$T/s-ok/assess"
+cp -R "$T/s-ok" "$T/s-none"
+while IFS='|' read -r _id _file _kind _str; do
+  printf '# x\n' > "$T/s-none/$_file"
+  if [ "$_kind" = says ]; then
+    printf '%s\n' "$_str" >> "$T/s-ok/$_file"
+    printf 'ok text %s: %s says "%s"\n' "$_id" "$_file" "$_str"
+  else
+    : >> "$T/s-ok/$_file"
+    printf 'ok text %s: %s does not say "%s"\n' "$_id" "$_file" "$_str"
+  fi
+done < "$T/stops.tbl" > "$T/stops.want"
+cp -R "$T/s-ok" "$T/s-stale"
+while IFS='|' read -r _id _file _kind _str; do
+  [ "$_kind" = never ] && printf '%s\n' "$_str" >> "$T/s-stale/$_file"
+done < "$T/stops.tbl"
+
+# a: the real folder; its own lines are counted, then the whole result.
+_o=0
+stops_case 0 "$SKILLS_DIR" "$T/stops.real" || _o=1
+cat "$T/stops.real"
+PASS=$((PASS + N_OK))
+FAIL=$((FAIL + N_FAIL))
+stops_counts 53 0 || _o=1
+verdict "text SKILL-12.1" "the real skills folder gives 53 ok lines and no FAIL" "$_o"
+
+# b
+_o=0
+stops_case 0 "$T/s-ok" "$T/s-ok.out" || _o=1
+stops_counts 53 0 || _o=1
+cmp -s "$T/stops.want" "$T/s-ok.out" || _o=1
+verdict "text SKILL-12.1" "a compliant folder gives exactly the 53 ok lines, in table order" "$_o"
+
+# c: trial break.
+_o=0
+cp -R "$T/s-ok" "$T/s-break"
+grep -v -F 'Standing approval:' "$T/s-ok/merge/SKILL.md" > "$T/s-break/merge/SKILL.md"
+stops_case 1 "$T/s-break" "$T/s-break.out" || _o=1
+stops_counts 52 1 || _o=1
+has_lines "$T/s-break.out" "FAIL text SKILL-8.13: merge/SKILL.md does not say \"Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).\"" || _o=1
+verdict "text SKILL-8.13" "trial break: merge without the standing approval line is rejected" "$_o"
+
+# d
+_o=0
+stops_case 1 "$T/s-none" "$T/s-none.out" || _o=1
+stops_counts 12 41 || _o=1
+[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 41 ] || _o=1
+verdict "text SKILL-12.1" "every says row fails on files that say nothing" "$_o"
+
+# e
+_o=0
+stops_case 1 "$T/s-stale" "$T/s-stale.out" || _o=1
+stops_counts 41 12 || _o=1
+[ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq 12 ] || _o=1
+verdict "text SKILL-12.1" "every never row fails on files that still say it" "$_o"
+
+# f: CRLF, a string over two lines, code marks and bold.
+_o=0
+cp -R "$T/s-ok" "$T/s-form"
+while IFS='|' read -r _id _file _kind _str; do
+  awk '
+    $0 == "10 minutes" { printf "10\r\nminutes\r\n"; next }
+    $0 == "risk:low or risk:medium" { $0 = "`risk:low` or `risk:medium`" }
+    $0 == "High or Critical" { $0 = "**High or Critical**" }
+    { printf "%s\r\n", $0 }
+  ' "$T/s-ok/$_file" > "$T/s-form/$_file"
+done < "$T/stops.tbl"
+grep -q '^minutes' "$T/s-form/plan/SKILL.md" || _o=1
+grep -q -F '`risk:low` or `risk:medium`' "$T/s-form/build/SKILL.md" || _o=1
+grep -q -F '**High or Critical**' "$T/s-form/refine/SKILL.md" || _o=1
+stops_case 0 "$T/s-form" "$T/s-form.out" || _o=1
+stops_counts 53 0 || _o=1
+verdict "text SKILL-12.3" "CRLF, a split string, code marks and bold are accepted" "$_o"
+
+# g
+_o=0
+cp -R "$T/s-ok" "$T/s-case"
+sed 's/^Decided without asking$/decided without asking/' "$T/s-ok/_shared/grilling.md" > "$T/s-case/_shared/grilling.md"
+stops_case 1 "$T/s-case" "$T/s-case.out" || _o=1
+stops_counts 52 1 || _o=1
+has_lines "$T/s-case.out" 'FAIL text SKILL-12.5: _shared/grilling.md does not say "Decided without asking"' || _o=1
+verdict "text SKILL-12.5" "the match is case-sensitive" "$_o"
+
+# h
+_o=0
+cp -R "$T/s-ok" "$T/s-nofile"
+rm "$T/s-nofile/test/SKILL.md"
+stops_case 1 "$T/s-nofile" "$T/s-nofile.out" || _o=1
+stops_counts 51 2 || _o=1
+[ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 2 ] || _o=1
+verdict "text SKILL-3.13" "a missing file gives one line per row" "$_o"
+
+# i
+_o=0
+mkdir -p "$T/s-empty"
+for _d in "$T/s-empty" "$T/s-nope"; do
+  stops_case 1 "$_d" "$T/s-i.out" || _o=1
+  stops_counts 0 1 || _o=1
+  has_lines "$T/s-i.out" "FAIL text SKILL-12.1: no skills found in $_d" || _o=1
+done
+verdict "text SKILL-12.1" "an empty or missing folder is rejected with one line" "$_o"
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

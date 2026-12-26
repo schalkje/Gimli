@@ -18,8 +18,9 @@ Part of the [Gimli specs](../README.md).
   checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh).
 - **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md),
   [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
-  [ADR 0008](../../adr/0008-one-change-one-worktree.md) and
-  [ADR 0011](../../adr/0011-retro-after-merge.md); the
+  [ADR 0008](../../adr/0008-one-change-one-worktree.md),
+  [ADR 0011](../../adr/0011-retro-after-merge.md) and
+  [ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md); the
   stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
 
 The stage skills run the lifecycle stages of
@@ -62,12 +63,12 @@ reserves the next step for a human or the next stage has no skill.
 
 #### Scenario SKILL-1.4: Refine hands on to Plan
 
-- **GIVEN** an interactive `/gimli:refine` has written the confirmed body and
+- **GIVEN** an interactive `/gimli:refine` has written the body and
   moved the issue to `stage:plan`
 - **WHEN** it finishes
 - **THEN** it starts `/gimli:plan <issue>`
 
-**Verified by:** [fixture #99](https://github.com/schalkje/Gimli/issues/99#issuecomment-7455271573): an interactive `/refine` posted `Stage: refine → plan` and started `/plan 99`.
+**Verified by:** not yet: Refine writes only in an interactive session; verify on the first issue refined with the skills of #225.
 
 #### Scenario SKILL-1.5: Plan hands on to Build at low and medium
 
@@ -290,6 +291,18 @@ the Test exit criteria hold.
 
 **Verified by:** [fixture PR #90](https://github.com/schalkje/Gimli/pull/90): `## Test: blocked` with `Attempt 1:` and `Attempt 2:`.
 
+#### Scenario SKILL-3.13: A CI job that never started
+
+- **GIVEN** CI in which no check failed and every cancelled job ran no step
+- **WHEN** `/gimli:test <issue>` reads CI
+- **THEN** it re-runs the run once for that head commit and waits for it
+- **AND** its `## Test` comment names the job and why it was re-run
+- **AND** after a second cancellation on the same head it posts
+  `## Test: blocked` naming the check
+- **AND** it never re-runs a job that failed, or was cancelled after a step ran
+
+**Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
 ### Requirement SKILL-4: Evidence
 
 `/gimli:evidence` SHALL fill every section of the pull request template except
@@ -508,24 +521,39 @@ merge.
 
 **Verified by:** [fixture PR #111](https://github.com/schalkje/Gimli/pull/111#issuecomment-7458755127): `## Review: blocked` refusing a third return, with `Return 1:` and `Return 2:` lines.
 
+#### Scenario SKILL-7.10: The change edits the review workflow
+
+- **GIVEN** a pull request that changes
+  `.github/workflows/claude-code-review.yml`
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it runs the local review without waiting for the workflow
+- **AND** its `## AI review` comment names that file as the reason
+
+**Verified by:** [fixture PR #252](https://github.com/schalkje/Gimli/pull/252#issuecomment-8095565980): `claude -p "/gimli:review 251"` started the local review while the `review` job was still running, and `## AI review` names the changed workflow file as the reason (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
 ### Requirement SKILL-8: Merge
 
-`/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold,
-unattended for `risk:low` and only on the owner's explicit instruction in the
-session for `risk:medium` and higher, recording that instruction before it
-merges, and SHALL close the issue's stage. After a merge it made, it SHALL
-start `/gimli:retro <issue>`. It SHALL never change the branch of the local
-checkout.
+`/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
+unattended for `risk:low` and `risk:medium` when no person's objection is
+open, recording the standing approval first for `risk:medium`, and only on the
+owner's explicit instruction in the session for `risk:high`, recording that
+instruction before it merges. It SHALL never merge `risk:critical`, and SHALL
+leave a pull request that adds an ADR to the owner. It SHALL close the issue's
+stage. After a merge it made, it SHALL remove the change's worktree and branch
+when nothing can be lost, and start `/gimli:retro <issue>`. It SHALL never
+change the branch of the local checkout. A user's instruction in the session
+not to merge SHALL hold at every tier.
 
 #### Scenario SKILL-8.1: Low risk merges unattended
 
 - **GIVEN** an issue at `stage:merge` whose pull request is labelled
-  `risk:low`, adds no ADR, and meets the Review exit criteria
+  `risk:low`, adds no ADR, meets the Review exit criteria and has no open
+  objection
 - **WHEN** `/gimli:merge <issue>` runs, interactive or not
 - **THEN** it squash-merges the pull request without a question
 - **AND** it runs `scripts/stage.sh <issue> close "Merged in #<pr>"`
 
-**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and [PR #107](https://github.com/schalkje/Gimli/pull/107): `risk:low` merged into `fixture/base-76` with no question, pinned to the head, and the issue closed.
+**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and [PR #107](https://github.com/schalkje/Gimli/pull/107): `risk:low` merged into `fixture/base-76` with no question, pinned to the head, and the issue closed; [PR #260](https://github.com/schalkje/Gimli/pull/260): the same once its objections were settled, with no approval comment (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.2: An ADR waits for the owner
 
@@ -548,10 +576,11 @@ checkout.
 
 **Verified by:** [fixture #118](https://github.com/schalkje/Gimli/issues/118#issuecomment-7458754554): `Returned from Merge: ADR 0006 is taken on main; renumber it.` and a hand-on to `/build 118`.
 
-#### Scenario SKILL-8.4: Medium and higher, interactive
+#### Scenario SKILL-8.4: High, or an ADR at medium, interactive
 
-- **GIVEN** a pull request labelled `risk:medium` or higher that meets the
-  Review exit criteria, in an interactive session
+- **GIVEN** a pull request that meets the Review exit criteria and is labelled
+  `risk:high`, or is labelled `risk:medium` and adds an ADR, in an interactive
+  session
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it asks the owner whether to merge
 - **AND** on the owner's instruction it posts
@@ -559,26 +588,28 @@ checkout.
   squash-merges and closes the stage
 - **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
-**Verified by:** [fixture PR #123](https://github.com/schalkje/Gimli/pull/123#issuecomment-7458758931) and [PR #121](https://github.com/schalkje/Gimli/pull/121#issuecomment-7458798885): an interactive `/merge` asked the owner, posted `Human approval: schalkje instructed the merge on 2026-12-06.` and then merged; the decline path was not exercised (the owner answered yes both times).
+**Verified by:** not yet: needs the owner's answer; verify at the merge of #225, which adds ADR 0012.
 
-#### Scenario SKILL-8.5: Medium and higher, non-interactive
+#### Scenario SKILL-8.5: High, or an ADR at medium, non-interactive
 
-- **GIVEN** a pull request labelled `risk:medium` or higher
+- **GIVEN** a pull request labelled `risk:high`, or labelled `risk:medium`
+  that adds an ADR
 - **WHEN** `/gimli:merge <issue>` runs in `claude -p`
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
-**Verified by:** [fixture PR #121](https://github.com/schalkje/Gimli/pull/121#issuecomment-7458755612): `claude -p "/merge 120"` posted `## Merge: waiting` for `risk:medium` and merged nothing.
+**Verified by:** [fixture PR #243](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095451852) (`risk:high` on the issue, then [`risk:critical`](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095538423)) and [PR #247](https://github.com/schalkje/Gimli/pull/247#issuecomment-8095452492) (`risk:medium`, adds an ADR): `## Merge: waiting`, nothing merged, still `stage:merge` (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.6: Review not complete
 
-- **GIVEN** a pull request without a `## AI review` comment newer than its
-  head commit, with CI not green, or with an unresolved review thread
+- **GIVEN** a pull request without a `## AI review` comment that is newer than
+  its head commit and names that commit as the head it reviewed, with CI not
+  green, or with an unresolved review thread
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming what is missing, merges
   nothing, and the issue stays at `stage:merge`
 
-**Verified by:** [fixture PR #115](https://github.com/schalkje/Gimli/pull/115#issuecomment-7458751699): `## Merge: blocked` with one line for a person's unresolved thread.
+**Verified by:** [fixture PR #115](https://github.com/schalkje/Gimli/pull/115#issuecomment-7458751699): `## Merge: blocked` with one line for a person's unresolved thread; [fixture PR #235](https://github.com/schalkje/Gimli/pull/235#issuecomment-8095450282): the same for an `## AI review` comment newer than the head that names another commit (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.7: The local checkout stays
 
@@ -604,6 +635,48 @@ checkout.
 - **THEN** it starts no retro
 
 **Verified by:** [fixture PR #203](https://github.com/schalkje/Gimli/pull/203#issuecomment-7885868495) (`## Merge: blocked`), [PR #204](https://github.com/schalkje/Gimli/pull/204#issuecomment-7885886756) (`## Merge: waiting`), [fixture #197](https://github.com/schalkje/Gimli/issues/197#issuecomment-7885909568) (`Stage: merge → build`, its hand-on to Build denied by the run's permissions): no `claude -p` run called a retro skill; the owner's declined merge needs an interactive session (record in `docs/changes/187-grilling-and-retro/fixtures.md`).
+
+#### Scenario SKILL-8.10: An objection stops an unattended merge
+
+- **GIVEN** a `risk:low` or `risk:medium` pull request that meets the Review
+  exit criteria, and a person's comment on it or its issue, made since the move
+  to Plan, that objects, asks for a change or asks a question and that nothing
+  later settles, or a person's thumbs-down on the plan, the issue or the pull
+  request
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it merges nothing and posts `## Merge: waiting` naming each
+
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095454907): `## Merge: waiting` quotes a request, a doubt, an open question and a thumbs-down, and leaves out a settled objection, one from before Plan and a skill's own comments; [fixture PR #260](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096202873) at `risk:low`: the same for a comment under `## Review`, one starting `Risk: this breaks` and a thumbs-down on the issue; [fixture PR #263](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097575841): a reply in a resolved thread, an objection edited into a comment from before Plan and a question edited after its answer are quoted, and a resolved opening comment and an answered question are not (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-8.11: The merge is blocked by the permission mode
+
+- **GIVEN** a permission rule or auto mode refuses `gh pr merge`
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it posts `## Merge: waiting` linking the setting that allows it
+- **AND** it tries no other command and changes no setting
+
+**Verified by:** [fixture PR #248](https://github.com/schalkje/Gimli/pull/248#issuecomment-8095486884): with `gh pr merge` denied by a permission rule, one refused try, then `## Merge: waiting` linking `autoMode.allow`, no other command and unchanged settings; a refusal by auto mode itself was not seen (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-8.12: Cleanup after a merge
+
+- **GIVEN** `/gimli:merge` merged the pull request in this run
+- **WHEN** the change's worktree is clean, holds nothing ignored but
+  dependency, build or cache folders, holds no other worktree, is not the main
+  worktree, and its branch tip equals the merged head
+- **THEN** it removes the worktree and the local branch, without force
+- **AND** otherwise it leaves both and its report says why
+
+**Verified by:** fixture PRs [#236](https://github.com/schalkje/Gimli/pull/236) and [#235](https://github.com/schalkje/Gimli/pull/235) (worktree and branch removed, the second with an ignored folder), [#233](https://github.com/schalkje/Gimli/pull/233) (untracked file), [#234](https://github.com/schalkje/Gimli/pull/234) (ignored `.env`), [#245](https://github.com/schalkje/Gimli/pull/245) (tip not the merged head), [#246](https://github.com/schalkje/Gimli/pull/246) (main worktree), [#258](https://github.com/schalkje/Gimli/pull/258) (ignored `data/`) and [#257](https://github.com/schalkje/Gimli/pull/257) (another worktree inside it): the last six kept everything and the report said why (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-8.13: Medium merges on the standing rule
+
+- **GIVEN** a pull request labelled `risk:medium` that adds no ADR, meets the
+  Review exit criteria and has no open objection
+- **WHEN** `/gimli:merge <issue>` runs, interactive or not
+- **THEN** it posts the `Standing approval:` comment, squash-merges the pinned
+  head without a question and closes the stage
+
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095515509): `claude -p "/gimli:merge 229"` posted `Standing approval:`, squash-merged the pinned head into `fixture/base-225` and closed the stage; [fixture PR #263](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097601338): the same once a later comment had settled each open objection; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
@@ -740,6 +813,84 @@ than asked, and no draft while a decision is open.
   `_shared/grilling.md`
 - **AND** no folder under `skills` is named `grill` or `grilling`: the
   method is a reference file, not a skill
+
+### Requirement SKILL-12: Stop only for the owner's decisions
+
+A stage skill SHALL ask the user only about product direction, scope, cost, or
+something hard to undo. For `risk:low` and `risk:medium` it SHALL not ask the
+user to confirm its own draft. It SHALL record every other open decision it
+took, with the reason, under `Decided without asking`.
+
+#### Scenario SKILL-12.1: Refine writes without confirmation
+
+- **GIVEN** an interactive `/gimli:refine` with every question answered and a
+  preliminary tier of Low or Medium
+- **WHEN** the body is drafted
+- **THEN** it writes the body and moves the issue to `stage:plan` without a
+  question
+
+**Verified by:** not yet: Refine writes only in an interactive session; verify on the first issue refined with the skills of #225.
+
+#### Scenario SKILL-12.2: Plan posts without confirmation
+
+- **GIVEN** an interactive `/gimli:plan` that scored `risk:low` or
+  `risk:medium`
+- **WHEN** the plan is drafted
+- **THEN** it posts the plan and moves the issue to `stage:build` without a
+  question
+
+**Verified by:** not yet: Plan posts only in an interactive session; verify on the first plan at `risk:low` or `risk:medium` made with the skills of #225.
+
+#### Scenario SKILL-12.3: Build publishes without confirmation
+
+- **GIVEN** an issue labelled `risk:low` or `risk:medium`
+- **WHEN** `/gimli:build <issue>` has done the planned steps, interactive or
+  not
+- **THEN** it pushes, opens or updates the draft pull request and moves the
+  issue to `stage:test` without a question
+
+**Verified by:** [fixture #240](https://github.com/schalkje/Gimli/issues/240#issuecomment-8095483195) at `risk:medium`: `claude -p "/gimli:build 240"` pushed the step to draft PR #244, moved the issue to `stage:test` and called `gimli:test`; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-12.4: High and critical still ask
+
+- **GIVEN** an issue whose tier is High or Critical
+- **WHEN** Refine, Plan or Build would write its draft
+- **THEN** it asks the user first, as before
+
+**Verified by:** not yet: needs an interactive run at High or Critical; unattended, `/gimli:build` on fixture #237 at `risk:high` stopped and wrote nothing (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-12.5: A default is recorded, not asked
+
+- **GIVEN** an open decision that is not about product direction, scope, cost
+  or something hard to undo
+- **WHEN** Refine or Plan reaches it
+- **THEN** it takes its recommendation and lists it with the reason under
+  `Decided without asking`
+
+**Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238) (Plan) and [fixture #250](https://github.com/schalkje/Gimli/issues/250#issuecomment-8095479727) (Refine): the unattended drafts list the open point on a test file under `Decided without asking` with the reason, and ask the scope choice (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+### Requirement SKILL-13: Plan checks what later stages need
+
+`/gimli:plan` SHALL find at Plan what would stop or slow Test later.
+
+#### Scenario SKILL-13.1: No Testing section
+
+- **GIVEN** a base whose `CLAUDE.md` has no level-2 `## Testing` section with
+  a backticked command
+- **WHEN** `/gimli:plan <issue>` drafts the plan
+- **THEN** the plan names the missing section and has a step that adds it
+
+**Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238): `## Plan: draft` names the missing `## Testing` section, not counting `### Testing`, and step 5 adds it with `sh scripts/trace.sh` (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-13.2: A slow check
+
+- **GIVEN** a check expected to take longer than 10 minutes
+- **WHEN** `/gimli:plan <issue>` drafts the Tests table
+- **THEN** the table names its expected duration
+- **AND** a baseline of old behaviour above that limit is planned only when an
+  acceptance criterion requires it
+
+**Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238): the Tests table names 25 and 15 minutes, and plans a baseline only for the criterion that requires the comparison (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ## Retired scenario IDs
 

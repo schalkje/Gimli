@@ -51,6 +51,7 @@ is superseded or deprecated.
 | `Accepted` | The decision applies. An ADR is written with this status in the pull request that makes the decision. |
 | `Rejected` | A proposal that was decided against; it never applied. |
 | `Superseded by NNNN` | Applied, then replaced by a later ADR, which links back to this one. |
+| `Accepted; point <n> superseded by NNNN` | Still applies, except for that point, which a later ADR replaced. The status names the case when only part of the point is replaced. |
 | `Deprecated` | Applied, but no longer does, and nothing replaces it. |
 
 A `Proposed` ADR may be edited until it is decided, and the pull request that
@@ -65,12 +66,13 @@ status line.
 |---|---|---|
 | [0001](0001-progressive-disclosure.md) | Progressive disclosure | Accepted |
 | [0002](0002-documentation-model.md) | Documentation model: specs, architecture and ADRs under `docs/` | Accepted |
-| [0003](0003-change-folders.md) | Change folders, parent issues and one pull request per large change | Accepted |
+| [0003](0003-change-folders.md) | Change folders, parent issues and one pull request per large change | Accepted; point 2 superseded by [0012](0012-stop-only-for-the-owners-decisions.md) for the confirmation at `risk:low` and `risk:medium` |
 | [0004](0004-task-routing.md) | Route tasks to agents by kind and complexity | Accepted |
 | [0005](0005-traceability.md) | Trace every scenario to a passing check, evidence or a stated gap | Accepted |
 | [0006](0006-stage-skills-hand-on.md) | Stage skills hand on to the next stage | Accepted |
-| [0007](0007-tiered-review-and-low-risk-merge.md) | Review rounds capped by risk tier, and unattended merge for low risk | Accepted |
+| [0007](0007-tiered-review-and-low-risk-merge.md) | Review rounds capped by risk tier, and unattended merge for low risk | Accepted; point 2 superseded by [0012](0012-stop-only-for-the-owners-decisions.md) for `risk:medium` |
 | [0008](0008-one-change-one-worktree.md) | One change, one worktree: stage skills never switch a checkout | Accepted |
 | [0009](0009-parallel-streams-in-build.md) | Build runs streams in parallel in detached stream worktrees, and escalates failed tasks | Accepted |
 | [0010](0010-gimli-as-a-plugin.md) | Gimli as a Claude Code plugin: the repository root is the plugin, released as git tags | Accepted |
-| [0011](0011-retro-after-merge.md) | Retro after Merge: lessons proposed unattended, filed on confirmation, triaged upstream as candidates | Accepted |
+| [0011](0011-retro-after-merge.md) | Retro after Merge: lessons proposed unattended, filed on confirmation, triaged upstream as candidates | Accepted; point 4 superseded by [0012](0012-stop-only-for-the-owners-decisions.md) for a lesson its own author filed |
+| [0012](0012-stop-only-for-the-owners-decisions.md) | Stop only for the owner's decisions: no confirmation of Gimli's own drafts for low and medium risk, and unattended merge for medium risk on a standing approval | Accepted |

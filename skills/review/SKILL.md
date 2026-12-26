@@ -9,8 +9,9 @@ argument-hint: <issue-number>
 You are running the **Review** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Review makes
 sure the diff being merged has an AI review that is present, complete and
 current, resolves every finding, and checks the other exit criteria. It never
-merges and never approves: that is Merge, and for `risk:medium` and higher
-the owner's instruction is taken there.
+merges and never approves: that is Merge, which merges `risk:medium` on the
+standing approval. `risk:high`, `risk:critical` and a pull request that adds
+an ADR stay with the owner.
 
 Read the Review stage (with "Present, complete, current") and "Returning to
 an earlier stage" in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, `${CLAUDE_PLUGIN_ROOT}/docs/ai-review.md`, and
@@ -84,6 +85,13 @@ and go to the report (SKILL-1.8).
 
 ## 2. Does the workflow's review count?
 
+**First, does the change edit the review workflow?** Run
+`gh pr diff <pr> --name-only`. When the list includes
+`.github/workflows/claude-code-review.yml`, the workflow's review does not
+count (first row of the table below): go on without waiting for the run, and
+make round 1 the local review (step 4). Unresolved Claude threads are still
+findings of round 1. Otherwise continue here.
+
 **Wait for the workflow's run on the head commit.** Find it:
 
 ```sh
@@ -135,6 +143,7 @@ Otherwise it does not count. Keep one line for `## AI review` that contains
 
 | Situation | Reason |
 |---|---|
+| The pull request changes `.github/workflows/claude-code-review.yml` | The change edits the workflow file `.github/workflows/claude-code-review.yml` |
 | The run's `conclusion` is `failure`, `timed_out` or `startup_failure` | The run failed: step 3 |
 | The run's `status` or `conclusion` is `action_required` (held after a `claude.yml` commit) | The run was held; never approve it |
 | The run's `conclusion` is `cancelled` | The run was cancelled |
@@ -224,7 +233,8 @@ the error (step 10) and stop.
 
 After the last push of the run, the workflow may review the new head: wait
 for its run on that head as in step 2, and treat a review it posts as one
-more round, within the cap.
+more round, within the cap. Not for a pull request that edits the review
+workflow (step 2).
 
 ## 6. Return to Build
 
@@ -297,11 +307,11 @@ still different: say so and stop. Then:
 - **CI** is as `/gimli:test` defines it in its step 4, waiting with the same loop:
   every check on the head commit except the job `review`. Green when no
   check is failing, cancelled, timed out or pending after the wait; a head
-  with no check but `review` is green.
+  with no check but `review` is green. Review re-runs no job: that is Test's.
 - **Review threads.** Read them:
 
   ```sh
-  gh api graphql -f query='query($o:String!,$r:String!,$p:Int!){repository(owner:$o,name:$r){pullRequest(number:$p){reviewThreads(first:100){nodes{id isResolved path line comments(first:1){nodes{author{login} body}}}}}}}' -f o=<owner> -f r=<repo> -F p=<pr>
+  gh api graphql -f query='query($o:String! $r:String! $p:Int!) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviewThreads(first:100) { nodes { id isResolved path line comments(first:100) { nodes { createdAt lastEditedAt authorAssociation author { login } body } } } } } } }' -f o=<owner> -f r=<repo> -F p=<pr>
   ```
 
   An unresolved thread whose first comment's author is `claude` (or
@@ -312,8 +322,11 @@ still different: say so and stop. Then:
   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
   ```
 
-  Never resolve a thread a person started: it stays open and the criterion
-  is unmet. Read the threads again: every one must be resolved.
+  Never resolve a thread a person started. Nor one of Claude's in which a
+  person's reply is an open objection, as "Open" in step 5 of
+  `../merge/SKILL.md` defines it; this run's own fix or answer settles it once
+  a reply in the thread says so. Such a thread stays open and the criterion is
+  unmet. Read the threads again: every one must be resolved.
 - **Documentation** as step 8 left it.
 
 All hold: step 11. Otherwise: step 10.
