@@ -77,7 +77,7 @@ Design decisions 2 and 3: the gate in step 4, the declared writes and the refusa
 - **Complexity:** high
 - **Owns:** `skills/merge/SKILL.md`
 - **Covers:** SKILL-8.4, SKILL-8.5, SKILL-8.6, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13
-- **Status:** todo
+- **Status:** done
 
 Design decisions 3 to 7. The local checkout rule stays; the cleanup is a named exception for the change's own worktree and branch.
 
