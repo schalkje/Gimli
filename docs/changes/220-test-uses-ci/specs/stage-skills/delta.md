@@ -19,8 +19,10 @@ Part of the [change folder for #220](../../design.md). Changes the
 
 #### Scenario SKILL-3.11: CI does not clearly run the command
 
-- **GIVEN** a pull request with CI, and a test command that no job clearly
-  runs, or whose job was skipped or passed without running it
+- **GIVEN** a test command that no CI job clearly runs, that a step runs with
+  its exit status hidden, or whose job was skipped or passed without its log
+  showing that the command ran
+- **OR** a pull request with no check except the AI review
 - **WHEN** `/gimli:test <issue>` runs
 - **THEN** it runs the command locally
 - **AND** its `## Test` comment says the command ran locally, and why
@@ -40,6 +42,8 @@ Part of the [change folder for #220](../../design.md). Changes the
 - **THEN** it runs `scripts/stage.sh <issue> build` with a note
   `Returned from Review: <check> fails after <sha>, <why>.`
 - **AND** the commit stays on the branch, with no force push
+- **AND** a check that fails for another reason, or is cancelled, is an unmet
+  criterion as in SKILL-7.6
 
 ## MODIFIED
 

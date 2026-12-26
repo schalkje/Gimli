@@ -33,12 +33,13 @@ present behaviour.
 4. **When unclear, run it locally.** That is the present behaviour, so a
    wrong guess costs time, not proof.
 5. **No waiting twice.** Commands without sign (a) run locally while CI runs.
-   Commands with sign (a) wait for CI, and run locally only if sign (b) is
-   missing.
+   Commands with sign (a) wait for CI, and run locally only if their job was
+   skipped, or passed without showing in its log that the command ran. A
+   failed job is a failing check, and a cancelled one blocks, both as now.
 6. **Fixes made in Test or Review are pushed first.** CI then proves the
    covered commands. The skill may first run one affected test file locally as
-   a quick check; that is not the proof. Commands CI does not cover still run
-   before the push, as now.
+   a quick check; that is not the proof. Commands CI does not cover run as
+   now: in Test again after the push, in Review before it.
 7. **A pushed Review fix that fails in CI returns to Build.** The commit stays
    on the branch, because force pushes are forbidden; the note names it, and
    Build repairs it or reverts it with a new commit. Review starts its next
