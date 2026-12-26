@@ -600,8 +600,9 @@ change the branch of the local checkout.
 
 #### Scenario SKILL-8.6: Review not complete
 
-- **GIVEN** a pull request without a `## AI review` comment newer than its
-  head commit, with CI not green, or with an unresolved review thread
+- **GIVEN** a pull request without a `## AI review` comment that is newer than
+  its head commit and names that commit as the head it reviewed, with CI not
+  green, or with an unresolved review thread
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming what is missing, merges
   nothing, and the issue stays at `stage:merge`

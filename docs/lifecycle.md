@@ -355,7 +355,7 @@ The change is merged and the issue is closed.
 `/gimli:merge <issue>` does this stage
 ([SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge)). It checks
 the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
-newer than the head commit, green CI and resolved threads. It returns a pull
+newer than the head commit that names it, green CI and resolved threads. It returns a pull
 request whose ADR number `main` has taken to Build. It merges `risk:low` with
 no question unless it adds an ADR, and `risk:medium` likewise when no
 objection is open, recording the `Standing approval:` comment first. It merges

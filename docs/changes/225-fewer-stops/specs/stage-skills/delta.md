@@ -160,6 +160,15 @@ change the branch of the local checkout.
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
+#### Scenario SKILL-8.6: Review not complete
+
+- **GIVEN** a pull request without a `## AI review` comment that is newer than
+  its head commit and names that commit as the head it reviewed, with CI not
+  green, or with an unresolved review thread
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it posts `## Merge: blocked` naming what is missing, merges
+  nothing, and the issue stays at `stage:merge`
+
 ## REMOVED
 
 None.

@@ -86,6 +86,11 @@ edit the same skills.
 12. **The review workflow changed.** Review looks at the file list before it
     waits, and puts the reason first in its table.
 
+13. **The review names the commit it reviewed.** Merge accepts a `## AI review`
+    comment only when it names the head commit. A commit made before the
+    review and pushed after it passed the date check alone, which matters more
+    once medium merges without a person.
+
 ## Where it lands
 
 This section is the plan's Documentation entry.

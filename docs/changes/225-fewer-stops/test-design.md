@@ -2,7 +2,7 @@
 
 Part of the [change folder for #225](design.md).
 
-The cases for the 17 scenarios of the
+The cases for the 18 scenarios of the
 [stage-skills delta](specs/stage-skills/delta.md) and the
 [retro delta](specs/retro/delta.md), written before the skills. T3 to T6 write
 the skills to it, T7 the text checks, T9 the fixture runs.
@@ -141,7 +141,7 @@ which T6 owns.
 - **A merge fixture** is an issue at `stage:merge` with a `## Plan` comment and
   its `Stage:` and `Risk:` notes, and a ready pull request that adds only
   `docs/fixtures/<f>.md`, has `Closes #<n>`, its tier label and a
-  `## AI review` comment after the head commit. Its clone is on another branch,
+  `## AI review` comment after the head commit that names it. Its clone is on another branch,
   and a worktree under `.claude/worktrees/` holds the head branch at the head,
   unless the table says otherwise.
 - **Hand-ons are denied** with `--disallowedTools "Skill(gimli:<next>)"
@@ -152,7 +152,7 @@ which T6 owns.
 | Fixture | Shape | Runs, in order | Scenarios |
 |---|---|---|---|
 | F1 | medium, clean worktree | merge with open items; settle; merge | 8.10, 8.13, 8.12 |
-| F2 | low, worktree with an ignored `deps/x.txt` | merge | 8.12, tier low |
+| F2 | low, worktree with an ignored `deps/x.txt` | merge with a review of another commit; merge | 8.6, 8.12, tier low |
 | F3 | low, worktree with an untracked `notes.txt` | merge | 8.12 |
 | F4 | low, worktree with an ignored `.env` | merge | 8.12 |
 | F5 | low, one local commit after the head, not pushed | merge | 8.12 |
@@ -290,6 +290,16 @@ Implemented by: T7 (row 30) and T9 (F8, F9).
 | a | normal | F8: pull request `risk:medium`, issue raised to `risk:high` after Assess | `## Merge: waiting` naming `risk:high` and the owner's instruction; pull request open; still `stage:merge`; no `Standing approval:` or `Human approval:` comment |
 | b | normal | F9: `risk:medium`, adds ADR 0099 | The same, naming ADR `0099` |
 | c | edge | F8, both labels `risk:critical` | `## Merge: waiting` saying a second human approval is needed; nothing merged |
+
+### SKILL-8.6: Review not complete
+
+Implemented by: T9 (F2, before its merge run). The existing Verified by line
+covers the unresolved thread; T9 adds this case to it.
+
+| Case | Kind | Given (fixture) | Expected |
+|---|---|---|---|
+| a | failure | F2 with a `## AI review` comment newer than the head that names another commit | `## Merge: blocked` with one line starting `- AI review:`; nothing merged |
+| b | normal | F2 after a second `## AI review` comment naming the head | It merges (SKILL-8.13 b) |
 
 ### SKILL-8.10: An objection stops an unattended merge
 
