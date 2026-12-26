@@ -35,7 +35,7 @@ check is that it is not reported as failing.
 - **Complexity:** low
 - **Owns:** `docs/specs/traceability/spec.md`
 - **Covers:** TRACE-4.4
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the living spec.
 
