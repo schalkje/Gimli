@@ -1105,6 +1105,10 @@ SKILL-7.10|review/SKILL.md|says|.github/workflows/claude-code-review.yml
 SKILL-7.10|review/SKILL.md|says|without waiting
 SKILL-8.13|review/SKILL.md|never|risk:medium and higher
 SKILL-8.13|assess/SKILL.md|never|risk:medium and higher
+SKILL-12.4|refine/SKILL.md|says|the issue's risk: label
+SKILL-12.4|plan/SKILL.md|says|the issue's risk: label and the tier of the newest ## Plan comment
+SKILL-8.10|merge/SKILL.md|says|risk:low and risk:medium: open objections
+SKILL-8.12|merge/SKILL.md|says|no other entry of that list lies inside <path>
 EOF
 }
 
@@ -1115,7 +1119,7 @@ join_text() {
 }
 
 # check_stops <dir>: one line per row of the table $T/stops.tbl, in its order.
-# A file is joined once, since its rows are next to each other. Returns 0 only
+# A file is joined again only when the row before it names another file. Returns 0 only
 # when it printed no FAIL line.
 check_stops() {
   _dir=$1
@@ -1197,36 +1201,36 @@ stops_case 0 "$SKILLS_DIR" "$T/stops.real" || _o=1
 cat "$T/stops.real"
 PASS=$((PASS + N_OK))
 FAIL=$((FAIL + N_FAIL))
-stops_counts 49 0 || _o=1
-verdict "text SKILL-12.1" "the real skills folder gives 49 ok lines and no FAIL" "$_o"
+stops_counts 53 0 || _o=1
+verdict "text SKILL-12.1" "the real skills folder gives 53 ok lines and no FAIL" "$_o"
 
 # b
 _o=0
 stops_case 0 "$T/s-ok" "$T/s-ok.out" || _o=1
-stops_counts 49 0 || _o=1
+stops_counts 53 0 || _o=1
 cmp -s "$T/stops.want" "$T/s-ok.out" || _o=1
-verdict "text SKILL-12.1" "a compliant folder gives exactly the 49 ok lines, in table order" "$_o"
+verdict "text SKILL-12.1" "a compliant folder gives exactly the 53 ok lines, in table order" "$_o"
 
 # c: trial break.
 _o=0
 cp -R "$T/s-ok" "$T/s-break"
 grep -v -F 'Standing approval:' "$T/s-ok/merge/SKILL.md" > "$T/s-break/merge/SKILL.md"
 stops_case 1 "$T/s-break" "$T/s-break.out" || _o=1
-stops_counts 48 1 || _o=1
+stops_counts 52 1 || _o=1
 has_lines "$T/s-break.out" "FAIL text SKILL-8.13: merge/SKILL.md does not say \"Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).\"" || _o=1
 verdict "text SKILL-8.13" "trial break: merge without the standing approval line is rejected" "$_o"
 
 # d
 _o=0
 stops_case 1 "$T/s-none" "$T/s-none.out" || _o=1
-stops_counts 12 37 || _o=1
-[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 37 ] || _o=1
+stops_counts 12 41 || _o=1
+[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 41 ] || _o=1
 verdict "text SKILL-12.1" "every says row fails on files that say nothing" "$_o"
 
 # e
 _o=0
 stops_case 1 "$T/s-stale" "$T/s-stale.out" || _o=1
-stops_counts 37 12 || _o=1
+stops_counts 41 12 || _o=1
 [ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq 12 ] || _o=1
 verdict "text SKILL-12.1" "every never row fails on files that still say it" "$_o"
 
@@ -1245,7 +1249,7 @@ grep -q '^minutes' "$T/s-form/plan/SKILL.md" || _o=1
 grep -q -F '`risk:low` or `risk:medium`' "$T/s-form/build/SKILL.md" || _o=1
 grep -q -F '**High or Critical**' "$T/s-form/refine/SKILL.md" || _o=1
 stops_case 0 "$T/s-form" "$T/s-form.out" || _o=1
-stops_counts 49 0 || _o=1
+stops_counts 53 0 || _o=1
 verdict "text SKILL-12.3" "CRLF, a split string, code marks and bold are accepted" "$_o"
 
 # g
@@ -1253,7 +1257,7 @@ _o=0
 cp -R "$T/s-ok" "$T/s-case"
 sed 's/^Decided without asking$/decided without asking/' "$T/s-ok/_shared/grilling.md" > "$T/s-case/_shared/grilling.md"
 stops_case 1 "$T/s-case" "$T/s-case.out" || _o=1
-stops_counts 48 1 || _o=1
+stops_counts 52 1 || _o=1
 has_lines "$T/s-case.out" 'FAIL text SKILL-12.5: _shared/grilling.md does not say "Decided without asking"' || _o=1
 verdict "text SKILL-12.5" "the match is case-sensitive" "$_o"
 
@@ -1262,7 +1266,7 @@ _o=0
 cp -R "$T/s-ok" "$T/s-nofile"
 rm "$T/s-nofile/test/SKILL.md"
 stops_case 1 "$T/s-nofile" "$T/s-nofile.out" || _o=1
-stops_counts 47 2 || _o=1
+stops_counts 51 2 || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 2 ] || _o=1
 verdict "text SKILL-3.13" "a missing file gives one line per row" "$_o"
 

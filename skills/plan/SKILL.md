@@ -227,9 +227,10 @@ it.
 Tier rules:
 
 - Score the dimensions yourself; do not copy the preliminary tier.
-- Never lower a tier a person set, such as the preliminary tier. If your tier
-  is **lower**, keep the higher one and record yours as a proposal in the
-  justification, without a question.
+- Never lower a tier that is already there. The floor is the highest of the
+  preliminary tier, the issue's `risk:*` label and the tier of the newest
+  `## Plan` comment. If your tier is **lower**, keep the floor and record yours
+  as a proposal in the justification, without a question.
 - If your tier is **higher**, use yours and explain what raised it.
 
 Documentation entry (in the comment, or in `design.md` for a change folder):

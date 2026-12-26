@@ -26,11 +26,13 @@ Part of the [change folder for #225](../../design.md). Changes the
 
 #### Scenario SKILL-8.10: An objection stops an unattended merge
 
-- **GIVEN** a `risk:medium` pull request that meets the Review exit criteria,
-  and a person's comment on it or its issue, made since the move to Plan, that
-  objects or asks for a change and that nothing later settles
+- **GIVEN** a `risk:low` or `risk:medium` pull request that meets the Review
+  exit criteria, and a person's comment on it or its issue, made since the move
+  to Plan, that objects, asks for a change or asks a question and that nothing
+  later settles, or a person's thumbs-down on the plan, the issue or the pull
+  request
 - **WHEN** `/gimli:merge <issue>` runs
-- **THEN** it merges nothing and posts `## Merge: waiting` quoting the comment
+- **THEN** it merges nothing and posts `## Merge: waiting` naming each
 
 #### Scenario SKILL-8.11: The merge is blocked by the permission mode
 
@@ -42,8 +44,9 @@ Part of the [change folder for #225](../../design.md). Changes the
 #### Scenario SKILL-8.12: Cleanup after a merge
 
 - **GIVEN** `/gimli:merge` merged the pull request in this run
-- **WHEN** the change's worktree is clean, holds no ignored single file, is
-  not the main worktree, and its branch tip equals the merged head
+- **WHEN** the change's worktree is clean, holds nothing ignored but
+  dependency, build or cache folders, holds no other worktree, is not the main
+  worktree, and its branch tip equals the merged head
 - **THEN** it removes the worktree and the local branch, without force
 - **AND** otherwise it leaves both and its report says why
 
@@ -131,14 +134,24 @@ took, with the reason, under `Decided without asking`.
 ### Requirement SKILL-8: Merge
 
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
-unattended for `risk:low`, unattended for `risk:medium` when no person's
-objection is open, recording the standing approval first, and only on the
+unattended for `risk:low` and `risk:medium` when no person's objection is
+open, recording the standing approval first for `risk:medium`, and only on the
 owner's explicit instruction in the session for `risk:high`, recording that
 instruction before it merges. It SHALL never merge `risk:critical`, and SHALL
 leave a pull request that adds an ADR to the owner. It SHALL close the issue's
 stage. After a merge it made, it SHALL remove the change's worktree and branch
 when nothing can be lost, and start `/gimli:retro <issue>`. It SHALL never
-change the branch of the local checkout.
+change the branch of the local checkout. A user's instruction in the session
+not to merge SHALL hold at every tier.
+
+#### Scenario SKILL-8.1: Low risk merges unattended
+
+- **GIVEN** an issue at `stage:merge` whose pull request is labelled
+  `risk:low`, adds no ADR, meets the Review exit criteria and has no open
+  objection
+- **WHEN** `/gimli:merge <issue>` runs, interactive or not
+- **THEN** it squash-merges the pull request without a question
+- **AND** it runs `scripts/stage.sh <issue> close "Merged in #<pr>"`
 
 #### Scenario SKILL-8.4: High, or an ADR at medium, interactive
 

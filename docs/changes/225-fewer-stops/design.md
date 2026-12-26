@@ -31,8 +31,9 @@ edit the same skills.
    preliminary tier in the body, Plan the tier it scored, Build the issue's
    label. High and critical keep today's confirmations and the plan
    acknowledgement. A split into several issues and a returned issue are still
-   the owner's to decide. Plan never lowers a tier a person set: it keeps the
-   higher tier and records the proposal, without a question.
+   the owner's to decide. Plan never lowers a tier the issue has, in its body,
+   label or newest plan: it keeps the higher one and records the proposal,
+   without a question. Refine asks when the label is high, whatever the body says.
 3. **Non-interactive runs.** Build and Merge get the same right at
    `risk:medium` as at `risk:low`: the interactive run no longer asks, so
    refusing the other mode would protect nothing. Refine and Plan stay as they
@@ -43,14 +44,16 @@ edit the same skills.
    supersedes point 2 of ADR 0007 for `risk:medium`.
 5. **An open objection.** Skills post under the owner's login, so an author
    check cannot tell them apart. A comment counts as a person's when its
-   author is no bot and its first line is not one the skills write: a heading
-   `## Refine`, `## Plan`, `## Build`, `## Test`, `## Evidence`, `## AI review`,
-   `## Review`, `## Merge` or `## Retro`, alone or followed by a colon, or a
-   line starting `Stage:`, `Risk:`, `Human approval:` or `Standing approval:`.
-   Any other heading is a person's.
+   author is no bot and its first line is not one the skills and scripts really
+   write: `## Plan`, `## Test`, `## AI review` or `## Retro` alone, a known
+   colon heading such as `## Build: deviation`, the arrow line of `stage.sh` or
+   `risk.sh`, or an approval line. Any other line is a person's, also
+   `## Review` or `Risk: this breaks the export`. The check applies to
+   `risk:low` too, which #225 asks for ("an unattended merge"); a low merge
+   posts no `Standing approval:`. What the user says in the session always holds.
    When such a comment on the issue or pull request, made since the move to
    Plan, objects, asks for a change or asks a question that nothing after it
-   settles, or a thumbs-down stands on the plan or the pull request, Merge
+   settles, or a thumbs-down stands on the plan, issue or pull request, Merge
    posts `## Merge: waiting` and quotes it. In doubt, it waits.
 6. **Auto mode.** Claude Code's auto mode blocks by default the merge of a
    pull request no person approved, and it reads the setting that allows it,
@@ -62,9 +65,9 @@ edit the same skills.
 7. **Cleanup after a merge.** Merge removes the worktree and branch only when
    the pull request is `MERGED`, the branch tip equals the merged head, the
    worktree is neither the main one nor the one the session started in, and
-   `git status --porcelain --ignored=matching` lists nothing but ignored
-   folders, such as dependencies; an ignored single file, such as `.env`,
-   keeps it. Never `--force`: the branch goes with
+   `git status --porcelain --ignored=matching` lists nothing but known
+   dependency, build and cache folders; any other ignored folder, an ignored
+   single file, such as `.env`, or a worktree inside it keeps it. Never `--force`: the branch goes with
    `git update-ref -d refs/heads/<branch> <merged head>`, which refuses a
    branch that moved. It runs from the main worktree's root and does not
    update local `main`.
@@ -85,7 +88,6 @@ edit the same skills.
     needed to count.
 12. **The review workflow changed.** Review looks at the file list before it
     waits, and puts the reason first in its table.
-
 13. **The review names the commit it reviewed.** Merge accepts a `## AI review`
     comment only when it names the head commit. A commit made before the
     review and pushed after it passed the date check alone, which matters more
@@ -102,6 +104,8 @@ This section is the plan's Documentation entry.
   Build, Test, the Review tier table and Human approval, Merge, worktree
   removal, and lesson triage.
 - `docs/risk-assessment.md`: what `risk:medium` means for a person.
+- `docs/repository-settings.md`: what Merge checks.
+- The status lines of ADR 0003 and ADR 0011, which ADR 0012 supersedes in part.
 - `docs/ai-review.md`: a pull request that changes the review workflow.
 - `docs/installing.md`: what auto mode needs for unattended medium merges.
 - `README.md`: Human involvement, the Tooling map and the quick start.

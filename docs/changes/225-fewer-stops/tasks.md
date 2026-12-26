@@ -137,6 +137,6 @@ Run the fixtures of `test-design.md` against a fixture base branch, as #187 did,
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check the skills against the spec and design, that no path lets a high, critical or ADR pull request merge without the owner, that no check was weakened, that the documents and skills agree, and that `scripts/trace.sh` is green in CI.

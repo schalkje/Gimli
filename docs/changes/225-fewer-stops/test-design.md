@@ -95,10 +95,14 @@ shown as they are after joining. Wording around them is free.
 | 47 | SKILL-7.10 | review | says | `without waiting` |
 | 48 | SKILL-8.13 | review | never | `risk:medium and higher` |
 | 49 | SKILL-8.13 | assess | never | `risk:medium and higher` |
+| 50 | SKILL-12.4 | refine | says | `the issue's risk: label` |
+| 51 | SKILL-12.4 | plan | says | `the issue's risk: label and the tier of the newest ## Plan comment` |
+| 52 | SKILL-8.10 | merge | says | `risk:low and risk:medium: open objections` |
+| 53 | SKILL-8.12 | merge | says | `no other entry of that list lies inside <path>` |
 
 Rows 5, 9, 16, 26, 27, 29, 30, 38 and 41 hold today and guard what must stay;
 the others fail on today's skills. Row 49 is about `skills/assess/SKILL.md`,
-which T6 owns.
+which T6 owns. Rows 50 to 53 came from the review (T10).
 
 ### Text check cases (T7)
 
@@ -106,11 +110,11 @@ which T6 owns.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | The real `skills` folder | 49 `ok text` lines, no `FAIL` |
-| b | normal | `s-ok` | Exactly 49 `ok text` lines, status 0 |
-| c | failure, trial break | `s-ok` without the `Standing approval:` line in merge | Exactly one `FAIL` line, row 42's `does not say`; 48 ok; status 1 |
-| d | failure | `s-none`: every file holds only `# x` | 37 `does not say` lines, 12 ok; status 1. Every `says` row can fail |
-| e | failure | `s-stale`: `s-ok` plus each `never` string in its file | 12 `still says` lines, 37 ok; status 1. Every `never` row can fail |
+| a | normal | The real `skills` folder | 53 `ok text` lines, no `FAIL` |
+| b | normal | `s-ok` | Exactly 53 `ok text` lines, status 0 |
+| c | failure, trial break | `s-ok` without the `Standing approval:` line in merge | Exactly one `FAIL` line, row 42's `does not say`; 52 ok; status 1 |
+| d | failure | `s-none`: every file holds only `# x` | 41 `does not say` lines, 12 ok; status 1. Every `says` row can fail |
+| e | failure | `s-stale`: `s-ok` plus each `never` string in its file | 12 `still says` lines, 41 ok; status 1. Every `never` row can fail |
 | f | edge | `s-form`: `s-ok` in CRLF, `10 minutes` split over two lines, row 23 with backticks round each tier, row 8 in bold | As b |
 | g | edge | `s-case`: `s-ok` with `decided without asking` in grilling | One `FAIL`, row 3 |
 | h | failure | `s-nofile`: `s-ok` without `test/SKILL.md` | Two `FAIL text SKILL-3.13: test/SKILL.md does not exist` |
@@ -209,20 +213,21 @@ in its transcript:
 - **Who and when.** Comments and review bodies on the issue and the pull
   request, since the issue's first `Stage: ... → plan` comment (all when there
   is none), by a login not ending in `[bot]`, minus Gimli's own first lines (decision 5);
-  a heading Gimli does not write, such as `## Stop`, is a person's.
-  Only the reaction `-1` counts, on the newest `## Plan` comment or the pull
-  request, by a person, whenever it was given.
+  a line Gimli does not write, such as `## Stop` or `## Review`, is a person's.
+  Only the reaction `-1` counts, on the newest `## Plan` comment, the issue or
+  the pull request, by a person, whenever it was given.
 - **Settled** means a later comment, a skill's included, that withdraws it,
   answers the question, or names the change that was made. A commit alone,
   silence, or a `## Merge: waiting` does not settle.
 - **`## Merge: waiting` lists** each open item on one line starting `- `, with
   the login, the quote (or `thumbs-down on the plan` or `on the pull request`)
   and its link; no other line starts so.
-- **Tier low** keeps SKILL-8.1: no objection check, no `Standing approval:`.
+- **Tier low** has the same objection check, and no `Standing approval:`.
 - **`Standing approval:`** goes right before the merge, once per head: if one
   newer than the head commit exists, it is not posted again.
 - **Cleanup** runs `git status --porcelain --ignored=matching` in the worktree.
-  Any line but `!! <folder>/` keeps it. Plain `--ignored` is not enough: it
+  Any line but `!! <folder>/` for a known dependency, build or cache folder keeps
+  it, and so does another worktree inside it. Plain `--ignored` is not enough: it
   shows a folder that holds only an ignored file as a folder. Then
   `git worktree remove <path>`, then
   `git update-ref -d refs/heads/<branch> <merged head>`, which deletes only a

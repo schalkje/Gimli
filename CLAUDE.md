@@ -57,9 +57,9 @@ up with `/gimli:setup` and update to a new release is in
   `Human approval: <owner> instructed the merge on <date>.` `/gimli:merge`
   follows this rule: it merges `risk:low` and `risk:medium` pull requests that
   meet the Review exit criteria with no human step, except one that adds an
-  ADR, which stays with the owner. For `risk:medium` it also waits while a
-  person's objection is open, and records a `Standing approval:` comment
-  first, as Review in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md` says.
+  ADR, which stays with the owner. It waits while a person's objection is
+  open, and for `risk:medium` records a `Standing approval:` comment first, as
+  Review in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md` says.
 - Do not change, disable or delete the ruleset or the repository's merge
   settings unless the owner asks in that session. The admin credentials Claude
   runs with could; that is why this rule exists.

@@ -99,9 +99,9 @@ another session has checked out. The rules ([ADR
   `/gimli:merge` does this after a merge it made, without force, and only when
   nothing can be lost
   ([SKILL-8.12](specs/stage-skills/spec.md#scenario-skill-812-cleanup-after-a-merge)):
-  an ignored single file, such as `.env`, keeps the worktree, and ignored
-  folders, such as dependencies, do not. Otherwise it leaves both and its
-  report says why.
+  ignored dependency, build and cache folders do not keep the worktree; any
+  other ignored folder, an ignored single file, such as `.env`, or another
+  worktree inside it does. Otherwise it leaves both and its report says why.
 - Each worktree needs its own dependency install, for a project that has one.
   A test suite sensitive to CPU contention, such as a browser end-to-end
   suite, may need to run in one session at a time.
@@ -259,7 +259,7 @@ The change is reviewed by the path the risk tier requires.
 
 | Tier | Review path |
 |---|---|
-| `risk:low` | AI review. A human may review but is not required. |
+| `risk:low` | AI review, green checks and no open objection. A human may review but is not required. |
 | `risk:medium` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
 | `risk:high` | AI review plus human approval from the owner. The reviewer confirms evidence against acceptance criteria. |
 | `risk:critical` | As high, plus a second human approval. With one maintainer this cannot be met today. |
@@ -296,11 +296,11 @@ records that in a pull request comment before merging, and never writes a
 Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
 ```
 
-**Open objection.** A merge on the standing approval waits while a person's
-objection is open. A comment on the issue or the pull request, made since the
+**Open objection.** A merge without the owner's instruction, at `risk:low` or
+`risk:medium`, waits while a person's objection is open. A comment on the issue or the pull request, made since the
 move to Plan, is one when it objects, asks for a change or asks a question,
-and nothing after it settles it. So is a thumbs-down that stands on the plan
-or the pull request. In doubt, Merge waits. How a person's comment is told
+and nothing after it settles it. So is a thumbs-down that stands on the plan,
+the issue or the pull request. In doubt, Merge waits. How a person's comment is told
 from a skill's is in
 [ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md).
 
@@ -357,8 +357,8 @@ The change is merged and the issue is closed.
 the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
 newer than the head commit that names it, green CI and resolved threads. It returns a pull
 request whose ADR number `main` has taken to Build. It merges `risk:low` with
-no question unless it adds an ADR, and `risk:medium` likewise when no
-objection is open, recording the `Standing approval:` comment first. It merges
+no question unless it adds an ADR or an objection is open, and `risk:medium`
+likewise, recording the `Standing approval:` comment first. It merges
 `risk:high`, and a `risk:medium` pull request that adds an ADR, only on the
 owner's instruction in an interactive session, recording the
 `Human approval:` comment first, and never merges `risk:critical`

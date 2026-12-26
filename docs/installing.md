@@ -96,8 +96,8 @@ rules in natural language, in your own `~/.claude/settings.json`:
 ## Pin, update and see what changed
 
 The pin is the `ref` in `.claude/settings.json` and in the CI workflow. To move
-to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. It
-moves the ref and nothing else, also in a `.claude/settings.json` that you or
+to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. In the
+settings it moves the ref and nothing else, also in a `.claude/settings.json` that you or
 `claude plugin marketplace add` wrote. Commit that change. Then, in each
 clone, after pulling it:
 
@@ -111,6 +111,12 @@ installs that commit, and takes effect at the next session.
 `claude plugin marketplace update gimli` is not enough: it refreshes the
 marketplace at the ref recorded when it was added, not at the ref in
 `.claude/settings.json`.
+
+Last, once per repository, start a new session, so the new release is loaded,
+run `/gimli:setup --ref <new-tag>` again and commit what it changes. The first
+run still used the old release, so it left the old release's Gimli block in
+`CLAUDE.md`, whose rules, such as which pull requests merge without you, can
+differ from the new skills.
 
 To see what changed between two releases, read the release notes of the tags on
 [GitHub](https://github.com/schalkje/Gimli/releases), or run

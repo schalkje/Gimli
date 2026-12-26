@@ -464,7 +464,8 @@ deviation to record, so the issue says the deferral was reversed.
 
 ## 4. Gate
 
-The issue's `risk:*` label decides. In an interactive session, first show the
+The higher of the issue's `risk:*` label and the pull request's, when it has
+one, decides: Assess raises the tier on the pull request only. In an interactive session, first show the
 user, in this order, the commits this run will push
 (`git log --oneline origin/main..HEAD` on a first build without a pull
 request, `git log --oneline origin/<branch>..HEAD` on a first build on Plan's
@@ -475,7 +476,8 @@ list (or "none").
 - **`risk:low` or `risk:medium`:** there is no gate, interactive or not.
   Continue to Publish without a question; what was shown is information.
 - **`risk:high`, `risk:critical` or no `risk:*` label** (interactive only,
-  step 0): Ask whether to publish. Until they confirm nothing is pushed,
+  step 0): Ask whether to publish. A non-interactive run that finds the higher
+  tier only here, on the pull request, stops without publishing and says so. Until they confirm nothing is pushed,
   posted, or relabelled. If they ask for changes, make them, commit, and show
   again.
 

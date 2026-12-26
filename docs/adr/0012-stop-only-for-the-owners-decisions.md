@@ -37,7 +37,9 @@ SKILL-8, SKILL-12 and SKILL-13 in the
    confirm nothing at `risk:low` and `risk:medium`. At `risk:high` and
    `risk:critical` they still ask, and the owner still acknowledges the plan.
    At every tier, a split into several issues and a returned issue stay the
-   owner's to decide, and Plan never lowers a tier a person set.
+   owner's to decide, and Plan never lowers a tier the issue already has. This
+   supersedes the confirmation in point 2 of [ADR 0003](0003-change-folders.md)
+   for `risk:low` and `risk:medium`.
 3. **A non-interactive run has the same right.** Build and Merge do at
    `risk:medium` what they do at `risk:low`. Refine and Plan are unchanged
    without a user, since they may have real choices to ask.
@@ -48,11 +50,11 @@ SKILL-8, SKILL-12 and SKILL-13 in the
    [ADR 0007](0007-tiered-review-and-low-risk-merge.md) for `risk:medium` only.
    `risk:high`, `risk:critical` and a pull request that adds an ADR stay with
    the owner.
-5. **An open objection stops that merge.** Skills post under the owner's
+5. **An open objection stops that merge, and one at `risk:low`.** Skills post under the owner's
    login, so the author alone does not show who wrote a comment. A comment is a
-   person's when its author is no bot and its first line is not one of the
-   headings or helper lines the skills write, such as `## Plan` or `Stage:`; a
-   heading Gimli does not know is a person's. What
+   person's when its author is no bot and its first line is not one the skills
+   or scripts really write, such as `## Plan`, `## Build: deviation` or
+   `Stage: plan → build`; any other heading, also `## Review`, is a person's. What
    counts as an objection, and when it is open, is in the
    [Review stage](../lifecycle.md#8-review). In doubt, Merge waits.
 6. **Gimli never widens its own permissions.** Claude Code's auto mode blocks
@@ -60,6 +62,11 @@ SKILL-8, SKILL-12 and SKILL-13 in the
    [documents the setting](../installing.md#unattended-merges-in-auto-mode)
    that allows it and never writes it. A blocked merge becomes
    `## Merge: waiting`; Merge does not retry or try another command.
+
+7. **A lesson its own author filed is accepted.** Retro files a lesson only
+   after a person confirmed it, so Refine does not ask that person again. This
+   supersedes point 4 of [ADR 0011](0011-retro-after-merge.md) for such a
+   lesson; one from someone else is still a candidate.
 
 ## Considered options
 
@@ -82,10 +89,11 @@ SKILL-8, SKILL-12 and SKILL-13 in the
 - A real choice can be mistaken for a default. It is then listed with its
   reason, and the owner can object until the merge.
 - The owner has to look at the issue or pull request to object; nothing asks.
-  An objection whose first line is exactly one of Gimli's own headings is not
+  An objection whose first line is exactly one of Gimli's own lines is not
   seen as a person's.
 - A repository that uses Gimli gets the wider merge rule when it updates to
-  the release that carries it, so the release notes must say so first.
+  the release that carries it, so the release notes must say so first. Its
+  `CLAUDE.md` keeps the old rule until setup runs from the new release.
 - The tier now decides more: `risk:medium` or `risk:high` is the difference
   between a merge no person instructed and one the owner did.
 - The same change lets Merge remove the change's worktree and branch when

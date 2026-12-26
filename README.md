@@ -85,7 +85,7 @@ The tier is scored on impact, reversibility, uncertainty, size and test coverage
 
 | Tier | Review before merge |
 |---|---|
-| `risk:low` | AI review. A human may review but is not required. |
+| `risk:low` | AI review, green checks and no open objection. A human may review but is not required. |
 | `risk:medium` | AI review, green checks and no open objection. A human may review but is not required. |
 | `risk:high` | AI review plus the owner's explicit instruction to merge; the owner also acknowledges the plan before Build and confirms the evidence. |
 | `risk:critical` | As high, plus a second human approval, which one maintainer cannot give today. |

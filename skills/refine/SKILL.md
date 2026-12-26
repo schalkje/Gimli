@@ -133,7 +133,8 @@ Never lower a preliminary tier the body already has, also when the scope got
 smaller: keep it and list the lower tier you propose under
 `### Decided without asking`.
 
-Then, by the preliminary tier in the draft:
+Then, by the higher of the draft's preliminary tier and the issue's `risk:*`
+label, which an issue returned to Refine still has:
 
 - **Low or Medium:** go on to step 5 in the same turn, without a question.
 - **High or Critical:** show the complete draft and ask for confirmation.
