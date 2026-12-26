@@ -70,7 +70,7 @@ with the `trace.sh` lines read from the log of a CI job it names. Change step
 - **Complexity:** medium
 - **Owns:** `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-3.12
-- **Status:** todo
+- **Status:** done
 
 Add the SKILL-3.12 check in the style of SKILL-9.5, with fixtures that show it
 rejects a skill without the citation and a preamble without the section.
