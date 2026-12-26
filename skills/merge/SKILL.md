@@ -142,7 +142,7 @@ no ADR or no objection: post `## Merge: blocked` with the error and stop.
 List the ADRs the diff adds:
 
 ```sh
-files=$(gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | select(.status == "added" or ((.status == "renamed" or .status == "copied") and .previous_filename != .filename)) | .filename') && { printf '%s\n' "$files" | grep -E '^docs/adr/[0-9]{4}-[^/]+\.md$'; echo complete; }
+gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | select(.status == "added" or ((.status == "renamed" or .status == "copied") and .previous_filename != .filename)) | .filename | select(test("^docs/adr/[0-9]{4}-[^/]+[.]md$"))' && echo complete
 ```
 
 Only a last line `complete` means the list was read. An edit of an existing
@@ -191,16 +191,17 @@ error (step 9) and stop.
 
 Only for `risk:medium` that adds no ADR. Interactive or not, ask nothing.
 
-**Read.** Use these REST calls: `gh pr view` drops the `[bot]` of a login.
+**Read.** Use these REST calls: `gh pr view` drops the `[bot]` of a login. Run
+this once for each `<path>`, each as a command of its own:
+`issues/<n>/comments`, `issues/<pr>/comments` and `pulls/<pr>/reviews`. Write
+the path in; a shell variable, a loop or a function around the call can be
+refused by the permission mode.
 
 ```sh
-q='def who: if ((.user.login // "ghost") | endswith("[bot]")) then "bot" elif ((.body // "") | split("\n")[0] // "" | test("^(## (Refine|Plan|Build|Test|Evidence|AI review|Review|Merge|Retro)([ \t\r]*$|:)|(Stage|Risk|Human approval|Standing approval):)")) then "gimli" else "person" end; .[] | who as $w | {id, at: (.created_at // .submitted_at), who: $w, login: (.user.login // "ghost"), state, url: .html_url, body: (if $w == "person" then .body else (.body // "")[0:200] end)}'
-gh api repos/<owner>/<repo>/issues/<n>/comments --paginate --jq "$q" &&
-gh api repos/<owner>/<repo>/issues/<pr>/comments --paginate --jq "$q" &&
-gh api repos/<owner>/<repo>/pulls/<pr>/reviews --paginate --jq "$q" && echo complete
+gh api repos/<owner>/<repo>/<path> --paginate --jq '.[] | (if ((.user.login // "ghost") | endswith("[bot]")) then "bot" elif ((.body // "") | split("\n")[0] // "" | test("^(## (Refine|Plan|Build|Test|Evidence|AI review|Review|Merge|Retro)([ \t\r]*$|:)|(Stage|Risk|Human approval|Standing approval):)")) then "gimli" else "person" end) as $w | {id, at: (.created_at // .submitted_at), who: $w, login: (.user.login // "ghost"), state, url: .html_url, body: (if $w == "person" then .body else (.body // "")[0:200] end)}' && echo complete
 ```
 
-Only a last line `complete` means all was read; when the output is cut off,
+Only a last line `complete` in each means all was read; when the output is cut off,
 read the rest before you decide. Then the thumbs-downs, where `<plan-id>` is
 the `id` of the issue's newest comment whose first line is `## Plan` alone (no
 such comment: skip that call):

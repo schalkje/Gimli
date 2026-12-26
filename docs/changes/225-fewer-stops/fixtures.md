@@ -320,3 +320,15 @@ RETRO-6.3 c.
 | `fixture/f8`, `f9`, `f10`, `f12` and the base `fixture/base-225` | Deleted; no `fixture/*` branch is left on `origin` |
 | Workflow runs of the fixtures | None running. F12's review stub was cancelled |
 | Clones, the plugin copy, the probe repository, the runs' own temporary files and project folders | Deleted |
+
+## After the runs: the reading commands of Merge
+
+In every merge run in the default permission mode, Claude Code refused two
+commands of `skills/merge/SKILL.md` as written: the ADR list (a quote after an
+opening brace) and the comment read (a shell variable). The runs read the same
+data with simpler calls. Build then rewrote both as single `gh api` calls and
+tried them, taken from the skill's text, in one read-only `claude -p` run with
+`Bash(gh:*)` and `Bash(echo:*)` allowed: no refusal in seven calls. Pull request
+184 gave ADR 0010, 219 gave none, the comments of #231 and #236 were sorted as
+before, and a pull request and an issue that do not exist gave an error and no
+`complete`. The merge runs above were not repeated with the new text.
