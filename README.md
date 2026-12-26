@@ -100,7 +100,7 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟦 | Refine | `/gimli:refine <issue>` skill |
 | 🟦 | Plan | `/gimli:plan <issue>` skill |
 | 🟦 | Build | `/gimli:build <issue>` skill; runs unattended only for `risk:low` issues; hands on to `/gimli:test` |
-| 🟦 | Test | `/gimli:test <issue>` skill: runs the test commands and waits for CI, fixes failures within the change or returns them to Build |
+| 🟦 | Test | `/gimli:test <issue>` skill: uses CI's result for the test commands CI runs and runs the others, fixes failures within the change or returns them to Build |
 | 🟦 | Evidence | `/gimli:evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
 | 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
 | 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |

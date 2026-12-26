@@ -83,7 +83,7 @@ rejects a skill without the citation and a preamble without the section.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0012-ci-proves-what-ci-runs.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/installing.md`, `README.md`, `CLAUDE.md`, `skills/setup/SKILL.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write the ADR and its index row, and change the documents named in the
 design's "Where it lands". The Gimli block in `CLAUDE.md` is not touched.
