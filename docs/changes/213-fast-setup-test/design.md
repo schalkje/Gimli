@@ -35,7 +35,9 @@ when it finishes. Standard output is unchanged.
    group decides the total time. The parent still prints one line for the
    case, `ok` only when every part passed.
 3. **Workers in plain POSIX shell.** A fixed number of workers each take the
-   next free group, claimed with `mkdir`, so `wait -n` is not needed. The
+   next free group, so `wait -n` is not needed. A group is claimed by
+   creating a file with the shell's `set -C`, not with `mkdir`: that of
+   uutils, on Ubuntu 26.04, can succeed for two workers at once. The
    number is that of the cores, at most 12; `SETUP_TEST_JOBS` overrides it.
 4. **No silent loss.** The parent prints the results in the original order.
    A `FAIL` line, or a group that stops without writing its end marker,

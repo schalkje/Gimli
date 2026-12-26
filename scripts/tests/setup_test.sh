@@ -299,11 +299,20 @@ run_group() {
   ) > "$P/g$1/results"
 }
 
+# claim <number>: take the group, which only one worker can. The shell creates
+# the file itself and fails if it exists (set -C). mkdir is not safe for this:
+# that of uutils, on Ubuntu 26.04, can succeed for two workers at once.
+claim() {
+  [ ! -e "$P/claim$1" ] || return 1
+  (set -C; : > "$P/claim$1") 2> /dev/null
+}
+
 # worker: run the next group that no worker has taken, until none is left.
 worker() {
   _g=1
   while [ "$_g" -le "$N" ] && [ ! -e "$P/stop" ]; do
-    if [ ! -d "$P/g$_g" ] && mkdir "$P/g$_g" 2> /dev/null; then
+    if claim "$_g"; then
+      mkdir "$P/g$_g"
       run_group "$_g"
     fi
     _g=$((_g + 1))
