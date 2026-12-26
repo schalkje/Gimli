@@ -43,8 +43,11 @@ edit the same skills.
    supersedes point 2 of ADR 0007 for `risk:medium`.
 5. **An open objection.** Skills post under the owner's login, so an author
    check cannot tell them apart. A comment counts as a person's when its
-   author is no bot and its first line is not one of Gimli's headings or helper
-   lines (`## `, `Stage:`, `Risk:`, `Human approval:`, `Standing approval:`).
+   author is no bot and its first line is not one the skills write: a heading
+   `## Refine`, `## Plan`, `## Build`, `## Test`, `## Evidence`, `## AI review`,
+   `## Review`, `## Merge` or `## Retro`, alone or followed by a colon, or a
+   line starting `Stage:`, `Risk:`, `Human approval:` or `Standing approval:`.
+   Any other heading is a person's.
    When such a comment on the issue or pull request, made since the move to
    Plan, objects, asks for a change or asks a question that nothing after it
    settles, or a thumbs-down stands on the plan or the pull request, Merge
@@ -58,10 +61,13 @@ edit the same skills.
    `CLAUDE.md` is enough, so the fixture run in T9 records what happens.
 7. **Cleanup after a merge.** Merge removes the worktree and branch only when
    the pull request is `MERGED`, the branch tip equals the merged head, the
-   worktree is not the main one, `git status --porcelain` is empty, and no
-   ignored single file (such as `.env`) is in it. Ignored folders, such as
-   dependencies, do not count. Never `--force`. It runs from the main
-   worktree's root and does not update local `main`.
+   worktree is neither the main one nor the one the session started in, and
+   `git status --porcelain --ignored=matching` lists nothing but ignored
+   folders, such as dependencies; an ignored single file, such as `.env`,
+   keeps it. Never `--force`: the branch goes with
+   `git update-ref -d refs/heads/<branch> <merged head>`, which refuses a
+   branch that moved. It runs from the main worktree's root and does not
+   update local `main`.
 8. **A lesson its own author filed is accepted.** `/gimli:retro` files a
    lesson only after a person confirmed it. When the issue's author is the
    login running Refine, Refine does not ask again. A lesson from someone else
@@ -97,7 +103,7 @@ This section is the plan's Documentation entry.
 - `CLAUDE.md` and `templates/CLAUDE.gimli.md`: the merge rule.
 - `docs/changes/README.md`: the index row.
 - `skills/_shared/grilling.md`, `skills/_shared/preamble.md`, and the
-  `refine`, `plan`, `build`, `test`, `review` and `merge` skills.
+  `refine`, `plan`, `build`, `test`, `assess`, `review` and `merge` skills.
 - `scripts/tests/skills_test.sh`: the checks in the test design.
 
 ## Risks
