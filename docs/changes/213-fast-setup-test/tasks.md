@@ -89,7 +89,7 @@ be created. Write down the commands, so that T6 and T9 repeat them.
 - **Complexity:** high
 - **Owns:** `scripts/setup.sh`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Start fewer processes, mainly in the label loop, without changing behaviour
 (design decision 6). Compare with the baseline of T5 and report the time of
