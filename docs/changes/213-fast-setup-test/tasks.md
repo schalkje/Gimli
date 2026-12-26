@@ -73,7 +73,7 @@ says.
 - **Complexity:** medium
 - **Owns:** `docs/changes/213-fast-setup-test/evidence/baseline.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 With the scripts of `origin/main`, on Windows, record the duration of
 `setup_test.sh`, idle and under the AC1 load, and its sorted `ok` lines.
