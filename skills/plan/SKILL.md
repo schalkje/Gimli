@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Run the Plan stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:refine handing on after it moves the issue to Plan. Checks the issue is ready, inspects the codebase, drafts an implementation plan with a risk tier (for a large change, as a change folder), and only after confirmation posts it on the issue (for a change folder, after committing the folder and opening the draft pull request), applies the risk label, moves the issue to Build and hands on to /gimli:build; a risk:high or risk:critical plan waits for a human to acknowledge it.
+description: Run the Plan stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:refine handing on after it moves the issue to Plan. Checks the issue is ready, inspects the codebase, drafts an implementation plan with a risk tier (for a large change, as a change folder), posts it on the issue (at risk:low or risk:medium without a question, at risk:high or risk:critical once the user confirms; for a change folder, after committing the folder and opening the draft pull request), applies the risk label, moves the issue to Build and hands on to /gimli:build; a risk:high or risk:critical plan waits for a human to acknowledge it.
 argument-hint: <issue-number>
 ---
 
@@ -26,7 +26,7 @@ Classify the most recent comments from this skill:
 - `## Plan: draft` from a previous non-interactive run: start from it.
 - `## Plan: not ready`: the issue was already found unplannable. The
   preamble's duplicate guard decides in step 1 whether to say so again.
-- `## Plan` (a confirmed plan) with the issue still at `stage:plan`: this is
+- `## Plan` (a posted plan) with the issue still at `stage:plan`: this is
   either a high or critical plan waiting for acknowledgement, or an issue
   returned to Plan from a later stage. If a `Stage: … → plan` comment is
   newer than the newest `## Plan`, the issue was returned with a reason:
@@ -110,6 +110,13 @@ change, the patterns already in place that the change should follow, and the
 tests or checks that exist. Bounded: enough to name files and tests, not to
 implement. Use `Grep`, `Glob`, and `Read`.
 
+Check that Test will find its commands: after `git fetch origin`, read
+`git show origin/main:CLAUDE.md` by the rule of `/gimli:test` step 2, a
+level-2 `## Testing` heading (`### Testing` is not it) with a backticked
+command in its bullets. If that is missing, the plan says so and has a step
+that adds the section with the test commands you find in the repository. When
+you find none, the commands are a real choice: ask them as step 3 says.
+
 ## 2a. Choose the form of the plan
 
 Read "When a change gets a folder" in `${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md` and decide:
@@ -141,7 +148,7 @@ deleting it. Otherwise start from the templates in
 `${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md`.
 
 Write the draft folder in your scratchpad, not in the repository: Plan does
-not add a worktree or write repository files before the user confirms.
+not add a worktree or write repository files before step 5.
 A non-interactive run never creates a branch or writes files in the
 repository: its `## Plan: draft` comment carries the draft folder files
 inline instead.
@@ -175,8 +182,13 @@ criteria. Proof is a named test, check, or evidence item.
 One row per dimension in ${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md, then the test coverage
 adjustment, then:
 **Tier: `risk:<tier>`.** One or two sentences of justification. State the
-preliminary tier from the issue body and whether this confirms or changes
-it, and whether human acknowledgement is required before Build.
+preliminary tier from the issue body and whether this confirms or raises
+it, or keeps it over the lower tier you propose, and whether human
+acknowledgement is required before Build.
+
+### Decided without asking
+One bullet per decision you took instead of asking, with its reason. Leave
+the section out when there is none.
 ```
 
 When a change folder's spec delta adds or modifies scenarios, its `tasks.md`
@@ -202,17 +214,22 @@ As above.
 
 ### Risk assessment
 As above.
+
+### Decided without asking
+As above.
 ```
+
+Slow checks: a check you expect to take longer than 10 minutes has its
+expected duration in its Tests row. Plan a baseline above that limit, a run
+of the check on the old behaviour, only when an acceptance criterion requires
+it.
 
 Tier rules:
 
 - Score the dimensions yourself; do not copy the preliminary tier.
-- If your tier is **lower** than the preliminary tier, say so plainly. The
-  preliminary tier was set by a person during Refine, and
-  `${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md` says lowering a human-set tier needs that
-  person's agreement: in an interactive session ask the confirming user
-  whether they agree and record the answer; in a non-interactive session
-  keep the preliminary tier in the draft and flag the proposed lower tier.
+- Never lower a tier a person set, such as the preliminary tier. If your tier
+  is **lower**, keep the higher one and record yours as a proposal in the
+  justification, without a question.
 - If your tier is **higher**, use yours and explain what raised it.
 
 Documentation entry (in the comment, or in `design.md` for a change folder):
@@ -226,23 +243,25 @@ treats each named document as a step.
 Write `None, because <reason>` only when no covered document describes what
 the change alters; a bare `None` does not meet the Plan exit criteria.
 
-Decide in the draft every design question that has a clear default, and
-say what you decided; facts are looked up, not asked. A decision that is
-genuinely the user's and changes the shape of the plan is asked before you
-draft, by the method in `../_shared/grilling.md`, relative to this skill's
-base directory; show no draft while one is open. In a non-interactive run,
-list such decisions in the `## Plan: draft` comment as numbered questions,
-each with your recommended answer.
+Settle the open decisions before you draft, by the method in
+`../_shared/grilling.md`, relative to this skill's base directory: ask the
+real choices, show no draft while one is open, and list what you decided
+yourself under `Decided without asking`. In a non-interactive run, list the
+real choices in the `## Plan: draft` comment as numbered questions, each with
+your recommended answer.
 
-## 4. Confirm, or post the draft and stop
+## 4. Confirm at high or critical, or post the draft and stop
 
-- **Interactive:** show the complete draft, and for a change folder the
-  draft folder's files from step 2a, and ask for confirmation. For a change
-  folder, say which branch applying it commits to and pushes, and whether it
-  opens a draft pull request or uses the existing one. Do not commit, push, post, change a label, or
-  move the stage until the user confirms. If they
-  ask for changes, revise and show again. The user may override the tier;
-  record the override and its reason in the justification.
+- **Interactive, `risk:low` or `risk:medium`:** go on to step 5 in the same
+  turn, without a question.
+- **Interactive, `risk:high` or `risk:critical`:** show the complete draft,
+  and for a change folder the draft folder's files from step 2a, and ask for
+  confirmation. For a change folder, say which branch applying it commits to
+  and pushes, and whether it opens a draft pull request or uses the existing
+  one. Do not commit, push, post, change a label, or move the stage until the
+  user confirms. If they ask for changes, revise and show again. The user
+  may override the tier; record the override and its reason in the
+  justification.
 - **Non-interactive:** apply the preamble's duplicate guard for the heading
   `## Plan: draft`. If it allows posting, save the draft to a file in your
   scratchpad and post it with `gh issue comment <n> --body-file <path>` under
@@ -250,7 +269,7 @@ each with your recommended answer.
 
 ## 5. Apply
 
-Once confirmed, save the final plan to a file in your scratchpad and apply it
+Save the final plan to a file in your scratchpad and apply it
 in this order. For a change folder, first bring the branch and pull request
 up to date. Each step checks whether it is already done, so a rerun after a
 failure repeats this list and skips what earlier runs completed:
@@ -301,6 +320,6 @@ completed; the next run repeats them and skips what is done. Then:
 
 Tell the user: the issue link, the plan comment link, for a change folder the
 branch and draft pull request, the tier and whether it changed from the
-preliminary one, the stage the issue is now at, and whether you handed on to
-`/gimli:build <n>` or what the issue is waiting for (a human acknowledgement, or
-an interactive run).
+preliminary one, what you decided without asking, the stage the issue is now
+at, and whether you handed on to `/gimli:build <n>` or what the issue is
+waiting for (a human acknowledgement, or an interactive run).

@@ -1,6 +1,6 @@
 ---
 name: refine
-description: Run the Refine stage of the Gimli lifecycle on a GitHub issue. Started by the user. Reads the issue, first asks whether a `lesson` issue elevates the framework and closes a declined one, reports gaps against the work item template, asks the user about them by the shared grilling method, drafts the refined body, and only after confirmation writes it back, moves the issue to the Plan stage and hands on to /gimli:plan.
+description: Run the Refine stage of the Gimli lifecycle on a GitHub issue. Started by the user. Reads the issue, first asks whether a `lesson` issue somebody else filed elevates the framework and closes a declined one, reports gaps against the work item template, asks the user only the real choices among them by the shared grilling method, drafts the refined body, writes it back (at a preliminary tier of Low or Medium without a question, at High or Critical once the user confirms), moves the issue to the Plan stage and hands on to /gimli:plan.
 argument-hint: <issue-number>
 ---
 
@@ -8,7 +8,8 @@ argument-hint: <issue-number>
 
 You are running the **Refine** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Refine is a
 conversation, not a rewrite: the goal is to leave the issue sufficiently
-defined for Plan, with the user's decisions recorded, not yours.
+defined for Plan, with the user's decisions recorded, and yours listed where
+the user can object.
 
 The section list comes from `.github/ISSUE_TEMPLATE/work-item.yml` and the
 exit criteria from the Refine stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Read both before
@@ -32,9 +33,19 @@ before the gap report: decide whether it elevates the framework, that is,
 whether it is true to the vision in the README and general beyond the
 repository it came from.
 
-- **Interactive:** ask that one question with `AskUserQuestion`, before any
-  other question and any write, with your recommendation and its reason as
-  the first option.
+First compare the issue's author with the login running this skill:
+
+```sh
+gh issue view <n> --json author --jq .author.login
+gh api user --jq .login
+```
+
+- **The same login:** the lesson was accepted when it was filed. Do not ask,
+  in either mode; continue at step 1. The step 5 stage note starts with
+  `Lesson accepted when it was filed.`
+- **Another login, interactive:** ask that one question with
+  `AskUserQuestion`, before any other question and any write, with your
+  recommendation and its reason as the first option.
   - **Accepted:** continue at step 1 as for any issue. The step 5 stage note
     starts with `Lesson accepted.`
   - **Declined:** the user gives the reason; if they did not, ask for it.
@@ -49,8 +60,8 @@ repository it came from.
     ```
 
     Hand on to nothing; go to the report (step 6).
-- **Non-interactive:** step 1's comment puts this question first, with your
-  recommended answer.
+- **Another login, non-interactive:** step 1's comment puts this question
+  first, with your recommended answer.
 
 ## 1. Gap report, before any question
 
@@ -66,14 +77,15 @@ exit criteria), or **missing**. Judge against the exit criteria:
 
 Show the gap report to the user as a short table. Then:
 
-- **Every section complete:** say so and propose moving to Plan. In an
-  interactive session, on the user's agreement, skip straight to the
-  `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` call in step 5 and leave the body untouched.
+- **Every section complete, interactive session:** say so. At Low or Medium,
+  or at High or Critical once the user agrees to move to Plan, skip straight
+  to the `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` call in step 5 and leave the body untouched.
 - **Non-interactive session:** apply the preamble's duplicate guard for the
-  heading `## Refine: proposals`. If it allows posting, post the gap report
-  and the open decisions as numbered questions, each with your recommended
-  answer (for a lesson, the question of step 0a first), as one comment under
-  that heading.
+  heading `## Refine: proposals`. If it allows posting, post the gap report,
+  the open real choices (`../_shared/grilling.md`) as numbered questions, each
+  with your recommended answer (step 0a's question first, if it applies), and
+  the other decisions with their reasons under `Decided without asking`, as
+  one comment under that heading.
   Either way, stop here. Do not edit the body or move the stage.
 - Otherwise continue.
 
@@ -89,22 +101,23 @@ considerations section. Keep this short; you are refining, not planning.
 Read `../_shared/grilling.md`, relative to this skill's base directory, and
 follow it for the gaps:
 
-- The decisions are the gaps only the user can settle. The ones that change
-  the shape of the work (goal, scope, acceptance criteria) are usually the
-  first frontier; the rest often hang on them.
+- Ask only the gaps that are real choices. The ones that change the shape of
+  the work (goal, scope, acceptance criteria) are usually the first frontier;
+  the rest often hang on them. Step 4 lists what you decided instead.
 - A gap the code or an existing doc answers is not a question: state the
   answer as a proposal, with where you found it.
 - Step 4 waits until the frontier is empty.
 - If the issue is too large for one pull request, say so and propose a split:
-  what stays in this issue and what becomes new issues. Only after the user
-  agrees, create each new issue with the template's title prefix and a body
-  that carries every template heading, with a link back to the parent:
+  what stays in this issue and what becomes new issues. Ask this at every
+  tier. Only after the user agrees, create each new issue with the template's
+  title prefix and a body that carries every template heading, with a link
+  back to the parent:
 
   ```sh
   gh issue create --title "[Work item]: <title>" --label stage:refine --body-file <path>
   ```
 
-## 4. Draft, then confirm
+## 4. Draft, and confirm at High or Critical
 
 Write the full refined body using the headings you read from the template, as
 `### <Label>` in template order, with the Scope section's **In scope** and
@@ -112,13 +125,24 @@ Write the full refined body using the headings you read from the template, as
 one per criterion.
 
 Keep the user's wording where it was good; tighten where it was vague. Keep
-any content that sits outside the template sections. Show the complete draft
-and ask for confirmation. **Do not write to the issue until the user
-confirms.** If they ask for changes, revise and show again.
+any content that sits outside the template sections. End the body, after the
+template sections, with `### Decided without asking`: one bullet per decision
+you took instead of asking, with its reason. Leave it out when there is none.
+
+Never lower a preliminary tier the body already has, also when the scope got
+smaller: keep it and list the lower tier you propose under
+`### Decided without asking`.
+
+Then, by the preliminary tier in the draft:
+
+- **Low or Medium:** go on to step 5 in the same turn, without a question.
+- **High or Critical:** show the complete draft and ask for confirmation.
+  **Do not write to the issue until the user confirms.** If they ask for
+  changes, revise and show again.
 
 ## 5. Write back and move the stage
 
-Once confirmed, save the body to a file in your scratchpad and apply it:
+Save the body to a file in your scratchpad and apply it:
 
 ```sh
 gh issue edit <n> --body-file <path-to-draft>
@@ -128,8 +152,8 @@ gh issue edit <n> --body-file <path-to-draft>
 The note should say what the conversation decided, for example which scope
 items were cut or which criteria were added, so the Plan stage can see it
 without diffing the body. If the body was already complete and left
-untouched, say so in the note. For an accepted lesson (step 0a), the note
-starts with `Lesson accepted.`
+untouched, say so in the note. For a lesson, the note starts with the words
+step 0a gives.
 
 If `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` posted the `Stage: refine → plan` comment, hand on:
 invoke the Skill tool with skill `gimli:plan` and arguments `<n>`, the number
@@ -139,6 +163,7 @@ never moves the stage, so it never hands on.
 ## 6. Report
 
 Tell the user: the issue link, the stage it is now at, the decisions recorded,
-and any new issues created by a split. For a declined lesson, say it was
-closed as not planned and why. Say that you handed on to `/gimli:plan <n>`,
-or, if the stage was not moved, that nothing was handed on.
+what you decided without asking, and any new issues created by a split. For a
+declined lesson, say it was closed as not planned and why. Say that you
+handed on to `/gimli:plan <n>`, or, if the stage was not moved, that nothing
+was handed on.

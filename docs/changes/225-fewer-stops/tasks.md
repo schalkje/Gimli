@@ -53,7 +53,7 @@ Write `test-design.md`. Text checks in `skills_test.sh` cover what a skill must 
 - **Complexity:** high
 - **Owns:** `skills/_shared/grilling.md`, `skills/refine/SKILL.md`, `skills/plan/SKILL.md`
 - **Covers:** SKILL-1.4, SKILL-12.1, SKILL-12.2, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
-- **Status:** todo
+- **Status:** done
 
 Design decisions 1, 2, 8, 9 and 10. Update both descriptions. Keep the high and critical paths word for word where possible.
 
