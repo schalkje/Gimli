@@ -7,7 +7,8 @@
 # are in docs/changes/65-traceability/test-design.md and, for TRACE-1.7, 1.8,
 # 3.1, 3.4, 5.4 b, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
 # The cases for TRACE-1.7 i to o, 1.8 and 2.3 f are in
-# docs/changes/71-trace-skips/test-design.md. Two hooks force the skips of
+# docs/changes/71-trace-skips/test-design.md, and for TRACE-4.4 in
+# docs/changes/213-fast-setup-test/test-design.md. Two hooks force the skips of
 # TRACE-1.8, both unset by default:
 #   TRACE_TEST_NO_LOCALE=1       find no locale, so 1.8 a and b print skip lines
 #   TRACE_TEST_NO_SYSTEM_SORT=1  find no system sort, so 1.8 d prints a skip line
@@ -301,6 +302,23 @@ check_err_is() {
   else
     not_ok "$1: standard error was '$(cat "$TMP/err")'"
   fi
+}
+
+# check_errs <label> <expected> [file]: the whole standard error of the last
+# run (or the file) is exactly the expected lines, nothing at all when they are
+# empty, after a well-formed duration in a finished line is replaced by N.
+check_errs() {
+  _fin='^\(trace\.sh: \[[0-9]*\/[0-9]*\] .* finished in \)'
+  sed -e "s/$_fin[0-9] s\$/\\1N s/" -e "s/$_fin[1-9][0-9]* s\$/\\1N s/" "${3:-$TMP/err}" > "$TMP/errs.got"
+  if [ -n "$2" ]; then
+    printf '%s\n' "$2"
+  fi > "$TMP/errs.exp"
+  if cmp -s "$TMP/errs.got" "$TMP/errs.exp"; then
+    ok "$1"
+    return 0
+  fi
+  not_ok "$1: standard error was '$(tr '\n' '|' < "$TMP/errs.got")', expected '$(tr '\n' '|' < "$TMP/errs.exp")'"
+  return 1
 }
 
 # check_line <label> <file> <line>: the file holds the line as a whole line.
@@ -791,11 +809,8 @@ fx 23f
 mkspec a "CAP-1.1|not yet: r"
 mktest a_test.sh "echo 'skip CAP-1.1: a, no locale found'" "echo 'ok   locale picker: c, the locale picker rejects C and POSIX'" 'exit 0'
 chk "TRACE-2.3: f, a skip line and a locale picker line are not checks" 0 "CAP-1.1 not-yet r"
-if [ ! -s "$TMP/err" ]; then
-  ok "TRACE-2.3: f, nothing on standard error"
-else
-  not_ok "TRACE-2.3: f, standard error was '$(cat "$TMP/err")'"
-fi
+check_errs "TRACE-2.3: f, only progress lines on standard error" \
+  "$(lines 'trace.sh: [1/1] a_test.sh started' 'trace.sh: [1/1] a_test.sh finished in N s')"
 
 # ---- TRACE-3.1: Evidence
 
@@ -1056,10 +1071,11 @@ mkcheck b_test.sh 0 "ok OTH-1.1"
 chk "TRACE-4.3: a, a test file that exits non-zero fails the run" 1 "CAP-1.1 not-yet r"
 check_err "TRACE-4.3: a, standard error names the file and status" "trace.sh: a_test.sh exited 3"
 check_err "TRACE-4.3: a, followed by the end of its standard error" "  setup broke"
-if grep -q b_test.sh "$TMP/err"; then
-  not_ok "TRACE-4.3: b, a passing file is not named: $(cat "$TMP/err")"
+# Both failure messages start so; a progress line does not.
+if grep -F -q 'trace.sh: b_test.sh ' "$TMP/err"; then
+  not_ok "TRACE-4.3: b, a passing file is not reported as failing: $(cat "$TMP/err")"
 else
-  ok "TRACE-4.3: b, a passing file is not named"
+  ok "TRACE-4.3: b, a passing file is not reported as failing"
 fi
 
 fx 43c
@@ -1067,6 +1083,122 @@ mkspec a "CAP-1.1|not yet: r"
 mktest a_test.sh "echo 'FAIL NOPE-1.1: x'" "echo 'FAIL CAP-1.1 : x'" 'exit 0'
 chk "TRACE-4.3: c, a FAIL line no scenario takes still fails the run" 1 "CAP-1.1 not-yet r"
 check_err "TRACE-4.3: c, standard error names the file" "trace.sh: a_test.sh printed a FAIL line but exited 0"
+
+# ---- TRACE-4.4: Progress per test file
+
+# progress <i> <n> <file>: the two progress lines of one test file.
+progress() {
+  lines "trace.sh: [$1/$2] $3 started" "trace.sh: [$1/$2] $3 finished in N s"
+}
+
+# secs <i> <n> <file>: the duration in that file's finished line, or nothing.
+secs() {
+  sed -n "s/^trace\\.sh: \\[$1\\/$2\\] $3 finished in \\([0-9][0-9]*\\) s\$/\\1/p" "$TMP/err"
+}
+
+fx 44a
+mkspec a CAP-1.1 CAP-1.2
+mkcheck a_test.sh 0 "ok CAP-1.1"
+mktest b_test.sh "echo 'FAIL CAP-1.2: broken'" 'echo boom >&2' 'exit 1'
+chk "TRACE-4.4: a, standard output holds only the scenario lines" 1 "$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 failing b_test.sh')"
+check_errs "TRACE-4.4: a, a started and a finished line for each file, the failing one too" \
+  "$(progress 1 2 a_test.sh; progress 2 2 b_test.sh; lines 'trace.sh: b_test.sh exited 1' '  boom')"
+check_nocr "TRACE-4.4: a, no carriage return on standard error"
+
+# Each test file keeps what standard error holds while it runs.
+fx 44b
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh "cat '$TMP/err' > \"\$0.seen\"" 'exit 0'
+mktest b_test.sh "cat '$TMP/err' > \"\$0.seen\"" 'exit 0'
+chk "TRACE-4.4: b, both files run" 0 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: b, the started line is written before the file runs" \
+  'trace.sh: [1/2] a_test.sh started' "$T/a_test.sh.seen"
+check_errs "TRACE-4.4: b, a file's finished line is written before the next file runs" \
+  "$(progress 1 2 a_test.sh; lines 'trace.sh: [2/2] b_test.sh started')" "$T/b_test.sh.seen"
+
+fx 44c
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh 'sleep 3' 'exit 0'
+mktest b_test.sh 'exit 0'
+chk "TRACE-4.4: c, a slow file and a quick one run" 0 "CAP-1.1 not-yet r"
+_sa=$(secs 1 2 a_test.sh)
+_sb=$(secs 2 2 b_test.sh)
+if [ -n "$_sa" ] && [ "$_sa" -ge 3 ] && [ "$_sa" -le 59 ] && [ -n "$_sb" ] && [ "$_sb" -le 2 ]; then
+  ok "TRACE-4.4: c, each duration is that file's own, in seconds"
+else
+  not_ok "TRACE-4.4: c, each duration is that file's own, in seconds: got '$_sa' and '$_sb' in '$(cat "$TMP/err")'"
+fi
+
+fx 44d
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh 'exit 0'
+mktest B_test.sh 'exit 0'
+mktest "c d_test.sh" 'exit 0'
+mktest helper.sh 'exit 0'
+mktest sub/e_test.sh 'exit 0'
+chk "TRACE-4.4: d, the run passes" 0 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: d, byte order, only the test files counted, a space in a name kept" \
+  "$(progress 1 3 B_test.sh; progress 2 3 a_test.sh; progress 3 3 'c d_test.sh')"
+
+fx 44e
+mkspec a "CAP-1.1|not yet: r"
+_want=
+for _i in 1 2 3 4 5 6 7 8 9 10; do
+  _n=t$(printf '%02d' "$_i")_test.sh
+  mktest "$_n" 'exit 0'
+  _want=$_want${_want:+$NL}$(progress "$_i" 10 "$_n")
+done
+chk "TRACE-4.4: e, ten files run" 0 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: e, places 1 to 10 in order, with no padding" "$_want"
+
+fx 44f
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh "echo 'FAIL NOPE-1.1: x'" 'exit 0'
+mktest b_test.sh 'exit 3'
+chk "TRACE-4.4: f, two failing files fail the run" 1 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: f, finished comes before the message about the file" \
+  "$(progress 1 2 a_test.sh; lines 'trace.sh: a_test.sh printed a FAIL line but exited 0'; progress 2 2 b_test.sh; lines 'trace.sh: b_test.sh exited 3')"
+
+fx 44g
+mkspec a "CAP-1.1|not yet: r"
+echo '#### Scenario CAP-1.2 S' >> "$S/a/spec.md"
+mktest a_test.sh "echo 'trace.sh: [9/9] x_test.sh started' >&2" 'exit 0'
+chk "TRACE-4.4: g, a malformed heading fails the run" 1 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: g, a passing file's error text is not shown, the heading message comes last" \
+  "$(progress 1 1 a_test.sh; lines "trace.sh: $S/a/spec.md:13: not a scenario heading: #### Scenario CAP-1.2 S")"
+
+fx 44h
+mkspec a "CAP-1.1|not yet: r"
+chk "TRACE-4.4: h, an empty tests folder" 0 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: h, no test file, no progress line" ""
+
+fx 44i
+mkspec a "CAP-1.1|not yet: r"
+mktest helper.sh 'exit 0'
+mktest x_test.txt 'exit 0'
+chk "TRACE-4.4: i, a tests folder with other files only" 0 "CAP-1.1 not-yet r"
+check_errs "TRACE-4.4: i, no test file, no progress line" ""
+
+fx 44j
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh ': > "$0.ran"' 'exit 0'
+PT=$(cd "$T" && pwd -P)
+run_with "$PT" "$S" "$T"
+check_last "TRACE-4.4: j, a refused run exits 2 with no output" 2 ""
+check_errs "TRACE-4.4: j, a refused run writes only the refusal" "trace.sh: already running the tests in $PT"
+check_no_file "TRACE-4.4: j, no test file was run" "$T/a_test.sh.ran"
+
+# k, trial break: the standard error check must fail when a line is missing.
+fx 44k
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh 'exit 0'
+mktest b_test.sh 'exit 0'
+run_with "" "$S" "$T"
+if (check_errs "trial-break: inner" "$(progress 1 2 a_test.sh; lines 'trace.sh: [2/2] b_test.sh started')") > /dev/null; then
+  not_ok "trial-break: the standard error check passed with a finished line missing"
+else
+  ok "trial-break: the standard error check fails with a finished line missing"
+fi
 
 # ---- TRACE-5.1: Other folders
 

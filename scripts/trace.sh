@@ -25,6 +25,9 @@
 # folders (physical paths), one per line, compared as folders (test -ef), not
 # as text; a folder path that holds a newline is not supported. The rules are
 # in docs/specs/traceability/spec.md; scripts/tests/trace_test.sh checks them.
+# Standard error gets a line when each test file starts and another when it
+# finishes: "trace.sh: [<i>/<n>] <test file> started" and
+# "... finished in <s> s".
 
 set -eu
 
@@ -183,9 +186,20 @@ for f in "$TESTS"/*_test.sh; do
   [ -e "$f" ] || continue
   printf '%s\n' "$f"
 done | csort > "$WORK/testlist"
+# BSD wc pads its number with spaces; the arithmetic drops them.
+n=$(($(wc -l < "$WORK/testlist")))
+i=0
 while IFS= read -r f; do
+  i=$((i + 1))
+  progress="trace.sh: [$i/$n] $(basename "$f")"
+  printf '%s started\n' "$progress" >&2
+  t0=$(date +%s)
   st=0
   TRACE_RUNNING=$RUNNING sh "$f" > "$WORK/out" 2> "$WORK/err" < /dev/null || st=$?
+  secs=$(($(date +%s) - t0))
+  # The clock can step back during a run.
+  [ "$secs" -ge 0 ] || secs=0
+  printf '%s finished in %s s\n' "$progress" "$secs" >&2
   if [ "$st" -ne 0 ]; then
     BAD=1
     echo "trace.sh: $(basename "$f") exited $st" >&2

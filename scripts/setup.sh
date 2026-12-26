@@ -24,7 +24,14 @@
 
 set -eu
 
-HERE=$(dirname "$0")
+# Git Bash on Windows emulates fork, so every $( ), pipe element and program
+# costs tens of milliseconds there. What the shell can do itself, it does here,
+# and functions that run often set a variable instead of printing.
+
+case $0 in
+  */*) HERE=${0%/*} ;;
+  *) HERE=$(dirname "$0") ;; # also C:\...\setup.sh in Git Bash
+esac
 . "$HERE/lib.sh"
 
 PLUGIN=$(cd "$HERE/.." && pwd)
@@ -50,24 +57,33 @@ json_version() {
   _j=$(tr -d '\r\n' < "$1")
   _j=${_j#*\{}
   _j=${_j%\}*}
-  while :; do
-    _n=$(printf '%s' "$_j" | sed 's/{[^{}]*}//g')
-    if [ "$_n" = "$_j" ]; then
-      break
-    fi
-    _j=$_n
-  done
-  printf '%s' "$_j" | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+  printf '%s\n' "$_j" | sed -n -e ':a' -e 's/{[^{}]*}//g' -e 'ta' \
+    -e 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
 }
 
-# common_dir <dir>: the physical path of the git common directory of the
-# repository whose top level is <dir>; nothing if <dir> is not a top level.
+# common_dir <dir>: set _common to the physical path of the git common
+# directory of the repository whose top level is <dir>, to nothing if <dir> is
+# not a top level. Changes the working directory: call it in a subshell.
 common_dir() {
-  _top=$(cd "$1" && git rev-parse --show-toplevel 2>/dev/null) || return 0
-  [ "$(cd "$_top" && pwd -P)" = "$(cd "$1" && pwd -P)" ] || return 0
-  _gcd=$(cd "$1" && git rev-parse --git-common-dir 2>/dev/null) || return 0
-  (cd "$1" && cd "$_gcd" && pwd -P)
+  _common=''
+  cd -P "$1" || return 0
+  _dirs=$(git rev-parse --show-toplevel --git-common-dir 2>/dev/null) || return 0
+  [ "${_dirs%"$NL"*}" -ef . ] || return 0
+  cd -P "${_dirs##*"$NL"}" && _common=$PWD
 }
+
+# is_gimli <dir>: succeed if <dir> is the plugin's folder, or if both are top
+# levels of one repository, which has several when it has linked worktrees.
+# Folders are compared by identity (test -ef), not by their spelling, so a path
+# in another letter case on a case-insensitive filesystem is caught too.
+is_gimli() (
+  [ ! "$1" -ef "$PLUGIN" ] || exit 0
+  common_dir "$PLUGIN"
+  [ -n "$_common" ] || exit 1
+  _self=$_common
+  common_dir "$1"
+  [ -n "$_common" ] && [ "$_self" -ef "$_common" ]
+)
 
 # --- Checks. Nothing is written and gh is not called before they pass. ---
 
@@ -105,7 +121,12 @@ else
     exit 2
   fi
   VERSION=$(json_version "$PJ")
-  if ! printf '%s\n' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+  case $VERSION in
+    *[!0-9.]*|.*|*.|*..*|*.*.*.*) _ok='' ;;
+    *.*.*) _ok=1 ;;
+    *) _ok='' ;;
+  esac
+  if [ -z "$_ok" ]; then
     echo "$PROG: .claude-plugin/plugin.json has no version of the form <n>.<n>.<n> (found '$VERSION'); give --ref <tag>" >&2
     exit 2
   fi
@@ -120,10 +141,7 @@ fi
 
 # Gimli's own workflows run its in-tree scripts and are not the templates, so
 # setup refuses the repository it comes from, a linked worktree included.
-SELF=$(common_dir "$PLUGIN") || SELF=''
-TARGET=$(common_dir "$TOP") || TARGET=''
-if [ "$(cd "$TOP" && pwd -P)" = "$(cd "$PLUGIN" && pwd -P)" ] ||
-   { [ -n "$SELF" ] && [ "$SELF" = "$TARGET" ]; }; then
+if is_gimli "$TOP" > /dev/null; then
   echo "$PROG: $TOP is the Gimli repository itself; run setup in the repository you want to set up" >&2
   exit 2
 fi
@@ -143,26 +161,49 @@ fail() {
   FAILED=1
 }
 
-# Text is carried in variables with an "x" after it, so that command
-# substitution keeps its final newlines; write drops the "x".
+# Text is carried in variables with its final newlines. Where a command
+# substitution makes it, an "x" is printed after the text, because the
+# substitution would drop those newlines, and taken off again.
 
-# plain <file>: the file without carriage returns.
-plain() {
-  tr -d '\r' < "$1"
-  echo x
+# replace <text> <old> <new>: set REPLACED to the text with every <old> replaced.
+replace() {
+  REPLACED=''
+  _rest=$1
+  while :; do
+    case $_rest in
+      *"$2"*)
+        REPLACED=$REPLACED${_rest%%"$2"*}$3
+        _rest=${_rest#*"$2"} ;;
+      *) break ;;
+    esac
+  done
+  REPLACED=$REPLACED$_rest
 }
 
-# render <file> <ref>: the file without carriage returns, every
-# __GIMLI_REF__ replaced by <ref>.
-render() {
-  tr -d '\r' < "$1" | sed "s|__GIMLI_REF__|$2|g"
-  echo x
+# load <file> [<ref>]: set TEXT to the file without carriage returns, every
+# __GIMLI_REF__ replaced by <ref> if one is given. Fails, with TEXT empty, if
+# the file cannot be read.
+load() {
+  TEXT=''
+  _end=$NL
+  while [ -n "$_end" ]; do
+    # read fails on the text after the last newline, which it still sets.
+    IFS= read -r _line || _end=''
+    replace "$_line" "$CR" ''
+    if [ -n "${2:-}" ]; then
+      replace "$REPLACED" __GIMLI_REF__ "$2"
+    fi
+    TEXT=$TEXT$REPLACED$_end
+  done < "$1"
 }
 
-# write <file> <text>: write <text> without its "x"; fail quietly.
+# write <file> <text>: fail quietly.
 write() {
-  mkdir -p "$(dirname "$1")" 2>/dev/null || return 1
-  (printf '%s' "${2%x}" > "$1") 2>/dev/null
+  _dir=${1%/*}
+  if [ ! -d "$_dir" ]; then
+    mkdir -p "$_dir" 2>/dev/null || return 1
+  fi
+  { printf '%s' "$2" > "$1"; } 2>/dev/null
 }
 
 # put <item> <text>: bring the file <item> under the top level to <text>.
@@ -170,7 +211,7 @@ write() {
 put() {
   _f=$TOP/$1
   if [ -f "$_f" ]; then
-    if [ "$(plain "$_f")" = "$2" ]; then
+    if load "$_f" && [ "$TEXT" = "$2" ]; then
       item "$1" unchanged
       return 0
     fi
@@ -201,56 +242,73 @@ source_ok() {
 set +f
 for _src in "$PLUGIN"/.github/ISSUE_TEMPLATE/*; do
   [ -f "$_src" ] || continue
-  put ".github/ISSUE_TEMPLATE/${_src##*/}" "$(plain "$_src")"
+  if load "$_src" 2>/dev/null; then
+    put ".github/ISSUE_TEMPLATE/${_src##*/}" "$TEXT"
+  else
+    fail ".github/ISSUE_TEMPLATE/${_src##*/}" "cannot read $_src"
+  fi
 done
 set -f
 if source_ok .github/PULL_REQUEST_TEMPLATE.md "$PLUGIN/.github/PULL_REQUEST_TEMPLATE.md"; then
-  put .github/PULL_REQUEST_TEMPLATE.md "$(plain "$PLUGIN/.github/PULL_REQUEST_TEMPLATE.md")"
+  load "$PLUGIN/.github/PULL_REQUEST_TEMPLATE.md" || :
+  put .github/PULL_REQUEST_TEMPLATE.md "$TEXT"
 fi
 
 # The workflows, with the ref filled in.
 set +f
 for _src in "$PLUGIN"/templates/workflows/*; do
   [ -f "$_src" ] || continue
-  put ".github/workflows/${_src##*/}" "$(render "$_src" "$REF")"
+  if load "$_src" "$REF" 2>/dev/null; then
+    put ".github/workflows/${_src##*/}" "$TEXT"
+  else
+    fail ".github/workflows/${_src##*/}" "cannot read $_src"
+  fi
 done
 set -f
 
 # The labels. A label of the same name in any letter case matches; an
 # existing label is never edited.
-label_color() {
-  case $1 in
-    stage:refine) echo 0E8A16 ;;
-    stage:plan) echo 1D76DB ;;
-    stage:build) echo 5319E7 ;;
-    stage:test) echo FBCA04 ;;
-    stage:evidence) echo F9D0C4 ;;
-    stage:assess) echo D4C5F9 ;;
-    stage:review) echo 0052CC ;;
-    stage:merge) echo 006B75 ;;
-    risk:low) echo C2E0C6 ;;
-    risk:medium) echo FEF2C0 ;;
-    risk:high) echo F9A86C ;;
-    risk:critical) echo B60205 ;;
-    *) echo 0E8A16 ;;
-  esac
-}
 
-label_description() {
+# label_look <label>: set _color and _description.
+label_look() {
   case $1 in
-    stage:*) echo "Lifecycle stage: ${1#stage:}" ;;
-    risk:*) echo "Risk tier: ${1#risk:}" ;;
-    *) echo "A lesson to feed back into the Gimli lifecycle" ;;
+    stage:refine) _color=0E8A16 ;;
+    stage:plan) _color=1D76DB ;;
+    stage:build) _color=5319E7 ;;
+    stage:test) _color=FBCA04 ;;
+    stage:evidence) _color=F9D0C4 ;;
+    stage:assess) _color=D4C5F9 ;;
+    stage:review) _color=0052CC ;;
+    stage:merge) _color=006B75 ;;
+    risk:low) _color=C2E0C6 ;;
+    risk:medium) _color=FEF2C0 ;;
+    risk:high) _color=F9A86C ;;
+    risk:critical) _color=B60205 ;;
+    *) _color=0E8A16 ;;
+  esac
+  case $1 in
+    stage:*) _description="Lifecycle stage: ${1#stage:}" ;;
+    risk:*) _description="Risk tier: ${1#risk:}" ;;
+    *) _description="A lesson to feed back into the Gimli lifecycle" ;;
   esac
 }
 
 if HAVE=$(gh label list --limit 1000 --json name --jq '.[].name' < /dev/null); then
-  HAVE=$(printf '%s\n' "$HAVE" | tr '[:upper:]' '[:lower:]')
+  case $HAVE in
+    *[A-Z]*) HAVE=$(printf '%s\n' "$HAVE" | tr '[:upper:]' '[:lower:]') ;;
+  esac
+  replace "$HAVE" "$CR" ''
+  HAVE=$REPLACED
   for _l in $LABELS; do
-    if printf '%s\n' "$HAVE" | grep -qxF "$_l"; then
-      item "label $_l" unchanged
-    elif _err=$(gh label create "$_l" --color "$(label_color "$_l")" \
-        --description "$(label_description "$_l")" < /dev/null 2>&1 >/dev/null); then
+    label_look "$_l"
+    # One name per line; quoted, so that a name is never taken as a pattern.
+    case $NL$HAVE$NL in
+      *"$NL$_l$NL"*)
+        item "label $_l" unchanged
+        continue ;;
+    esac
+    if _err=$(gh label create "$_l" --color "$_color" \
+        --description "$_description" < /dev/null 2>&1 >/dev/null); then
       item "label $_l" created
     else
       fail "label $_l" "${_err:-gh label create failed}"
@@ -307,7 +365,8 @@ has_entries() {
 settings() {
   _f=$TOP/$SETTINGS
   source_ok "$SETTINGS" "$STPL" || return 0
-  _new=$(render "$STPL" "$REF")
+  load "$STPL" "$REF"
+  _new=$TEXT
   if [ ! -e "$_f" ]; then
     put "$SETTINGS" "$_new"
     return 0
@@ -316,13 +375,17 @@ settings() {
     fail "$SETTINGS" "$_f exists and is not a file"
     return 0
   fi
-  _cur=$(plain "$_f")
+  if ! load "$_f" 2>/dev/null; then
+    fail "$SETTINGS" "cannot read $_f"
+    return 0
+  fi
+  _cur=$TEXT
   if [ "$_cur" = "$_new" ]; then
     item "$SETTINGS" unchanged
     return 0
   fi
   _old=$(settings_ref "$STPL" "$_f")
-  if ref_ok "$_old" && [ "$(render "$STPL" "$_old")" = "$_cur" ]; then
+  if ref_ok "$_old" && load "$STPL" "$_old" && [ "$TEXT" = "$_cur" ]; then
     put "$SETTINGS" "$_new"
     return 0
   fi
@@ -333,12 +396,13 @@ settings() {
   # A file of the owner's own, or one the claude CLI wrote, with the Gimli
   # entries at another ref and one "ref" key: move only that ref (INSTALL-3.3).
   if has_entries "$_f" any && [ "$(tr -d '\r\n' < "$_f" | grep -o '"ref"[[:space:]]*:' | wc -l)" -eq 1 ]; then
-    put "$SETTINGS" "$(tr -d '\r' < "$_f" | sed "s|\(\"ref\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"|\1$REF\"|"; echo x)"
+    _new=$(tr -d '\r' < "$_f" | sed "s|\(\"ref\"[[:space:]]*:[[:space:]]*\"\)[^\"]*\"|\1$REF\"|"; echo x)
+    put "$SETTINGS" "${_new%x}"
     return 0
   fi
   item "$SETTINGS" failed
   echo "$PROG: $SETTINGS lacks the Gimli entries; add these, then run setup again:" >&2
-  printf '%s' "${_new%x}" >&2
+  printf '%s' "$_new" >&2
   FAILED=1
 }
 
@@ -352,11 +416,49 @@ crlf() {
 
 # first_crlf <file>: succeed if the first line of the file ends in CRLF.
 first_crlf() {
-  _h=$(head -n 1 "$1" | od -An -v -tx1 | tr -d ' \n')
+  IFS= read -r _h < "$1" || return 1
   case $_h in
-    (*0d0a) return 0 ;;
+    *"$CR") return 0 ;;
   esac
   return 1
+}
+
+# find_block <file>: set _marks to the marker lines of the file in order, b<n>
+# for a begin marker on line <n> and e<n> for an end marker, carriage returns
+# ignored; and _cur to the lines from a begin marker to the next end marker,
+# both included, as they are in the file.
+find_block() {
+  _marks=''
+  _cur=''
+  _in=''
+  _n=0
+  _end=$NL
+  while [ -n "$_end" ]; do
+    IFS= read -r _line || _end=''
+    _n=$((_n + 1))
+    replace "$_line" "$CR" ''
+    if [ "$REPLACED" = "$BEGIN_MARK" ]; then
+      _marks="${_marks}b$_n "
+      _in=1
+    fi
+    if [ -n "$_in" ]; then
+      _cur=$_cur$_line$_end
+    fi
+    if [ "$REPLACED" = "$END_MARK" ]; then
+      _marks="${_marks}e$_n "
+      _in=''
+    fi
+  done < "$1"
+}
+
+# with_block <file> <first> <last> <block>: the file with <block> in place of
+# its lines <first> to <last>.
+with_block() {
+  if [ "$2" -gt 1 ]; then
+    head -n $(($2 - 1)) "$1"
+  fi
+  printf '%s' "$4"
+  tail -n +$(($3 + 1)) "$1"
 }
 
 # CLAUDE.md: the template between the markers; the rest of the file is kept.
@@ -366,30 +468,35 @@ claude_md() {
   _f=$TOP/CLAUDE.md
   _tpl=$PLUGIN/templates/CLAUDE.gimli.md
   source_ok CLAUDE.md "$_tpl" || return 0
-  _lines=$(tr -d '\r' < "$_tpl" | awk '{ print }'; echo x)
-  _block="$BEGIN_MARK$NL${_lines%x}$END_MARK$NL"
+  load "$_tpl"
+  case $TEXT in
+    ''|*"$NL") ;;
+    *) TEXT=$TEXT$NL ;;
+  esac
+  _block="$BEGIN_MARK$NL$TEXT$END_MARK$NL"
   if [ ! -e "$_f" ]; then
-    put CLAUDE.md "${_block}x"
+    put CLAUDE.md "$_block"
     return 0
   fi
   if [ ! -f "$_f" ]; then
     fail CLAUDE.md "$_f exists and is not a file"
     return 0
   fi
+  if ! find_block "$_f" 2>/dev/null; then
+    fail CLAUDE.md "cannot read $_f"
+    return 0
+  fi
   _crlf=''
   if first_crlf "$_f"; then
     _crlf=1
   fi
-  _marks=$(awk -v b="$BEGIN_MARK" -v e="$END_MARK" '
-    { gsub(/\r/, "") }
-    $0 == b { printf "b%d ", NR }
-    $0 == e { printf "e%d ", NR }' "$_f")
   set -- $_marks
   if [ $# -eq 0 ]; then
     if [ -n "$_crlf" ]; then
       _c=$(tr -d '\r' < "$_f" | crlf; echo x)
       _c=${_c%x}
-      _new="$_c$CR$NL$(printf '%s' "$_block" | crlf; echo x)"
+      replace "$_block" "$NL" "$CR$NL"
+      _new=$_c$CR$NL$REPLACED
     else
       _c=$(cat "$_f"; echo x)
       _c=${_c%x}
@@ -400,33 +507,32 @@ claude_md() {
         esac
         _c=$_c$NL
       fi
-      _new="$_c${_block}x"
+      _new=$_c$_block
     fi
   elif [ $# -eq 2 ] && [ "${1#b}" != "$1" ] && [ "${2#e}" != "$2" ]; then
     _b=${1#b}
     _e=${2#e}
     if [ -n "$_crlf" ]; then
       # Byte for byte, the markers included: a block in LF is repaired.
-      _cur=$(head -n "$_e" "$_f" | tail -n +"$_b"; echo x)
-      _want=$(printf '%s' "$_block" | crlf; echo x)
+      replace "$_block" "$NL" "$CR$NL"
+      _want=$REPLACED
     else
-      _cur=$(awk -v b="$_b" -v e="$_e" 'NR > b && NR < e' "$_f" | tr -d '\r'; echo x)
-      _want=$_lines
+      # Without carriage returns, and without the end marker's newline, which
+      # the last line of the file may lack.
+      replace "$_cur" "$CR" ''
+      _cur=${REPLACED%"$NL"}
+      _want=${_block%"$NL"}
     fi
     if [ "$_cur" = "$_want" ]; then
       item CLAUDE.md unchanged
       return 0
     fi
-    _new=$(
-      {
-        if [ "$_b" -gt 1 ]; then
-          head -n $((_b - 1)) "$_f"
-        fi
-        printf '%s' "$_block"
-        tail -n +$((_e + 1)) "$_f"
-      } | if [ -n "$_crlf" ]; then tr -d '\r' | crlf; else cat; fi
-      echo x
-    )
+    if [ -n "$_crlf" ]; then
+      _new=$(with_block "$_f" "$_b" "$_e" "$_block" | tr -d '\r' | crlf; echo x)
+    else
+      _new=$(with_block "$_f" "$_b" "$_e" "$_block"; echo x)
+    fi
+    _new=${_new%x}
   else
     fail CLAUDE.md "expected one $BEGIN_MARK line followed by one $END_MARK line; fix the markers by hand"
     return 0
@@ -440,6 +546,23 @@ claude_md() {
 
 claude_md
 
+# has_worktrees <file>: succeed if a line of the file, without carriage
+# returns, is .claude/worktrees/ with or without the leading and the trailing
+# slash. If not, _line is the text after the file's last newline. Status 2 if
+# the file cannot be read.
+has_worktrees() {
+  _line=''
+  _end=$NL
+  while [ -n "$_end" ]; do
+    IFS= read -r _line || _end=''
+    replace "$_line" "$CR" ''
+    case ${REPLACED#/} in
+      .claude/worktrees|.claude/worktrees/) return 0 ;;
+    esac
+  done < "$1" || return 2
+  return 1
+}
+
 # .gitignore: the line .claude/worktrees/ at its end, so that Build's
 # worktrees are not committed. The file is kept byte for byte and only added
 # to, in its own line ending (that of its first line). A line counts as the
@@ -448,7 +571,7 @@ claude_md
 gitignore() {
   _f=$TOP/.gitignore
   if [ ! -e "$_f" ]; then
-    if write "$_f" ".claude/worktrees/${NL}x"; then
+    if write "$_f" ".claude/worktrees/$NL"; then
       item .gitignore created
     else
       fail .gitignore "cannot write $_f"
@@ -459,8 +582,13 @@ gitignore() {
     fail .gitignore "$_f exists and is not a file"
     return 0
   fi
-  if tr -d '\r' < "$_f" | grep -Eqx '/?\.claude/worktrees/?'; then
+  _st=0
+  has_worktrees "$_f" 2>/dev/null || _st=$?
+  if [ "$_st" -eq 0 ]; then
     item .gitignore unchanged
+    return 0
+  elif [ "$_st" -eq 2 ]; then
+    fail .gitignore "cannot read $_f"
     return 0
   fi
   _eol=$NL
@@ -468,11 +596,10 @@ gitignore() {
     _eol=$CR$NL
   fi
   _pre=''
-  _last=$(tail -c 1 "$_f" | od -An -v -tx1 | tr -d ' \n')
-  if [ -n "$_last" ] && [ "$_last" != 0a ]; then
+  if [ -n "$_line" ]; then
     _pre=$_eol
   fi
-  if (printf '%s' "$_pre.claude/worktrees/$_eol" >> "$_f") 2>/dev/null; then
+  if { printf '%s' "$_pre.claude/worktrees/$_eol" >> "$_f"; } 2>/dev/null; then
     item .gitignore updated
   else
     fail .gitignore "cannot write $_f"
