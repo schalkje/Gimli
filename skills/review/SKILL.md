@@ -311,7 +311,7 @@ still different: say so and stop. Then:
 - **Review threads.** Read them:
 
   ```sh
-  gh api graphql -f query='query($o:String! $r:String! $p:Int!) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviewThreads(first:100) { nodes { id isResolved path line comments(first:100) { nodes { author { login } body } } } } } } }' -f o=<owner> -f r=<repo> -F p=<pr>
+  gh api graphql -f query='query($o:String! $r:String! $p:Int!) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviewThreads(first:100) { nodes { id isResolved path line comments(first:100) { nodes { createdAt lastEditedAt authorAssociation author { login } body } } } } } } }' -f o=<owner> -f r=<repo> -F p=<pr>
   ```
 
   An unresolved thread whose first comment's author is `claude` (or
@@ -322,10 +322,11 @@ still different: say so and stop. Then:
   gh api graphql -f query='mutation($id:ID!){resolveReviewThread(input:{threadId:$id}){thread{isResolved}}}' -f id=<thread-id>
   ```
 
-  Never resolve a thread a person started, or one of Claude's in which a
-  person's reply objects, asks for a change or asks a question that neither this
-  run nor a later reply by that person or by someone with a role in the
-  repository settled: it stays open and the criterion is unmet. Read the threads again: every one must be resolved.
+  Never resolve a thread a person started. Nor one of Claude's in which a
+  person's reply is an open objection, as "Open" in step 5 of
+  `../merge/SKILL.md` defines it; this run's own fix or answer settles it once
+  a reply in the thread says so. Such a thread stays open and the criterion is
+  unmet. Read the threads again: every one must be resolved.
 - **Documentation** as step 8 left it.
 
 All hold: step 11. Otherwise: step 10.

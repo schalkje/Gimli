@@ -229,12 +229,12 @@ Tier rules:
 - Score the dimensions yourself; do not copy the preliminary tier.
 - Never lower a tier that is already there. The floor is the highest of the
   preliminary tier, the issue's `risk:*` label and the tier of the newest
-  `## Plan` comment, except where the owner lowered it since: an override the
-  newest plan records, or a newer `Risk:` comment that moves the label down,
-  replaces every older, higher value. Such a comment counts only when its
-  `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR` and the issue's
-  label is now the tier it names; anyone can write one. If your tier is **lower**, keep the floor and record yours
-  as a proposal in the justification, without a question.
+  `## Plan` comment. When the owner lowered it since, by an override that plan
+  records or a newer `Risk:` comment whose tier is the label now, the floor is
+  the tier they set. Only comments whose `author_association` is `OWNER`,
+  `MEMBER` or `COLLABORATOR` count here; anyone can write one. If your tier is
+  **lower**, keep the floor and record yours as a proposal in the
+  justification, without a question.
 - If your tier is **higher**, use yours and explain what raised it.
 
 Documentation entry (in the comment, or in `design.md` for a change folder):
