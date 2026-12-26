@@ -130,7 +130,7 @@ tests take on Windows, from the times T7 measured.
 - **Complexity:** high
 - **Owns:** `docs/changes/213-fast-setup-test/evidence/result.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Run the full `scripts/trace.sh` and keep its standard error. Compare the
 sorted `ok` lines and the `setup.sh` behaviour with the baseline. Time AC1

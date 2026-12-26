@@ -30,7 +30,7 @@ set -eu
 
 case $0 in
   */*) HERE=${0%/*} ;;
-  *) HERE=. ;;
+  *) HERE=$(dirname "$0") ;; # also C:\...\setup.sh in Git Bash
 esac
 . "$HERE/lib.sh"
 
@@ -242,8 +242,11 @@ source_ok() {
 set +f
 for _src in "$PLUGIN"/.github/ISSUE_TEMPLATE/*; do
   [ -f "$_src" ] || continue
-  load "$_src" || :
-  put ".github/ISSUE_TEMPLATE/${_src##*/}" "$TEXT"
+  if load "$_src" 2>/dev/null; then
+    put ".github/ISSUE_TEMPLATE/${_src##*/}" "$TEXT"
+  else
+    fail ".github/ISSUE_TEMPLATE/${_src##*/}" "cannot read $_src"
+  fi
 done
 set -f
 if source_ok .github/PULL_REQUEST_TEMPLATE.md "$PLUGIN/.github/PULL_REQUEST_TEMPLATE.md"; then
@@ -255,8 +258,11 @@ fi
 set +f
 for _src in "$PLUGIN"/templates/workflows/*; do
   [ -f "$_src" ] || continue
-  load "$_src" "$REF" || :
-  put ".github/workflows/${_src##*/}" "$TEXT"
+  if load "$_src" "$REF" 2>/dev/null; then
+    put ".github/workflows/${_src##*/}" "$TEXT"
+  else
+    fail ".github/workflows/${_src##*/}" "cannot read $_src"
+  fi
 done
 set -f
 
@@ -542,7 +548,8 @@ claude_md
 
 # has_worktrees <file>: succeed if a line of the file, without carriage
 # returns, is .claude/worktrees/ with or without the leading and the trailing
-# slash. If not, _line is the text after the file's last newline.
+# slash. If not, _line is the text after the file's last newline. Status 2 if
+# the file cannot be read.
 has_worktrees() {
   _line=''
   _end=$NL
@@ -552,7 +559,7 @@ has_worktrees() {
     case ${REPLACED#/} in
       .claude/worktrees|.claude/worktrees/) return 0 ;;
     esac
-  done < "$1"
+  done < "$1" || return 2
   return 1
 }
 
@@ -575,8 +582,13 @@ gitignore() {
     fail .gitignore "$_f exists and is not a file"
     return 0
   fi
-  if has_worktrees "$_f"; then
+  _st=0
+  has_worktrees "$_f" 2>/dev/null || _st=$?
+  if [ "$_st" -eq 0 ]; then
     item .gitignore unchanged
+    return 0
+  elif [ "$_st" -eq 2 ]; then
+    fail .gitignore "cannot read $_f"
     return 0
   fi
   _eol=$NL

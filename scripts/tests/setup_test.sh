@@ -210,8 +210,10 @@ fi
 
 # --- Reporting ---
 
-ok() { echo "ok $1: $2"; }
-bad() { echo "FAIL $1: $2"; }
+# RESULTS counts the result lines of a group, for its end marker.
+RESULTS=0
+ok() { echo "ok $1: $2"; RESULTS=$((RESULTS + 1)); }
+bad() { echo "FAIL $1: $2"; RESULTS=$((RESULTS + 1)); }
 
 # chk <what> <command>...: run the command; a failure is noted for verdict.
 chk() {
@@ -276,11 +278,13 @@ split() {
 # in_part <number> <parts>: succeed if the fixture of this number is of $PART.
 in_part() { [ $((($1 - 1) % $2 + 1)) -eq "$PART" ]; }
 
-# part_verdict: hand the failed checks of a part to the parent.
-part_verdict() { printf '%s' "$CASE_BAD" > "$T/bad"; }
+# part_verdict: hand the failed checks of a part to the parent. The final "."
+# shows that they were written in full.
+part_verdict() { printf '%s.' "$CASE_BAD" > "$T/bad"; }
 
 # run_group <number>: its own folder, logs, labels and HOME. The end marker is
-# the last command: a group that stops before it has none.
+# the last command: a group that stops before it has none. It holds the number
+# of result lines, so that lines lost on a full disk are noticed.
 run_group() {
   (
     T=$P/g$1
@@ -291,7 +295,7 @@ run_group() {
     STUB_CLAUDE_LOG=$T/claude.log
     eval "PART=\$GPART_$1 _fn=\$GFN_$1"
     "$_fn"
-    : > "$T/end"
+    echo "$RESULTS" > "$T/end"
   ) > "$P/g$1/results"
 }
 
@@ -318,9 +322,23 @@ print_file() {
   done < "$1"
 }
 
-# ended <number>: report the group if it stopped early.
+# complete <number>: the group wrote its end marker and every result line.
+complete() {
+  _got=0
+  for _rf in "$P/g$1/results" "$P/g$1/later"; do
+    [ -f "$_rf" ] || continue
+    while IFS= read -r _pl; do
+      case $_pl in
+        'ok '*|'FAIL '*) _got=$((_got + 1)) ;;
+      esac
+    done < "$_rf"
+  done
+  slurp "$P/g$1/end" && [ "$TEXT" = "$_got$NL" ]
+}
+
+# ended <number>: report the group if it stopped early or lost a result.
 ended() {
-  [ ! -e "$P/g$1/end" ] || return 0
+  if complete "$1"; then return 0; fi
   eval "_name=\$GNAME_$1"
   printf '%s\n' "FAIL setup_test: group $_name stopped early"
   FAIL=$((FAIL + 1))
@@ -333,11 +351,12 @@ split_result() {
   _whole=1
   _k=$1
   while [ "$_k" -lt $(($1 + _parts)) ]; do
-    if [ -e "$P/g$_k/end" ] && slurp "$P/g$_k/bad"; then
-      _all=$_all$TEXT
-    else
-      _whole=''
-    fi
+    _part=''
+    if complete "$_k" && slurp "$P/g$_k/bad"; then _part=$TEXT; fi
+    case $_part in
+      *.) _all=$_all${_part%.} ;;
+      *) _whole='' ;;
+    esac
     _k=$((_k + 1))
   done
   if [ -n "$_whole" ] && [ -z "$_all" ]; then
