@@ -60,7 +60,7 @@ decision 7 gives them, and update the header comment.
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
 - **Covers:** TRACE-4.4
-- **Status:** todo
+- **Status:** done
 
 Implement the TRACE-4.4 cases of `test-design.md` and change TRACE-4.3 b as it
 says.
