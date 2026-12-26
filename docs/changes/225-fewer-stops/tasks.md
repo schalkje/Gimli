@@ -101,7 +101,7 @@ Design decisions 11 and 12. In Assess and Review, the text that says `risk:mediu
 - **Complexity:** medium
 - **Owns:** `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
-- **Status:** todo
+- **Status:** done
 
 Implement the text checks and the trial break of `test-design.md`. Only the touched test file is run locally; CI runs the full suite on three platforms.
 
