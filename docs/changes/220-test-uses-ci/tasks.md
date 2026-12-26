@@ -38,7 +38,7 @@ say where their Verified by line points.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-3.1, SKILL-3.2, SKILL-3.10, SKILL-3.11, SKILL-3.12, SKILL-7.9
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the living spec. SKILL-3.10 is verified by this change's
 own pull request, whose `## Test` comment follows the new rule. SKILL-3.11 and

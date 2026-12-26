@@ -172,21 +172,22 @@ another stage.
 
 ### Requirement SKILL-3: Test
 
-`/gimli:test` SHALL run the project's test commands, wait for CI on the pull
-request, fix a failure within the change or return it to Build, record the
-result on the pull request, and move the issue to `stage:evidence` only when
-the Test exit criteria hold.
+`/gimli:test` SHALL prove every test command of the project, by CI's result
+where CI runs the command and by a local run otherwise, wait for CI on the
+pull request, fix a failure within the change or return it to Build, record
+the result on the pull request, and move the issue to `stage:evidence` only
+when the Test exit criteria hold.
 
 #### Scenario SKILL-3.1: Everything passes
 
 - **GIVEN** an issue at `stage:test` with a draft pull request
-- **AND** every command under `## Testing` in `CLAUDE.md` exits 0, every CI
-  check on the head commit passes, and every acceptance criterion has a row
-  in the plan's Tests table
+- **AND** every command under `## Testing` in `CLAUDE.md` passes, in CI
+  (SKILL-3.10) or locally (SKILL-3.11), every CI check on the head commit
+  passes, and every acceptance criterion has a row in the plan's Tests table
 - **WHEN** `/gimli:test <issue>` runs
 - **THEN** it posts a `## Test` comment on the pull request with each
-  command's result, each CI run's link and result, and the `scripts/trace.sh`
-  lines for the scenarios the change touches
+  command's result and where it ran, each CI run's link and result, and the
+  `scripts/trace.sh` lines for the scenarios the change touches
 - **AND** it moves the issue to `stage:evidence`
 
 **Verified by:** [fixture PR #101](https://github.com/schalkje/Gimli/pull/101): the `## Test` comment with both commands, three CI runs and the trace lines, then `Stage: test → evidence`.
@@ -200,8 +201,8 @@ the Test exit criteria hold.
 - **THEN** it commits and pushes the fix, and posts a `## Build: deviation`
   comment on the issue with a line `Fixed in Test: <check>`, naming the
   failure and the fix
-- **AND** it runs the test commands and waits for CI again, and continues as
-  in SKILL-3.1 when they pass
+- **AND** it waits for CI again, runs again the commands CI does not run, and
+  continues as in SKILL-3.1 when they pass
 
 **Verified by:** [fixture #85](https://github.com/schalkje/Gimli/issues/85#issuecomment-7454957393): `Fixed in Test: sh scripts/fixture_check.sh`, a fix commit, a green rerun.
 
@@ -289,6 +290,38 @@ the Test exit criteria hold.
 - **AND** the issue stays at `stage:test` and no other skill is started
 
 **Verified by:** [fixture PR #90](https://github.com/schalkje/Gimli/pull/90): `## Test: blocked` with `Attempt 1:` and `Attempt 2:`.
+
+#### Scenario SKILL-3.10: CI runs the command
+
+- **GIVEN** a test command that a step of a CI job runs, with nothing that
+  hides its exit status
+- **AND** that job passed on the head commit, and its log shows the command
+  ran
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** it does not run the command locally
+- **AND** its `## Test` comment names the command with that CI run's link,
+  and the `scripts/trace.sh` lines come from the job's log
+
+**Verified by:** [PR #227](https://github.com/schalkje/Gimli/pull/227): its `## Test` comment names `scripts/trace.sh` as passed in CI with the run link, and no local run was made.
+
+#### Scenario SKILL-3.11: CI does not clearly run the command
+
+- **GIVEN** a test command that no CI job clearly runs, that a step runs with
+  its exit status hidden, or whose job was skipped or passed without its log
+  showing that the command ran, or a pull request with no check except the AI
+  review
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** it runs the command locally
+- **AND** its `## Test` comment says the command ran locally, and why
+
+**Verified by:** not yet: no real run has had a command CI does not clearly run; the rule was tried on written cases in `docs/changes/220-test-uses-ci/evidence/rule-trial.md`.
+
+#### Scenario SKILL-3.12: One rule for Test and Review
+
+- **GIVEN** the skills under `skills/`
+- **WHEN** `scripts/tests/skills_test.sh` runs
+- **THEN** it passes only if `skills/_shared/preamble.md` has a section headed
+  "Test commands and CI", and `test` and `review` both cite it
 
 ### Requirement SKILL-4: Evidence
 
@@ -507,6 +540,21 @@ merge.
 - **AND** the issue stays at `stage:review` and no skill is started
 
 **Verified by:** [fixture PR #111](https://github.com/schalkje/Gimli/pull/111#issuecomment-7458755127): `## Review: blocked` refusing a third return, with `Return 1:` and `Return 2:` lines.
+
+#### Scenario SKILL-7.9: CI fails on a fix made in Review
+
+- **GIVEN** a fix `/gimli:review` committed and pushed, and a CI check that
+  fails because of it
+- **WHEN** the check has finished
+- **THEN** it runs `scripts/stage.sh <issue> build` with a note
+  `Returned from Review: <check> fails after <sha>, <why>.`
+- **AND** the commit stays on the branch, with no force push
+- **AND** the return counts towards the two of SKILL-7.8, which also blocks a
+  third return for a failed check
+- **AND** a check that fails for another reason, or is cancelled, is an unmet
+  criterion as in SKILL-7.6
+
+**Verified by:** not yet: no Review run has pushed a fix that then failed in CI; verify on the first real occurrence.
 
 ### Requirement SKILL-8: Merge
 
