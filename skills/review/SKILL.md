@@ -215,12 +215,30 @@ none of it is, and nothing of it is committed. When unsure, it is not in
 place.
 
 Commit each fix with an imperative message, `Refs #<n>`, and the session's
-attribution lines. Before pushing, run the test commands under `## Testing`
-in `CLAUDE.md`, as `/gimli:test` does in its steps 2 and 3. If one fails, the fix
-is not in place: `git reset --hard` to the head before this round's fixes
-(only those commits, never pushed) and return to Build (step 6). Then
-`git push`, never forced. If the push fails, post `## Review: blocked` with
-the error (step 10) and stop.
+attribution lines.
+
+**Before pushing,** read section 7, "Test commands and CI", of
+`../_shared/preamble.md`. Run locally only the test commands under `## Testing`
+in `CLAUDE.md` that lack its sign (a), judged from the workflow files; on a
+pull request without CI that is every command. Find and run them as
+`/gimli:test` does in its steps 2 and 3. If one fails, the fix is not in place:
+`git reset --hard` to the head before this round's fixes (only those commits,
+never pushed) and return to Build (step 6). Then `git push`, never forced. If
+the push fails, post `## Review: blocked` with the error (step 10) and stop.
+
+**After the push,** CI proves the rest. The next round may start while CI
+runs, but push nothing more, and do not finish Review (return to Build, post a
+comment or move the stage), until CI on the pushed head has finished; wait as
+in step 9. Then:
+
+- **A check fails because of the fix:** return to Build (step 6). The pushed
+  commit stays on the branch, never a force push: Build repairs it, or reverts
+  it with a new commit. Commits not yet pushed are removed with
+  `git reset --hard` to the pushed head, and their findings go in the note.
+- **A check fails for another reason, or is cancelled:** blocked (step 10).
+- **CI turns out not to cover a command** (sign (b) is missing): run it
+  locally. If it fails, treat it as a failed check, named as `CLAUDE.md`
+  writes it.
 
 After the last push of the run, the workflow may review the new head: wait
 for its run on that head as in step 2, and treat a review it posts as one
@@ -232,15 +250,17 @@ more round, within the cap.
 `Stage:` comments on the issue that are newer than the newest `## AI review`
 comment on the pull request (all of them when there is none): a finished
 Review always posts one, a return never does. With two or more, do not
-return a third time: post `## Review: blocked` (step 10) naming the finding,
-with lines starting `Return 1:` and `Return 2:` quoting the earlier notes,
-and stop. The issue stays at `stage:review` for the owner.
+return a third time: post `## Review: blocked` (step 10) naming the finding or
+the failed check, with lines starting `Return 1:` and `Return 2:` quoting the
+earlier notes, and stop. The issue stays at `stage:review` for the owner.
 
 When a finding's fix is not in place, make no fix in this round, not even
 the in-place ones: Build makes them all, and the review runs again after it.
 Return with one note line per finding that needs Build, one line for the
 round's other findings, and one line per fix an earlier round of this run
-pushed:
+pushed. A check that fails because of a pushed fix (step 5) returns too, within
+the same bound, with the line
+`Returned from Review: <check> fails after <sha>, <why>.`:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Review: <finding> needs Build, <why>.
@@ -297,7 +317,9 @@ still different: say so and stop. Then:
 - **CI** is as `/gimli:test` defines it in its step 4, waiting with the same loop:
   every check on the head commit except the job `review`. Green when no
   check is failing, cancelled, timed out or pending after the wait; a head
-  with no check but `review` is green.
+  with no check but `review` is green. When this run pushed a fix, "After the
+  push" of step 5 applies first: a check that fails because of the fix is a
+  return to Build, not step 10.
 - **Review threads.** Read them:
 
   ```sh

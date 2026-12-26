@@ -54,7 +54,7 @@ such line.
 - **Complexity:** medium
 - **Owns:** `skills/_shared/preamble.md`, `skills/test/SKILL.md`, `skills/review/SKILL.md`, `skills/evidence/SKILL.md`
 - **Covers:** SKILL-3.1, SKILL-3.2, SKILL-3.10, SKILL-3.11, SKILL-3.12, SKILL-7.9
-- **Status:** todo
+- **Status:** done
 
 Add section 7, "Test commands and CI", to the preamble (decisions 2 to 5).
 Change `/gimli:test`: its introduction and description, steps 3, 4, 6 and 7,
