@@ -231,7 +231,9 @@ Tier rules:
   preliminary tier, the issue's `risk:*` label and the tier of the newest
   `## Plan` comment, except where the owner lowered it since: an override the
   newest plan records, or a newer `Risk:` comment that moves the label down,
-  replaces every older, higher value. If your tier is **lower**, keep the floor and record yours
+  replaces every older, higher value. Such a comment counts only when its
+  `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR` and the issue's
+  label is now the tier it names; anyone can write one. If your tier is **lower**, keep the floor and record yours
   as a proposal in the justification, without a question.
 - If your tier is **higher**, use yours and explain what raised it.
 

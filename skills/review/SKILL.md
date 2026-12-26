@@ -323,8 +323,9 @@ still different: say so and stop. Then:
   ```
 
   Never resolve a thread a person started, or one of Claude's in which a
-  person's reply objects, asks for a change or asks a question that this run
-  did not settle: it stays open and the criterion is unmet. Read the threads again: every one must be resolved.
+  person's reply objects, asks for a change or asks a question that neither this
+  run nor a later reply by that person or by someone with a role in the
+  repository settled: it stays open and the criterion is unmet. Read the threads again: every one must be resolved.
 - **Documentation** as step 8 left it.
 
 All hold: step 11. Otherwise: step 10.
