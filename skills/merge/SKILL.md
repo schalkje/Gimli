@@ -120,7 +120,7 @@ Check each, and keep one line for every criterion that is not met:
 - **Review threads**, read as `/gimli:review` reads them:
 
   ```sh
-  gh api graphql -f query='query($o:String!,$r:String!,$p:Int!){repository(owner:$o,name:$r){pullRequest(number:$p){reviewThreads(first:100){pageInfo{hasNextPage} nodes{isResolved path line comments(first:1){nodes{author{login}}}}}}}}' -f o=<owner> -f r=<repo> -F p=<pr>
+  gh api graphql -f query='query($o:String! $r:String! $p:Int!) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviewThreads(first:100) { pageInfo { hasNextPage } nodes { isResolved path line comments(first:1) { nodes { author { login } } } } } } } }' -f o=<owner> -f r=<repo> -F p=<pr>
   ```
 
   Per unresolved thread, whoever started it:

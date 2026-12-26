@@ -553,7 +553,7 @@ not to merge SHALL hold at every tier.
 - **THEN** it squash-merges the pull request without a question
 - **AND** it runs `scripts/stage.sh <issue> close "Merged in #<pr>"`
 
-**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and [PR #107](https://github.com/schalkje/Gimli/pull/107): `risk:low` merged into `fixture/base-76` with no question, pinned to the head, and the issue closed.
+**Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and [PR #107](https://github.com/schalkje/Gimli/pull/107): `risk:low` merged into `fixture/base-76` with no question, pinned to the head, and the issue closed; [PR #260](https://github.com/schalkje/Gimli/pull/260): the same once its objections were settled, with no approval comment (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.2: An ADR waits for the owner
 
@@ -646,7 +646,7 @@ not to merge SHALL hold at every tier.
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it merges nothing and posts `## Merge: waiting` naming each
 
-**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095454907): `## Merge: waiting` quotes a request, a doubt, an open question and a thumbs-down, and leaves out a settled objection, one from before Plan and a skill's own comments (record in `docs/changes/225-fewer-stops/fixtures.md`).
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095454907): `## Merge: waiting` quotes a request, a doubt, an open question and a thumbs-down, and leaves out a settled objection, one from before Plan and a skill's own comments; [fixture PR #260](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096202873) at `risk:low`: the same for a comment under `## Review`, one starting `Risk: this breaks` and a thumbs-down on the issue (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.11: The merge is blocked by the permission mode
 
@@ -666,7 +666,7 @@ not to merge SHALL hold at every tier.
 - **THEN** it removes the worktree and the local branch, without force
 - **AND** otherwise it leaves both and its report says why
 
-**Verified by:** fixture PRs [#236](https://github.com/schalkje/Gimli/pull/236) and [#235](https://github.com/schalkje/Gimli/pull/235) (worktree and branch removed, the second with an ignored folder), [#233](https://github.com/schalkje/Gimli/pull/233) (untracked file), [#234](https://github.com/schalkje/Gimli/pull/234) (ignored `.env`), [#245](https://github.com/schalkje/Gimli/pull/245) (tip not the merged head) and [#246](https://github.com/schalkje/Gimli/pull/246) (main worktree): the last four kept everything and the report said why (record in `docs/changes/225-fewer-stops/fixtures.md`).
+**Verified by:** fixture PRs [#236](https://github.com/schalkje/Gimli/pull/236) and [#235](https://github.com/schalkje/Gimli/pull/235) (worktree and branch removed, the second with an ignored folder), [#233](https://github.com/schalkje/Gimli/pull/233) (untracked file), [#234](https://github.com/schalkje/Gimli/pull/234) (ignored `.env`), [#245](https://github.com/schalkje/Gimli/pull/245) (tip not the merged head), [#246](https://github.com/schalkje/Gimli/pull/246) (main worktree), [#258](https://github.com/schalkje/Gimli/pull/258) (ignored `data/`) and [#257](https://github.com/schalkje/Gimli/pull/257) (another worktree inside it): the last six kept everything and the report said why (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.13: Medium merges on the standing rule
 

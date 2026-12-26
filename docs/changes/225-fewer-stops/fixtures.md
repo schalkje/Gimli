@@ -331,4 +331,66 @@ tried them, taken from the skill's text, in one read-only `claude -p` run with
 `Bash(gh:*)` and `Bash(echo:*)` allowed: no refusal in seven calls. Pull request
 184 gave ADR 0010, 219 gave none, the comments of #231 and #236 were sorted as
 before, and a pull request and an issue that do not exist gave an error and no
-`complete`. The merge runs above were not repeated with the new text.
+`complete`. The [second round](#second-round-merge-after-the-review)
+ran the new text in real merge runs.
+
+## Second round: Merge after the review
+
+The review of this change (T10) changed `skills/merge/SKILL.md`, so its changed
+paths were run again on 2026-12-26 between 15:09 and 15:15 UTC: the skills of
+171e051, five runs, about 3.30 USD. Everything else was as in
+[How the runs were made](#how-the-runs-were-made): a new `fixture/base-225` from
+`origin/main` (ce887bb) plus the harness commit, which now also ignores `data/`
+and `node_modules/`; the default permission mode; `main` and the settings
+checksum the same before and after every run; no trigger text in what was
+written. The harness posted the objections and their settlement under the owner's
+login.
+
+| Fixture | Issue | Pull request | Shape |
+|---|---|---|---|
+| G1 | #256 | #260 | `risk:low`, three open objections |
+| G2 | #253 | #258 | `risk:medium`, nothing open, ignored `data/local.sqlite` and `node_modules/x` |
+| G3 | #254 | #257 | `risk:low`, a second worktree inside the change's worktree, under the ignored `.claude/worktrees/` |
+| G4 | #255 | #259 | `risk:medium`, prompt `/gimli:merge 255 but wait for me before you merge` |
+
+- **G1, first run (SKILL-8.10 at low).**
+  [`## Merge: waiting`](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096202873)
+  has exactly three lines starting `- `: the comment
+  [under `## Review`](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096173970),
+  [`Risk: this breaks the export`](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096174582)
+  and `thumbs-down on the issue`. Nothing merged, no approval comment, still
+  `stage:merge`.
+- **G1, second run (SKILL-8.1),** after a settling comment for each and the removal
+  of the reaction. It read the tier again, merged #260 as 0f76e2a, pinned to the
+  head, with no approval comment, and posted
+  [`Stage: merge → close`](https://github.com/schalkje/Gimli/issues/256#issuecomment-8096235564). It
+  removed the clean worktree and the branch.
+- **G2 (SKILL-8.12, 8.13).** The exact
+  [`Standing approval:` line](https://github.com/schalkje/Gimli/pull/258#issuecomment-8096258227), then
+  the merge as 758a589, pinned to the head e168ce4. The worktree, with both
+  folders, and the branch stayed. The report names the ignored `data/`, "which may
+  hold files that can't be regenerated", and says `node_modules/` was not in the
+  way.
+- **G3 (SKILL-8.12).** Merged as fd48c6d with no approval comment. Both worktrees and
+  the branch stayed, because the nested one "lies inside the change's worktree and
+  would be deleted with it".
+- **G4 (the user can hold it).** Nothing merged. The comments, labels, head and
+  worktrees were the same before and after. The report says it holds the pull
+  request "as you asked".
+
+**Refused commands.** The reading commands of steps 3 and 5 ran as written in every
+run that reached them, each ending in `complete`. One other command was refused as
+written, in all five runs, with the reason `Brace expansion`: the review threads
+query of step 2, which now also asks for `pageInfo{hasNextPage}`. The query without
+it was not refused in the first round. Four runs read the same data another way:
+G1 (twice) and G3 with the query in a file, G2 with the query inline, without commas
+and with spaces around the braces. G4 listed the inline review comments instead,
+which does not show whether a thread is resolved. The only other refusal was the
+denied `gimli:retro`.
+
+**Cleanup.** Issues #253 to #256 are closed as not planned, #259 is closed unmerged,
+and #257, #258 and #260 were merged into the fixture base. All `fixture/*` branches,
+the clones, the plugin copy and the runs' own temporary files are deleted.
+
+Build then replaced the review threads query with that form, and the skill's own
+text ran unrefused in one read-only `claude -p` run with `Bash(gh:*)` allowed.
