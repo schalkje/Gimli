@@ -154,8 +154,9 @@ checkout the session started in does not matter, and it is never changed:
 no skill checks out or switches a branch in it, or in any other checkout.
 
 Local `main` is not updated here. Skills branch from and compare with
-`origin/main` after `git fetch origin`. A worktree is removed by hand after
-merge, as `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, section "Parallel sessions and worktrees",
+`origin/main` after `git fetch origin`. `/gimli:merge` removes a worktree after
+a merge it made when nothing can be lost; otherwise it is removed by hand, as
+`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, section "Parallel sessions and worktrees",
 describes.
 
 ## 6. No accidental trigger

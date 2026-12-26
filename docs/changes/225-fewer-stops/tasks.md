@@ -65,7 +65,7 @@ Design decisions 1, 2, 8, 9 and 10. Update both descriptions. Keep the high and 
 - **Complexity:** medium
 - **Owns:** `skills/build/SKILL.md`, `skills/_shared/preamble.md`
 - **Covers:** SKILL-12.3, SKILL-12.4
-- **Status:** todo
+- **Status:** done
 
 Design decisions 2 and 3: the gate in step 4, the declared writes and the refusal of other tiers in a non-interactive run, and the description. The preamble's line on worktree removal follows decision 7.
 

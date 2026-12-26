@@ -1,6 +1,6 @@
 ---
 name: build
-description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /gimli:plan handing on after it moves the issue to Build, or by /gimli:test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch in the change's own worktree with step-sized commits, records deviations, and after confirmation pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /gimli:test. Runs unattended only for risk:low issues.
+description: Run the Build stage of the Gimli lifecycle on a GitHub issue. Started by the user, by /gimli:plan handing on after it moves the issue to Build, or by /gimli:test returning a failure to Build. Takes the confirmed plan on the issue (for a large change, the tasks in its change folder, each handed to the agent the routing table gives), implements it on a branch in the change's own worktree with step-sized commits, records deviations, pushes the branch, opens the draft pull request unless Plan already did, and moves the issue to Test, then hands on to /gimli:test. For risk:low or risk:medium issues it publishes without a question and may run unattended; for any other it asks before publishing.
 argument-hint: <issue-number>
 ---
 
@@ -21,8 +21,8 @@ follow it with:
 
 - expected stage: `stage:build`;
 - writes a non-interactive run may make: **none, unless the issue carries
-  `risk:low`**. For a `risk:low` issue a non-interactive run may push the
-  branch, post one comment headed `## Build: deviation`, open the draft pull
+  `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
+  push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
   way, or a ref moves, a task's patch does not apply, the change's
   worktree holds a path no running task owns, a stream worktree cannot be
@@ -33,9 +33,9 @@ follow it with:
   thing again; it does not apply to these two headings, which report what
   this run did.
 
-In a non-interactive session on an issue whose risk label is anything other
-than `risk:low`, or that has no `risk:*` label, say that Build for this tier
-needs an interactive session and stop. Do this before touching git: no
+In a non-interactive session on an issue whose risk label is neither
+`risk:low` nor `risk:medium`, or that has no `risk:*` label, say that Build for
+this tier needs an interactive session and stop. Do this before touching git: no
 branch, no worktree, no comment, no label change.
 
 ## 1. Entry checks
@@ -137,7 +137,7 @@ status to `done` in the commit that completes it. A task you cannot
 complete gets status `deferred` and an
 entry in the deviation list. A task that depends on a `deferred` task is
 deferred too, with its own deviation entry naming that dependency, so no task
-is left `todo` when Build reaches the gate. A `spec` task applies its delta to the living
+is left `todo` when Build reaches step 4. A `spec` task applies its delta to the living
 spec. The folder's `design.md` "Where it lands" section is the plan's
 Documentation entry. On re-entry, tasks already `done` stay done unless the
 return note or review asks for changes to them. A `deferred` task they ask
@@ -464,16 +464,20 @@ deviation to record, so the issue says the deferral was reversed.
 
 ## 4. Gate
 
-- **Interactive:** show the user, in this order, the commits this run will
-  push (`git log --oneline origin/main..HEAD` on a first build without a
-  pull request, `git log --oneline origin/<branch>..HEAD` on a first build on
-  Plan's pull request,
-  `git log --oneline origin/<branch>..HEAD` on re-entry or a resumed branch),
-  `git diff --stat origin/main...HEAD` for the whole change, and the
-  deviation list (or "none"). Ask whether to publish. Until they confirm nothing is
-  pushed, posted, or relabelled. If they ask for changes, make them, commit,
-  and show again.
-- **Non-interactive, `risk:low`:** there is no gate; continue.
+The issue's `risk:*` label decides. In an interactive session, first show the
+user, in this order, the commits this run will push
+(`git log --oneline origin/main..HEAD` on a first build without a pull
+request, `git log --oneline origin/<branch>..HEAD` on a first build on Plan's
+pull request, on re-entry or on a resumed branch),
+`git diff --stat origin/main...HEAD` for the whole change, and the deviation
+list (or "none").
+
+- **`risk:low` or `risk:medium`:** there is no gate, interactive or not.
+  Continue to Publish without a question; what was shown is information.
+- **`risk:high`, `risk:critical` or no `risk:*` label** (interactive only,
+  step 0): Ask whether to publish. Until they confirm nothing is pushed,
+  posted, or relabelled. If they ask for changes, make them, commit, and show
+  again.
 
 ## 5. Publish
 
@@ -515,8 +519,8 @@ the completed steps.
 
 If step 4 posted the `Stage: build → test` comment, hand on: invoke the Skill
 tool with skill `gimli:test` and arguments `<n>`, the number alone. Hand on only
-after a stage move this run made, in an interactive run and in a
-non-interactive `risk:low` run alike. A declined publish confirmation, a
+after a stage move this run made, in an interactive and a non-interactive run
+alike. A declined publish confirmation, a
 failed command and a `## Build: incomplete` stop never hand on.
 
 ## 6. Report
