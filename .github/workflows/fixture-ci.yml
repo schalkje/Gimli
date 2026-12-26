@@ -7,8 +7,8 @@ on:
 permissions: {}
 
 jobs:
-  slow-check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  waiting-check:
+    runs-on: fixture-none
+    timeout-minutes: 5
     steps:
-      - run: sleep 600
+      - run: echo checked
