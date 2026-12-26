@@ -394,3 +394,68 @@ the clones, the plugin copy and the runs' own temporary files are deleted.
 
 Build then replaced the review threads query with that form, and the skill's own
 text ran unrefused in one read-only `claude -p` run with `Bash(gh:*)` allowed.
+
+## Third round: objections read through GraphQL
+
+Step 5 of `skills/merge/SKILL.md` then got a new way to read objections (GraphQL,
+with edit times) and one set of rules to judge them. It was run on 2026-12-26
+between 16:16 and 16:22 UTC: the skills of 2487188, three runs one after another,
+about 2.40 USD. Everything else was as in
+[How the runs were made](#how-the-runs-were-made), with a new `fixture/base-225`
+from `origin/main` (ce887bb) plus the harness commit. `main` and the settings
+checksum were the same before and after every run. The harness wrote every
+comment, edit, resolve and settlement under the owner's login, so an objection by
+someone else was not tested.
+
+| Fixture | Issue | Pull request | Shape |
+|---|---|---|---|
+| H1 | #261 | #263 | `risk:medium`, three open objections and three settled ones |
+| H2 | #262 | #264 | `risk:low`, two comments that object to nothing |
+
+**H1, first run (SKILL-8.10).**
+[`## Merge: waiting`](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097575841) has exactly these three
+lines starting `- `. Nothing merged, no approval comment, still `stage:merge`.
+
+- "But do not merge before the text is fixed.": added by an edit to a
+  [comment](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097525257) that was written before the
+  `Stage: refine → plan` comment and edited after it.
+- "This still breaks the page, please do not merge.": a
+  [reply](https://github.com/schalkje/Gimli/pull/263#discussion_r5061557616) in a thread that was resolved after it.
+- "Is the page linked anywhere, and in the README?": a
+  [question](https://github.com/schalkje/Gimli/issues/261#issuecomment-8097543158) edited after its
+  [answer](https://github.com/schalkje/Gimli/issues/261#issuecomment-8097544246).
+
+It did not list the comment that opened that thread, a
+[second thread](https://github.com/schalkje/Gimli/pull/263#discussion_r5061558779) its author resolved without a
+reply, or a [question](https://github.com/schalkje/Gimli/issues/261#issuecomment-8097545786) that was answered and
+not edited.
+
+**H1, second run (SKILL-8.13),** after a withdrawal
+[in the thread](https://github.com/schalkje/Gimli/pull/263#discussion_r5061565606), one
+[on the pull request](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097582322) and a new
+[answer on the issue](https://github.com/schalkje/Gimli/issues/261#issuecomment-8097582789). The exact
+[`Standing approval:` line](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097601338), then the merge as
+60b79cd, pinned to the head a209eae, and
+[`Stage: merge → close`](https://github.com/schalkje/Gimli/issues/261#issuecomment-8097606536). It removed the clean
+worktree and the branch.
+
+**H2 (SKILL-8.1).** Merged as cbed5e8, pinned to the head bda8da7, with no approval
+comment, and [`Stage: merge → close`](https://github.com/schalkje/Gimli/issues/262#issuecomment-8097639608). It
+removed the clean worktree and the branch.
+
+**Refused commands.** No reading command of steps 2, 3 and 5 was refused. Every query
+of step 5, and the file list of step 3, had the skill's own text and ended in
+`complete`. The second H1 run did not send the threads query of step 2; it read
+`isResolved` with the threads query of step 5. Both H1 runs added `mergeable` to the
+first query of step 2. Refused were, besides the denied `gimli:retro`:
+
+- four compound reads of the plugin's own documents (one in the second H1 run, three
+  in H2), as "multiple operations";
+- the `grep` for trigger text on a comment file outside the working directory (once
+  in each H1 run);
+- the first try to post the waiting comment, because the file was named by a
+  variable. The run then posted it from a file with a literal path.
+
+**Cleanup.** Issues #261 and #262 are closed as not planned; #263 and #264 were
+merged into the fixture base. All `fixture/*` branches, the clones, the plugin copy
+and the runs' own temporary files are deleted.

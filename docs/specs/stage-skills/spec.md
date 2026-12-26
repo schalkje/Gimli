@@ -646,7 +646,7 @@ not to merge SHALL hold at every tier.
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it merges nothing and posts `## Merge: waiting` naming each
 
-**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095454907): `## Merge: waiting` quotes a request, a doubt, an open question and a thumbs-down, and leaves out a settled objection, one from before Plan and a skill's own comments; [fixture PR #260](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096202873) at `risk:low`: the same for a comment under `## Review`, one starting `Risk: this breaks` and a thumbs-down on the issue (record in `docs/changes/225-fewer-stops/fixtures.md`).
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095454907): `## Merge: waiting` quotes a request, a doubt, an open question and a thumbs-down, and leaves out a settled objection, one from before Plan and a skill's own comments; [fixture PR #260](https://github.com/schalkje/Gimli/pull/260#issuecomment-8096202873) at `risk:low`: the same for a comment under `## Review`, one starting `Risk: this breaks` and a thumbs-down on the issue; [fixture PR #263](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097575841): a reply in a resolved thread, an objection edited into a comment from before Plan and a question edited after its answer are quoted, and a resolved opening comment and an answered question are not (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.11: The merge is blocked by the permission mode
 
@@ -676,7 +676,7 @@ not to merge SHALL hold at every tier.
 - **THEN** it posts the `Standing approval:` comment, squash-merges the pinned
   head without a question and closes the stage
 
-**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095515509): `claude -p "/gimli:merge 229"` posted `Standing approval:`, squash-merged the pinned head into `fixture/base-225` and closed the stage; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095515509): `claude -p "/gimli:merge 229"` posted `Standing approval:`, squash-merged the pinned head into `fixture/base-225` and closed the stage; [fixture PR #263](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097601338): the same once a later comment had settled each open objection; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 

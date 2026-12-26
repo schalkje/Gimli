@@ -224,9 +224,9 @@ comment that is `gimli` and whose first line is `## Plan` alone (none: skip
 that call):
 
 ```sh
-gh api repos/<owner>/<repo>/issues/comments/<plan-id>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"'
-gh api repos/<owner>/<repo>/issues/<n>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"'
-gh api repos/<owner>/<repo>/issues/<pr>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"'
+gh api repos/<owner>/<repo>/issues/comments/<plan-id>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"' && echo complete
+gh api repos/<owner>/<repo>/issues/<n>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"' && echo complete
+gh api repos/<owner>/<repo>/issues/<pr>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"' && echo complete
 ```
 
 **Whose.** The skills post under the owner's login, so `who` goes by the first
