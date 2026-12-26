@@ -103,7 +103,7 @@ one run before and after.
 - **Complexity:** high
 - **Owns:** `scripts/tests/setup_test.sh`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Split the cases into groups run by a limited number of workers and write the
 checks with fewer processes (design decisions 1 to 5). Keep every check and

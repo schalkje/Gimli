@@ -14,6 +14,18 @@
 # .git, and by find -newer a mark file written between two runs. Cases that
 # need another template or version run a copy of the plugin made by mkplugin.
 # Prints one line per case and a summary; exits 1 if any case fails.
+#
+# How it runs (docs/changes/213-fast-setup-test/test-design.md): a case is a
+# function, registered as a group by the line after it; cases that build on
+# each other share one group. Workers run the groups side by side, each group
+# in its own process with its own temporary folder, stub logs, labels file and
+# HOME. The results are printed at the end, in the order of registration, and a
+# group that stops before its last command is reported and fails the test.
+# SETUP_TEST_JOBS sets the number of workers; the default is the number of
+# cores, at most 12.
+#
+# Starting a process is slow in Git Bash, so checks that run often use the
+# shell's builtins.
 
 set -u
 
@@ -26,17 +38,64 @@ CASE_BAD=''
 CTX=''
 CEIL=''
 
+NL='
+'
+CR=$(printf '\r')
 LABELS="stage:refine stage:plan stage:build stage:test stage:evidence stage:assess stage:review stage:merge risk:low risk:medium risk:high risk:critical lesson"
 MSG='setup.sh: .claude/settings.json lacks the Gimli entries; add these, then run setup again:'
 
-T=$(mktemp -d)
-trap 'rm -rf "$T"' EXIT
-mkdir "$T/bin" "$T/home"
+JOBS=${SETUP_TEST_JOBS:-}
+case $JOBS in
+  '') ;;
+  *[!0-9]*) JOBS=bad ;;
+  *[!0]*)
+    while :; do
+      case $JOBS in
+        0*) JOBS=${JOBS#0} ;;
+        *) break ;;
+      esac
+    done ;;
+  *) JOBS=bad ;;
+esac
+if [ "$JOBS" = bad ]; then
+  printf '%s\n' "FAIL setup_test: SETUP_TEST_JOBS must be a positive number: $SETUP_TEST_JOBS"
+  exit 1
+fi
+if [ -z "$JOBS" ]; then
+  JOBS=${NUMBER_OF_PROCESSORS:-$(getconf _NPROCESSORS_ONLN 2> /dev/null)}
+  case $JOBS in
+    ''|0*|*[!0-9]*) JOBS=4 ;;
+  esac
+  if [ "$JOBS" -gt 12 ]; then JOBS=12; fi
+fi
+
+# P is the folder of the whole run; T is that of the group that is running.
+P=$(mktemp -d) && [ -n "$P" ] || exit 1
+T=$P
+trap 'rm -rf "${P:?}"' EXIT
+
+# stop <status>: on a signal. Background jobs may ignore it, so the workers are
+# told by a file, which run_setup checks, and awaited before P is removed.
+stop() {
+  trap '' INT TERM HUP
+  : > "$P/stop"
+  wait
+  exit "$1"
+}
+trap 'stop 130' INT
+trap 'stop 143' TERM
+trap 'stop 129' HUP
+
+mkdir "$P/bin" "$P/home" "$P/rendered" "$P/gittemplate" "$P/gittemplate/info"
+: > "$P/gittemplate/info/exclude"
 
 # --- The stubs ---
 
-cat > "$T/bin/gh" <<'STUB'
+# gh runs 13 times in a first run, so this one uses builtins where it can.
+cat > "$P/bin/gh" <<'STUB'
 #!/bin/sh
+_nl='
+'
 _line=""
 _prev=""
 for _a in "$@"; do
@@ -59,14 +118,32 @@ case "$1 ${2:-}" in
       if [ "$_prev" = "--limit" ]; then _limit=$_a; fi
       _prev=$_a
     done
-    head -n "$_limit" "$STUB_LABELS"
+    _n=0
+    while [ "$_n" -lt "$_limit" ] && IFS= read -r _l; do
+      printf '%s\n' "$_l"
+      _n=$((_n + 1))
+    done < "$STUB_LABELS"
     exit 0 ;;
   "label create")
     _name=${3:-}
-    if tr '[:upper:]' '[:lower:]' < "$STUB_LABELS" | grep -qxF "$(printf '%s' "$_name" | tr '[:upper:]' '[:lower:]')"; then
-      echo "label with name \"$_name\" already exists" >&2
-      exit 1
-    fi
+    _want=$_name
+    _have=""
+    while IFS= read -r _l || [ -n "$_l" ]; do
+      _have=$_have$_l$_nl
+    done < "$STUB_LABELS"
+    # Names are compared without letter case; tr starts only if there is one.
+    case $_want$_have in
+      *[[:upper:]]*)
+        _both=$(printf '%s\n%sx' "$_want" "$_have" | tr '[:upper:]' '[:lower:]')
+        _want=${_both%%"$_nl"*}
+        _have=${_both#*"$_nl"}
+        _have=${_have%x} ;;
+    esac
+    case $_nl$_have in
+      *"$_nl$_want$_nl"*)
+        echo "label with name \"$_name\" already exists" >&2
+        exit 1 ;;
+    esac
     if [ -n "${STUB_CREATE_FAIL:-}" ] && [ "$_name" = "$STUB_CREATE_FAIL" ]; then
       echo "gh stub: cannot create $_name" >&2
       exit 1
@@ -84,7 +161,9 @@ case "$1 ${2:-}" in
   "api -X")
     case "${3:-}" in
       POST|PUT)
-        cat > "$STUB_INPUT"
+        while IFS= read -r _l || [ -n "$_l" ]; do
+          printf '%s\n' "$_l"
+        done > "$STUB_INPUT"
         echo 42
         exit 0 ;;
     esac
@@ -97,39 +176,42 @@ esac
 echo "gh stub: unexpected call: $*" >&2
 exit 1
 STUB
-chmod 755 "$T/bin/gh"
+chmod 755 "$P/bin/gh"
 
-cat > "$T/bin/claude" <<'STUB'
+cat > "$P/bin/claude" <<'STUB'
 #!/bin/sh
 echo "$*" >> "$STUB_CLAUDE_LOG"
 exit 0
 STUB
-chmod 755 "$T/bin/claude"
+chmod 755 "$P/bin/claude"
 
-PATH="$T/bin:$PATH"
+PATH="$P/bin:$PATH"
 export PATH
-STUB_LOG=$T/gh.log
-STUB_LABELS=$T/labels
-STUB_INPUT=$T/stub.input
-STUB_CLAUDE_LOG=$T/claude.log
+STUB_LOG=$P/gh.log
+STUB_LABELS=$P/labels
+STUB_INPUT=$P/stub.input
+STUB_CLAUDE_LOG=$P/claude.log
 STUB_REPO=''
 STUB_RULESET_IDS=''
 STUB_CREATE_FAIL=''
 STUB_LIST_FAIL=''
 export STUB_LOG STUB_LABELS STUB_INPUT STUB_CLAUDE_LOG STUB_REPO STUB_RULESET_IDS STUB_CREATE_FAIL STUB_LIST_FAIL
 
+# git works on the fixtures only, also when the test runs from a git hook.
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+
 : > "$STUB_LOG"
 : > "$STUB_LABELS"
-gh repo view --json nameWithOwner > "$T/probe.out" 2>&1 < /dev/null
-if [ "$(cat "$T/probe.out")" != "owner/target" ] || [ "$(cat "$STUB_LOG")" != "repo view --json nameWithOwner" ]; then
+gh repo view --json nameWithOwner > "$P/probe.out" 2>&1 < /dev/null
+if [ "$(cat "$P/probe.out")" != "owner/target" ] || [ "$(cat "$STUB_LOG")" != "repo view --json nameWithOwner" ]; then
   echo "FAIL setup_test: the gh stub is not the first gh on PATH"
   exit 1
 fi
 
 # --- Reporting ---
 
-ok() { echo "ok $1: $2"; PASS=$((PASS + 1)); }
-bad() { echo "FAIL $1: $2"; FAIL=$((FAIL + 1)); }
+ok() { echo "ok $1: $2"; }
+bad() { echo "FAIL $1: $2"; }
 
 # chk <what> <command>...: run the command; a failure is noted for verdict.
 chk() {
@@ -148,15 +230,133 @@ verdict() {
     ok "$1" "$2, $3"
   else
     bad "$1" "$2, $3"
-    echo "     failed checks: $CASE_BAD"
+    printf '     failed checks: %s\n' "$CASE_BAD"
   fi
   CASE_BAD=''
   CTX=''
 }
 
-# --- Helpers ---
+# --- Groups ---
 
-g() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE git "$@"; }
+N=0
+ORDER=''
+
+# add <function> <name> <part>: a group to run. The name is that of the first
+# case it reports.
+add() {
+  N=$((N + 1))
+  eval "GFN_$N=\$1 GNAME_$N=\$2 GPART_$N=\$3"
+}
+
+# group <function> <name>: a group whose result lines are printed here.
+group() {
+  add "$1" "$2" ''
+  ORDER="$ORDER g$N"
+}
+
+# later: print here what the group registered as $LATER wrote to $T/later, for
+# a case that depends on an earlier one but is printed after other cases.
+later() {
+  ORDER="$ORDER l$LATER"
+}
+
+# split <function> <parts> <id> <letter> <description>: one case run as several
+# groups; the function runs the fixtures of part $PART and ends in part_verdict.
+split() {
+  _first=$((N + 1))
+  _p=1
+  while [ "$_p" -le "$2" ]; do
+    add "$1" "$3 $4 part $_p" "$_p"
+    _p=$((_p + 1))
+  done
+  ORDER="$ORDER s$_first"
+  eval "SPARTS_$_first=\$2 SID_$_first=\$3 SLET_$_first=\$4 SDESC_$_first=\$5"
+}
+
+# in_part <number> <parts>: succeed if the fixture of this number is of $PART.
+in_part() { [ $((($1 - 1) % $2 + 1)) -eq "$PART" ]; }
+
+# part_verdict: hand the failed checks of a part to the parent.
+part_verdict() { printf '%s' "$CASE_BAD" > "$T/bad"; }
+
+# run_group <number>: its own folder, logs, labels and HOME. The end marker is
+# the last command: a group that stops before it has none.
+run_group() {
+  (
+    T=$P/g$1
+    mkdir "$T/home"
+    STUB_LOG=$T/gh.log
+    STUB_LABELS=$T/labels
+    STUB_INPUT=$T/stub.input
+    STUB_CLAUDE_LOG=$T/claude.log
+    eval "PART=\$GPART_$1 _fn=\$GFN_$1"
+    "$_fn"
+    : > "$T/end"
+  ) > "$P/g$1/results"
+}
+
+# worker: run the next group that no worker has taken, until none is left.
+worker() {
+  _g=1
+  while [ "$_g" -le "$N" ] && [ ! -e "$P/stop" ]; do
+    if [ ! -d "$P/g$_g" ] && mkdir "$P/g$_g" 2> /dev/null; then
+      run_group "$_g"
+    fi
+    _g=$((_g + 1))
+  done
+}
+
+# print_file <file>: print it, if there, and count its result lines.
+print_file() {
+  [ -f "$1" ] || return 0
+  while IFS= read -r _pl || [ -n "$_pl" ]; do
+    printf '%s\n' "$_pl"
+    case $_pl in
+      'ok '*) PASS=$((PASS + 1)) ;;
+      'FAIL '*) FAIL=$((FAIL + 1)) ;;
+    esac
+  done < "$1"
+}
+
+# ended <number>: report the group if it stopped early.
+ended() {
+  [ ! -e "$P/g$1/end" ] || return 0
+  eval "_name=\$GNAME_$1"
+  printf '%s\n' "FAIL setup_test: group $_name stopped early"
+  FAIL=$((FAIL + 1))
+}
+
+# split_result <first number>: the one result of a split case.
+split_result() {
+  eval "_parts=\$SPARTS_$1 _id=\$SID_$1 _let=\$SLET_$1 _desc=\$SDESC_$1"
+  _all=''
+  _whole=1
+  _k=$1
+  while [ "$_k" -lt $(($1 + _parts)) ]; do
+    if [ -e "$P/g$_k/end" ] && slurp "$P/g$_k/bad"; then
+      _all=$_all$TEXT
+    else
+      _whole=''
+    fi
+    _k=$((_k + 1))
+  done
+  if [ -n "$_whole" ] && [ -z "$_all" ]; then
+    ok "$_id" "$_let, $_desc"
+    PASS=$((PASS + 1))
+  else
+    bad "$_id" "$_let, $_desc"
+    FAIL=$((FAIL + 1))
+    if [ -n "$_all" ]; then printf '     failed checks: %s\n' "$_all"; fi
+  fi
+  _k=$1
+  while [ "$_k" -lt $(($1 + _parts)) ]; do
+    print_file "$P/g$_k/results"
+    ended "$_k"
+    _k=$((_k + 1))
+  done
+}
+
+# --- Helpers ---
 
 PL=$ROOT
 SETUP=$ROOT/scripts/setup.sh
@@ -164,28 +364,91 @@ REPO=''
 WD=''
 RC=0
 
+# slurp <file>: set TEXT to the file byte for byte, final newlines and carriage
+# returns included. Fails, with TEXT empty, if it cannot be read.
+slurp() {
+  TEXT=''
+  [ -f "$1" ] && [ -r "$1" ] || return 1
+  _end=$NL
+  while [ -n "$_end" ]; do
+    IFS= read -r _sl || _end=''
+    TEXT=$TEXT$_sl$_end
+  done < "$1"
+}
+
+# lines_in <file> <n>: the file has <n> newlines.
+lines_in() {
+  _count=0
+  while IFS= read -r _sl; do _count=$((_count + 1)); done < "$1"
+  [ "$_count" -eq "$2" ]
+}
+
+# want <lines>: the lines that take has to use up, each once, in any order.
+want() {
+  LEFT=$NL
+  if [ -n "$1" ]; then LEFT=$NL$1$NL; fi
+}
+
+# take <line>: fails if the line is not, or no longer, wanted.
+take() {
+  [ -n "$1" ] || return 1
+  case $LEFT in
+    *"$NL$1$NL"*) LEFT=${LEFT%%"$NL$1$NL"*}$NL${LEFT#*"$NL$1$NL"} ;;
+    *) return 1 ;;
+  esac
+}
+
+all_taken() { [ "$LEFT" = "$NL" ]; }
+
+# same_lines <file> <lines>: the file holds these lines and no other.
+same_lines() {
+  want "$2"
+  while IFS= read -r _sl || [ -n "$_sl" ]; do
+    take "$_sl" || return 1
+  done < "$1"
+  all_taken
+}
+
+# dir_empty <dir>
+dir_empty() {
+  for _e in "$1"/* "$1"/.[!.]* "$1"/..?*; do
+    if [ -e "$_e" ] || [ -h "$_e" ]; then return 1; fi
+  done
+  return 0
+}
+
 # newrepo <case> [<name>]: a fresh repository with no commit, set in REPO and WD.
+# It keeps CASE_BAD, so a case with several repositories reports all of them.
 newrepo() {
-  rm -rf "$T/$1"
+  if [ -e "${T:?}/${1:?}" ]; then rm -rf "${T:?}/${1:?}"; fi
   REPO=$T/$1/${2:-repo}
   mkdir -p "$REPO"
-  g init -q "$REPO"
+  git init -q --template="$P/gittemplate" "$REPO"
   WD=$REPO
   PL=$ROOT
   SETUP=$ROOT/scripts/setup.sh
   CEIL=''
   : > "$STUB_LABELS"
   : > "$STUB_LOG"
-  rm -f "$STUB_INPUT" "$STUB_CLAUDE_LOG"
+  if [ -e "$STUB_INPUT" ] || [ -e "$STUB_CLAUDE_LOG" ]; then
+    rm -f "$STUB_INPUT" "$STUB_CLAUDE_LOG"
+  fi
   STUB_RULESET_IDS=''
   STUB_CREATE_FAIL=''
   STUB_LIST_FAIL=''
-  CASE_BAD=''
-  CTX=''
+}
+
+# strip_cr <file>: remove carriage returns, if it has any.
+strip_cr() {
+  slurp "$1" || return 0
+  case $TEXT in
+    *"$CR"*) tr -d '\r' < "$1" > "$1.c" && mv "$1.c" "$1" ;;
+  esac
 }
 
 # run_setup <setup.sh> <args>...: run it from WD; RC, $T/out and $T/err.
 run_setup() {
+  [ ! -e "$P/stop" ] || exit 1
   _rs=$1
   shift
   (
@@ -194,20 +457,21 @@ run_setup() {
       GIT_CEILING_DIRECTORIES=$CEIL
       export GIT_CEILING_DIRECTORIES
     fi
-    env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE HOME="$T/home" \
-      sh "$_rs" "$@" > "$T/out" 2> "$T/err" < /dev/null
+    HOME=$T/home
+    export HOME
+    exec sh "$_rs" "$@" > "$T/out" 2> "$T/err" < /dev/null
   )
   RC=$?
-  tr -d '\r' < "$T/out" > "$T/out.c" && mv "$T/out.c" "$T/out"
-  tr -d '\r' < "$T/err" > "$T/err.c" && mv "$T/err.c" "$T/err"
-  chk 'HOME stays empty' test -z "$(ls -A "$T/home")"
+  strip_cr "$T/out"
+  strip_cr "$T/err"
+  chk 'HOME stays empty' dir_empty "$T/home"
   chk 'no claude call' test ! -e "$STUB_CLAUDE_LOG"
 }
 
 # mkplugin <dir> [<version>]: a copy of the sources of setup.sh.
 mkplugin() {
   _d=$1
-  rm -rf "$_d"
+  rm -rf "${_d:?}"
   mkdir -p "$_d/.github/ISSUE_TEMPLATE" "$_d/templates/workflows" "$_d/.claude-plugin" "$_d/scripts"
   cp "$ROOT"/.github/ISSUE_TEMPLATE/* "$_d/.github/ISSUE_TEMPLATE/"
   cp "$ROOT/.github/PULL_REQUEST_TEMPLATE.md" "$_d/.github/"
@@ -238,6 +502,17 @@ render() {
   tr -d '\r' < "$1" | sed "s|__GIMLI_REF__|$2|g"
 }
 
+# rendered_for <source> <ref>: set RENDERED to a file holding the source as
+# setup writes it. The parent renders the plugin's own sources for v0.1.0 once.
+rendered_for() {
+  case $2:$1 in
+    "v0.1.0:$ROOT/"*) RENDERED=$P/rendered/${1##*/} ;;
+    *)
+      RENDERED=$T/rendered
+      render "$1" "$2" > "$RENDERED" ;;
+  esac
+}
+
 # block <template>: the lines setup writes into CLAUDE.md.
 block() {
   echo '<!-- gimli:begin -->'
@@ -245,60 +520,66 @@ block() {
   echo '<!-- gimli:end -->'
 }
 
-# items <status>: the expected item lines for the plugin in PL.
+# items <status>: set ITEMS to the expected item lines for the plugin in PL.
 items() {
+  ITEMS=''
   for _f in "$PL"/.github/ISSUE_TEMPLATE/*; do
-    [ -f "$_f" ] && echo ".github/ISSUE_TEMPLATE/${_f##*/}: $1"
+    if [ -f "$_f" ]; then ITEMS="$ITEMS.github/ISSUE_TEMPLATE/${_f##*/}: $1$NL"; fi
   done
-  echo ".github/PULL_REQUEST_TEMPLATE.md: $1"
+  ITEMS="$ITEMS.github/PULL_REQUEST_TEMPLATE.md: $1$NL"
   for _f in "$PL"/templates/workflows/*; do
-    [ -f "$_f" ] && echo ".github/workflows/${_f##*/}: $1"
+    if [ -f "$_f" ]; then ITEMS="$ITEMS.github/workflows/${_f##*/}: $1$NL"; fi
   done
   for _l in $LABELS; do
-    echo "label $_l: $1"
+    ITEMS="${ITEMS}label $_l: $1$NL"
   done
-  echo ".claude/settings.json: $1"
-  echo "CLAUDE.md: $1"
-  echo ".gitignore: $1"
-  echo "ruleset protect-main: skipped"
+  ITEMS="$ITEMS.claude/settings.json: $1${NL}CLAUDE.md: $1$NL.gitignore: $1${NL}ruleset protect-main: skipped"
 }
 
-# refd: the workflows of PL whose template holds __GIMLI_REF__.
+# refd: set REFD to the workflows of PL whose template holds __GIMLI_REF__.
 refd() {
+  REFD=''
   for _f in "$PL"/templates/workflows/*; do
-    if [ -f "$_f" ] && grep -q __GIMLI_REF__ "$_f"; then
-      echo "${_f##*/}"
+    if [ -f "$_f" ] && slurp "$_f"; then
+      case $TEXT in
+        *__GIMLI_REF__*) REFD="$REFD ${_f##*/}" ;;
+      esac
     fi
   done
 }
 
-# exp <status> [<item> <status>]...: the expected output, sorted, in $T/exp.sorted.
+# exp <status> [<item> <status>]...: set EXP to the expected output lines.
 exp() {
-  _base=$1
+  items "$1"
   shift
-  items "$_base" > "$T/exp.raw"
   while [ $# -ge 2 ]; do
-    awk -v k="$1: " 'index($0, k) != 1' "$T/exp.raw" > "$T/exp.tmp"
-    printf '%s: %s\n' "$1" "$2" >> "$T/exp.tmp"
-    mv "$T/exp.tmp" "$T/exp.raw"
+    _rest=$ITEMS$NL
+    EXP=''
+    while [ -n "$_rest" ]; do
+      _item=${_rest%%"$NL"*}
+      _rest=${_rest#*"$NL"}
+      case $_item in
+        "$1: "*) ;;
+        *) EXP=$EXP$_item$NL ;;
+      esac
+    done
+    ITEMS="$EXP$1: $2"
     shift 2
   done
-  LC_ALL=C sort "$T/exp.raw" > "$T/exp.sorted"
+  EXP=$ITEMS
 }
 
 # exp_update: every item unchanged, but the settings and the REFD workflows updated.
 exp_update() {
   set -- unchanged .claude/settings.json updated
-  for _w in $(refd); do
+  refd
+  for _w in $REFD; do
     set -- "$@" ".github/workflows/$_w" updated
   done
   exp "$@"
 }
 
-out_is_exp() {
-  LC_ALL=C sort "$T/out" > "$T/got.sorted"
-  cmp -s "$T/exp.sorted" "$T/got.sorted"
-}
+out_is_exp() { same_lines "$T/out" "$EXP"; }
 
 err_empty() { [ ! -s "$T/err" ]; }
 out_empty() { [ ! -s "$T/out" ]; }
@@ -312,19 +593,27 @@ log_only_list() {
 # creates <name>...: the log holds one "label create" for each name, no other
 # create, only label list lines besides, and no --force.
 creates() {
-  printf '%s\n' "$@" | LC_ALL=C sort > "$T/creates.want"
-  awk '$1 == "label" && $2 == "create" { print $3 }' "$STUB_LOG" | LC_ALL=C sort > "$T/creates.got"
-  cmp -s "$T/creates.want" "$T/creates.got" || return 1
-  [ -z "$(awk '$1 " " $2 != "label list" && $1 " " $2 != "label create"' "$STUB_LOG")" ] || return 1
-  if grep -q -- '--force' "$STUB_LOG"; then return 1; fi
-  return 0
+  _names=''
+  for _name in "$@"; do _names=${_names:+$_names$NL}$_name; done
+  want "$_names"
+  while read -r _c1 _c2 _c3 _more; do
+    case "$_c1 $_c2 $_c3 $_more" in
+      *--force*) return 1 ;;
+    esac
+    case "$_c1 $_c2" in
+      'label create') take "$_c3" || return 1 ;;
+      'label list') ;;
+      *) return 1 ;;
+    esac
+  done < "$STUB_LOG"
+  all_taken
 }
 
 no_creates() { ! grep -q '^label create ' "$STUB_LOG"; }
 
 no_staged() {
-  [ -z "$(g -C "$REPO" ls-files)" ] || return 1
-  if g -C "$REPO" rev-parse -q --verify HEAD > /dev/null 2>&1; then return 1; fi
+  [ -z "$(git -C "$REPO" ls-files)" ] || return 1
+  if git -C "$REPO" rev-parse -q --verify HEAD > /dev/null 2>&1; then return 1; fi
   return 0
 }
 
@@ -333,11 +622,18 @@ nothing_written() {
 }
 
 same_as_render() { # <written file> <source> <ref>
-  render "$2" "$3" | cmp -s - "$1"
+  rendered_for "$2" "$3"
+  slurp "$RENDERED" || return 1
+  _wanted=$TEXT
+  slurp "$1" && [ "$TEXT" = "$_wanted" ]
 }
 
 has_no_cr() {
-  [ "$(cksum < "$1")" = "$(tr -d '\r' < "$1" | cksum)" ]
+  slurp "$1" || return 1
+  case $TEXT in
+    *"$CR"*) return 1 ;;
+  esac
+  return 0
 }
 
 # settings_entries <file> <ref>: the file, white space removed, holds the entries.
@@ -375,6 +671,8 @@ no_0d() { ! od -An -v -tx1 "$1" | grep -q ' 0d'; }
 # entry_count <file>: how many lines are .claude/worktrees/ (CR removed).
 entry_count() { tr -d '\r' < "$1" | grep -cxF '.claude/worktrees/'; }
 
+no_ref_written() { ! grep -rq __GIMLI_REF__ --exclude-dir=.git "$REPO" 2> /dev/null; }
+
 # files_ok <ref> [<words>]: the files of REPO equal the rendered sources of PL;
 # the words (one quoted argument) skip settings, claude (CLAUDE.md), gitignore.
 files_ok() {
@@ -399,28 +697,33 @@ files_ok() {
   case $_skip in
     *" claude "*) ;;
     *)
-      block "$PL/templates/CLAUDE.gimli.md" > "$T/want.claude"
-      chk 'CLAUDE.md is the block' cmp -s "$T/want.claude" "$REPO/CLAUDE.md" ;;
+      _block=$P/block
+      if [ "$PL" != "$ROOT" ]; then
+        _block=$T/want.claude
+        block "$PL/templates/CLAUDE.gimli.md" > "$_block"
+      fi
+      chk 'CLAUDE.md is the block' cmp -s "$_block" "$REPO/CLAUDE.md" ;;
   esac
   case $_skip in
     *" gitignore "*) ;;
     *) chk '.gitignore is the entry' gitignore_is_entry ;;
   esac
-  chk 'no __GIMLI_REF__ written' test -z "$(grep -rl __GIMLI_REF__ --exclude-dir=.git "$REPO" 2> /dev/null)"
+  chk 'no __GIMLI_REF__ written' no_ref_written
 }
 
-snap() { # <repo>
-  (cd "$1" && find . -name .git -prune -o -type f -print | LC_ALL=C sort | while IFS= read -r _f; do cksum "$_f"; done)
+# snap <repo> <into>: the cksum lines of its files, in the order of their names.
+snap() {
+  (cd "$1" && find . -name .git -prune -o -type f -exec cksum {} +) | LC_ALL=C sort -k 3 > "$2"
 }
 
 snap_eq() { # <before>
-  snap "$REPO" > "$T/snap.after"
+  snap "$REPO" "$T/snap.after"
   cmp -s "$1" "$T/snap.after"
 }
 
 # changed_eq <before> <path>...: the files whose checksum lines differ.
 changed_eq() {
-  snap "$REPO" > "$T/snap.after"
+  snap "$REPO" "$T/snap.after"
   _b=$1
   shift
   diff "$_b" "$T/snap.after" | awk '/^[<>]/ { print $4 }' | LC_ALL=C sort -u > "$T/chg.got"
@@ -428,13 +731,15 @@ changed_eq() {
   cmp -s "$T/chg.want" "$T/chg.got"
 }
 
+
 # newer_eq <mark> <path>...: the files newer than the mark.
 newer_eq() {
   _m=$1
   shift
-  (cd "$REPO" && find . -name .git -prune -o -type f -newer "$_m" -print) | LC_ALL=C sort > "$T/newer.got"
-  if [ $# -gt 0 ]; then printf '%s\n' "$@" | LC_ALL=C sort > "$T/newer.want"; else : > "$T/newer.want"; fi
-  cmp -s "$T/newer.want" "$T/newer.got"
+  (cd "$REPO" && find . -name .git -prune -o -type f -newer "$_m" -print) > "$T/newer.got"
+  _names=''
+  for _name in "$@"; do _names=${_names:+$_names$NL}$_name; done
+  same_lines "$T/newer.got" "$_names"
 }
 
 # mark <name>: a mark file a second after the last write, and a second before the next.
@@ -472,344 +777,411 @@ fi
 OTHER=v0.2.0
 if [ "$V" = "$OTHER" ]; then OTHER=v0.3.0; fi
 PL=$ROOT
-if ! refd | grep -qx ci.yml; then
-  bad INSTALL-3.2 "setup, templates/workflows/ci.yml does not hold __GIMLI_REF__"
-  exit 1
-fi
+refd
+case "$REFD " in
+  *" ci.yml "*) ;;
+  *)
+    bad INSTALL-3.2 "setup, templates/workflows/ci.yml does not hold __GIMLI_REF__"
+    exit 1 ;;
+esac
+
+# What the groups read and never write.
+for _f in "$ROOT"/.github/ISSUE_TEMPLATE/* "$ROOT/.github/PULL_REQUEST_TEMPLATE.md" \
+    "$ROOT"/templates/workflows/* "$ROOT/templates/settings.json"; do
+  render "$_f" v0.1.0 > "$P/rendered/${_f##*/}"
+done
+block "$ROOT/templates/CLAUDE.gimli.md" > "$P/block"
 
 # =====================================================================
 # INSTALL-2.1: first run creates everything
 # =====================================================================
 
 # a
-newrepo 21a
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created, ruleset skipped' out_is_exp
-chk '23 lines' test "$(wc -l < "$T/out" | tr -d ' ')" -eq 23
-files_ok v0.1.0
-chk 'ci.yml names v0.1.0' grep -qF v0.1.0 "$REPO/.github/workflows/ci.yml"
-chk '13 label creates' creates $LABELS
-chk 'nothing staged or committed' no_staged
-verdict INSTALL-2.1 a "the first run creates every item"
+t21a() {
+  newrepo 21a
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created, ruleset skipped' out_is_exp
+  chk '23 lines' lines_in "$T/out" 23
+  files_ok v0.1.0
+  chk 'ci.yml names v0.1.0' grep -qF v0.1.0 "$REPO/.github/workflows/ci.yml"
+  chk '13 label creates' creates $LABELS
+  chk 'nothing staged or committed' no_staged
+  verdict INSTALL-2.1 a "the first run creates every item"
+}
+group t21a 'INSTALL-2.1 a'
 
 # b
-newrepo 21b
-mkdir -p "$REPO/sub/dir"
-WD=$REPO/sub/dir
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created' out_is_exp
-files_ok v0.1.0
-chk 'nothing under sub/' test -z "$(find "$REPO/sub" -type f)"
-chk '13 label creates' creates $LABELS
-chk 'nothing staged' no_staged
-verdict INSTALL-2.1 b "run from a subfolder writes at the top level"
+t21b() {
+  newrepo 21b
+  mkdir -p "$REPO/sub/dir"
+  WD=$REPO/sub/dir
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created' out_is_exp
+  files_ok v0.1.0
+  chk 'nothing under sub/' test -z "$(find "$REPO/sub" -type f)"
+  chk '13 label creates' creates $LABELS
+  chk 'nothing staged' no_staged
+  verdict INSTALL-2.1 b "run from a subfolder writes at the top level"
+}
+group t21b 'INSTALL-2.1 b'
 
 # c
-newrepo 21c "my repo"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created' out_is_exp
-files_ok v0.1.0
-chk '13 label creates' creates $LABELS
-chk 'nothing staged' no_staged
-verdict INSTALL-2.1 c "a repository path with a space"
+t21c() {
+  newrepo 21c "my repo"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created' out_is_exp
+  files_ok v0.1.0
+  chk '13 label creates' creates $LABELS
+  chk 'nothing staged' no_staged
+  verdict INSTALL-2.1 c "a repository path with a space"
+}
+group t21c 'INSTALL-2.1 c'
 
 # d
-newrepo 21d
-mkplugin "$T/pl-crlf"
-for _f in $(source_files "$T/pl-crlf"); do tocrlf "$_f"; done
-chk 'the sources hold CR' test "$(cksum < "$T/pl-crlf/templates/settings.json")" != "$(tr -d '\r' < "$T/pl-crlf/templates/settings.json" | cksum)"
-PL=$T/pl-crlf
-SETUP=$T/pl-crlf/scripts/setup.sh
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created' out_is_exp
-files_ok v0.1.0
-chk '13 label creates' creates $LABELS
-verdict INSTALL-2.1 d "CRLF sources are written without carriage returns"
+t21d() {
+  newrepo 21d
+  mkplugin "$T/pl-crlf"
+  for _f in $(source_files "$T/pl-crlf"); do tocrlf "$_f"; done
+  chk 'the sources hold CR' test "$(cksum < "$T/pl-crlf/templates/settings.json")" != "$(tr -d '\r' < "$T/pl-crlf/templates/settings.json" | cksum)"
+  PL=$T/pl-crlf
+  SETUP=$T/pl-crlf/scripts/setup.sh
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created' out_is_exp
+  files_ok v0.1.0
+  chk '13 label creates' creates $LABELS
+  verdict INSTALL-2.1 d "CRLF sources are written without carriage returns"
+}
+group t21d 'INSTALL-2.1 d'
 
 # e
-newrepo 21e
-printf '%s\n' stage:build lesson > "$STUB_LABELS"
-mkdir -p "$REPO/.github"
-tr -d '\r' < "$ROOT/.github/PULL_REQUEST_TEMPLATE.md" > "$REPO/.github/PULL_REQUEST_TEMPLATE.md"
-mark 21e
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created .github/PULL_REQUEST_TEMPLATE.md unchanged "label stage:build" unchanged "label lesson" unchanged
-chk 'three items unchanged, the rest created' out_is_exp
-files_ok v0.1.0
-set -- $LABELS
-_want=''
-for _l in $LABELS; do
-  case $_l in
-    stage:build|lesson) ;;
-    *) _want="$_want $_l" ;;
-  esac
-done
-chk '11 label creates' creates $_want
-chk 'the existing file keeps its time' test -z "$(cd "$REPO" && find .github/PULL_REQUEST_TEMPLATE.md -newer "$T/21e.mark")"
-verdict INSTALL-2.1 e "existing items are unchanged, the rest created"
+t21e() {
+  newrepo 21e
+  printf '%s\n' stage:build lesson > "$STUB_LABELS"
+  mkdir -p "$REPO/.github"
+  tr -d '\r' < "$ROOT/.github/PULL_REQUEST_TEMPLATE.md" > "$REPO/.github/PULL_REQUEST_TEMPLATE.md"
+  mark 21e
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created .github/PULL_REQUEST_TEMPLATE.md unchanged "label stage:build" unchanged "label lesson" unchanged
+  chk 'three items unchanged, the rest created' out_is_exp
+  files_ok v0.1.0
+  set -- $LABELS
+  _want=''
+  for _l in $LABELS; do
+    case $_l in
+      stage:build|lesson) ;;
+      *) _want="$_want $_l" ;;
+    esac
+  done
+  chk '11 label creates' creates $_want
+  chk 'the existing file keeps its time' test -z "$(cd "$REPO" && find .github/PULL_REQUEST_TEMPLATE.md -newer "$T/21e.mark")"
+  verdict INSTALL-2.1 e "existing items are unchanged, the rest created"
+}
+group t21e 'INSTALL-2.1 e'
 
 # f
-newrepo 21f outside
-rm -rf "$WD/.git"
-CEIL=$(cd "$T/21f" && pwd -P)
-if (cd "$WD" && GIT_CEILING_DIRECTORIES=$CEIL g rev-parse --show-toplevel > /dev/null 2>&1); then
-  bad INSTALL-2.1 "f, setup: git finds a repository at $WD above $T"
-else
-  rm -rf "$WD/.git"
-  run_setup "$SETUP" --ref v0.1.0
-  chk 'status 2' test "$RC" -eq 2
-  chk 'standard output empty' out_empty
-  printf '%s\n' 'setup.sh: not in a git repository' > "$T/want.err"
-  chk 'the one line on standard error' cmp -s "$T/want.err" "$T/err"
-  chk 'the folder is still empty' test -z "$(ls -A "$WD")"
-  chk 'no gh call' log_empty
-  verdict INSTALL-2.1 f "outside a repository exits 2 and writes nothing"
-fi
+t21f() {
+  newrepo 21f outside
+  rm -rf "${WD:?}/.git"
+  CEIL=$(cd "$T/21f" && pwd -P)
+  if (cd "$WD" && GIT_CEILING_DIRECTORIES=$CEIL git rev-parse --show-toplevel > /dev/null 2>&1); then
+    bad INSTALL-2.1 "f, setup: git finds a repository at $WD above $T"
+  else
+    rm -rf "${WD:?}/.git"
+    run_setup "$SETUP" --ref v0.1.0
+    chk 'status 2' test "$RC" -eq 2
+    chk 'standard output empty' out_empty
+    printf '%s\n' 'setup.sh: not in a git repository' > "$T/want.err"
+    chk 'the one line on standard error' cmp -s "$T/want.err" "$T/err"
+    chk 'the folder is still empty' test -z "$(ls -A "$WD")"
+    chk 'no gh call' log_empty
+    verdict INSTALL-2.1 f "outside a repository exits 2 and writes nothing"
+  fi
+}
+group t21f 'INSTALL-2.1 f'
 
 # g
-_n=0
-for _args in '--ref' '--foo' 'x' '--ref=v0.1.0' '--ref v1 --ref v2' '--ruleset --ruleset'; do
-  _n=$((_n + 1))
-  newrepo "21g$_n"
-  CTX="$_args: "
-  # shellcheck disable=SC2086
-  run_setup "$SETUP" $_args
-  chk 'status 2' test "$RC" -eq 2
-  chk 'standard output empty' out_empty
-  chk 'the synopsis on standard error' grep -qF 'setup.sh [--ref <tag>] [--ruleset]' "$T/err"
-  chk 'nothing written' nothing_written
-  chk 'no gh call' log_empty
-done
-verdict INSTALL-2.1 g "a usage error exits 2 and writes nothing"
+t21g() {
+  _n=0
+  for _args in '--ref' '--foo' 'x' '--ref=v0.1.0' '--ref v1 --ref v2' '--ruleset --ruleset'; do
+    _n=$((_n + 1))
+    newrepo "21g$_n"
+    CTX="$_args: "
+    # shellcheck disable=SC2086
+    run_setup "$SETUP" $_args
+    chk 'status 2' test "$RC" -eq 2
+    chk 'standard output empty' out_empty
+    chk 'the synopsis on standard error' grep -qF 'setup.sh [--ref <tag>] [--ruleset]' "$T/err"
+    chk 'nothing written' nothing_written
+    chk 'no gh call' log_empty
+  done
+  verdict INSTALL-2.1 g "a usage error exits 2 and writes nothing"
+}
+group t21g 'INSTALL-2.1 g'
 
 # h
-_n=0
-for _ref in 'v1;x' 'a b' '-x' ''; do
-  _n=$((_n + 1))
-  newrepo "21h$_n"
-  CTX="'$_ref': "
-  run_setup "$SETUP" --ref "$_ref"
-  chk 'status 2' test "$RC" -eq 2
-  chk 'standard output empty' out_empty
-  if grep -qF 'setup.sh [--ref <tag>] [--ruleset]' "$T/err"; then
-    chk 'a usage error is accepted for -x' test "$_ref" = '-x'
-  else
-    chk 'one line' test "$(wc -l < "$T/err" | tr -d ' ')" -eq 1
-    chk 'starts with setup.sh: ' grep -q '^setup\.sh: ' "$T/err"
-    chk 'holds the value in quotes' grep -qF "'$_ref'" "$T/err"
-  fi
-  chk 'nothing written' nothing_written
-  chk 'no gh call' log_empty
-done
-verdict INSTALL-2.1 h "an invalid ref exits 2 and writes nothing"
+t21h() {
+  _n=0
+  for _ref in 'v1;x' 'a b' '-x' ''; do
+    _n=$((_n + 1))
+    newrepo "21h$_n"
+    CTX="'$_ref': "
+    run_setup "$SETUP" --ref "$_ref"
+    chk 'status 2' test "$RC" -eq 2
+    chk 'standard output empty' out_empty
+    if grep -qF 'setup.sh [--ref <tag>] [--ruleset]' "$T/err"; then
+      chk 'a usage error is accepted for -x' test "$_ref" = '-x'
+    else
+      chk 'one line' lines_in "$T/err" 1
+      chk 'starts with setup.sh: ' grep -q '^setup\.sh: ' "$T/err"
+      chk 'holds the value in quotes' grep -qF "'$_ref'" "$T/err"
+    fi
+    chk 'nothing written' nothing_written
+    chk 'no gh call' log_empty
+  done
+  verdict INSTALL-2.1 h "an invalid ref exits 2 and writes nothing"
+}
+group t21h 'INSTALL-2.1 h'
 
 # i
-newrepo 21i
-STUB_CREATE_FAIL=stage:plan
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 1' test "$RC" -eq 1
-exp created "label stage:plan" failed
-chk 'stage:plan failed, the rest created' out_is_exp
-chk 'a line for stage:plan on standard error' grep -q '^setup\.sh: label stage:plan: ' "$T/err"
-files_ok v0.1.0
-verdict INSTALL-2.1 i "a label that cannot be created fails alone"
+t21i() {
+  newrepo 21i
+  STUB_CREATE_FAIL=stage:plan
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 1' test "$RC" -eq 1
+  exp created "label stage:plan" failed
+  chk 'stage:plan failed, the rest created' out_is_exp
+  chk 'a line for stage:plan on standard error' grep -q '^setup\.sh: label stage:plan: ' "$T/err"
+  files_ok v0.1.0
+  verdict INSTALL-2.1 i "a label that cannot be created fails alone"
+}
+group t21i 'INSTALL-2.1 i'
 
 # j
-newrepo 21j
-STUB_LIST_FAIL=1
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 1' test "$RC" -eq 1
-set -- created
-for _l in $LABELS; do set -- "$@" "label $_l" failed; done
-exp "$@"
-chk 'all labels failed, the files created' out_is_exp
-files_ok v0.1.0
-chk 'no label create' no_creates
-verdict INSTALL-2.1 j "a failed label list fails all labels, not the files"
+t21j() {
+  newrepo 21j
+  STUB_LIST_FAIL=1
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 1' test "$RC" -eq 1
+  set -- created
+  for _l in $LABELS; do set -- "$@" "label $_l" failed; done
+  exp "$@"
+  chk 'all labels failed, the files created' out_is_exp
+  files_ok v0.1.0
+  chk 'no label create' no_creates
+  verdict INSTALL-2.1 j "a failed label list fails all labels, not the files"
+}
+group t21j 'INSTALL-2.1 j'
 
 # k: setup refuses the repository of its own plugin copy
-rm -rf "$T/21k"
-mkdir -p "$T/21k"
-mkplugin "$T/21k/self"
-g init -q "$T/21k/self"
-: > "$STUB_LOG"
-: > "$STUB_LABELS"
-REPO=$T/21k/self
-WD=$REPO
-CEIL=''
-snap "$REPO" > "$T/snap.before"
-run_setup "$T/21k/self/scripts/setup.sh" --ref v0.1.0
-chk 'status 2' test "$RC" -eq 2
-chk 'standard output empty' out_empty
-chk 'names the Gimli repository' grep -qF 'is the Gimli repository itself' "$T/err"
-chk 'nothing written' snap_eq "$T/snap.before"
-chk 'no gh call' log_empty
-verdict INSTALL-2.1 k "setup refuses the repository its own scripts come from"
+t21kl() {
+  rm -rf "${T:?}/21k"
+  mkdir -p "$T/21k"
+  mkplugin "$T/21k/self"
+  git init -q "$T/21k/self"
+  : > "$STUB_LOG"
+  : > "$STUB_LABELS"
+  REPO=$T/21k/self
+  WD=$REPO
+  CEIL=''
+  snap "$REPO" "$T/snap.before"
+  run_setup "$T/21k/self/scripts/setup.sh" --ref v0.1.0
+  chk 'status 2' test "$RC" -eq 2
+  chk 'standard output empty' out_empty
+  chk 'names the Gimli repository' grep -qF 'is the Gimli repository itself' "$T/err"
+  chk 'nothing written' snap_eq "$T/snap.before"
+  chk 'no gh call' log_empty
+  verdict INSTALL-2.1 k "setup refuses the repository its own scripts come from"
 
-# l: ... and a linked worktree of it
-g -C "$T/21k/self" add -A 2> /dev/null
-g -C "$T/21k/self" -c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit -q --no-verify -m fixture
-g -C "$T/21k/self" worktree add -q --detach "$T/21k/wt"
-REPO=$T/21k/wt
-WD=$REPO
-snap "$REPO" > "$T/snap.before"
-run_setup "$T/21k/self/scripts/setup.sh" --ref v0.1.0
-chk 'status 2' test "$RC" -eq 2
-chk 'standard output empty' out_empty
-chk 'names the Gimli repository' grep -qF 'is the Gimli repository itself' "$T/err"
-chk 'nothing written' snap_eq "$T/snap.before"
-chk 'no gh call' log_empty
-verdict INSTALL-2.1 l "setup refuses a linked worktree of its own repository"
+  # l: ... and a linked worktree of it
+  git -C "$T/21k/self" add -A 2> /dev/null
+  git -C "$T/21k/self" -c user.name=fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false commit -q --no-verify -m fixture
+  git -C "$T/21k/self" worktree add -q --detach "$T/21k/wt"
+  REPO=$T/21k/wt
+  WD=$REPO
+  snap "$REPO" "$T/snap.before"
+  run_setup "$T/21k/self/scripts/setup.sh" --ref v0.1.0
+  chk 'status 2' test "$RC" -eq 2
+  chk 'standard output empty' out_empty
+  chk 'names the Gimli repository' grep -qF 'is the Gimli repository itself' "$T/err"
+  chk 'nothing written' snap_eq "$T/snap.before"
+  chk 'no gh call' log_empty
+  verdict INSTALL-2.1 l "setup refuses a linked worktree of its own repository"
+}
+group t21kl 'INSTALL-2.1 k'
 
 # =====================================================================
 # INSTALL-2.2: second run changes nothing
 # =====================================================================
 
 # a
-first_run 22a
-snap "$REPO" > "$T/snap.before"
-mark 22a
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp unchanged
-chk 'every item unchanged' out_is_exp
-chk 'the snapshots are equal' snap_eq "$T/snap.before"
-chk 'nothing newer than the mark' newer_eq "$T/22a.mark"
-chk 'only label list in the log' log_only_list
-verdict INSTALL-2.2 a "a second run changes nothing"
+t22a() {
+  first_run 22a
+  snap "$REPO" "$T/snap.before"
+  mark 22a
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/22a.mark"
+  chk 'only label list in the log' log_only_list
+  verdict INSTALL-2.2 a "a second run changes nothing"
+}
+group t22a 'INSTALL-2.2 a'
 
 # b
-first_run 22b
-(cd "$REPO" && find . -name .git -prune -o -type f -print) > "$T/files.list"
-while IFS= read -r _f; do tocrlf "$REPO/$_f"; done < "$T/files.list"
-snap "$REPO" > "$T/snap.before"
-mark 22b
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp unchanged
-chk 'every item unchanged' out_is_exp
-chk 'the snapshots are equal' snap_eq "$T/snap.before"
-chk 'nothing newer than the mark' newer_eq "$T/22b.mark"
-chk 'only label list in the log' log_only_list
-verdict INSTALL-2.2 b "files that differ only in carriage returns are a match"
+t22b() {
+  first_run 22b
+  (cd "$REPO" && find . -name .git -prune -o -type f -print) > "$T/files.list"
+  while IFS= read -r _f; do tocrlf "$REPO/$_f"; done < "$T/files.list"
+  snap "$REPO" "$T/snap.before"
+  mark 22b
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/22b.mark"
+  chk 'only label list in the log' log_only_list
+  verdict INSTALL-2.2 b "files that differ only in carriage returns are a match"
+}
+group t22b 'INSTALL-2.2 b'
 
 # c
-newrepo 22c
-_i=1
-while [ "$_i" -le 40 ]; do echo "other-$_i"; _i=$((_i + 1)); done > "$STUB_LABELS"
-run_setup "$SETUP" --ref v0.1.0
-chk 'first run status 0' test "$RC" -eq 0
-snap "$REPO" > "$T/snap.before"
-mark 22c
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp unchanged
-chk 'every item unchanged' out_is_exp
-chk 'the snapshots are equal' snap_eq "$T/snap.before"
-chk 'nothing newer than the mark' newer_eq "$T/22c.mark"
-chk 'only label list in the log' log_only_list
-verdict INSTALL-2.2 c "labels beyond the first 30 of the list are seen"
+t22c() {
+  newrepo 22c
+  _i=1
+  while [ "$_i" -le 40 ]; do echo "other-$_i"; _i=$((_i + 1)); done > "$STUB_LABELS"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'first run status 0' test "$RC" -eq 0
+  snap "$REPO" "$T/snap.before"
+  mark 22c
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/22c.mark"
+  chk 'only label list in the log' log_only_list
+  verdict INSTALL-2.2 c "labels beyond the first 30 of the list are seen"
+}
+group t22c 'INSTALL-2.2 c'
 
 # d
-first_run 22d
-sed -e 's/^stage:build$/Stage:Build/' -e 's/^risk:low$/RISK:LOW/' -e 's/^lesson$/Lesson/' "$STUB_LABELS" > "$T/labels.new"
-mv "$T/labels.new" "$STUB_LABELS"
-snap "$REPO" > "$T/snap.before"
-mark 22d
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp unchanged
-chk 'every item unchanged' out_is_exp
-chk 'the snapshots are equal' snap_eq "$T/snap.before"
-chk 'nothing newer than the mark' newer_eq "$T/22d.mark"
-chk 'only label list in the log' log_only_list
-verdict INSTALL-2.2 d "a label name differing only in case matches"
+t22d() {
+  first_run 22d
+  sed -e 's/^stage:build$/Stage:Build/' -e 's/^risk:low$/RISK:LOW/' -e 's/^lesson$/Lesson/' "$STUB_LABELS" > "$T/labels.new"
+  mv "$T/labels.new" "$STUB_LABELS"
+  snap "$REPO" "$T/snap.before"
+  mark 22d
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/22d.mark"
+  chk 'only label list in the log' log_only_list
+  verdict INSTALL-2.2 d "a label name differing only in case matches"
+}
+group t22d 'INSTALL-2.2 d'
 
 # e
-first_run 22e
-echo '# edited by hand' >> "$REPO/.github/workflows/ci.yml"
-snap "$REPO" > "$T/snap.before"
-mark 22e
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-exp unchanged .github/workflows/ci.yml updated
-chk 'only ci.yml updated' out_is_exp
-chk 'ci.yml equals its source again' same_as_render "$REPO/.github/workflows/ci.yml" "$ROOT/templates/workflows/ci.yml" v0.1.0
-chk 'only ci.yml differs in the snapshot' changed_eq "$T/snap.before" ./.github/workflows/ci.yml
-chk 'only ci.yml is newer than the mark' newer_eq "$T/22e.mark" ./.github/workflows/ci.yml
-verdict INSTALL-2.2 e "an edited workflow is put back and nothing else is touched"
+t22e() {
+  first_run 22e
+  echo '# edited by hand' >> "$REPO/.github/workflows/ci.yml"
+  snap "$REPO" "$T/snap.before"
+  mark 22e
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  exp unchanged .github/workflows/ci.yml updated
+  chk 'only ci.yml updated' out_is_exp
+  chk 'ci.yml equals its source again' same_as_render "$REPO/.github/workflows/ci.yml" "$ROOT/templates/workflows/ci.yml" v0.1.0
+  chk 'only ci.yml differs in the snapshot' changed_eq "$T/snap.before" ./.github/workflows/ci.yml
+  chk 'only ci.yml is newer than the mark' newer_eq "$T/22e.mark" ./.github/workflows/ci.yml
+  verdict INSTALL-2.2 e "an edited workflow is put back and nothing else is touched"
+}
+group t22e 'INSTALL-2.2 e'
 
 # f
-first_run 22f
-rm "$REPO/.github/ISSUE_TEMPLATE/config.yml"
-snap "$REPO" > "$T/snap.before"
-mark 22f
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-exp unchanged .github/ISSUE_TEMPLATE/config.yml created
-chk 'only config.yml created' out_is_exp
-chk 'config.yml equals its source' same_as_render "$REPO/.github/ISSUE_TEMPLATE/config.yml" "$ROOT/.github/ISSUE_TEMPLATE/config.yml" v0.1.0
-chk 'only config.yml is newer than the mark' newer_eq "$T/22f.mark" ./.github/ISSUE_TEMPLATE/config.yml
-verdict INSTALL-2.2 f "a removed file is created again and nothing else is touched"
+t22f() {
+  first_run 22f
+  rm "$REPO/.github/ISSUE_TEMPLATE/config.yml"
+  snap "$REPO" "$T/snap.before"
+  mark 22f
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  exp unchanged .github/ISSUE_TEMPLATE/config.yml created
+  chk 'only config.yml created' out_is_exp
+  chk 'config.yml equals its source' same_as_render "$REPO/.github/ISSUE_TEMPLATE/config.yml" "$ROOT/.github/ISSUE_TEMPLATE/config.yml" v0.1.0
+  chk 'only config.yml is newer than the mark' newer_eq "$T/22f.mark" ./.github/ISSUE_TEMPLATE/config.yml
+  verdict INSTALL-2.2 f "a removed file is created again and nothing else is touched"
+}
+group t22f 'INSTALL-2.2 f'
 
 # g
-newrepo 22g
-run_setup "$SETUP" --ref v0.1.0 --ruleset
-chk 'first run status 0' test "$RC" -eq 0
-snap "$REPO" > "$T/snap.before"
-mark 22g
-: > "$STUB_LOG"
-STUB_RULESET_IDS=42
-run_setup "$SETUP" --ref v0.1.0 --ruleset
-chk 'status 0' test "$RC" -eq 0
-exp unchanged "ruleset protect-main" updated
-chk 'only the ruleset updated' out_is_exp
-chk 'the snapshots are equal' snap_eq "$T/snap.before"
-chk 'nothing newer than the mark' newer_eq "$T/22g.mark"
-chk 'no label written' no_creates
-chk 'the log holds the ruleset update' grep -q '^api -X PUT repos/owner/target/rulesets/42 ' "$STUB_LOG"
-verdict INSTALL-2.2 g "with --ruleset only the ruleset is written again"
+t22g() {
+  newrepo 22g
+  run_setup "$SETUP" --ref v0.1.0 --ruleset
+  chk 'first run status 0' test "$RC" -eq 0
+  snap "$REPO" "$T/snap.before"
+  mark 22g
+  : > "$STUB_LOG"
+  STUB_RULESET_IDS=42
+  run_setup "$SETUP" --ref v0.1.0 --ruleset
+  chk 'status 0' test "$RC" -eq 0
+  exp unchanged "ruleset protect-main" updated
+  chk 'only the ruleset updated' out_is_exp
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/22g.mark"
+  chk 'no label written' no_creates
+  chk 'the log holds the ruleset update' grep -q '^api -X PUT repos/owner/target/rulesets/42 ' "$STUB_LOG"
+  verdict INSTALL-2.2 g "with --ruleset only the ruleset is written again"
+}
+group t22g 'INSTALL-2.2 g'
 
 # h: trial break
-first_run 22h
-snap "$REPO" > "$T/snap.before"
-mark 22h
-touch "$REPO/CLAUDE.md"
-CASE_BAD_SAVE=$CASE_BAD
-CASE_BAD=''
-chk 'the content snapshots are still equal' snap_eq "$T/snap.before"
-# the inner check, which must fail: nothing newer than the mark
-if newer_eq "$T/22h.mark"; then
-  CASE_BAD="$CASE_BAD[the inner check passed on a touched file] "
-else
-  chk 'the touched file is the one reported' test "$(cat "$T/newer.got")" = ./CLAUDE.md
-fi
-CASE_BAD="$CASE_BAD_SAVE$CASE_BAD"
-verdict INSTALL-2.2 h "trial break: a touched file is found by its modification time"
+t22h() {
+  first_run 22h
+  snap "$REPO" "$T/snap.before"
+  mark 22h
+  touch "$REPO/CLAUDE.md"
+  CASE_BAD_SAVE=$CASE_BAD
+  CASE_BAD=''
+  chk 'the content snapshots are still equal' snap_eq "$T/snap.before"
+  # the inner check, which must fail: nothing newer than the mark
+  if newer_eq "$T/22h.mark"; then
+    CASE_BAD="$CASE_BAD[the inner check passed on a touched file] "
+  else
+    chk 'the touched file is the one reported' test "$(cat "$T/newer.got")" = ./CLAUDE.md
+  fi
+  CASE_BAD="$CASE_BAD_SAVE$CASE_BAD"
+  verdict INSTALL-2.2 h "trial break: a touched file is found by its modification time"
+}
+group t22h 'INSTALL-2.2 h'
 
 # =====================================================================
 # INSTALL-2.3: CLAUDE.md keeps the project's own text
@@ -839,81 +1211,111 @@ claude_case() {
 own() { printf '# My project\n\nOur own rules.\n'; }
 
 # a
-own > "$T/init"
-{ own; echo; block "$TPL"; } > "$T/want"
-claude_case a "the block is appended to the project's own text" updated
+t23a() {
+  own > "$T/init"
+  { own; echo; block "$TPL"; } > "$T/want"
+  claude_case a "the block is appended to the project's own text" updated
+}
+group t23a 'INSTALL-2.3 a'
 
 # b
-newrepo 23b
-own > "$REPO/CLAUDE.md"
-run_setup "$SETUP" --ref v0.1.0
-chk 'first run status 0' test "$RC" -eq 0
-mkplugin "$T/pl-b"
-{ tr -d '\r' < "$TPL" | awk '{ print }'; echo 'Extra rule.'; } > "$T/pl-b/templates/CLAUDE.gimli.md"
-{ printf '# My project\n\nOur own rules.\nEdited.\n\n'; block "$TPL"; printf 'After the block.\n'; } > "$REPO/CLAUDE.md"
-{ printf '# My project\n\nOur own rules.\nEdited.\n\n'; block "$T/pl-b/templates/CLAUDE.gimli.md"; printf 'After the block.\n'; } > "$T/want"
-PL=$T/pl-b
-run_setup "$T/pl-b/scripts/setup.sh" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp unchanged CLAUDE.md updated
-chk 'CLAUDE.md updated, the rest unchanged' out_is_exp
-chk 'CLAUDE.md byte for byte' cmp -s "$T/want" "$REPO/CLAUDE.md"
-verdict INSTALL-2.3 b "a new template replaces only the lines between the markers"
+t23b() {
+  newrepo 23b
+  own > "$REPO/CLAUDE.md"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'first run status 0' test "$RC" -eq 0
+  mkplugin "$T/pl-b"
+  { tr -d '\r' < "$TPL" | awk '{ print }'; echo 'Extra rule.'; } > "$T/pl-b/templates/CLAUDE.gimli.md"
+  { printf '# My project\n\nOur own rules.\nEdited.\n\n'; block "$TPL"; printf 'After the block.\n'; } > "$REPO/CLAUDE.md"
+  { printf '# My project\n\nOur own rules.\nEdited.\n\n'; block "$T/pl-b/templates/CLAUDE.gimli.md"; printf 'After the block.\n'; } > "$T/want"
+  PL=$T/pl-b
+  run_setup "$T/pl-b/scripts/setup.sh" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp unchanged CLAUDE.md updated
+  chk 'CLAUDE.md updated, the rest unchanged' out_is_exp
+  chk 'CLAUDE.md byte for byte' cmp -s "$T/want" "$REPO/CLAUDE.md"
+  verdict INSTALL-2.3 b "a new template replaces only the lines between the markers"
+}
+group t23b 'INSTALL-2.3 b'
 
 # c
-printf 'Our own rules.' > "$T/init"
-{ printf 'Our own rules.\n\n'; block "$TPL"; } > "$T/want"
-claude_case c "a file without a final newline gets one before the block" updated
+t23c() {
+  printf 'Our own rules.' > "$T/init"
+  { printf 'Our own rules.\n\n'; block "$TPL"; } > "$T/want"
+  claude_case c "a file without a final newline gets one before the block" updated
+}
+group t23c 'INSTALL-2.3 c'
 
 # d
-: > "$T/init"
-block "$TPL" > "$T/want"
-claude_case d "an empty file becomes the block alone" updated
+t23d() {
+  : > "$T/init"
+  block "$TPL" > "$T/want"
+  claude_case d "an empty file becomes the block alone" updated
+}
+group t23d 'INSTALL-2.3 d'
 
 # e
-newrepo 23e
-{ own; echo; block "$TPL"; } > "$T/want.lf"
-cp "$T/want.lf" "$REPO/CLAUDE.md"
-tocrlf "$REPO/CLAUDE.md"
-cp "$REPO/CLAUDE.md" "$T/want"
-mark 23e
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created CLAUDE.md unchanged
-chk 'CLAUDE.md unchanged, the rest created' out_is_exp
-chk 'CLAUDE.md byte for byte' cmp -s "$T/want" "$REPO/CLAUDE.md"
-chk 'CLAUDE.md not newer than the mark' test -z "$(cd "$REPO" && find CLAUDE.md -newer "$T/23e.mark")"
-verdict INSTALL-2.3 e "a CRLF file with a matching block is left alone"
+t23e() {
+  newrepo 23e
+  { own; echo; block "$TPL"; } > "$T/want.lf"
+  cp "$T/want.lf" "$REPO/CLAUDE.md"
+  tocrlf "$REPO/CLAUDE.md"
+  cp "$REPO/CLAUDE.md" "$T/want"
+  mark 23e
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created CLAUDE.md unchanged
+  chk 'CLAUDE.md unchanged, the rest created' out_is_exp
+  chk 'CLAUDE.md byte for byte' cmp -s "$T/want" "$REPO/CLAUDE.md"
+  chk 'CLAUDE.md not newer than the mark' test -z "$(cd "$REPO" && find CLAUDE.md -newer "$T/23e.mark")"
+  verdict INSTALL-2.3 e "a CRLF file with a matching block is left alone"
+}
+group t23e 'INSTALL-2.3 e'
 
 # f
-{ own; echo; block "$TPL" | awk 'NR == 2 { print "EDITED BY HAND"; next } { print }'; printf 'Tail.\n'; } > "$T/init"
-{ own; echo; block "$TPL"; printf 'Tail.\n'; } > "$T/want"
-claude_case f "a hand-edited block is put back and the rest kept" updated
+t23f() {
+  { own; echo; block "$TPL" | awk 'NR == 2 { print "EDITED BY HAND"; next } { print }'; printf 'Tail.\n'; } > "$T/init"
+  { own; echo; block "$TPL"; printf 'Tail.\n'; } > "$T/want"
+  claude_case f "a hand-edited block is put back and the rest kept" updated
+}
+group t23f 'INSTALL-2.3 f'
 
 # g
-{ own; block "$TPL"; printf 'More own text.\n'; } > "$T/init"
-cp "$T/init" "$T/want"
-claude_case g "a matching block in the middle is unchanged" unchanged
+t23g() {
+  { own; block "$TPL"; printf 'More own text.\n'; } > "$T/init"
+  cp "$T/init" "$T/want"
+  claude_case g "a matching block in the middle is unchanged" unchanged
+}
+group t23g 'INSTALL-2.3 g'
 
 # h
-{ own; printf '%s\n' 'We keep `<!-- gimli:begin -->` markers.' '<!-- gimli:begin --> '; } > "$T/init"
-{ cat "$T/init"; echo; block "$TPL"; } > "$T/want"
-claude_case h "lines that only look like markers are not markers" updated
+t23h() {
+  { own; printf '%s\n' 'We keep `<!-- gimli:begin -->` markers.' '<!-- gimli:begin --> '; } > "$T/init"
+  { cat "$T/init"; echo; block "$TPL"; } > "$T/want"
+  claude_case h "lines that only look like markers are not markers" updated
+}
+group t23h 'INSTALL-2.3 h'
 
 # i
-{ own; echo '<!-- gimli:begin -->'; echo 'half a block'; } > "$T/init"
-cp "$T/init" "$T/want"
-claude_case i "a begin marker without an end marker fails" failed
+t23i() {
+  { own; echo '<!-- gimli:begin -->'; echo 'half a block'; } > "$T/init"
+  cp "$T/init" "$T/want"
+  claude_case i "a begin marker without an end marker fails" failed
+}
+group t23i 'INSTALL-2.3 i'
 
 # j
-{ own; echo '<!-- gimli:end -->'; echo 'middle'; echo '<!-- gimli:begin -->'; } > "$T/init"
-cp "$T/init" "$T/want"
-claude_case j "an end marker before the begin marker fails" failed
-{ own; block "$TPL"; block "$TPL"; } > "$T/init"
-cp "$T/init" "$T/want"
-claude_case j "two complete blocks fail" failed
+t23j() {
+  { own; echo '<!-- gimli:end -->'; echo 'middle'; echo '<!-- gimli:begin -->'; } > "$T/init"
+  cp "$T/init" "$T/want"
+  claude_case j "an end marker before the begin marker fails" failed
+  { own; block "$TPL"; block "$TPL"; } > "$T/init"
+  cp "$T/init" "$T/want"
+  claude_case j "two complete blocks fail" failed
+}
+group t23j 'INSTALL-2.3 j'
 
 # =====================================================================
 # INSTALL-2.4: settings it cannot merge
@@ -950,78 +1352,102 @@ EOF
 }
 
 # a
-printf '{\n  "permissions": { "allow": [] }\n}\n' > "$T/init"
-settings_case a "settings without the entries fail and are not touched" v0.1.0
+t24a() {
+  printf '{\n  "permissions": { "allow": [] }\n}\n' > "$T/init"
+  settings_case a "settings without the entries fail and are not touched" v0.1.0
+}
+group t24a 'INSTALL-2.4 a'
 
 # b
-newrepo 24b
-mkdir -p "$REPO/.claude"
-own_settings > "$REPO/.claude/settings.json"
-own_settings > "$T/init"
-mark 24b
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created .claude/settings.json unchanged
-chk 'settings unchanged, the rest created' out_is_exp
-chk 'settings byte for byte' cmp -s "$T/init" "$REPO/.claude/settings.json"
-chk 'settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/24b.mark")"
-files_ok v0.1.0 settings
-verdict INSTALL-2.4 b "settings that hold the entries are left alone"
+t24b() {
+  newrepo 24b
+  mkdir -p "$REPO/.claude"
+  own_settings > "$REPO/.claude/settings.json"
+  own_settings > "$T/init"
+  mark 24b
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created .claude/settings.json unchanged
+  chk 'settings unchanged, the rest created' out_is_exp
+  chk 'settings byte for byte' cmp -s "$T/init" "$REPO/.claude/settings.json"
+  chk 'settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/24b.mark")"
+  files_ok v0.1.0 settings
+  verdict INSTALL-2.4 b "settings that hold the entries are left alone"
+}
+group t24b 'INSTALL-2.4 b'
 
 # c
-own_settings | sed 's|"gimli": {|"other": { "source": { "repo": "x/y", "ref": "main", "source": "github" } }, "gimli": {|' > "$T/init"
-settings_case c "settings with the entries for another ref and a second ref key fail" v0.2.0
+t24c() {
+  own_settings | sed 's|"gimli": {|"other": { "source": { "repo": "x/y", "ref": "main", "source": "github" } }, "gimli": {|' > "$T/init"
+  settings_case c "settings with the entries for another ref and a second ref key fail" v0.2.0
+}
+group t24c 'INSTALL-2.4 c'
 
 # d
-own_settings | sed 's/"gimli@gimli": true/"gimli@gimli": false/' > "$T/init"
-settings_case d "settings that disable the plugin fail" v0.1.0
+t24d() {
+  own_settings | sed 's/"gimli@gimli": true/"gimli@gimli": false/' > "$T/init"
+  settings_case d "settings that disable the plugin fail" v0.1.0
+}
+group t24d 'INSTALL-2.4 d'
 
 # e
-: > "$T/init"
-settings_case e "an empty settings file is never overwritten" v0.1.0
+t24e() {
+  : > "$T/init"
+  settings_case e "an empty settings file is never overwritten" v0.1.0
+}
+group t24e 'INSTALL-2.4 e'
 
 # f
-first_run 24f
-tocrlf "$REPO/.claude/settings.json"
-cp "$REPO/.claude/settings.json" "$T/init"
-mark 24f
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-exp unchanged
-chk 'every item unchanged' out_is_exp
-chk 'settings byte for byte' cmp -s "$T/init" "$REPO/.claude/settings.json"
-chk 'settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/24f.mark")"
-verdict INSTALL-2.4 f "the settings setup wrote, in CRLF, are unchanged"
+t24f() {
+  first_run 24f
+  tocrlf "$REPO/.claude/settings.json"
+  cp "$REPO/.claude/settings.json" "$T/init"
+  mark 24f
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  chk 'settings byte for byte' cmp -s "$T/init" "$REPO/.claude/settings.json"
+  chk 'settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/24f.mark")"
+  verdict INSTALL-2.4 f "the settings setup wrote, in CRLF, are unchanged"
+}
+group t24f 'INSTALL-2.4 f'
 
 # g
-newrepo 24g
-mkdir -p "$REPO/.claude"
-printf '{"x": 1}\n' > "$REPO/.claude/settings.local.json"
-cp "$REPO/.claude/settings.local.json" "$T/init"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-exp created
-chk 'settings created' out_is_exp
-chk 'settings.local.json byte for byte' cmp -s "$T/init" "$REPO/.claude/settings.local.json"
-files_ok v0.1.0
-verdict INSTALL-2.4 g "settings.local.json is never read or written"
+t24g() {
+  newrepo 24g
+  mkdir -p "$REPO/.claude"
+  printf '{"x": 1}\n' > "$REPO/.claude/settings.local.json"
+  cp "$REPO/.claude/settings.local.json" "$T/init"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  exp created
+  chk 'settings created' out_is_exp
+  chk 'settings.local.json byte for byte' cmp -s "$T/init" "$REPO/.claude/settings.local.json"
+  files_ok v0.1.0
+  verdict INSTALL-2.4 g "settings.local.json is never read or written"
+}
+group t24g 'INSTALL-2.4 g'
 
 # =====================================================================
 # INSTALL-2.5: ruleset only when asked
 # =====================================================================
 
 # a
-newrepo 25a
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-exp created
-chk 'ruleset skipped' out_is_exp
-chk 'ruleset line' grep -qx 'ruleset protect-main: skipped' "$T/out"
-chk 'no api or repo view call' test -z "$(awk '$1 == "api" || ($1 == "repo" && $2 == "view")' "$STUB_LOG")"
-chk 'no ruleset input' test ! -e "$STUB_INPUT"
-verdict INSTALL-2.5 a "without --ruleset the ruleset is skipped and gh is not asked"
+t25a() {
+  newrepo 25a
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  exp created
+  chk 'ruleset skipped' out_is_exp
+  chk 'ruleset line' grep -qx 'ruleset protect-main: skipped' "$T/out"
+  chk 'no api or repo view call' test -z "$(awk '$1 == "api" || ($1 == "repo" && $2 == "view")' "$STUB_LOG")"
+  chk 'no ruleset input' test ! -e "$STUB_INPUT"
+  verdict INSTALL-2.5 a "without --ruleset the ruleset is skipped and gh is not asked"
+}
+group t25a 'INSTALL-2.5 a'
 
 # ruleset_run <letter> <description> <status> <args>...
 ruleset_run() {
@@ -1045,115 +1471,139 @@ ruleset_run() {
   exp created "ruleset protect-main" "$_s"
   chk "ruleset $_s, the rest created" out_is_exp
   files_ok v0.1.0
-  chk 'standard output holds only item lines' test "$(wc -l < "$T/out" | tr -d ' ')" -eq 23
+  chk 'standard output holds only item lines' lines_in "$T/out" 23
 }
 
 # b
-ruleset_run b x created --ref v0.1.0 --ruleset
-chk 'the calls in order' log_in_order \
-  'repo view --json nameWithOwner --jq <jq>' \
-  'api -X PATCH repos/owner/target ' \
-  'api --paginate repos/owner/target/rulesets?includes_parents=false --jq <jq>' \
-  'api -X POST repos/owner/target/rulesets --input - --jq <jq>'
-chk 'the ruleset is sent' grep -qF '"name": "protect-main"' "$STUB_INPUT"
-verdict INSTALL-2.5 b "--ruleset creates the ruleset through protect-main.sh"
+t25b() {
+  ruleset_run b x created --ref v0.1.0 --ruleset
+  chk 'the calls in order' log_in_order \
+    'repo view --json nameWithOwner --jq <jq>' \
+    'api -X PATCH repos/owner/target ' \
+    'api --paginate repos/owner/target/rulesets?includes_parents=false --jq <jq>' \
+    'api -X POST repos/owner/target/rulesets --input - --jq <jq>'
+  chk 'the ruleset is sent' grep -qF '"name": "protect-main"' "$STUB_INPUT"
+  verdict INSTALL-2.5 b "--ruleset creates the ruleset through protect-main.sh"
+}
+group t25b 'INSTALL-2.5 b'
 
 # c
-ruleset_run c x updated --ref v0.1.0 --ruleset
-chk 'the ruleset is put' grep -qxF 'api -X PUT repos/owner/target/rulesets/42 --input - --jq <jq>' "$STUB_LOG"
-verdict INSTALL-2.5 c "--ruleset updates an existing ruleset"
+t25c() {
+  ruleset_run c x updated --ref v0.1.0 --ruleset
+  chk 'the ruleset is put' grep -qxF 'api -X PUT repos/owner/target/rulesets/42 --input - --jq <jq>' "$STUB_LOG"
+  verdict INSTALL-2.5 c "--ruleset updates an existing ruleset"
+}
+group t25c 'INSTALL-2.5 c'
 
 # d
-ruleset_run d x created --ruleset --ref v0.1.0
-chk 'the ruleset is posted' grep -qxF 'api -X POST repos/owner/target/rulesets --input - --jq <jq>' "$STUB_LOG"
-verdict INSTALL-2.5 d "the options in the other order"
+t25d() {
+  ruleset_run d x created --ruleset --ref v0.1.0
+  chk 'the ruleset is posted' grep -qxF 'api -X POST repos/owner/target/rulesets --input - --jq <jq>' "$STUB_LOG"
+  verdict INSTALL-2.5 d "the options in the other order"
+}
+group t25d 'INSTALL-2.5 d'
 
 # e
-ruleset_run e x failed --ref v0.1.0 --ruleset
-verdict INSTALL-2.5 e "two rulesets of the name fail the ruleset item only"
+t25e() {
+  ruleset_run e x failed --ref v0.1.0 --ruleset
+  verdict INSTALL-2.5 e "two rulesets of the name fail the ruleset item only"
+}
+group t25e 'INSTALL-2.5 e'
 
 # =====================================================================
 # INSTALL-3.1: default ref
 # =====================================================================
 
 # a
-newrepo 31a
-run_setup "$SETUP"
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created' out_is_exp
-files_ok "$V"
-chk 'ci.yml names the default ref' grep -qF "$V" "$REPO/.github/workflows/ci.yml"
-chk '13 label creates' creates $LABELS
-verdict INSTALL-3.1 a "the default ref is v and the version of plugin.json"
+t31a() {
+  newrepo 31a
+  run_setup "$SETUP"
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created' out_is_exp
+  files_ok "$V"
+  chk 'ci.yml names the default ref' grep -qF "$V" "$REPO/.github/workflows/ci.yml"
+  chk '13 label creates' creates $LABELS
+  verdict INSTALL-3.1 a "the default ref is v and the version of plugin.json"
+}
+group t31a 'INSTALL-3.1 a'
 
 # b
-newrepo 31b
-mkplugin "$T/pl9" 9.8.7
-PL=$T/pl9
-SETUP=$T/pl9/scripts/setup.sh
-run_setup "$SETUP"
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created' out_is_exp
-files_ok v9.8.7
-chk 'ci.yml names v9.8.7' grep -qF v9.8.7 "$REPO/.github/workflows/ci.yml"
-verdict INSTALL-3.1 b "the default follows plugin.json"
+t31b() {
+  newrepo 31b
+  mkplugin "$T/pl9" 9.8.7
+  PL=$T/pl9
+  SETUP=$T/pl9/scripts/setup.sh
+  run_setup "$SETUP"
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created' out_is_exp
+  files_ok v9.8.7
+  chk 'ci.yml names v9.8.7' grep -qF v9.8.7 "$REPO/.github/workflows/ci.yml"
+  verdict INSTALL-3.1 b "the default follows plugin.json"
+}
+group t31b 'INSTALL-3.1 b'
 
 # c
-newrepo 31c
-run_setup "$SETUP" --ref "$OTHER"
-chk 'first run status 0' test "$RC" -eq 0
-: > "$STUB_LOG"
-run_setup "$SETUP"
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp_update
-chk 'settings and REFD workflows updated, the rest unchanged' out_is_exp
-files_ok "$V"
-chk 'no label written' no_creates
-verdict INSTALL-3.1 c "no --ref means the default, not the pin already there"
+t31c() {
+  newrepo 31c
+  run_setup "$SETUP" --ref "$OTHER"
+  chk 'first run status 0' test "$RC" -eq 0
+  : > "$STUB_LOG"
+  run_setup "$SETUP"
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp_update
+  chk 'settings and REFD workflows updated, the rest unchanged' out_is_exp
+  files_ok "$V"
+  chk 'no label written' no_creates
+  verdict INSTALL-3.1 c "no --ref means the default, not the pin already there"
+}
+group t31c 'INSTALL-3.1 c'
 
 # d
-_n=0
-for _kind in version-1.2 no-version no-plugin-json; do
-  _n=$((_n + 1))
-  newrepo "31d$_n"
-  CTX="$_kind: "
-  case $_kind in
-    version-1.2) mkplugin "$T/pl-d$_n" 1.2 ;;
-    no-version)
-      mkplugin "$T/pl-d$_n"
-      sed '/"version"/d' "$T/pl-d$_n/.claude-plugin/plugin.json" > "$T/pl-d$_n/pj.tmp"
-      mv "$T/pl-d$_n/pj.tmp" "$T/pl-d$_n/.claude-plugin/plugin.json" ;;
-    no-plugin-json)
-      mkplugin "$T/pl-d$_n"
-      rm "$T/pl-d$_n/.claude-plugin/plugin.json" ;;
-  esac
-  run_setup "$T/pl-d$_n/scripts/setup.sh"
-  chk 'status 2' test "$RC" -eq 2
-  chk 'standard output empty' out_empty
-  chk 'one line' test "$(wc -l < "$T/err" | tr -d ' ')" -eq 1
-  chk 'starts with setup.sh: ' grep -q '^setup\.sh: ' "$T/err"
-  chk 'names .claude-plugin/plugin.json' grep -qF '.claude-plugin/plugin.json' "$T/err"
-  chk 'nothing written' nothing_written
-  chk 'no gh call' log_empty
-done
-verdict INSTALL-3.1 d "a missing or malformed version exits 2 and writes nothing"
+t31de() {
+  _n=0
+  for _kind in version-1.2 no-version no-plugin-json; do
+    _n=$((_n + 1))
+    newrepo "31d$_n"
+    CTX="$_kind: "
+    case $_kind in
+      version-1.2) mkplugin "$T/pl-d$_n" 1.2 ;;
+      no-version)
+        mkplugin "$T/pl-d$_n"
+        sed '/"version"/d' "$T/pl-d$_n/.claude-plugin/plugin.json" > "$T/pl-d$_n/pj.tmp"
+        mv "$T/pl-d$_n/pj.tmp" "$T/pl-d$_n/.claude-plugin/plugin.json" ;;
+      no-plugin-json)
+        mkplugin "$T/pl-d$_n"
+        rm "$T/pl-d$_n/.claude-plugin/plugin.json" ;;
+    esac
+    run_setup "$T/pl-d$_n/scripts/setup.sh"
+    chk 'status 2' test "$RC" -eq 2
+    chk 'standard output empty' out_empty
+    chk 'one line' lines_in "$T/err" 1
+    chk 'starts with setup.sh: ' grep -q '^setup\.sh: ' "$T/err"
+    chk 'names .claude-plugin/plugin.json' grep -qF '.claude-plugin/plugin.json' "$T/err"
+    chk 'nothing written' nothing_written
+    chk 'no gh call' log_empty
+  done
+  verdict INSTALL-3.1 d "a missing or malformed version exits 2 and writes nothing"
 
-# e
-newrepo 31e
-PL=$T/pl-d3
-SETUP=$T/pl-d3/scripts/setup.sh
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk 'items created' out_is_exp
-files_ok v0.1.0
-verdict INSTALL-3.1 e "plugin.json is read only for the default"
+  # e
+  newrepo 31e
+  PL=$T/pl-d3
+  SETUP=$T/pl-d3/scripts/setup.sh
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk 'items created' out_is_exp
+  files_ok v0.1.0
+  verdict INSTALL-3.1 e "plugin.json is read only for the default"
+}
+group t31de 'INSTALL-3.1 d'
 
 # =====================================================================
 # INSTALL-3.2: update to another ref
@@ -1177,14 +1627,15 @@ no_old_left() {
 # upd_expected: the changed paths of a ref change, as "./" paths.
 upd_paths() {
   echo ./.claude/settings.json
-  for _w in $(refd); do echo "./.github/workflows/$_w"; done
+  refd
+  for _w in $REFD; do echo "./.github/workflows/$_w"; done
 }
 
 # ref_change <ref> <old>: run with --ref <ref> on the repository, expecting an update.
 ref_change() {
   _new=$1
   _old=$2
-  snap "$REPO" > "$T/snap.before"
+  snap "$REPO" "$T/snap.before"
   mark "32x$$"
   : > "$STUB_LOG"
   run_setup "$SETUP" --ref "$_new"
@@ -1203,68 +1654,77 @@ ref_change() {
 }
 
 # a
-first_run 32a
-ref_change v0.2.0 v0.1.0
-verdict INSTALL-3.2 a "a new ref updates the settings and the workflows that name it"
+t32abcd() {
+  first_run 32a
+  ref_change v0.2.0 v0.1.0
+  verdict INSTALL-3.2 a "a new ref updates the settings and the workflows that name it"
 
-# b
-snap "$REPO" > "$T/snap.before"
-mark 32b
-: > "$STUB_LOG"
-run_setup "$SETUP" --ref v0.2.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp unchanged
-chk 'every item unchanged' out_is_exp
-chk 'the snapshots are equal' snap_eq "$T/snap.before"
-chk 'nothing newer than the mark' newer_eq "$T/32b.mark"
-chk 'only label list in the log' log_only_list
-verdict INSTALL-3.2 b "the same new ref again changes nothing"
+  # b
+  snap "$REPO" "$T/snap.before"
+  mark 32b
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.2.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/32b.mark"
+  chk 'only label list in the log' log_only_list
+  verdict INSTALL-3.2 b "the same new ref again changes nothing"
 
-# c
-ref_change v0.1.0 v0.2.0
-verdict INSTALL-3.2 c "going back to the old ref is an update too"
+  # c
+  ref_change v0.1.0 v0.2.0
+  verdict INSTALL-3.2 c "going back to the old ref is an update too"
 
-# d
-ref_change 3d3c42e5aac5ba805825da76410c181273ba90b1 v0.1.0
-ref_change feature/x 3d3c42e5aac5ba805825da76410c181273ba90b1
-chk 'ci.yml names feature/x' grep -qF feature/x "$REPO/.github/workflows/ci.yml"
-verdict INSTALL-3.2 d "a commit and a branch are written as given"
+  # d
+  ref_change 3d3c42e5aac5ba805825da76410c181273ba90b1 v0.1.0
+  ref_change feature/x 3d3c42e5aac5ba805825da76410c181273ba90b1
+  chk 'ci.yml names feature/x' grep -qF feature/x "$REPO/.github/workflows/ci.yml"
+  verdict INSTALL-3.2 d "a commit and a branch are written as given"
+}
+group t32abcd 'INSTALL-3.2 a'
 
 # e
-newrepo 32e
-mkplugin "$T/pl-plain"
-printf 'name: plain\non: push\n' > "$T/pl-plain/templates/workflows/plain.yml"
-PL=$T/pl-plain
-SETUP=$T/pl-plain/scripts/setup.sh
-run_setup "$SETUP" --ref v0.1.0
-chk 'first run status 0' test "$RC" -eq 0
-exp created
-chk 'first run: every item created' out_is_exp
-chk 'plain.yml written' test -f "$REPO/.github/workflows/plain.yml"
-ref_change v0.2.0 v0.1.0
-chk 'plain.yml unchanged' grep -qx '.github/workflows/plain.yml: unchanged' "$T/out"
-verdict INSTALL-3.2 e "a workflow without the ref is created and then left alone"
+t32e() {
+  newrepo 32e
+  mkplugin "$T/pl-plain"
+  printf 'name: plain\non: push\n' > "$T/pl-plain/templates/workflows/plain.yml"
+  PL=$T/pl-plain
+  SETUP=$T/pl-plain/scripts/setup.sh
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'first run status 0' test "$RC" -eq 0
+  exp created
+  chk 'first run: every item created' out_is_exp
+  chk 'plain.yml written' test -f "$REPO/.github/workflows/plain.yml"
+  ref_change v0.2.0 v0.1.0
+  chk 'plain.yml unchanged' grep -qx '.github/workflows/plain.yml: unchanged' "$T/out"
+  verdict INSTALL-3.2 e "a workflow without the ref is created and then left alone"
+}
+group t32e 'INSTALL-3.2 e'
 
 # =====================================================================
 # INSTALL-3.3: move the ref in settings setup did not write
 # =====================================================================
 
 # a
-newrepo 33a
-mkdir -p "$REPO/.claude"
-own_settings > "$REPO/.claude/settings.json"
-own_settings | sed 's/"ref": "v0.1.0"/"ref": "v0.2.0"/' > "$T/want.settings"
-run_setup "$SETUP" --ref v0.2.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-chk 'settings updated' grep -qx '.claude/settings.json: updated' "$T/out"
-chk 'only the ref changed' cmp -s "$T/want.settings" "$REPO/.claude/settings.json"
-mark 33a
-run_setup "$SETUP" --ref v0.2.0
-chk 'second run: settings unchanged' grep -qx '.claude/settings.json: unchanged' "$T/out"
-chk 'second run: settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/33a.mark")"
-verdict INSTALL-3.3 a "the ref of settings setup did not write moves, and nothing else"
+t33a() {
+  newrepo 33a
+  mkdir -p "$REPO/.claude"
+  own_settings > "$REPO/.claude/settings.json"
+  own_settings | sed 's/"ref": "v0.1.0"/"ref": "v0.2.0"/' > "$T/want.settings"
+  run_setup "$SETUP" --ref v0.2.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  chk 'settings updated' grep -qx '.claude/settings.json: updated' "$T/out"
+  chk 'only the ref changed' cmp -s "$T/want.settings" "$REPO/.claude/settings.json"
+  mark 33a
+  run_setup "$SETUP" --ref v0.2.0
+  chk 'second run: settings unchanged' grep -qx '.claude/settings.json: unchanged' "$T/out"
+  chk 'second run: settings not newer than the mark' test -z "$(cd "$REPO" && find .claude/settings.json -newer "$T/33a.mark")"
+  verdict INSTALL-3.3 a "the ref of settings setup did not write moves, and nothing else"
+}
+group t33a 'INSTALL-3.3 a'
 
 # =====================================================================
 # INSTALL-2.6: Build's worktrees are ignored
@@ -1272,7 +1732,7 @@ verdict INSTALL-3.3 a "the ref of settings setup did not write moves, and nothin
 
 # again <mark name> [mark]: the second run, same arguments: all unchanged, nothing written.
 again() {
-  snap "$REPO" > "$T/snap.before"
+  snap "$REPO" "$T/snap.before"
   if [ -n "${2:-}" ]; then mark "$1"; fi
   : > "$STUB_LOG"
   run_setup "$SETUP" --ref v0.1.0
@@ -1340,138 +1800,181 @@ gi_fix() {
 }
 
 # a
-rm -f "$T/init"
-printf '.claude/worktrees/\n' > "$T/want"
-GI_MARK2=1
-gi_run a created
-GI_MARK2=''
-chk '23 lines' test "$(wc -l < "$T/out.first" | tr -d ' ')" -eq 23
-chk 'CLAUDE.md, .gitignore, ruleset on consecutive lines' awk '
-  index($0, "CLAUDE.md: ") == 1 { a = NR }
-  index($0, ".gitignore: ") == 1 { b = NR }
-  index($0, "ruleset protect-main") == 1 { c = NR }
-  END { exit !(a > 0 && b == a + 1 && c == b + 1) }' "$T/out.first"
-chk '19 bytes' test "$(wc -c < "$REPO/.gitignore" | tr -d ' ')" -eq 19
-chk 'git ignores the worktrees' g -C "$REPO" check-ignore -q .claude/worktrees/x
-chk 'the files are those of a first run plus .gitignore' files_are
-chk 'nothing staged or committed' no_staged
-verdict INSTALL-2.6 a "no .gitignore is created with the entry, after CLAUDE.md"
+t26a() {
+  rm -f "$T/init"
+  printf '.claude/worktrees/\n' > "$T/want"
+  GI_MARK2=1
+  gi_run a created
+  GI_MARK2=''
+  chk '23 lines' lines_in "$T/out.first" 23
+  chk 'CLAUDE.md, .gitignore, ruleset on consecutive lines' awk '
+    index($0, "CLAUDE.md: ") == 1 { a = NR }
+    index($0, ".gitignore: ") == 1 { b = NR }
+    index($0, "ruleset protect-main") == 1 { c = NR }
+    END { exit !(a > 0 && b == a + 1 && c == b + 1) }' "$T/out.first"
+  chk '19 bytes' test "$(wc -c < "$REPO/.gitignore" | tr -d ' ')" -eq 19
+  chk 'git ignores the worktrees' git -C "$REPO" check-ignore -q .claude/worktrees/x
+  chk 'the files are those of a first run plus .gitignore' files_are
+  chk 'nothing staged or committed' no_staged
+  verdict INSTALL-2.6 a "no .gitignore is created with the entry, after CLAUDE.md"
+}
+group t26a 'INSTALL-2.6 a'
 
 # b
-printf 'node_modules/\n*.log\n' > "$T/init"
-printf 'node_modules/\n*.log\n.claude/worktrees/\n' > "$T/want"
-gi_run b updated
-chk 'git ignores the worktrees' g -C "$REPO" check-ignore -q .claude/worktrees/x
-verdict INSTALL-2.6 b "the entry is appended to a .gitignore without it"
+t26b() {
+  printf 'node_modules/\n*.log\n' > "$T/init"
+  printf 'node_modules/\n*.log\n.claude/worktrees/\n' > "$T/want"
+  gi_run b updated
+  chk 'git ignores the worktrees' git -C "$REPO" check-ignore -q .claude/worktrees/x
+  verdict INSTALL-2.6 b "the entry is appended to a .gitignore without it"
+}
+group t26b 'INSTALL-2.6 b'
 
 # c
-printf 'node_modules/\n.claude/worktrees/\n*.log\n' > "$T/init"
-cp "$T/init" "$T/want"
-GI_MARK1=1
-gi_case c "a .gitignore with the entry is left alone" unchanged
-GI_MARK1=''
+t26c() {
+  printf 'node_modules/\n.claude/worktrees/\n*.log\n' > "$T/init"
+  cp "$T/init" "$T/want"
+  GI_MARK1=1
+  gi_case c "a .gitignore with the entry is left alone" unchanged
+  GI_MARK1=''
+}
+group t26c 'INSTALL-2.6 c'
 
 # d
-_n=0
-GI_MARK1=1
-for _fx in '/.claude/worktrees/\n' '.claude/worktrees\n' '/.claude/worktrees\n'; do
-  _n=$((_n + 1))
-  CTX="$_fx: "
-  gi_fix "d$_n" unchanged 0 "node_modules/\\n$_fx"
-done
-GI_MARK1=''
-verdict INSTALL-2.6 d "the other forms of the entry are recognised"
+t26d() {
+  _n=0
+  GI_MARK1=1
+  for _fx in '/.claude/worktrees/\n' '.claude/worktrees\n' '/.claude/worktrees\n'; do
+    _n=$((_n + 1))
+    CTX="$_fx: "
+    gi_fix "d$_n" unchanged 0 "node_modules/\\n$_fx"
+  done
+  GI_MARK1=''
+  verdict INSTALL-2.6 d "the other forms of the entry are recognised"
+}
+group t26d 'INSTALL-2.6 d'
 
 # e
-_n=0
-GI_MARK1=1
-for _fx in 'node_modules/\n.claude/worktrees/' 'node_modules/\n.claude/worktrees'; do
-  _n=$((_n + 1))
-  CTX="$_fx: "
-  _c=1
-  if [ "$_n" -eq 2 ]; then _c=0; fi
-  gi_fix "e$_n" unchanged "$_c" "$_fx"
-done
-GI_MARK1=''
-verdict INSTALL-2.6 e "an entry on a last line without a newline is seen"
+t26e() {
+  _n=0
+  GI_MARK1=1
+  for _fx in 'node_modules/\n.claude/worktrees/' 'node_modules/\n.claude/worktrees'; do
+    _n=$((_n + 1))
+    CTX="$_fx: "
+    _c=1
+    if [ "$_n" -eq 2 ]; then _c=0; fi
+    gi_fix "e$_n" unchanged "$_c" "$_fx"
+  done
+  GI_MARK1=''
+  verdict INSTALL-2.6 e "an entry on a last line without a newline is seen"
+}
+group t26e 'INSTALL-2.6 e'
 
 # f
-CTX='build: '
-gi_fix f1 updated 1 'build/\ndist/' 'build/\ndist/\n.claude/worktrees/\n'
-CTX='dist: '
-gi_fix f2 updated 1 'dist/' 'dist/\n.claude/worktrees/\n'
-verdict INSTALL-2.6 f "a last line without a newline is ended before the entry"
+t26f() {
+  CTX='build: '
+  gi_fix f1 updated 1 'build/\ndist/' 'build/\ndist/\n.claude/worktrees/\n'
+  CTX='dist: '
+  gi_fix f2 updated 1 'dist/' 'dist/\n.claude/worktrees/\n'
+  verdict INSTALL-2.6 f "a last line without a newline is ended before the entry"
+}
+group t26f 'INSTALL-2.6 f'
 
 # g
-gi_fix g updated 1 'node_modules/\r\n*.log\r\n' 'node_modules/\r\n*.log\r\n.claude/worktrees/\r\n'
-verdict INSTALL-2.6 g "a CRLF .gitignore gets the entry in CRLF"
+t26g() {
+  gi_fix g updated 1 'node_modules/\r\n*.log\r\n' 'node_modules/\r\n*.log\r\n.claude/worktrees/\r\n'
+  verdict INSTALL-2.6 g "a CRLF .gitignore gets the entry in CRLF"
+}
+group t26g 'INSTALL-2.6 g'
 
 # h
-gi_fix h updated 1 'build/\r\ndist' 'build/\r\ndist\r\n.claude/worktrees/\r\n'
-verdict INSTALL-2.6 h "a CRLF .gitignore without a last newline gets a CRLF first"
+t26h() {
+  gi_fix h updated 1 'build/\r\ndist' 'build/\r\ndist\r\n.claude/worktrees/\r\n'
+  verdict INSTALL-2.6 h "a CRLF .gitignore without a last newline gets a CRLF first"
+}
+group t26h 'INSTALL-2.6 h'
 
 # i
-_n=0
-for _fx in 'node_modules/\r\n.claude/worktrees/\r\n' '*.log\r\n/.claude/worktrees\r\n' 'a\r\n.claude/worktrees/'; do
-  _n=$((_n + 1))
-  CTX="$_fx: "
-  _c=1
-  if [ "$_n" -eq 2 ]; then _c=0; fi
-  gi_fix "i$_n" unchanged "$_c" "$_fx"
-done
-verdict INSTALL-2.6 i "a CR does not hide the entry"
+t26i() {
+  _n=0
+  for _fx in 'node_modules/\r\n.claude/worktrees/\r\n' '*.log\r\n/.claude/worktrees\r\n' 'a\r\n.claude/worktrees/'; do
+    _n=$((_n + 1))
+    CTX="$_fx: "
+    _c=1
+    if [ "$_n" -eq 2 ]; then _c=0; fi
+    gi_fix "i$_n" unchanged "$_c" "$_fx"
+  done
+  verdict INSTALL-2.6 i "a CR does not hide the entry"
+}
+group t26i 'INSTALL-2.6 i'
 
 # j
-gi_fix j updated 1 '' '.claude/worktrees/\n'
-verdict INSTALL-2.6 j "an empty .gitignore becomes the entry alone"
+t26j() {
+  gi_fix j updated 1 '' '.claude/worktrees/\n'
+  verdict INSTALL-2.6 j "an empty .gitignore becomes the entry alone"
+}
+group t26j 'INSTALL-2.6 j'
 
 # k
-_n=0
-for _fx in '.claude/\n' '.claude/*\n' '.claude/worktrees/*\n' '# .claude/worktrees/\n' '!.claude/worktrees/\n' 'docs/.claude/worktrees/\n' ' .claude/worktrees/\n' '.claude/worktrees/ \n'; do
-  _n=$((_n + 1))
-  CTX="$_fx: "
-  gi_fix "k$_n" updated 1 "$_fx" "$_fx.claude/worktrees/\\n"
-done
-verdict INSTALL-2.6 k "rules that are not the entry are not taken for it"
+t26k() {
+  _n=0
+  for _fx in '.claude/\n' '.claude/*\n' '.claude/worktrees/*\n' '# .claude/worktrees/\n' '!.claude/worktrees/\n' 'docs/.claude/worktrees/\n' ' .claude/worktrees/\n' '.claude/worktrees/ \n'; do
+    _n=$((_n + 1))
+    in_part "$_n" 4 || continue
+    CTX="$_fx: "
+    gi_fix "k$_n" updated 1 "$_fx" "$_fx.claude/worktrees/\\n"
+  done
+  part_verdict
+}
+split t26k 4 INSTALL-2.6 k 'rules that are not the entry are not taken for it'
 
 # l
-CTX='LF first: '
-gi_fix l1 updated 1 'a\nb\r\n' 'a\nb\r\n.claude/worktrees/\n'
-CTX='CRLF first: '
-gi_fix l2 updated 1 'a\r\nb\n' 'a\r\nb\n.claude/worktrees/\r\n'
-verdict INSTALL-2.6 l "the ending of the first line decides"
+t26l() {
+  CTX='LF first: '
+  gi_fix l1 updated 1 'a\nb\r\n' 'a\nb\r\n.claude/worktrees/\n'
+  CTX='CRLF first: '
+  gi_fix l2 updated 1 'a\r\nb\n' 'a\r\nb\n.claude/worktrees/\r\n'
+  verdict INSTALL-2.6 l "the ending of the first line decides"
+}
+group t26l 'INSTALL-2.6 l'
 
 # m
-newrepo 26m
-mkdir -p "$REPO/sub/dir"
-printf '.claude/worktrees/\n' > "$REPO/.git/info/exclude"
-printf '.claude/worktrees/\n' > "$REPO/sub/dir/.gitignore"
-cp "$REPO/.git/info/exclude" "$T/m.exclude"
-cp "$REPO/sub/dir/.gitignore" "$T/m.sub"
-WD=$REPO/sub/dir
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 0' test "$RC" -eq 0
-chk 'standard error empty' err_empty
-exp created
-chk '.gitignore created' out_is_exp
-chk 'the top-level .gitignore is the entry' gitignore_is_entry
-chk 'sub/dir/.gitignore as it was' cmp -s "$T/m.sub" "$REPO/sub/dir/.gitignore"
-chk '.git/info/exclude as it was' cmp -s "$T/m.exclude" "$REPO/.git/info/exclude"
-files_ok v0.1.0
-again 26mb
-verdict INSTALL-2.6 m "only the top-level .gitignore counts and is written"
+t26m() {
+  newrepo 26m
+  mkdir -p "$REPO/sub/dir"
+  printf '.claude/worktrees/\n' > "$REPO/.git/info/exclude"
+  printf '.claude/worktrees/\n' > "$REPO/sub/dir/.gitignore"
+  cp "$REPO/.git/info/exclude" "$T/m.exclude"
+  cp "$REPO/sub/dir/.gitignore" "$T/m.sub"
+  WD=$REPO/sub/dir
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+  exp created
+  chk '.gitignore created' out_is_exp
+  chk 'the top-level .gitignore is the entry' gitignore_is_entry
+  chk 'sub/dir/.gitignore as it was' cmp -s "$T/m.sub" "$REPO/sub/dir/.gitignore"
+  chk '.git/info/exclude as it was' cmp -s "$T/m.exclude" "$REPO/.git/info/exclude"
+  files_ok v0.1.0
+  again 26mb
+  verdict INSTALL-2.6 m "only the top-level .gitignore counts and is written"
+}
+group t26m 'INSTALL-2.6 m'
 
 # n
-newrepo 26n
-mkdir "$REPO/.gitignore"
-run_setup "$SETUP" --ref v0.1.0
-chk 'status 1' test "$RC" -eq 1
-exp created .gitignore failed
-chk '.gitignore failed, the rest created' out_is_exp
-chk 'a .gitignore line on standard error' grep -q '^setup\.sh: \.gitignore: ' "$T/err"
-chk 'the directory is still an empty directory' test -d "$REPO/.gitignore" -a -z "$(ls -A "$REPO/.gitignore")"
-files_ok v0.1.0 gitignore
-verdict INSTALL-2.6 n "a .gitignore that is a directory fails alone"
+t26n() {
+  newrepo 26n
+  mkdir "$REPO/.gitignore"
+  run_setup "$SETUP" --ref v0.1.0
+  chk 'status 1' test "$RC" -eq 1
+  exp created .gitignore failed
+  chk '.gitignore failed, the rest created' out_is_exp
+  chk 'a .gitignore line on standard error' grep -q '^setup\.sh: \.gitignore: ' "$T/err"
+  chk 'the directory is still an empty directory' test -d "$REPO/.gitignore" -a -z "$(ls -A "$REPO/.gitignore")"
+  files_ok v0.1.0 gitignore
+  verdict INSTALL-2.6 n "a .gitignore that is a directory fails alone"
+}
+group t26n 'INSTALL-2.6 n'
 
 # =====================================================================
 # INSTALL-2.7: CLAUDE.md keeps its line ending
@@ -1535,121 +2038,189 @@ cl7() {
 }
 
 # a
-own_crlf > "$T/init"
-{ own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
-C7_MARK=1
-cl7 a "a CRLF file gets the block in CRLF" updated
+t27a() {
+  own_crlf > "$T/init"
+  { own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
+  C7_MARK=1
+  cl7 a "a CRLF file gets the block in CRLF" updated
+}
+group t27a 'INSTALL-2.7 a'
 
 # b
-{ own_crlf; block_crlf; printf 'More own text.\r\n'; } > "$T/init"
-cp "$T/init" "$T/want"
-C7_MARK=1
-cl7 b "a matching CRLF block is unchanged" unchanged
+t27b() {
+  { own_crlf; block_crlf; printf 'More own text.\r\n'; } > "$T/init"
+  cp "$T/init" "$T/want"
+  C7_MARK=1
+  cl7 b "a matching CRLF block is unchanged" unchanged
+}
+group t27b 'INSTALL-2.7 b'
 
 # c
-mixed_v010 > "$T/init"
-{ own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
-chk 'the fixture is mixed' not_crlf "$T/init"
-C7_MARK=1
-cl7_run c updated
-chk 'the files are those of a first run plus .gitignore' files_are
-cp "$REPO/CLAUDE.md" "$T/result7c"
-verdict INSTALL-2.7 c "the file v0.1.0 wrote is repaired to CRLF once"
-cl7_reset
+t27co() {
+  mixed_v010 > "$T/init"
+  { own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
+  chk 'the fixture is mixed' not_crlf "$T/init"
+  C7_MARK=1
+  cl7_run c updated
+  chk 'the files are those of a first run plus .gitignore' files_are
+  cp "$REPO/CLAUDE.md" "$T/result7c"
+  verdict INSTALL-2.7 c "the file v0.1.0 wrote is repaired to CRLF once"
+  cl7_reset
+
+  # o: trial break
+  {
+    mixed_v010 > "$T/mixed"
+    CASE_BAD_SAVE=$CASE_BAD
+    CASE_BAD=''
+    if ends_crlf "$T/mixed"; then
+      CASE_BAD="$CASE_BAD[ends_crlf passed on the mixed fixture] "
+    fi
+    printf '.claude/worktrees/\n.claude/worktrees/\n' > "$T/twice"
+    if [ "$(entry_count "$T/twice")" = 1 ]; then
+      CASE_BAD="$CASE_BAD[entry_count passed on a file with two entries] "
+    fi
+    chk 'entry_count prints 2' test "$(entry_count "$T/twice")" = 2
+    chk 'ends_crlf holds on the result of c' ends_crlf "$T/result7c"
+    CASE_BAD="$CASE_BAD_SAVE$CASE_BAD"
+    verdict INSTALL-2.7 o "trial break: ends_crlf and entry_count can fail"
+  } > "$T/later"
+}
+group t27co 'INSTALL-2.7 c'
+LATER=$N
 
 # d
-{ mixed_v010; printf 'Tail.\r\n'; } > "$T/init"
-{ own_crlf; printf '\r\n'; block_crlf; printf 'Tail.\r\n'; } > "$T/want"
-cl7 d "a repaired file keeps the text after the block" updated
+t27d() {
+  { mixed_v010; printf 'Tail.\r\n'; } > "$T/init"
+  { own_crlf; printf '\r\n'; block_crlf; printf 'Tail.\r\n'; } > "$T/want"
+  cl7 d "a repaired file keeps the text after the block" updated
+}
+group t27d 'INSTALL-2.7 d'
 
 # e
-{ own_crlf; printf '\r\n'; block "$TPL" | awk 'NR == 2 { print "EDITED BY HAND"; next } { print }' | crlf; printf 'Tail.\r\n'; } > "$T/init"
-{ own_crlf; printf '\r\n'; block_crlf; printf 'Tail.\r\n'; } > "$T/want"
-cl7 e "a stale CRLF block is put back in CRLF" updated
+t27e() {
+  { own_crlf; printf '\r\n'; block "$TPL" | awk 'NR == 2 { print "EDITED BY HAND"; next } { print }' | crlf; printf 'Tail.\r\n'; } > "$T/init"
+  { own_crlf; printf '\r\n'; block_crlf; printf 'Tail.\r\n'; } > "$T/want"
+  cl7 e "a stale CRLF block is put back in CRLF" updated
+}
+group t27e 'INSTALL-2.7 e'
 
 # f
-printf '# My project\r\n\r\nOur own rules.' > "$T/init"
-{ own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
-cl7 f "a CRLF file without a final newline is ended with CRLF" updated
+t27f() {
+  printf '# My project\r\n\r\nOur own rules.' > "$T/init"
+  { own_crlf; printf '\r\n'; block_crlf; } > "$T/want"
+  cl7 f "a CRLF file without a final newline is ended with CRLF" updated
+}
+group t27f 'INSTALL-2.7 f'
 
 # g
-printf '# My project\r\nOur own rules.\nMore.\r\n' > "$T/init"
-{ printf '# My project\r\nOur own rules.\r\nMore.\r\n\r\n'; block_crlf; } > "$T/want"
-cl7 g "a CRLF file is CRLF throughout, its LF-only lines included" updated
+t27g() {
+  printf '# My project\r\nOur own rules.\nMore.\r\n' > "$T/init"
+  { printf '# My project\r\nOur own rules.\r\nMore.\r\n\r\n'; block_crlf; } > "$T/want"
+  cl7 g "a CRLF file is CRLF throughout, its LF-only lines included" updated
+}
+group t27g 'INSTALL-2.7 g'
 
 # h
-own > "$T/init"
-{ own; echo; block "$TPL"; } > "$T/want"
-C7_END=lf
-cl7 h "an LF file stays LF" updated
+t27h() {
+  own > "$T/init"
+  { own; echo; block "$TPL"; } > "$T/want"
+  C7_END=lf
+  cl7 h "an LF file stays LF" updated
+}
+group t27h 'INSTALL-2.7 h'
 
 # i
-{ own; block "$TPL"; printf 'More own text.\n'; } > "$T/init"
-cp "$T/init" "$T/want"
-C7_END=lf
-C7_MARK=1
-cl7 i "an LF file with a matching block is untouched" unchanged
+t27i() {
+  { own; block "$TPL"; printf 'More own text.\n'; } > "$T/init"
+  cp "$T/init" "$T/want"
+  C7_END=lf
+  C7_MARK=1
+  cl7 i "an LF file with a matching block is untouched" unchanged
+}
+group t27i 'INSTALL-2.7 i'
 
 # j
-rm -f "$T/init"
-mkplugin "$T/pl-7j"
-for _f in $(source_files "$T/pl-7j"); do tocrlf "$_f"; done
-block "$TPL" > "$T/want"
-C7_END=lf
-C7_PL=$T/pl-7j
-cl7 j "a new CLAUDE.md is LF whatever the template holds" created
+t27j() {
+  rm -f "$T/init"
+  mkplugin "$T/pl-7j"
+  for _f in $(source_files "$T/pl-7j"); do tocrlf "$_f"; done
+  block "$TPL" > "$T/want"
+  C7_END=lf
+  C7_PL=$T/pl-7j
+  cl7 j "a new CLAUDE.md is LF whatever the template holds" created
+}
+group t27j 'INSTALL-2.7 j'
 
 # k
-printf '# My project\nOur own rules.\r\n' > "$T/init"
-rm -f "$T/want"
-C7_END=none
-cl7_run k updated
-awk '/^<!-- gimli:begin -->$/ { p = 1 } p { print } /^<!-- gimli:end -->$/ { p = 0 }' "$REPO/CLAUDE.md" > "$T/k.block"
-block "$TPL" > "$T/k.want"
-chk 'the block is LF and equals the block' cmp -s "$T/k.want" "$T/k.block"
-# Git Bash's awk drops CR on input, so check the block's bytes without it.
-k_no_cr() {
-  _b=$(grep -n 'gimli:begin' "$REPO/CLAUDE.md" | cut -d: -f1)
-  _e=$(grep -n 'gimli:end' "$REPO/CLAUDE.md" | cut -d: -f1)
-  [ -n "$_b" ] && [ -n "$_e" ] || return 1
-  ! head -n "$_e" "$REPO/CLAUDE.md" | tail -n +"$_b" | od -An -v -tx1 | grep -q ' 0d'
+t27k() {
+  printf '# My project\nOur own rules.\r\n' > "$T/init"
+  rm -f "$T/want"
+  C7_END=none
+  cl7_run k updated
+  awk '/^<!-- gimli:begin -->$/ { p = 1 } p { print } /^<!-- gimli:end -->$/ { p = 0 }' "$REPO/CLAUDE.md" > "$T/k.block"
+  block "$TPL" > "$T/k.want"
+  chk 'the block is LF and equals the block' cmp -s "$T/k.want" "$T/k.block"
+  # Git Bash's awk drops CR on input, so check the block's bytes without it.
+  k_no_cr() {
+    _b=$(grep -n 'gimli:begin' "$REPO/CLAUDE.md" | cut -d: -f1)
+    _e=$(grep -n 'gimli:end' "$REPO/CLAUDE.md" | cut -d: -f1)
+    [ -n "$_b" ] && [ -n "$_e" ] || return 1
+    ! head -n "$_e" "$REPO/CLAUDE.md" | tail -n +"$_b" | od -An -v -tx1 | grep -q ' 0d'
+  }
+  chk 'the block holds no CR byte' k_no_cr
+  verdict INSTALL-2.7 k "the ending of the first line decides (LF)"
+  cl7_reset
 }
-chk 'the block holds no CR byte' k_no_cr
-verdict INSTALL-2.7 k "the ending of the first line decides (LF)"
-cl7_reset
+group t27k 'INSTALL-2.7 k'
 
 # l
-{ own_crlf; printf '<!-- gimli:begin -->\r\nhalf a block\r\n'; } > "$T/init"
-cp "$T/init" "$T/want"
-C7_END=none
-cl7 l "half a block fails and the file is not touched" failed
+t27l() {
+  { own_crlf; printf '<!-- gimli:begin -->\r\nhalf a block\r\n'; } > "$T/init"
+  cp "$T/init" "$T/want"
+  C7_END=none
+  cl7 l "half a block fails and the file is not touched" failed
+}
+group t27l 'INSTALL-2.7 l'
 
 # m
-{ own_crlf; printf '\r\n'; } > "$T/init"
-{ own_crlf; printf '\r\n\r\n'; block_crlf; } > "$T/want"
-cl7 m "one blank line is added after a file that ends with one" updated
+t27m() {
+  { own_crlf; printf '\r\n'; } > "$T/init"
+  { own_crlf; printf '\r\n\r\n'; block_crlf; } > "$T/want"
+  cl7 m "one blank line is added after a file that ends with one" updated
+}
+group t27m 'INSTALL-2.7 m'
 
 # n
-: > "$T/init"
-block "$TPL" > "$T/want"
-C7_END=lf
-cl7 n "an empty file becomes the block in LF" updated
+t27n() {
+  : > "$T/init"
+  block "$TPL" > "$T/want"
+  C7_END=lf
+  cl7 n "an empty file becomes the block in LF" updated
+}
+group t27n 'INSTALL-2.7 n'
 
-# o: trial break
-mixed_v010 > "$T/mixed"
-CASE_BAD_SAVE=$CASE_BAD
-CASE_BAD=''
-if ends_crlf "$T/mixed"; then
-  CASE_BAD="$CASE_BAD[ends_crlf passed on the mixed fixture] "
-fi
-printf '.claude/worktrees/\n.claude/worktrees/\n' > "$T/twice"
-if [ "$(entry_count "$T/twice")" = 1 ]; then
-  CASE_BAD="$CASE_BAD[entry_count passed on a file with two entries] "
-fi
-chk 'entry_count prints 2' test "$(entry_count "$T/twice")" = 2
-chk 'ends_crlf holds on the result of c' ends_crlf "$T/result7c"
-CASE_BAD="$CASE_BAD_SAVE$CASE_BAD"
-verdict INSTALL-2.7 o "trial break: ends_crlf and entry_count can fail"
+# o runs with c, above.
+later
+
+# --- Run the groups and print their results ---
+
+if [ "${#JOBS}" -gt 4 ] || [ "$JOBS" -gt "$N" ]; then JOBS=$N; fi
+_j=0
+while [ "$_j" -lt "$JOBS" ]; do
+  worker &
+  _j=$((_j + 1))
+done
+wait
+
+for _slot in $ORDER; do
+  case $_slot in
+    g*)
+      print_file "$P/$_slot/results"
+      ended "${_slot#g}" ;;
+    s*) split_result "${_slot#s}" ;;
+    l*) print_file "$P/g${_slot#l}/later" ;;
+  esac
+done
 
 echo "setup_test: $PASS passed, $FAIL failed"
 if [ "$FAIL" -ne 0 ]; then
