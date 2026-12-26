@@ -7,8 +7,8 @@ on:
 permissions: {}
 
 jobs:
-  waiting-check:
-    runs-on: fixture-none
+  starts-later:
+    runs-on: ${{ github.run_attempt == '1' && 'fixture-none' || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - run: echo checked
