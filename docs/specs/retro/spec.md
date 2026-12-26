@@ -192,8 +192,8 @@ retro and report the patterns that recur across them.
 ### Requirement RETRO-6: A lesson is a candidate
 
 `/gimli:refine` on an issue labelled `lesson` SHALL first ask whether the
-lesson elevates the framework, and SHALL close a declined lesson with the
-reason.
+lesson elevates the framework, unless the person running it filed the lesson,
+and SHALL close a declined lesson with the reason.
 
 #### Scenario RETRO-6.1: Accepted
 
@@ -211,6 +211,16 @@ reason.
   reason, and its stage is closed with `stage.sh`
 
 **Verified by:** not yet: needs an interactive session with the owner; waived by the owner for v0.2.0, #187.
+
+#### Scenario RETRO-6.3: Filed by the same person
+
+- **GIVEN** an issue labelled `lesson` whose author is the login running
+  `/gimli:refine`
+- **WHEN** Refine starts
+- **THEN** it does not ask whether to accept the lesson
+- **AND** its stage note says the lesson was accepted when it was filed
+
+**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
 
 ### Requirement RETRO-7: The retro skill's shape
 

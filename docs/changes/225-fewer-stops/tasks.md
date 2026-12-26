@@ -28,10 +28,10 @@ No file of this change may contain the at-sign followed by the word claude.
 - **Kind:** spec
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`, `docs/specs/retro/spec.md`
-- **Covers:** SKILL-1.4, SKILL-3.10, SKILL-7.9, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
-- **Status:** todo
+- **Covers:** SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
+- **Status:** done
 
-Apply both deltas. A changed scenario's old Verified by line no longer proves it: replace it with `not yet` until T9. Add ADR 0012 to the stage-skills Decisions. If SKILL-3.10 is taken on `main` by #220, take the next free ID and update the folder.
+Apply both deltas. A changed scenario's old Verified by line no longer proves it: replace it with `not yet` until T9. Add ADR 0012 to the stage-skills Decisions. SKILL-3.10 to 3.12 and SKILL-7.9 are left to #220, which is built at the same time.
 
 ### T2: Test design
 
@@ -40,7 +40,7 @@ Apply both deltas. A changed scenario's old Verified by line no longer proves it
 - **Kind:** test-design
 - **Complexity:** high
 - **Owns:** `docs/changes/225-fewer-stops/test-design.md`
-- **Covers:** SKILL-1.4, SKILL-3.10, SKILL-7.9, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
+- **Covers:** SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
 - **Status:** todo
 
 Write `test-design.md`. Text checks in `skills_test.sh` cover what a skill must say; the paths that write or merge are fixture runs (T9). Include the objection cases (a skill's own comment under the owner's login, a settled question, a thumbs-down), the cleanup cases (dirty, ignored `.env`, ignored folder, moved tip, main worktree), the re-run cases, and one trial break.
@@ -76,7 +76,7 @@ Design decisions 2 and 3: the gate in step 4, the declared writes and the refusa
 - **Kind:** implement
 - **Complexity:** high
 - **Owns:** `skills/merge/SKILL.md`
-- **Covers:** SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12
+- **Covers:** SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13
 - **Status:** todo
 
 Design decisions 3 to 7. The local checkout rule stays; the cleanup is a named exception for the change's own worktree and branch.
@@ -88,7 +88,7 @@ Design decisions 3 to 7. The local checkout rule stays; the cleanup is a named e
 - **Kind:** implement
 - **Complexity:** medium
 - **Owns:** `skills/test/SKILL.md`, `skills/review/SKILL.md`
-- **Covers:** SKILL-3.10, SKILL-7.9
+- **Covers:** SKILL-3.13, SKILL-7.10
 - **Status:** todo
 
 Design decisions 11 and 12. Rebase on #220 first if it has merged.
@@ -100,7 +100,7 @@ Design decisions 11 and 12. Rebase on #220 first if it has merged.
 - **Kind:** test-unit
 - **Complexity:** medium
 - **Owns:** `scripts/tests/skills_test.sh`
-- **Covers:** SKILL-1.4, SKILL-3.10, SKILL-7.9, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
+- **Covers:** SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
 - **Status:** todo
 
 Implement the text checks and the trial break of `test-design.md`. Only the touched test file is run locally; CI runs the full suite on three platforms.
@@ -124,7 +124,7 @@ Everything in design.md's Where it lands that no other task owns. ADR 0012 recor
 - **Kind:** test-e2e
 - **Complexity:** high
 - **Owns:** `docs/changes/225-fewer-stops/fixtures.md`, `docs/specs/stage-skills/spec.md`, `docs/specs/retro/spec.md`
-- **Covers:** SKILL-1.4, SKILL-3.10, SKILL-7.9, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
+- **Covers:** SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
 - **Status:** todo
 
 Run the fixtures of `test-design.md` against a fixture base branch, as #187 did, in parallel where they do not share an issue. Record each in `fixtures.md` and write the Verified by lines, `not yet: <reason>` where a run could not be made, such as a job that never started. Record what auto mode does with the medium merge, without changing any permission setting. Close the fixture issues.

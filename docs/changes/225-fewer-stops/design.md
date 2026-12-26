@@ -113,5 +113,6 @@ This section is the plan's Documentation entry.
   merged or reproducible.
 - **Adopters get the wider merge rule with an update.** The next release notes
   say so first.
-- **#220 changes the Test skill and SKILL-3 at the same time.** Whichever
-  merges second rebases and takes the next free scenario ID.
+- **#220 changes the Test and Review skills and the same spec at the same time.**
+  It uses SKILL-3.10 to 3.12 and SKILL-7.9; this change starts at SKILL-3.13 and
+  SKILL-7.10. Whichever merges second merges `main` into its branch first.

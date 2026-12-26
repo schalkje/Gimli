@@ -6,7 +6,7 @@ Part of the [change folder for #225](../../design.md). Changes the
 
 ## ADDED
 
-#### Scenario SKILL-3.10: A CI job that never started
+#### Scenario SKILL-3.13: A CI job that never started
 
 - **GIVEN** CI in which no check failed and every cancelled job ran no step
 - **WHEN** `/gimli:test <issue>` reads CI
@@ -16,7 +16,7 @@ Part of the [change folder for #225](../../design.md). Changes the
   `## Test: blocked` naming the check
 - **AND** it never re-runs a job that failed, or was cancelled after a step ran
 
-#### Scenario SKILL-7.9: The change edits the review workflow
+#### Scenario SKILL-7.10: The change edits the review workflow
 
 - **GIVEN** a pull request that changes
   `.github/workflows/claude-code-review.yml`
@@ -46,6 +46,14 @@ Part of the [change folder for #225](../../design.md). Changes the
   not the main worktree, and its branch tip equals the merged head
 - **THEN** it removes the worktree and the local branch, without force
 - **AND** otherwise it leaves both and its report says why
+
+#### Scenario SKILL-8.13: Medium merges on the standing rule
+
+- **GIVEN** a pull request labelled `risk:medium` that adds no ADR, meets the
+  Review exit criteria and has no open objection
+- **WHEN** `/gimli:merge <issue>` runs, interactive or not
+- **THEN** it posts the `Standing approval:` comment, squash-merges the pinned
+  head without a question and closes the stage
 
 ### Requirement SKILL-12: Stop only for the owner's decisions
 
@@ -144,15 +152,13 @@ change the branch of the local checkout.
   squash-merges and closes the stage
 - **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
-#### Scenario SKILL-8.5: Medium merges on the standing rule
+#### Scenario SKILL-8.5: High, or an ADR at medium, non-interactive
 
-- **GIVEN** a pull request labelled `risk:medium` that adds no ADR, meets the
-  Review exit criteria and has no open objection
-- **WHEN** `/gimli:merge <issue>` runs, interactive or not
-- **THEN** it posts the `Standing approval:` comment, squash-merges the pinned
-  head without a question and closes the stage
-- **AND** a `risk:high` pull request, or a `risk:medium` one that adds an ADR,
-  in `claude -p` gets `## Merge: waiting` and is not merged
+- **GIVEN** a pull request labelled `risk:high`, or labelled `risk:medium`
+  that adds an ADR
+- **WHEN** `/gimli:merge <issue>` runs in `claude -p`
+- **THEN** it posts `## Merge: waiting` saying the owner's instruction is
+  needed, merges nothing, and the issue stays at `stage:merge`
 
 ## REMOVED
 
