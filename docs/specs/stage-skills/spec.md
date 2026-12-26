@@ -293,8 +293,8 @@ when the Test exit criteria hold.
 
 #### Scenario SKILL-3.10: CI runs the command
 
-- **GIVEN** a test command that a step of a CI job runs, with nothing that
-  hides its exit status
+- **GIVEN** a test command that a step of a CI job runs on the change's code,
+  with nothing that hides its exit status
 - **AND** that job passed on the head commit, and its log shows the command
   ran
 - **WHEN** `/gimli:test <issue>` runs

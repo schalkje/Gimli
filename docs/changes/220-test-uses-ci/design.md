@@ -23,13 +23,16 @@ present behaviour.
    request's head commit is not run locally. [ADR 0012](../../adr/0012-ci-proves-what-ci-runs.md)
    records the choice and the alternatives.
 2. **Two signs, not one.** CI covers a command only when (a) a step of a
-   workflow job runs it, with nothing that hides its exit status, and (b) that
+   workflow job runs it on the change's code, with nothing that hides its exit
+   status, and (b) that
    job passed on the head commit and its log shows the command ran. The log is
    needed because the CI workflow Gimli gives to projects passes without
-   running a test while a project has no tests folder.
+   running a test while a project has no tests folder. Output that shows a
+   failure is no proof, whatever the job's result.
 3. **The same command.** An interpreter in front (`sh scripts/trace.sh`) or
    another path to the same script (`sh .gimli/scripts/trace.sh`) is the same
-   command. Other or fewer arguments, or a part of the suite, is not.
+   command, unless the change edits one of them. Other or fewer arguments, a part of the suite, or the same text run
+   in another folder is not.
 4. **When unclear, run it locally.** That is the present behaviour, so a
    wrong guess costs time, not proof.
 5. **No waiting twice.** Commands without sign (a) run locally while CI runs.
@@ -52,7 +55,8 @@ present behaviour.
   changed; SKILL-3.10, 3.11, 3.12 and SKILL-7.9 added.
 - `docs/adr/0012-ci-proves-what-ci-runs.md` (new) and its row in
   `docs/adr/README.md`.
-- `docs/lifecycle.md`: the Test stage's Activity and Exit.
+- `docs/lifecycle.md`: the Test stage's Activity and Exit, and the Review
+  stage's Activity.
 - `README.md`: the Test row of the stage table.
 - `docs/installing.md`, `skills/setup/SKILL.md` and `CLAUDE.md`: what the
   `## Testing` section is for.

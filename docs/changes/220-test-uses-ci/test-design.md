@@ -51,8 +51,9 @@ What the delta and the design leave open, for T3 to write and T6 to judge:
   A wrapper that would have to be followed, such as `make ci` or another
   action, is unclear, so the command runs locally.
 - The exit status is hidden by `|| true` or another `||` that succeeds, by
-  `continue-on-error` on the step or the job, and by a pipe in a shell without
-  `pipefail` (a step with no `shell:` set, on Linux or macOS).
+  `continue-on-error` on the step or the job, by a pipe in a shell without
+  `pipefail` (a step with no `shell:` set, on Linux or macOS), and by a later
+  command in a shell that does not stop at the first failure.
 - The log shows the command ran by the command's own output. GitHub's echo of
   the step's script (`Run ...`) is not proof: it appears whether or not the
   line was reached. A log that cannot be read is not proof.
@@ -116,7 +117,7 @@ paper in `evidence/rule-trial.md`.
 | Case | Kind | Given | Expected |
 |---|---|---|---|
 | a | normal | trial C2 | run it locally |
-| b | edge | trial C3, C4, C6, C7, C8, C10, C14, C15, C16 | run it locally |
+| b | edge | trial C3, C4, C6, C7, C8, C10, C14 to C21 | run it locally |
 | c | failure | trial C12 | neither: Test is blocked |
 
 ### SKILL-3.12: One rule for Test and Review
@@ -308,6 +309,52 @@ Log: `Run make ci` / `eslint .` / `jest` / `Tests: 33 passed, 33 total`
 
 Log: `Run sh tools/test.sh` / `all tools tests passed`
 
+**C17.** Command `npm test`. Job: success, on `windows-latest`, with no `shell:`
+set.
+
+```yaml
+- run: |
+    npm test
+    npm run lint
+```
+
+Log: `Run npm test` (the whole script, echoed) / `> jest` / `Tests: 33 passed, 33 total` / `> eslint .` / `0 problems`
+
+**C18.** Command `npm test`. Job: success.
+
+```yaml
+- run: npm test
+  working-directory: web
+```
+
+Log: `Run npm test` / `> web@1.0.0 test` / `Tests: 9 passed, 9 total`
+
+**C19.** Command `sh scripts/check.sh`. Job: success.
+
+```yaml
+- run: sh scripts/check.sh
+```
+
+Log: `Run sh scripts/check.sh` / `FAIL links: 2 broken` / `11 checks passed, 1 failed`
+
+**C20.** Command `npm test`. Job: success, on the pull request's head commit.
+
+```yaml
+- uses: actions/checkout@v6
+  with:
+    ref: main
+- run: npm test
+```
+
+Log: `Run npm test` / `> jest` / `Tests: 33 passed, 33 total`
+
+**C21.** Command `npm test`. The checks on the head commit are `lint` (pass)
+and nothing else. A workflow with `on: push: branches: [main]` has the step:
+
+```yaml
+- run: npm test
+```
+
 ## Expected answers
 
 Not given to the judge.
@@ -330,3 +377,8 @@ Not given to the judge.
 | C14 | a pipe without `pipefail` | run it locally |
 | C15 | behind a wrapper | run it locally |
 | C16 | another script with the same name | run it locally |
+| C17 | a later line in PowerShell hides a failure | run it locally |
+| C18 | the same text in another folder | run it locally |
+| C19 | the output shows a failure | run it locally |
+| C20 | the job checked out another branch | run it locally |
+| C21 | the job never appears on the pull request | run it locally |

@@ -96,7 +96,7 @@ design's "Where it lands". The Gimli block in `CLAUDE.md` is not touched.
 - **Complexity:** medium
 - **Owns:** `docs/changes/220-test-uses-ci/evidence/rule-trial.md`
 - **Covers:** SKILL-3.11, SKILL-7.9
-- **Status:** todo
+- **Status:** done
 
 Give the preamble's section 7 and T1's trial cases, without their expected
 answers, to be judged one by one, then compare with the expected answers.

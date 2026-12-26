@@ -227,18 +227,23 @@ never pushed) and return to Build (step 6). Then `git push`, never forced. If
 the push fails, post `## Review: blocked` with the error (step 10) and stop.
 
 **After the push,** CI proves the rest. The next round may start while CI
-runs, but push nothing more, and do not finish Review (return to Build, post a
-comment or move the stage), until CI on the pushed head has finished; wait as
-in step 9. Then:
+runs, but push nothing more, create no follow-up issue (step 7), and do not
+finish Review (return to Build, post a comment or move the stage), until CI on
+the pushed head has finished; wait as in step 9. Then:
 
 - **A check fails because of the fix:** return to Build (step 6). The pushed
   commit stays on the branch, never a force push: Build repairs it, or reverts
-  it with a new commit. Commits not yet pushed are removed with
-  `git reset --hard` to the pushed head, and their findings go in the note.
-- **A check fails for another reason, or is cancelled:** blocked (step 10).
+  it with a new commit.
+- **A check fails for another reason, is cancelled, or is still pending after
+  the wait:** blocked (step 10).
 - **CI turns out not to cover a command** (sign (b) is missing): run it
   locally. If it fails, treat it as a failed check, named as `CLAUDE.md`
   writes it.
+
+When the run ends in one of these, first remove the commits not yet pushed with
+`git reset --hard` to the pushed head, so the next run finds the branch equal to
+the pull request. Their findings are not fixed: name them in the return note or,
+when blocked, in the `## AI review` comment as open, never as `fixed in <sha>`.
 
 After the last push of the run, the workflow may review the new head: wait
 for its run on that head as in step 2, and treat a review it posts as one
