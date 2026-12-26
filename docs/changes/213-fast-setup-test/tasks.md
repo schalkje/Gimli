@@ -20,7 +20,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/213-fast-setup-test/test-design.md`
 - **Covers:** TRACE-4.4
-- **Status:** todo
+- **Status:** done
 
 Write the cases for TRACE-4.4, and the cases that show a broken check and a
 group that stops early make `setup_test.sh` exit 1. Say how the existing check
