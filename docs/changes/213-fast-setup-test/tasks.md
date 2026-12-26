@@ -47,7 +47,7 @@ Apply the delta to the living spec.
 - **Complexity:** low
 - **Owns:** `scripts/trace.sh`
 - **Covers:** TRACE-4.4
-- **Status:** todo
+- **Status:** done
 
 Print the start and finish line of each test file on standard error, as design
 decision 7 gives them, and update the header comment.
