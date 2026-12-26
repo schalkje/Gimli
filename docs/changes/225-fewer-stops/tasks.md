@@ -113,7 +113,7 @@ Implement the text checks and the trial break of `test-design.md`. Only the touc
 - **Complexity:** high
 - **Owns:** `docs/adr/0012-stop-only-for-the-owners-decisions.md`, `docs/adr/0007-tiered-review-and-low-risk-merge.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/ai-review.md`, `docs/installing.md`, `README.md`, `CLAUDE.md`, `templates/CLAUDE.gimli.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Everything in design.md's Where it lands that no other task owns. ADR 0012 records decisions 1 to 6 and the options: keep asking, drop for low only, an opt-in setting per repository. The auto mode text in `docs/installing.md` gives the `autoMode.allow` example with `$defaults`, names the user settings file, and links the official page. The Gimli block in `CLAUDE.md` and its template stay identical.
 

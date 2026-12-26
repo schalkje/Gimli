@@ -11,8 +11,8 @@ flowchart LR
 	idea[Idea] --> refine[Refine] --> plan[Plan] --> build[Build]
 	build --> test[Test] --> evidence[Evidence] --> assess[Assess]
 	assess --> aiReview[AI review]
-	aiReview -->|Low risk| merge[Merge, when ready]
-	aiReview -->|Higher risk| humanReview[Human review]
+	aiReview -->|Low or medium risk| merge[Merge, when ready]
+	aiReview -->|High or critical risk| humanReview[Human review]
 	humanReview --> merge
 ```
 
@@ -22,16 +22,18 @@ flowchart LR
   the unit of delivery, and comments and labels form the audit trail. Anything
   that matters is written there, not only in an agent conversation.
 - **Human involvement follows risk, not ceremony.** Every change is assessed
-  using `risk-assessment.md`. Low-risk changes may proceed autonomously;
-  higher-risk changes are presented to a human with everything needed for an
-  effective review. Today this means `/gimli:build` runs unattended, through to the
-  draft pull request, only for `risk:low` issues. The stage skills hand on to
-  the next stage's skill ([ADR 0006](adr/0006-stage-skills-hand-on.md)), so
-  after Build the work runs through Test, Evidence, Assess and Review to Merge
-  without the owner invoking each stage, and stops where the tier needs a
-  human: `/gimli:merge` merges a `risk:low` pull request with no human step and asks
-  the owner for `risk:medium` and higher
-  ([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
+  using `risk-assessment.md`. Low- and medium-risk changes may proceed
+  autonomously; higher-risk changes are presented to a human with everything
+  needed for an effective review. The skills ask only for decisions that are
+  the owner's, and for `risk:low` and `risk:medium` they do not ask anyone to
+  confirm Gimli's own draft
+  ([SKILL-12](specs/stage-skills/spec.md#requirement-skill-12-stop-only-for-the-owners-decisions),
+  [ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). The stage
+  skills hand on to the next stage's skill
+  ([ADR 0006](adr/0006-stage-skills-hand-on.md)), so the work runs through to
+  Merge without the owner invoking each stage, and stops where the tier needs
+  a human. The [Review stage](#8-review) says which pull requests merge
+  without one.
 - **Each stage has explicit exit criteria.** A stage is complete only when its
   exit criteria are met and its artifact exists. Stages are not skipped.
 - **Evidence over assertion.** A claim that something works is backed by test
@@ -94,7 +96,12 @@ another session has checked out. The rules ([ADR
   `git pull --ff-only` in that checkout, never from another worktree.
 - After the pull request is merged, remove the worktree and the branch, but
   only once the branch tip equals the merged pull request's head commit.
-  `/gimli:merge` names the worktree in its report.
+  `/gimli:merge` does this after a merge it made, without force, and only when
+  nothing can be lost
+  ([SKILL-8.12](specs/stage-skills/spec.md#scenario-skill-812-cleanup-after-a-merge)):
+  an ignored single file, such as `.env`, keeps the worktree, and ignored
+  folders, such as dependencies, do not. Otherwise it leaves both and its
+  report says why.
 - Each worktree needs its own dependency install, for a project that has one.
   A test suite sensitive to CPU contention, such as a browser end-to-end
   suite, may need to run in one session at a time.
@@ -152,7 +159,13 @@ template.
 The issue is clarified interactively until it is sufficiently defined to plan.
 Gimli asks questions, proposes wording, and updates the issue body.
 It asks by the [grilling method](../skills/_shared/grilling.md)
-([SKILL-11](specs/stage-skills/spec.md#requirement-skill-11-ask-by-the-grilling-method)).
+([SKILL-11](specs/stage-skills/spec.md#requirement-skill-11-ask-by-the-grilling-method)),
+and only for decisions that are the owner's; the others it takes itself and
+lists with the reason under `Decided without asking` at the end of the issue
+body. With a preliminary tier of Low or Medium it then writes the body without
+asking for confirmation; at High or Critical it asks first
+([SKILL-12](specs/stage-skills/spec.md#requirement-skill-12-stop-only-for-the-owners-decisions)).
+Splitting an issue is always the owner's decision.
 An issue labelled `lesson` is triaged first: see
 [After Merge: retro](#after-merge-retro).
 
@@ -171,7 +184,7 @@ An implementation plan is produced and recorded on the issue.
 | | |
 |---|---|
 | Entry | Issue has `stage:plan`. |
-| Activity | Inspect the codebase, identify affected files and components, decide on approach, list steps, identify tests to add or change, identify the documentation to update under the [documentation rule](#documentation-rule), decide whether the change needs an architecture decision record under [`adr/README.md`](adr/README.md#when-to-write-an-adr), decide whether it gets a [change folder](changes/README.md#when-a-change-gets-a-folder), confirm or revise the risk tier. Open decisions are asked by the same [grilling method](../skills/_shared/grilling.md). For a change with a folder, write the folder and, after confirmation in an interactive run, create the branch, commit the folder and open the draft pull request before posting the plan comment. |
+| Activity | Inspect the codebase, identify affected files and components, decide on approach, list steps, identify tests to add or change, identify the documentation to update under the [documentation rule](#documentation-rule), decide whether the change needs an architecture decision record under [`adr/README.md`](adr/README.md#when-to-write-an-adr), decide whether it gets a [change folder](changes/README.md#when-a-change-gets-a-folder), confirm or revise the risk tier, never lowering one a person set: a lower score is recorded as a proposal. Find what would stop or slow Test later ([SKILL-13](specs/stage-skills/spec.md#requirement-skill-13-plan-checks-what-later-stages-need)). Open decisions that are the owner's are asked by the same [grilling method](../skills/_shared/grilling.md); the others are listed in the plan under `Decided without asking`. An interactive run publishes a `risk:low` or `risk:medium` plan without asking for confirmation, and asks first for `risk:high` and above ([SKILL-12](specs/stage-skills/spec.md#requirement-skill-12-stop-only-for-the-owners-decisions)). For a change with a folder, write the folder and, when an interactive run publishes the plan, create the branch, commit the folder and open the draft pull request before posting the plan comment. |
 | Artifact | A plan posted as an issue comment, headed `## Plan`. For a change with a folder, the comment links to the folder on the change branch, and to where it lands on `main` at merge, and holds the Tests table and the risk assessment; the folder holds the rest. A comment headed `## Plan: draft` is an unconfirmed draft from a non-interactive run and `## Plan: not ready` records that the Refine exit criteria were not met; neither is the Plan artifact. |
 | Exit | The plan, in the comment or in the comment and its change folder, lists concrete steps (the tasks, for a folder), files or areas affected, the documents the change updates under the documentation rule or `None, because <reason>`, including a new architecture decision record when [`adr/README.md`](adr/README.md#when-to-write-an-adr) calls for one, the tests that will prove each acceptance criterion, and the assessed risk tier with reasoning. For `risk:high` and above, a human has acknowledged the plan with a comment or reaction before Build starts. |
 | Label | `risk:<tier>` applied with `scripts/risk.sh`. `stage:build` for low and medium. High and critical stay at `stage:plan` until a human acknowledges the plan; the next interactive `/gimli:plan <issue>` then finds the acknowledgement and moves the issue to Build. |
@@ -183,7 +196,7 @@ The change is implemented on a branch.
 | | |
 |---|---|
 | Entry | Issue has `stage:build`. |
-| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, running ready tasks of different streams in parallel, each in its own temporary stream worktree when they run together; hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. `/gimli:build` stops for confirmation before anything is pushed; a non-interactive run proceeds unattended only when the issue carries `risk:low`, and refuses otherwise. |
+| Activity | Create a branch named per `CLAUDE.md` conventions in its own worktree ([Parallel sessions and worktrees](#parallel-sessions-and-worktrees)), or, for a change with a folder, continue on the branch and draft pull request Plan opened. Implement following the plan; with a change folder, follow `tasks.md` in dependency order, running ready tasks of different streams in parallel, each in its own temporary stream worktree when they run together; hand each task to the agent, model and effort the [task routing spec](specs/task-routing/spec.md) gives and commit its work, set each task's status in the commit that completes it, and apply each spec delta to its living spec. Add or update tests. Commit in logical steps. Deviations from the plan and deferred steps are noted as issue comments headed `## Build: deviation`. For an issue that carries `risk:low` or `risk:medium`, `/gimli:build` pushes and opens or updates the draft pull request without asking, interactive or not. For any other issue it stops for confirmation before anything is pushed, and a non-interactive run refuses ([SKILL-12](specs/stage-skills/spec.md#requirement-skill-12-stop-only-for-the-owners-decisions)). |
 | Artifact | A branch with commits, and a draft pull request referencing the issue, opened by Build or, for a change with a folder, by Plan. |
 | Exit | All planned steps are implemented or explicitly deferred with a reason recorded on the issue. The draft pull request exists. |
 | Label | `stage:test` |
@@ -202,6 +215,10 @@ Automated tests are run against the change.
 
 `/gimli:test <issue>` does this stage; what it does is in
 [SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test).
+
+A CI job that was cancelled before it ran a step has tested nothing. Test
+re-runs it once per head commit, and never re-runs a job that failed
+([SKILL-3.13](specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started)).
 
 ### 6. Evidence
 
@@ -243,7 +260,7 @@ The change is reviewed by the path the risk tier requires.
 | Tier | Review path |
 |---|---|
 | `risk:low` | AI review. A human may review but is not required. |
-| `risk:medium` | AI review plus at least one human approval. |
+| `risk:medium` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
 | `risk:high` | AI review plus human approval from the owner. The reviewer confirms evidence against acceptance criteria. |
 | `risk:critical` | As high, plus a second human approval. With one maintainer this cannot be met today. |
 
@@ -255,7 +272,8 @@ The change is reviewed by the path the risk tier requires.
 | Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
 | Label | `stage:merge` |
 
-**Human approval.** For `risk:medium` and higher, human approval is the
+**Human approval.** For `risk:high` and higher, and for a `risk:medium` pull
+request that adds an ADR, human approval is the
 owner's instruction to merge. It is not a GitHub review approval: GitHub never
 counts the author's own approval, and the owner authors every pull request.
 Whoever merges records the instruction in a pull request comment before
@@ -267,6 +285,24 @@ Human approval: <owner> instructed the merge on <date>.
 
 Claude merges such a pull request only on the owner's explicit instruction in
 that session.
+
+**Standing approval.** Any other `risk:medium` pull request merges on the
+project's rule, not on an instruction
+([ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). `/gimli:merge`
+records that in a pull request comment before merging, and never writes a
+`Human approval:` comment for it:
+
+```text
+Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
+```
+
+**Open objection.** A merge on the standing approval waits while a person's
+objection is open. A comment on the issue or the pull request, made since the
+move to Plan, is one when it objects, asks for a change or asks a question,
+and nothing after it settles it. So is a thumbs-down that stands on the plan
+or the pull request. In doubt, Merge waits. How a person's comment is told
+from a skill's is in
+[ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md).
 
 **What GitHub enforces.** The ruleset `protect-main` (see
 `repository-settings.md`) makes changes reach `main` only through a pull
@@ -311,7 +347,7 @@ The change is merged and the issue is closed.
 | | |
 |---|---|
 | Entry | `stage:merge`. |
-| Activity | For `risk:medium` and higher, post the `Human approval:` comment first if Review has not. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/gimli:merge` merges `risk:low` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, so it is merged by hand. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically. |
+| Activity | First post the comment the tier needs, `Human approval:` (if Review has not) or `Standing approval:`, as [Review](#8-review) says. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/gimli:merge` merges `risk:low` and `risk:medium` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, so at `risk:low` it is merged by hand and at `risk:medium` on the owner's instruction. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically on GitHub; the change's worktree and local branch are removed as [Parallel sessions and worktrees](#parallel-sessions-and-worktrees) says. |
 | Artifact | Squash commit on `main`; closed issue. |
 | Exit | Change is on `main`. Issue is closed. |
 | Label | None; the issue is closed. |
@@ -320,11 +356,17 @@ The change is merged and the issue is closed.
 ([SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge)). It checks
 the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
 newer than the head commit, green CI and resolved threads. It returns a pull
-request whose ADR number `main` has taken to Build, merges `risk:low` with no
-question unless it adds an ADR, and for `risk:medium` and higher merges only
-on the owner's instruction in an interactive session, recording the
-`Human approval:` comment first. It never changes the local checkout's branch
-([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)). After a merge it
+request whose ADR number `main` has taken to Build. It merges `risk:low` with
+no question unless it adds an ADR, and `risk:medium` likewise when no
+objection is open, recording the `Standing approval:` comment first. It merges
+`risk:high`, and a `risk:medium` pull request that adds an ADR, only on the
+owner's instruction in an interactive session, recording the
+`Human approval:` comment first, and never merges `risk:critical`
+([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md),
+[ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). When Claude
+Code's permission mode refuses the merge, it waits for the owner
+([unattended merges in auto mode](installing.md#unattended-merges-in-auto-mode)).
+It never changes the local checkout's branch. After a merge it
 made, it hands on to `/gimli:retro`, which is not a stage (below).
 
 ## After Merge: retro
@@ -341,7 +383,8 @@ issue is closed by a merged pull request. Its rules are in the
 - A lesson for Gimli itself is filed in `schalkje/Gimli` and is a candidate,
   not a decision. Refine on a `lesson` issue first asks whether it elevates the
   framework: true to the vision and general beyond the repository it came from.
-  A declined lesson is closed as not planned with the reason, and its stage
+  It does not ask when the person running Refine filed the lesson, because they
+  accepted it by filing it. A declined lesson is closed as not planned with the reason, and its stage
   closed with `scripts/stage.sh <issue> close`
   ([RETRO-6](specs/retro/spec.md#requirement-retro-6-a-lesson-is-a-candidate)).
 - `/gimli:retro range` reviews the issues merged since the last

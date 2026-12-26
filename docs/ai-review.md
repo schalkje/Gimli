@@ -65,6 +65,9 @@ of its model provider; a reviewer from another provider is tracked in #1.
 - **Workflow changes.** The action only runs a workflow file identical to the
   copy on `main`, so a pull request that changes `claude-code-review.yml` is
   not reviewed by it; review such a pull request with `/code-review <pr>`.
+  `/gimli:review` does so at once, without waiting for the workflow, and names
+  the file as the reason in its `## AI review` comment
+  ([SKILL-7.10](specs/stage-skills/spec.md#scenario-skill-710-the-change-edits-the-review-workflow)).
   The workflow loads the plugin from `main`, so a pull request that changes
   the vendored plugin is reviewed by the previous copy; the new one takes
   effect after the merge.

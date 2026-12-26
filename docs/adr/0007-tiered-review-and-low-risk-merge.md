@@ -2,7 +2,7 @@
 
 Part of the [architecture decision records](README.md).
 
-- **Status:** Accepted
+- **Status:** Accepted; point 2 superseded by [0012](0012-stop-only-for-the-owners-decisions.md) for `risk:medium`
 - **Date:** 2026-12-06
 - **Issue:** #76
 
