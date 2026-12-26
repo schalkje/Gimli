@@ -27,6 +27,8 @@ follow it with:
   - commits on the pull request's head branch that fix a failure in place
     (step 6), and a plain `git push` of that branch;
   - one issue comment headed `## Build: deviation` per fix in place;
+  - `gh run rerun <run-id> --failed`, once, for a run whose jobs never
+    started (step 4);
   - one pull request comment headed `## Test`;
   - one pull request comment headed `## Test: blocked`, only after the
     duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"`,
@@ -144,8 +146,9 @@ Then, ignoring `review`:
   that message also means no CI.
 - **A check still `pending`:** the wait timed out. Post `## Test: blocked`
   naming the pending checks, and stop.
-- **A check `cancel`:** not green and not the change's failure. Post
-  `## Test: blocked` naming it, for a person to re-run, and stop.
+- **A check `cancel`:** not green and not the change's failure. Unless its
+  job never started and may be re-run (below), post `## Test: blocked` naming
+  it, for a person to re-run, and stop.
 - **A check `fail`:** a failing check. Read its failing lines with
   `gh run view <run-id> --log-failed`.
 - **Otherwise** every check is `pass` or `skipping`.
@@ -154,6 +157,42 @@ Then, if a command or a check failed, step 6; otherwise step 7.
 
 A check's run link is its `link` cut after the run ID:
 `https://github.com/<owner>/<repo>/actions/runs/<id>`.
+
+**A job that never started** has tested nothing (SKILL-3.13). Re-run it only
+when no check is `fail` and every `cancel` check passes both tests below. An
+Actions job's `link` ends in `/actions/runs/<run-id>/job/<job-id>`;
+`<owner>/<repo>` is `gh repo view --json nameWithOwner --jq .nameWithOwner`.
+
+```sh
+gh api repos/<owner>/<repo>/actions/runs/<run-id>/jobs --paginate --jq '.jobs[] | select(.conclusion == "cancelled") | "\(.id) \(.steps | length) \(.name)"'
+gh api repos/<owner>/<repo>/actions/runs/<run-id> --jq .run_attempt
+```
+
+- The check is a job in that list, with `0` steps.
+- Its run's `run_attempt` is `1`. At `2` or higher the head has had its
+  re-run.
+
+If any `cancel` check fails a test (not an Actions job, a step ran, attempt 2
+or higher), or a check is `fail` beside it, re-run nothing: post
+`## Test: blocked` naming the checks, and stop.
+
+Otherwise run `gh run rerun <run-id> --failed`, once for each such run. If it
+fails, post `## Test: blocked` with the error and stop. The old result can
+stay listed for a moment, so first wait, in the background as above, for each
+re-run run:
+
+```sh
+start=$(date +%s)
+while [ $(( $(date +%s) - start )) -lt 1800 ]; do
+  s=$(gh api repos/<owner>/<repo>/actions/runs/<run-id> --jq '"\(.run_attempt) \(.status)"' 2>/dev/null)
+  [ "$s" = "2 completed" ] && break
+  sleep 30
+done
+```
+
+Then run the CI wait loop again and read CI as above. A check whose `link`
+still ends in a re-run job's old `<job-id>` is the old result: read the checks
+again, for up to a minute. Keep each re-run job's name for the comment.
 
 ## 5. No CI: the setup-change exception
 
@@ -247,6 +286,8 @@ When every command exited 0 and CI is green, or the exception applies
 - one line per CI check but `review`: its name, `pass` or `skipped`, and its
   run link; or, for the exception, each command's full output in a fenced
   block and the `Setup-change exception:` line;
+- for each job this run re-ran (step 4): its name, that it was cancelled
+  before any step ran, and that it was re-run;
 - if one of the commands runs `trace.sh`, its lines, verbatim, for the
   scenarios the change touches: those in spec files and spec deltas the diff
   (`git diff origin/<base>...HEAD`) changes, and those the Tests table
@@ -269,11 +310,13 @@ only after a stage move this run made.
 
 A `## Test: blocked` comment goes on the pull request. Its first line is the
 heading alone; the rest says what blocks Test and what would unblock it.
+After a re-run (step 4) it also names each job, that it was cancelled before
+any step ran, and that it was re-run.
 In a non-interactive run run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"`
 first: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
 report; any other status, post nothing and report the error. Skip the guard
-and post when this run pushed a commit or posted a deviation comment: the
-guard reads only the pull request's comments and would miss that. Either way the
+and post when this run pushed a commit, posted a deviation comment or re-ran a
+job: the guard reads only the pull request's comments and would miss that. Either way the
 issue stays at `stage:test` and no skill is started.
 
 ## 9. Report

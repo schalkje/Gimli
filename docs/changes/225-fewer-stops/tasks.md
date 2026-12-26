@@ -89,7 +89,7 @@ Design decisions 3 to 7. The local checkout rule stays; the cleanup is a named e
 - **Complexity:** medium
 - **Owns:** `skills/test/SKILL.md`, `skills/review/SKILL.md`, `skills/assess/SKILL.md`
 - **Covers:** SKILL-3.13, SKILL-7.10
-- **Status:** todo
+- **Status:** done
 
 Design decisions 11 and 12. In Assess and Review, the text that says `risk:medium` needs the owner's instruction follows decision 4; Assess still never lowers a Plan tier.
 
