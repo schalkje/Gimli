@@ -151,3 +151,4 @@ ADDED, MODIFIED and REMOVED.
 | [`185-setup-worktrees-line-endings`](185-setup-worktrees-line-endings/design.md) | #185: setup ignores Build's worktrees and keeps CLAUDE.md's line endings |
 | [`187-grilling-and-retro`](187-grilling-and-retro/design.md) | #187: grilling in Refine and Plan, and a retro after Merge |
 | [`213-fast-setup-test`](213-fast-setup-test/design.md) | #213: a fast setup_test.sh and visible trace.sh progress |
+| [`220-test-uses-ci`](220-test-uses-ci/design.md) | #220: Test and Review use CI's result for the commands CI runs |
