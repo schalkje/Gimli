@@ -125,7 +125,7 @@ Everything in design.md's Where it lands that no other task owns. ADR 0012 recor
 - **Complexity:** high
 - **Owns:** `docs/changes/225-fewer-stops/fixtures.md`, `docs/specs/stage-skills/spec.md`, `docs/specs/retro/spec.md`
 - **Covers:** SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10, SKILL-8.11, SKILL-8.12, SKILL-8.13, SKILL-12.1, SKILL-12.2, SKILL-12.3, SKILL-12.4, SKILL-12.5, SKILL-13.1, SKILL-13.2, RETRO-6.3
-- **Status:** todo
+- **Status:** done
 
 Run the fixtures of `test-design.md` against a fixture base branch, as #187 did, in parallel where they do not share an issue. Record each in `fixtures.md` and write the Verified by lines, `not yet: <reason>` where a run could not be made, such as a job that never started. Record what auto mode does with the medium merge, without changing any permission setting. Close the fixture issues.
 

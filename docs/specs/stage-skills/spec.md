@@ -68,7 +68,7 @@ reserves the next step for a human or the next stage has no skill.
 - **WHEN** it finishes
 - **THEN** it starts `/gimli:plan <issue>`
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** not yet: Refine writes only in an interactive session; verify on the first issue refined with the skills of #225.
 
 #### Scenario SKILL-1.5: Plan hands on to Build at low and medium
 
@@ -301,7 +301,7 @@ the Test exit criteria hold.
   `## Test: blocked` naming the check
 - **AND** it never re-runs a job that failed, or was cancelled after a step ran
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement SKILL-4: Evidence
 
@@ -529,7 +529,7 @@ merge.
 - **THEN** it runs the local review without waiting for the workflow
 - **AND** its `## AI review` comment names that file as the reason
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture PR #252](https://github.com/schalkje/Gimli/pull/252#issuecomment-8095565980): `claude -p "/gimli:review 251"` started the local review while the `review` job was still running, and `## AI review` names the changed workflow file as the reason (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement SKILL-8: Merge
 
@@ -586,7 +586,7 @@ change the branch of the local checkout.
   squash-merges and closes the stage
 - **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** not yet: needs the owner's answer; verify at the merge of #225, which adds ADR 0012.
 
 #### Scenario SKILL-8.5: High, or an ADR at medium, non-interactive
 
@@ -596,7 +596,7 @@ change the branch of the local checkout.
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture PR #243](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095451852) (`risk:high` on the issue, then [`risk:critical`](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095538423)) and [PR #247](https://github.com/schalkje/Gimli/pull/247#issuecomment-8095452492) (`risk:medium`, adds an ADR): `## Merge: waiting`, nothing merged, still `stage:merge` (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.6: Review not complete
 
@@ -607,7 +607,7 @@ change the branch of the local checkout.
 - **THEN** it posts `## Merge: blocked` naming what is missing, merges
   nothing, and the issue stays at `stage:merge`
 
-**Verified by:** [fixture PR #115](https://github.com/schalkje/Gimli/pull/115#issuecomment-7458751699): `## Merge: blocked` with one line for a person's unresolved thread.
+**Verified by:** [fixture PR #115](https://github.com/schalkje/Gimli/pull/115#issuecomment-7458751699): `## Merge: blocked` with one line for a person's unresolved thread; [fixture PR #235](https://github.com/schalkje/Gimli/pull/235#issuecomment-8095450282): the same for an `## AI review` comment newer than the head that names another commit (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.7: The local checkout stays
 
@@ -642,7 +642,7 @@ change the branch of the local checkout.
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it merges nothing and posts `## Merge: waiting` quoting the comment
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095454907): `## Merge: waiting` quotes a request, a doubt, an open question and a thumbs-down, and leaves out a settled objection, one from before Plan and a skill's own comments (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.11: The merge is blocked by the permission mode
 
@@ -651,7 +651,7 @@ change the branch of the local checkout.
 - **THEN** it posts `## Merge: waiting` linking the setting that allows it
 - **AND** it tries no other command and changes no setting
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture PR #248](https://github.com/schalkje/Gimli/pull/248#issuecomment-8095486884): with `gh pr merge` denied by a permission rule, one refused try, then `## Merge: waiting` linking `autoMode.allow`, no other command and unchanged settings; a refusal by auto mode itself was not seen (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.12: Cleanup after a merge
 
@@ -661,7 +661,7 @@ change the branch of the local checkout.
 - **THEN** it removes the worktree and the local branch, without force
 - **AND** otherwise it leaves both and its report says why
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** fixture PRs [#236](https://github.com/schalkje/Gimli/pull/236) and [#235](https://github.com/schalkje/Gimli/pull/235) (worktree and branch removed, the second with an ignored folder), [#233](https://github.com/schalkje/Gimli/pull/233) (untracked file), [#234](https://github.com/schalkje/Gimli/pull/234) (ignored `.env`), [#245](https://github.com/schalkje/Gimli/pull/245) (tip not the merged head) and [#246](https://github.com/schalkje/Gimli/pull/246) (main worktree): the last four kept everything and the report said why (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-8.13: Medium merges on the standing rule
 
@@ -671,7 +671,7 @@ change the branch of the local checkout.
 - **THEN** it posts the `Standing approval:` comment, squash-merges the pinned
   head without a question and closes the stage
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095515509): `claude -p "/gimli:merge 229"` posted `Standing approval:`, squash-merged the pinned head into `fixture/base-225` and closed the stage; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
@@ -824,7 +824,7 @@ took, with the reason, under `Decided without asking`.
 - **THEN** it writes the body and moves the issue to `stage:plan` without a
   question
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** not yet: Refine writes only in an interactive session; verify on the first issue refined with the skills of #225.
 
 #### Scenario SKILL-12.2: Plan posts without confirmation
 
@@ -834,7 +834,7 @@ took, with the reason, under `Decided without asking`.
 - **THEN** it posts the plan and moves the issue to `stage:build` without a
   question
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** not yet: Plan posts only in an interactive session; verify on the first plan at `risk:low` or `risk:medium` made with the skills of #225.
 
 #### Scenario SKILL-12.3: Build publishes without confirmation
 
@@ -844,7 +844,7 @@ took, with the reason, under `Decided without asking`.
 - **THEN** it pushes, opens or updates the draft pull request and moves the
   issue to `stage:test` without a question
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture #240](https://github.com/schalkje/Gimli/issues/240#issuecomment-8095483195) at `risk:medium`: `claude -p "/gimli:build 240"` pushed the step to draft PR #244, moved the issue to `stage:test` and called `gimli:test`; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-12.4: High and critical still ask
 
@@ -852,7 +852,7 @@ took, with the reason, under `Decided without asking`.
 - **WHEN** Refine, Plan or Build would write its draft
 - **THEN** it asks the user first, as before
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** not yet: needs an interactive run at High or Critical; unattended, `/gimli:build` on fixture #237 at `risk:high` stopped and wrote nothing (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-12.5: A default is recorded, not asked
 
@@ -862,7 +862,7 @@ took, with the reason, under `Decided without asking`.
 - **THEN** it takes its recommendation and lists it with the reason under
   `Decided without asking`
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238) (Plan) and [fixture #250](https://github.com/schalkje/Gimli/issues/250#issuecomment-8095479727) (Refine): the unattended drafts list the open point on a test file under `Decided without asking` with the reason, and ask the scope choice (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement SKILL-13: Plan checks what later stages need
 
@@ -875,7 +875,7 @@ took, with the reason, under `Decided without asking`.
 - **WHEN** `/gimli:plan <issue>` drafts the plan
 - **THEN** the plan names the missing section and has a step that adds it
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238): `## Plan: draft` names the missing `## Testing` section, not counting `### Testing`, and step 5 adds it with `sh scripts/trace.sh` (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-13.2: A slow check
 
@@ -885,7 +885,7 @@ took, with the reason, under `Decided without asking`.
 - **AND** a baseline of old behaviour above that limit is planned only when an
   acceptance criterion requires it
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238): the Tests table names 25 and 15 minutes, and plans a baseline only for the criterion that requires the comparison (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ## Retired scenario IDs
 

@@ -220,7 +220,7 @@ and SHALL close a declined lesson with the reason.
 - **THEN** it does not ask whether to accept the lesson
 - **AND** its stage note says the lesson was accepted when it was filed
 
-**Verified by:** not yet: fixture runs or checks of #225 (task T9) add this.
+**Verified by:** not yet: the stage note needs an interactive Refine of a lesson; unattended, `/gimli:refine` on fixture #250 did not ask whether the lesson is accepted (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 ### Requirement RETRO-7: The retro skill's shape
 
