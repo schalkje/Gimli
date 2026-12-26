@@ -1004,6 +1004,12 @@ t21kl() {
   chk 'names the Gimli repository' grep -qF 'is the Gimli repository itself' "$T/err"
   chk 'nothing written' snap_eq "$T/snap.before"
   chk 'no gh call' log_empty
+  # The same folder in another letter case, where the filesystem ignores case.
+  if [ "$T/21K/SELF" -ef "$REPO" ]; then
+    run_setup "$T/21K/SELF/scripts/setup.sh" --ref v0.1.0
+    chk 'other letter case: status 2' test "$RC" -eq 2
+    chk 'other letter case: nothing written' snap_eq "$T/snap.before"
+  fi
   verdict INSTALL-2.1 k "setup refuses the repository its own scripts come from"
 
   # l: ... and a linked worktree of it

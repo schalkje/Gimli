@@ -67,24 +67,22 @@ json_version() {
 common_dir() {
   _common=''
   cd -P "$1" || return 0
-  _here=$PWD
   _dirs=$(git rev-parse --show-toplevel --git-common-dir 2>/dev/null) || return 0
-  _top=${_dirs%"$NL"*}
-  _gcd=${_dirs##*"$NL"}
-  cd -P "$_top" && [ "$PWD" = "$_here" ] || return 0
-  cd -P "$_gcd" && _common=$PWD
+  [ "${_dirs%"$NL"*}" -ef . ] || return 0
+  cd -P "${_dirs##*"$NL"}" && _common=$PWD
 }
 
 # is_gimli <dir>: succeed if <dir> is the plugin's folder, or if both are top
 # levels of one repository, which has several when it has linked worktrees.
+# Folders are compared by identity (test -ef), not by their spelling, so a path
+# in another letter case on a case-insensitive filesystem is caught too.
 is_gimli() (
-  cd -P "$1" && _dir=$PWD && cd -P "$PLUGIN" || exit 1
-  [ "$_dir" != "$PWD" ] || exit 0
+  [ ! "$1" -ef "$PLUGIN" ] || exit 0
   common_dir "$PLUGIN"
   [ -n "$_common" ] || exit 1
   _self=$_common
   common_dir "$1"
-  [ "$_self" = "$_common" ]
+  [ -n "$_common" ] && [ "$_self" -ef "$_common" ]
 )
 
 # --- Checks. Nothing is written and gh is not called before they pass. ---
