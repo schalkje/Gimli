@@ -197,6 +197,11 @@ order too:
 | `failing` | A test prints a `FAIL <ID>:` line, or its file exits non-zero | the file |
 | `uncovered` | None of the above, including Verified by text that is neither | `-` |
 
+For each test file, standard error also gets `trace.sh: [<i>/<n>] <test file>
+started` when the file starts and `trace.sh: [<i>/<n>] <test file> finished in
+<s> s` when it ends, whatever its result, so a long run shows it is working
+(TRACE-4). Standard output still holds only the scenario lines.
+
 Standard error names each test file that exits non-zero, with the last
 five lines of its standard error; each code block left open; each
 malformed scenario heading, with file and line; each scenario ID used by
@@ -232,6 +237,8 @@ sh scripts/tests/tasks_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
+sh scripts/tests/setup_test.sh
+sh scripts/tests/plugin_test.sh
 ```
 
 Each prints one line per check and a summary, and exits non-zero if any
@@ -247,6 +254,13 @@ under `skills/`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.
+`setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
+[installation spec](../docs/specs/installation/spec.md) in throwaway
+repositories, with a stub `gh`. It runs its cases side by side, by default
+with as many workers as there are cores, at most 12; `SETUP_TEST_JOBS=<n>`
+sets another number. A case group that stops early is reported as a
+`FAIL setup_test:` line and fails the test. On a Windows machine with 12
+cores it takes about one and a half minutes.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
 Windows.

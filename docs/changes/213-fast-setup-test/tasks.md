@@ -117,7 +117,7 @@ every `ok` line. Measure AC1; over 5 minutes, stop and report the numbers.
 - **Complexity:** low
 - **Owns:** `scripts/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Describe the progress lines of `trace.sh`, `SETUP_TEST_JOBS`, and how long the
 tests take on Windows, from the times T7 measured.
