@@ -476,10 +476,10 @@ list (or "none").
 - **`risk:low` or `risk:medium`:** there is no gate, interactive or not.
   Continue to Publish without a question; what was shown is information.
 - **`risk:high`, `risk:critical` or no `risk:*` label** (interactive only,
-  step 0): Ask whether to publish. A non-interactive run that finds the higher
-  tier only here, on the pull request, stops without publishing and says so. Until they confirm nothing is pushed,
+  step 0): Ask whether to publish. Until the user confirms, nothing is pushed,
   posted, or relabelled. If they ask for changes, make them, commit, and show
-  again.
+  again. A non-interactive run that finds the higher tier only here, on the
+  pull request, stops without publishing and says so.
 
 ## 5. Publish
 

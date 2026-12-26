@@ -297,10 +297,11 @@ Standing approval: risk:medium merges under the project's rule when every check 
 ```
 
 **Open objection.** A merge without the owner's instruction, at `risk:low` or
-`risk:medium`, waits while a person's objection is open. A comment on the issue or the pull request, made since the
-move to Plan, is one when it objects, asks for a change or asks a question,
+`risk:medium`, waits while a person's objection is open. A comment on the issue or the pull request, replies in
+review threads included, made or edited since the move to Plan, is one when it objects, asks for a change or asks a question,
 and nothing after it settles it. So is a thumbs-down that stands on the plan,
-the issue or the pull request. In doubt, Merge waits. How a person's comment is told
+the issue or the pull request. Only the person who objected, or someone with a
+role in the repository, can settle one. In doubt, Merge waits. How a person's comment is told
 from a skill's is in
 [ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md).
 

@@ -77,9 +77,10 @@ exit criteria), or **missing**. Judge against the exit criteria:
 
 Show the gap report to the user as a short table. Then:
 
-- **Every section complete, interactive session:** say so. At Low or Medium,
-  or at High or Critical once the user agrees to move to Plan, skip straight
-  to the `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` call in step 5 and leave the body untouched.
+- **Every section complete, interactive session:** say so. The tier is the
+  higher of the body's and the issue's `risk:*` label, as in step 4. At Low or
+  Medium, or at High or Critical once the user agrees to move to Plan, skip
+  straight to the `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` call in step 5 and leave the body untouched.
 - **Non-interactive session:** apply the preamble's duplicate guard for the
   heading `## Refine: proposals`. If it allows posting, post the gap report,
   the open real choices (`../_shared/grilling.md`) as numbered questions, each

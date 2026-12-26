@@ -70,6 +70,8 @@ claude plugin install gimli@gimli --scope project
 [auto mode](https://code.claude.com/docs/en/permission-modes.md) blocks by
 default the merge of a pull request that no human approved. `/gimli:merge`
 then posts `## Merge: waiting` on the pull request, and the owner merges it.
+After a merge by hand, ask Claude to close the issue's stage, clean up the
+worktree and run `/gimli:retro`; the comment says how.
 
 To let auto mode allow these merges, add a rule to `autoMode.allow`, a list of
 rules in natural language, in your own `~/.claude/settings.json`:
