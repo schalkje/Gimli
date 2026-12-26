@@ -1,3 +1,4 @@
+# The stub sleeps when the head branch is fixture/f12, so that the job is still running when Review reads it.
 name: Claude Code Review
 
 on:
