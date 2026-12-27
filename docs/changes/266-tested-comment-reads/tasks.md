@@ -24,7 +24,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/266-tested-comment-reads/test-design.md`
 - **Covers:** SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1, SKILL-14.2, SKILL-14.3, SKILL-14.4, SKILL-14.5, SKILL-14.6, SKILL-14.7
-- **Status:** todo
+- **Status:** done
 
 Write the cases with exact input lines and expected output, starting from the
 21 findings fixed in review rounds 2 to 4 of #226 and the seven of #265; name
@@ -93,12 +93,13 @@ merges nothing when the script exits with anything but 0.
 - **Depends on:** T1, T3
 - **Kind:** implement
 - **Complexity:** medium
-- **Owns:** `skills/plan/SKILL.md`, `skills/build/SKILL.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`, `skills/assess/SKILL.md`
+- **Owns:** `skills/plan/SKILL.md`, `skills/build/SKILL.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`, `skills/assess/SKILL.md`, `skills/_shared/preamble.md`
 - **Covers:** SKILL-12.6, SKILL-14.1, SKILL-14.7
 - **Status:** todo
 
 Read each record a stage acts on with `comments.sh`: the plan, Test, Build
-deviations and `Stage:` notes. Plan also gets the acknowledgement and the tier
+deviations and `Stage:` notes. The preamble's section 3 says that a comment by
+someone without a role never explains or steers a stage. Plan also gets the acknowledgement and the tier
 floor of decisions 5 and 7.
 
 ### T7: Check the skills' text

@@ -103,8 +103,10 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   someone without a role
 - **WHEN** `comments.sh acknowledged <issue>` runs
 - **THEN** it finds no acknowledgement
-- **AND** a reaction or later comment of their own by an owner, member or
-  collaborator is one
+- **AND** by an owner, member or collaborator, a reaction other than a
+  thumbs-down or confused, or a later comment of their own, is printed as one
+- **AND** `/gimli:plan <issue>` does not count a printed comment that objects,
+  asks for a change or asks a question
 
 ## MODIFIED
 

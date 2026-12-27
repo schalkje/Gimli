@@ -52,7 +52,8 @@ a login; the script then asks `repos/{owner}/{repo}/collaborators/<login>`:
 | `complete` | Always last. Without it, or with another exit status than 0, the read failed. |
 
 A rule settles only these: a text last edited before the issue's move to Plan;
-a review that was dismissed; a review by someone who approved later; and the
+a review that was dismissed; a review by someone who approved later; a review
+without a text that asks for no change, which GitHub makes for every reply; and the
 comment that opened a thread, never edited, when its author or someone with a
 role resolved the thread. Whether anything else objects or is settled is for
 the skill to judge, and in doubt it is open.
@@ -77,7 +78,8 @@ arguments, 3 a read failed or was incomplete. On 3 it prints no result.
    with the same script. A `Stage:` note by an outsider could otherwise tell
    Build what to do.
 5. **Only someone with a role acknowledges a plan.** Today anyone's reaction or
-   comment on a public repository releases a high-risk plan to Build (AC11).
+   comment on a public repository releases a high-risk plan to Build (AC11). A
+   thumbs-down or a comment that objects does not release it either.
 6. **Review answers in the thread.** After it handled a person's request in one
    of Claude's threads, Review replies there with the first line
    `## Review: answered` and what it did, then resolves the thread. The reply
@@ -95,6 +97,7 @@ arguments, 3 a read failed or was incomplete. On 3 it prints no result.
 - `skills/plan/SKILL.md`: step 0 and the tier rules.
 - `skills/build/SKILL.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`,
   `skills/assess/SKILL.md`: where each looks up a record.
+- `skills/_shared/preamble.md`: section 3, whose comments explain a stage.
 - `docs/specs/stage-skills/spec.md`: the delta.
 - `docs/adr/0014-scripts-decide-skills-judge.md` (new) and `docs/adr/README.md`.
 - `docs/lifecycle.md`: who acknowledges a plan, and what settles an objection.
@@ -105,7 +108,7 @@ arguments, 3 a read failed or was incomplete. On 3 it prints no result.
 
 ## Risks
 
-- **The script misses an objection.** It leaves out only what the four rules
+- **The script misses an objection.** It leaves out only what the rules
   above settle, and each has a test for the case just outside it.
 - **Recorded answers differ from GitHub's.** They are recorded from this
   repository, and the fixture runs read live ones.
