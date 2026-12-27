@@ -211,7 +211,7 @@ or **nits** (wording, style or formatting with no effect on behaviour or on
 what a document says). Mark a finding that is a **gap in an earlier fix**, as
 section 8, "A second finding in the same text", of `../_shared/preamble.md`
 defines it, with the commit of that fix; read the
-earlier findings, with the two commands of its step 2, before you judge the first
+earlier findings, with the commands of its step 2, before you judge the first
 round's. Then, in this order:
 
 1. **An important finding needs Build** (step 6): return to Build; the

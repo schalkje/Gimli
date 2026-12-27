@@ -165,12 +165,13 @@ deviation list.
 A change planned as a comment, without a change folder, is not routed: you
 implement its Steps yourself, as before (ROUTE-4).
 
-When a finding in a return note of Review, or in the follow-up issue you build,
-is a gap in the fix of an earlier review finding, do not add an exception:
+When a review finding in a return note, or in the follow-up issue you build, is a
+gap in the fix of an earlier review finding, do not add an exception:
 restate the rule as a whole, as section 8, "A second finding in the same text",
 of `../_shared/preamble.md` says. Make that fix yourself, also with a change
 folder, before you start a task: commit it on its own and record it as a
-deviation. A task whose files it changes keeps its status.
+deviation. A `todo` task that has no work left after it gets status `done` in that
+commit; every other task keeps its status.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the

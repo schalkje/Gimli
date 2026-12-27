@@ -1405,7 +1405,7 @@ restate|review/SKILL.md|says|and a gap in an earlier fix wherever it stands
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
 restate|review/SKILL.md|says|The findings that a Returned from Review: note since the last ## AI review names are listed too
 restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
-restate|review/SKILL.md|says|with the two commands of its step 2, before you judge the first round's
+restate|review/SKILL.md|says|with the commands of its step 2, before you judge the first round's
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
 restate|build/SKILL.md|says|Make that fix yourself, also with a change folder, before you start a task
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words

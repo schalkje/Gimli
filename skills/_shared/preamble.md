@@ -277,9 +277,9 @@ rule as a whole:
    right, and every finding on the rule so far that was not dismissed. Those of
    earlier runs are in what these print, for this change, and for a follow-up
    issue also for the pull request it names and the issue that one closes:
-   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the notes that
-   start with `Returned from Review:`, and
-   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. Any exit
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
+   notes, `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"`
+   and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. Any exit
    status but 0 is a failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the
    text in every place, by the new text or by a reference to the one place that
