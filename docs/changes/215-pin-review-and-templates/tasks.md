@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/215-pin-review-and-templates/test-design.md`
 - **Covers:** INSTALL-2.8, INSTALL-3.2, INSTALL-3.4
-- **Status:** todo
+- **Status:** done
 
 Write `test-design.md` for the three scenarios, for `scripts/tests/setup_test.sh`. Say how a template's path is recognised as local, and name the exact text of the checkout step and the marketplace line the workflow must hold.
 
