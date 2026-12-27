@@ -518,7 +518,8 @@ merge.
   expectation
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
-  after the first looking only at the commits since the previous round
+  after the first looking only at the commits since the previous round and at gaps
+  in an earlier fix, which it fixes by restating the rule as a whole
 - **AND** it stops when a round finds nothing important, without asking the
   owner between rounds
 - **AND** its `## AI review` comment lists every finding as fixed, with its

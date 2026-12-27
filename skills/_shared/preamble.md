@@ -285,17 +285,28 @@ skips tests) counts as another suite. A wrapper is not followed.
 
 ## 8. A second finding in the same text
 
-A finding is a **gap in an earlier fix** when it is about a paragraph, a table
-or a function that the fix of another review finding on this pull request
-changed: in an earlier round, or in Build after a return. One more exception
-for it usually opens the next gap. So its fix restates the rule as a whole:
+A finding is a **gap in an earlier fix** when it shows that the fix of an
+earlier review finding left a case of the same rule wrong or uncovered. Every
+such fix counts: by Review or Build, in this run or an earlier one, on this pull
+request or on the one that a follow-up issue came from. A nit, or a separate
+defect in the same lines, is no gap: fix it as any other finding.
 
-1. List every finding so far on that text, from the rounds of this run, the
-   `Returned from Review:` notes and the `## AI review` comments.
-2. Write the rule anew, in as few cases as cover the whole list, and replace
-   the old text with it. Keep no sentence only because it was there.
-3. Before the push, go through the list again and name for each finding the
-   words or the line that answer it. One without an answer: back to 2.
-4. Search the skills, the documents and the scripts for other places where the
-   same rule stands. Change them in the same push, or let them refer to one
-   place.
+One more exception for a gap usually opens the next one. So its fix restates the
+rule as a whole:
+
+1. Find every place in the living code, tests and documents where the rule
+   stands. Merged change folders, ADRs and vendored files are records: leave
+   them out, and leave them as they are.
+2. List what the rule must do: every case that one of those places already has
+   right, and every finding on the rule so far that was not dismissed. Those of
+   earlier runs are in what these print, for this change, and for a follow-up
+   issue also for the pull request it names and the issue that one closes:
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
+   notes, `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"`
+   and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. Any exit
+   status but 0 is a failed read: stop, as the skill does for one.
+3. Write the rule anew, in as few cases as cover the whole list, and replace the
+   text in every place, by the new text or by a reference to the one place that
+   has it.
+4. Before the push, go through the list again and name for each entry the
+   words or the line that answer it. One without an answer: back to 3.
