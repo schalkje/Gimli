@@ -38,32 +38,83 @@ SKILLS_DIR=${SKILLS_DIR:-$ROOT/skills}
 PASS=0
 FAIL=0
 
-# flag_in_frontmatter <file>: prints "yes" when the frontmatter (the block
-# between a first line of exactly --- and the next such line, or the end of
-# the file if never closed) has a line starting with disable-model-invocation:
-# after optional spaces. Carriage returns are removed first.
-flag_in_frontmatter() {
-  awk '
-    { sub(/\r$/, "") }
-    NR == 1 { if ($0 != "---") exit; infm = 1; next }
-    infm && $0 == "---" { exit }
-    infm && /^ *disable-model-invocation:/ { found = 1; exit }
-    END { if (found) print "yes" }
-  ' "$1"
+CR=$(printf '\r')
+TAB=$(printf '\t')
+NL='
+'
+
+# The readers below start no process: a pipe per question made this file take
+# minutes on Windows (#287).
+
+# scan <file>: reads the file once and sets
+# - FLAT: the text on one line, with CR, LF and tab turned into spaces and runs
+#   of spaces squeezed, so a line break or CRLF does not hide a phrase;
+# - FLAGGED: yes when the frontmatter (the block between a first line of
+#   exactly --- and the next such line, or the end of the file if never closed)
+#   has a line starting with disable-model-invocation: after optional spaces.
+scan() {
+  FLAT=
+  FLAGGED=
+  _front=first
+  set -f
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    case "$_front:${_l%"$CR"}" in
+      (first:---) _front=in ;;
+      (first:*|in:---) _front=out ;;
+      (in:*disable-model-invocation:*)
+        _key=${_l%%disable-model-invocation:*}
+        case "$_key" in (*[!\ ]*) ;; (*) FLAGGED=yes ;; esac ;;
+    esac
+    IFS=" $TAB$CR"
+    # Unquoted: the split at white space is what squeezes the line.
+    # shellcheck disable=SC2086
+    set -- $_l
+    [ $# -eq 0 ] || FLAT="$FLAT $*"
+    unset IFS
+  done < "$1"
+  set +f
 }
 
-# expected_stage <file>: prints the first `stage:<name>` in backticks whose
-# name is a lifecycle stage, in file order. Prints nothing when there is none.
+# expected_stage: sets STAGE to the first `stage:<name>` in backticks in FLAT
+# whose name is a lifecycle stage, or to nothing when there is none.
 expected_stage() {
-  for _m in $(sed 's/\r$//' "$1" | grep -o '`stage:[a-z]*`'); do
-    _name=$(echo "$_m" | sed 's/^`stage://; s/`$//')
-    case "$_name" in
-      refine|plan|build|test|evidence|assess|review|merge)
-        echo "$_name"
-        return 0 ;;
+  STAGE=
+  _rest=$FLAT
+  while :; do
+    case "$_rest" in (*'`stage:'*) ;; (*) return 0 ;; esac
+    _rest=${_rest#*'`stage:'}
+    case "${_rest%%'`'*}" in
+      (refine|plan|build|test|evidence|assess|review|merge)
+        case "$_rest" in (*'`'*) STAGE=${_rest%%'`'*}; return 0 ;; esac ;;
     esac
   done
-  return 0
+}
+
+# slurp <file>: sets TEXT to the lines of the file, without carriage returns at
+# their ends, each with a line break before and after it.
+slurp() {
+  TEXT=$NL
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    TEXT=$TEXT${_l%"$CR"}$NL
+  done < "$1"
+}
+
+# has_heading <file> <text>: true when the file has the heading, at any level,
+# with an optional "N. " before the text and spaces after it.
+has_heading() {
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    case "$_l" in ('#'*"$2"*) ;; (*) continue ;; esac
+    _l=${_l%"$CR"}
+    _l=${_l%"${_l##*[! ]}"}
+    _marks=${_l%%[!#]*}
+    [ "${#_marks}" -le 6 ] || continue
+    _l=${_l#"$_marks"}
+    case "$_l" in (' '*) _l=${_l#?} ;; (*) continue ;; esac
+    _num=${_l%%[!0-9]*}
+    [ -z "$_num" ] || _l=${_l#"$_num. "}
+    [ "$_l" = "$2" ] && return 0
+  done < "$1"
+  return 1
 }
 
 # check_skills <dir>: for each skill folder in <dir> (a direct subfolder whose
@@ -76,7 +127,8 @@ check_skills() {
   _bad=0
   for _p in "$_dir"/*/; do
     [ -d "$_p" ] || continue
-    _skill=$(basename "$_p")
+    _skill=${_p%/}
+    _skill=${_skill##*/}
     case "$_skill" in _*) continue ;; esac
     _n=$((_n + 1))
     _f="$_p/SKILL.md"
@@ -85,7 +137,8 @@ check_skills() {
       _bad=$((_bad + 1))
       continue
     fi
-    if [ "$(flag_in_frontmatter "$_f")" = yes ]; then
+    scan "$_f"
+    if [ "$FLAGGED" = yes ]; then
       echo "FAIL SKILL-2.1: $_skill sets disable-model-invocation in its frontmatter"
       _bad=$((_bad + 1))
     else
@@ -93,9 +146,10 @@ check_skills() {
     fi
     # SKILL-2.2 applies to stage skills; setup and retro are skills, not stages.
     if [ "$_skill" != setup ] && [ "$_skill" != retro ]; then
-    _stage=$(expected_stage "$_f")
+    expected_stage
+    _stage=$STAGE
     _cite=no
-    grep -q -F '_shared/preamble.md' "$_f" && _cite=yes
+    case "$FLAT" in (*_shared/preamble.md*) _cite=yes ;; esac
     if [ "$_cite" = no ]; then
       echo "FAIL SKILL-2.2: $_skill does not cite _shared/preamble.md"
       _bad=$((_bad + 1))
@@ -108,24 +162,24 @@ check_skills() {
       echo "ok SKILL-2.2: $_skill cites _shared/preamble.md and names stage:$_stage"
     fi
     fi
-    # SKILL-9.5: match on the file with CR, LF and tab turned into spaces and
-    # runs of spaces squeezed, so a line break or CRLF does not hide a command.
-    _flat=$(tr '\r\n\t' '   ' < "$_f" | tr -s ' ')
+    # SKILL-9.5: match on FLAT, so a line break or CRLF does not hide a command.
     _found=0
     for _c in "git checkout" "git switch" "gh pr checkout"; do
-      if printf '%s' "$_flat" | grep -q -F -- "$_c"; then
-        echo "FAIL SKILL-9.5: $_skill contains \"$_c\""
-        _bad=$((_bad + 1))
-        _found=1
-      fi
+      case "$FLAT" in
+        (*"$_c"*)
+          echo "FAIL SKILL-9.5: $_skill contains \"$_c\""
+          _bad=$((_bad + 1))
+          _found=1 ;;
+      esac
     done
     if [ "$_found" -eq 0 ]; then
       echo "ok SKILL-9.5: $_skill contains none of \"git checkout\", \"git switch\", \"gh pr checkout\""
     fi
     case "$_skill" in
       plan|build|test|evidence|assess|review)
-        if printf '%s' "$_flat" | grep -q -F -- '_shared/preamble.md' &&
-           printf '%s' "$_flat" | grep -q -F -- "The change's worktree"; then
+        _tree=no
+        case "$FLAT" in (*"The change's worktree"*) _tree=$_cite ;; esac
+        if [ "$_tree" = yes ]; then
           echo "ok SKILL-9.5: $_skill cites \"The change's worktree\" of _shared/preamble.md"
         else
           echo "FAIL SKILL-9.5: $_skill does not cite \"The change's worktree\" of _shared/preamble.md"
@@ -152,8 +206,9 @@ check_trigger() {
   _dir=$1
   _tbad=0
   _at='@'
-  _trig="${_at}claude"
-  if [ ! -d "$_dir" ] || ! find "$_dir" -type f 2>/dev/null | grep -q .; then
+  _files=
+  [ ! -d "$_dir" ] || _files=$(find "$_dir" -type f 2>/dev/null | LC_ALL=C sort)
+  if [ -z "$_files" ]; then
     printf 'FAIL SKILL-10.2: no files found in %s\n' "$_dir"
     return 1
   fi
@@ -161,21 +216,25 @@ check_trigger() {
   if [ ! -f "$_pre" ]; then
     printf 'FAIL SKILL-10.2: no _shared/preamble.md in %s\n' "$_dir"
     _tbad=$((_tbad + 1))
-  elif tr -d '\r' < "$_pre" | grep -q -E '^#{1,6} ([0-9]+\. )?No accidental trigger *$'; then
+  elif has_heading "$_pre" 'No accidental trigger'; then
     echo 'ok SKILL-10.2: _shared/preamble.md has a section headed "No accidental trigger"'
   else
     echo 'FAIL SKILL-10.2: _shared/preamble.md has no section headed "No accidental trigger"'
     _tbad=$((_tbad + 1))
   fi
-  _hits=$(find "$_dir" -type f 2>/dev/null | LC_ALL=C sort | while IFS= read -r _f; do
-    _low=$(tr '[:upper:]' '[:lower:]' < "$_f")
-    case "$_low" in
-      (*"$_trig"*) printf 'FAIL SKILL-10.2: %s contains the at-sign followed by claude\n' "${_f#"$_dir"/}" ;;
+  _hits=0
+  while IFS= read -r _f; do
+    slurp "$_f"
+    case "$TEXT" in
+      (*"$_at"[cC][lL][aA][uU][dD][eE]*)
+        printf 'FAIL SKILL-10.2: %s contains the at-sign followed by claude\n' "${_f#"$_dir"/}"
+        _hits=$((_hits + 1)) ;;
     esac
-  done)
-  if [ -n "$_hits" ]; then
-    printf '%s\n' "$_hits"
-    _tbad=$((_tbad + $(printf '%s\n' "$_hits" | grep -c '^FAIL ')))
+  done <<FILES
+$_files
+FILES
+  if [ "$_hits" -gt 0 ]; then
+    _tbad=$((_tbad + _hits))
   else
     printf 'ok SKILL-10.2: no file under %s contains the at-sign followed by claude\n' "$_dir"
   fi
@@ -185,12 +244,17 @@ check_trigger() {
 # _has <file> <string>: true when the file, with carriage returns removed,
 # contains the string (fixed, case-sensitive).
 _has() {
-  tr -d '\r' < "$1" | grep -q -F -- "$2"
+  slurp "$1"
+  case "$TEXT" in (*"$2"*) return 0 ;; esac
+  return 1
 }
 
 # _no_skills <dir>: true when <dir> is missing or has no entries.
 _no_skills() {
-  [ ! -d "$1" ] || [ -z "$(ls -A "$1" 2>/dev/null)" ]
+  for _e in "$1"/* "$1"/.[!.]*; do
+    [ -e "$_e" ] && return 1
+  done
+  return 0
 }
 
 # check_grilling <dir>: the SKILL-11.5 lines for <dir>. Returns 0 only when it
@@ -284,21 +348,19 @@ check_ci_rule() {
   if [ ! -f "$_pre" ]; then
     echo "FAIL SKILL-3.12: no _shared/preamble.md in $_dir"
     _cbad=$((_cbad + 1))
-  elif tr -d '\r' < "$_pre" | grep -q -E '^#{1,6} ([0-9]+\. )?Test commands and CI *$'; then
+  elif has_heading "$_pre" 'Test commands and CI'; then
     echo 'ok SKILL-3.12: _shared/preamble.md has a section headed "Test commands and CI"'
   else
     echo 'FAIL SKILL-3.12: _shared/preamble.md has no section headed "Test commands and CI"'
     _cbad=$((_cbad + 1))
   fi
   for _s in test review; do
-    _flat=
-    if [ -f "$_dir/$_s/SKILL.md" ]; then
-      _flat=$(tr '\r\n\t' '   ' < "$_dir/$_s/SKILL.md" | tr -s ' ')
-    fi
+    FLAT=
+    [ ! -f "$_dir/$_s/SKILL.md" ] || scan "$_dir/$_s/SKILL.md"
     _cite=no
-    case "$_flat" in
+    case "$FLAT" in
       (*'_shared/preamble.md'*)
-        case "$_flat" in
+        case "$FLAT" in
           (*'Test commands and CI'*) _cite=yes ;;
         esac ;;
     esac
@@ -339,10 +401,10 @@ verdict() {
 
 # has_lines <file> <line>...: true when every line is a whole line of file.
 has_lines() {
-  _hl_file=$1
+  slurp "$1"
   shift
   for _hl_line in "$@"; do
-    grep -Fxq -- "$_hl_line" "$_hl_file" || return 1
+    case "$TEXT" in (*"$NL$_hl_line$NL"*) ;; (*) return 1 ;; esac
   done
   return 0
 }
@@ -394,7 +456,10 @@ flag_line() {
 # place <case> <skill>: reads a SKILL.md from standard input into the fixture
 # folder <case>/<skill>/SKILL.md under the temporary directory.
 place() {
-  mkdir -p "$T/$1/$2" && cat > "$T/$1/$2/SKILL.md"
+  [ -d "$T/$1/$2" ] || mkdir -p "$T/$1/$2" || return 1
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    printf '%s\n' "$_l"
+  done > "$T/$1/$2/SKILL.md"
 }
 
 T=$(mktemp -d) || exit 1
@@ -1313,41 +1378,45 @@ join_text() {
 }
 
 # check_stops <dir>: one line per row of the table $T/stops.tbl, in its order.
-# A file is joined again only when the row before it names another file. Returns 0 only
-# when it printed no FAIL line.
+# One awk reads each file once, as join_text gives it. Returns 0 only when it
+# printed no FAIL line.
 check_stops() {
   _dir=$1
-  _sbad=0
   if _no_skills "$_dir"; then
     printf 'FAIL text SKILL-12.1: no skills found in %s\n' "$_dir"
     return 1
   fi
-  _last=
-  _flat=
-  while IFS='|' read -r _id _file _kind _str; do
-    if [ ! -f "$_dir/$_file" ]; then
-      printf 'FAIL text %s: %s does not exist\n' "$_id" "$_file"
-      _sbad=$((_sbad + 1))
-      continue
-    fi
-    if [ "$_file" != "$_last" ]; then
-      _flat=$(join_text "$_dir/$_file")
-      _last=$_file
-    fi
-    _in=no
-    case "$_flat" in (*"$_str"*) _in=yes ;; esac
-    case "$_kind:$_in" in
-      (says:yes) printf 'ok text %s: %s says "%s"\n' "$_id" "$_file" "$_str" ;;
-      (never:no) printf 'ok text %s: %s does not say "%s"\n' "$_id" "$_file" "$_str" ;;
-      (says:no)
-        printf 'FAIL text %s: %s does not say "%s"\n' "$_id" "$_file" "$_str"
-        _sbad=$((_sbad + 1)) ;;
-      (*)
-        printf 'FAIL text %s: %s still says "%s"\n' "$_id" "$_file" "$_str"
-        _sbad=$((_sbad + 1)) ;;
-    esac
-  done < "$T/stops.tbl"
-  [ "$_sbad" -eq 0 ]
+  # The folder goes in by the environment: awk -v would read a backslash in it.
+  STOPS_DIR=$_dir LC_ALL=C awk -F '|' '
+    function load(name,   path, line, text, got) {
+      path = ENVIRON["STOPS_DIR"] "/" name
+      text = ""
+      while ((got = (getline line < path)) > 0) text = text line " "
+      close(path)
+      there[name] = (got == 0)
+      gsub(/[`*]/, "", text)
+      gsub(/[\r\t ]+/, " ", text)
+      flat[name] = text
+    }
+    {
+      id = $1; name = $2; kind = $3
+      str = substr($0, length(id name kind) + 4)
+      if (!(name in there)) load(name)
+      if (!there[name]) {
+        printf "FAIL text %s: %s does not exist\n", id, name
+        bad++
+        next
+      }
+      has = index(flat[name], str) > 0
+      if (kind == "says" && has) printf "ok text %s: %s says \"%s\"\n", id, name, str
+      else if (kind == "never" && !has) printf "ok text %s: %s does not say \"%s\"\n", id, name, str
+      else {
+        printf "FAIL text %s: %s %s \"%s\"\n", id, name, (has ? "still says" : "does not say"), str
+        bad++
+      }
+    }
+    END { exit (bad > 0) }
+  ' "$T/stops.tbl"
 }
 
 # check_own_reads <dir>: the SKILL-14.1 lines for the seven skills that read
@@ -1465,14 +1534,15 @@ verdict "text SKILL-12.1" "every never row fails on files that still say it" "$_
 # f: CRLF, a string over two lines, code marks and bold.
 _o=0
 cp -R "$T/s-ok" "$T/s-form"
-while IFS='|' read -r _id _file _kind _str; do
+cut -d '|' -f 2 "$T/stops.tbl" | sort -u > "$T/stops.files"
+while IFS= read -r _file; do
   awk '
     $0 == "10 minutes" { printf "10\r\nminutes\r\n"; next }
     $0 == "risk:low or risk:medium" { $0 = "`risk:low` or `risk:medium`" }
     $0 == "High or Critical" { $0 = "**High or Critical**" }
     { printf "%s\r\n", $0 }
   ' "$T/s-ok/$_file" > "$T/s-form/$_file"
-done < "$T/stops.tbl"
+done < "$T/stops.files"
 grep -q '^minutes' "$T/s-form/plan/SKILL.md" || _o=1
 grep -q -F '`risk:low` or `risk:medium`' "$T/s-form/build/SKILL.md" || _o=1
 grep -q -F '**High or Critical**' "$T/s-form/refine/SKILL.md" || _o=1
