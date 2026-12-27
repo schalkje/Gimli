@@ -340,6 +340,22 @@ when the Test exit criteria hold.
 
 **Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
+#### Scenario SKILL-3.14: Test finds a conflict with the base
+
+- **GIVEN** an issue at `stage:test` whose pull request conflicts with its base
+  branch
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** before it runs a test command or waits for CI, it moves the issue to
+  `stage:build` with a note that starts with `Conflict:` and names the
+  conflicting files
+- **AND** when the pull request adds an ADR whose number the base branch has
+  taken since, the same note names that number and the file that has it
+- **AND** it starts `/gimli:build <issue>`
+- **AND** a pull request that is behind its base without a conflict is not
+  returned
+
+**Verified by:** not yet: a fixture run in the Test stage of #271.
+
 ### Requirement SKILL-4: Evidence
 
 `/gimli:evidence` SHALL fill every section of the pull request template except
@@ -393,6 +409,16 @@ criteria hold.
   `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`
 
 **Verified by:** not yet: no change with image evidence yet; verify on the first one, such as a Shifu screenshot.
+
+#### Scenario SKILL-4.5: Evidence finds a conflict with the base
+
+- **GIVEN** an issue at `stage:evidence` whose pull request conflicts with its
+  base branch
+- **WHEN** `/gimli:evidence <issue>` runs
+- **THEN** it returns the issue to Build as in SKILL-3.14, before it writes the
+  pull request body
+
+**Verified by:** not yet: a fixture run in the Test stage of #271.
 
 ### Requirement SKILL-5: Assess
 
@@ -602,6 +628,17 @@ merge.
 - **THEN** the reply is no open objection and the thread is resolved
 
 **Verified by:** not yet: needs a second bot in a review thread; verify on the first pull request that has one. SKILL-14.4 tests the rule.
+
+#### Scenario SKILL-7.13: Review finds a conflict with the base
+
+- **GIVEN** an issue at `stage:review` whose pull request conflicts with its
+  base branch
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it returns the issue to Build as in SKILL-3.14, before it waits for
+  the workflow's review
+- **AND** the return does not count towards the two of SKILL-7.8
+
+**Verified by:** not yet: a fixture run in the Test stage of #271.
 
 ### Requirement SKILL-8: Merge
 

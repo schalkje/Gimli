@@ -41,7 +41,7 @@ four skills, and the fixture runs of the Test stage.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-3.14, SKILL-4.5, SKILL-7.13
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec.
 
