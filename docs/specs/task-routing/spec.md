@@ -108,10 +108,11 @@ task to the agent, model and effort `route.sh` gives, starting the tasks
   `high`
 - **AND** gives it the task's section of `tasks.md`, its Owns list, the
   Decisions of `design.md`, the spec sections for the scenarios it covers,
-  the architecture principles, and the absolute path of the change's
-  worktree to work in
+  the folder's `test-design.md` when the task depends on a `test-design` task,
+  directly or through other tasks, the architecture principles, and the
+  absolute path of the change's worktree to work in
 
-**Verified by:** [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): `claude -p "/build 127"` handed T2 (`implement`, `high`) to `gimli-implement` with `opus` and `high`, and every agent prompt named the worktree to work in (Test comment of PR #125). Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave.
+**Verified by:** [fixture #127](https://github.com/schalkje/Gimli/issues/127#issuecomment-7460240138): `claude -p "/build 127"` handed T2 (`implement`, `high`) to `gimli-implement` with `opus` and `high`, and every agent prompt named the worktree to work in (Test comment of PR #125). Earlier evidence, before the change: [fixture run on #60](https://github.com/schalkje/Gimli/pull/62), summarised under AC5 in [PR #59](https://github.com/schalkje/Gimli/pull/59): Build handed five tasks to the agent, model and effort `route.sh` gave. The test design for an indirect dependency: the [retro of shifu #20](https://github.com/schalkje/shifu/issues/20#issuecomment-8094989781), where the orchestrator first left it out of a packet and then added it; the rule in this form is not yet verified by a run.
 
 #### Scenario ROUTE-3.2: Build commits
 
