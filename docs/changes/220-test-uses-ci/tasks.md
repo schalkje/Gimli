@@ -75,13 +75,13 @@ with the `trace.sh` lines read from the log of a CI job it names. Change step
 Add the SKILL-3.12 check in the style of SKILL-9.5, with fixtures that show it
 rejects a skill without the citation and a preamble without the section.
 
-### T5: Documents and ADR 0012
+### T5: Documents and ADR 0013
 
 - **Stream:** B
 - **Depends on:** T2
 - **Kind:** docs
 - **Complexity:** medium
-- **Owns:** `docs/adr/0012-ci-proves-what-ci-runs.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/installing.md`, `README.md`, `CLAUDE.md`, `skills/setup/SKILL.md`
+- **Owns:** `docs/adr/0013-ci-proves-what-ci-runs.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/installing.md`, `README.md`, `CLAUDE.md`, `skills/setup/SKILL.md`
 - **Covers:** none
 - **Status:** done
 

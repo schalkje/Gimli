@@ -1,4 +1,4 @@
-# 0012. CI proves what CI runs
+# 0013. CI proves what CI runs
 
 Part of the [architecture decision records](README.md).
 

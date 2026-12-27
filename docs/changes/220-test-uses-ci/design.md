@@ -20,7 +20,7 @@ present behaviour.
 ## Decisions
 
 1. **CI proves what CI runs.** A test command that a CI job ran on the pull
-   request's head commit is not run locally. [ADR 0012](../../adr/0012-ci-proves-what-ci-runs.md)
+   request's head commit is not run locally. [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md)
    records the choice and the alternatives.
 2. **Two signs, not one.** CI covers a command only when (a) a step of a
    workflow job runs it on the change's code, with nothing that hides its exit
@@ -53,7 +53,7 @@ present behaviour.
 
 - `docs/specs/stage-skills/spec.md`: SKILL-3, SKILL-3.1 and SKILL-3.2
   changed; SKILL-3.10, 3.11, 3.12 and SKILL-7.9 added.
-- `docs/adr/0012-ci-proves-what-ci-runs.md` (new) and its row in
+- `docs/adr/0013-ci-proves-what-ci-runs.md` (new) and its row in
   `docs/adr/README.md`.
 - `docs/lifecycle.md`: the Test stage's Activity and Exit, and the Review
   stage's Activity.

@@ -74,8 +74,9 @@ the newest issue comment whose first line is exactly `## Plan`
 from the label, the label is the Plan tier and the justification says so.
 No label and no plan tier: Plan's artifact is missing. Say so and stop.
 
-A Plan tier was confirmed by a person, so it is human-set: Assess may raise
-it but never lowers it (design decision 10 of #74).
+The Plan tier decided what the owner was asked, so lowering it stays the
+owner's decision: Assess may raise it but never lowers it (design decision 10
+of #74).
 
 ## 3. Score the diff
 
@@ -183,8 +184,11 @@ After a stage move with no `/gimli:review` skill, say `Review is next` and what 
 needs for this tier, from the Review stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`: an AI
 review that is present, complete and current for every tier, with its
 findings resolved in a `## AI review` comment; for `risk:low` no human is
-required; for `risk:medium` and higher the owner's instruction to merge,
-recorded as a `Human approval:` comment, so the owner is needed. For
-`risk:high` the owner also confirms the evidence against the acceptance
-criteria, and `risk:critical` needs a second human approval, which one
-maintainer cannot give today.
+required; for `risk:medium` none either, if every check is green and no
+objection is open, and Merge records a `Standing approval:` comment. For
+`risk:high`, `risk:critical` and a pull request that adds an ADR the owner is
+needed: the owner's instruction to merge, recorded as a `Human approval:`
+comment (a `risk:low` one with an ADR is merged by hand). For `risk:high` the
+owner also confirms the evidence against the acceptance criteria, and
+`risk:critical` needs a second human approval, which one maintainer cannot
+give today.

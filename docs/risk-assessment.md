@@ -98,4 +98,7 @@ How well do tests prove the change?
 
 ## Review requirements by tier
 
-See the Review stage in `lifecycle.md` for the review path each tier requires.
+See the [Review stage](lifecycle.md#8-review) in `lifecycle.md` for the review
+path each tier requires. The line for a person falls between Medium and High:
+a `risk:medium` change can reach `main` without a person having approved it, a
+`risk:high` one cannot.
