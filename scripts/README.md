@@ -294,7 +294,7 @@ A task starts when it is `todo`, not running, all its dependencies are
 `done`, no running or chosen task is in its stream, and no running or chosen
 task owns an overlapping file. At most three tasks run at once. The rules
 are [ROUTE-5](../docs/specs/task-routing/spec.md); how `/gimli:build` uses the
-lines is in [`skills/build/SKILL.md`](../skills/build/SKILL.md).
+lines is in [`skills/build/delegating.md`](../skills/build/delegating.md).
 
 | Exit | Meaning |
 |---|---|

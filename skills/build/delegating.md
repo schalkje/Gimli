@@ -37,7 +37,7 @@ start and again each time a task leaves the running set, committed (step 9)
 or deferred; not when a task is returned to its agent, which still runs.
 When it prints no `start` line and no task runs, the tasks are over: a task
 still `todo` depends on a `deferred` one, or the dependencies form a cycle;
-defer it as above, naming which. If it exits with status 2, say what it
+defer it, as step 3 of `SKILL.md` says, naming which. If it exits with status 2, say what it
 printed and stop, as for a dirty tree; when agents are running, stop as
 "Stopping" below says.
 
