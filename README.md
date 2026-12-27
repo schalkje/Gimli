@@ -79,7 +79,7 @@ Work can go back to an earlier stage at any time ([returning to an earlier stage
 
 Gimli assesses the complexity, impact, and risk of every change. Low- and medium-risk changes follow a highly autonomous path through implementation, testing, and AI review, and may merge without manual intervention. Higher-risk changes are presented to a human with the implementation, reasoning, test results, and evidence needed for an effective review.
 
-Gimli asks only for the decisions that are the owner's: product direction, scope, cost, or something hard to undo. It takes the others itself and lists them with the reason on the issue, where anyone can object ([ADR 0012](docs/adr/0012-stop-only-for-the-owners-decisions.md)).
+Gimli asks only for the decisions that are the owner's: product direction, scope, cost, or something hard to undo. It takes the others itself and lists them with the reason on the issue, where anyone can object ([Gimli's ADR 0012](docs/adr/0012-stop-only-for-the-owners-decisions.md)).
 
 The tier is scored on impact, reversibility, uncertainty, size and test coverage, as [`docs/risk-assessment.md`](docs/risk-assessment.md) defines:
 

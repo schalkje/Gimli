@@ -6,6 +6,19 @@ Small, deterministic helpers for running the lifecycle in `docs/lifecycle.md`.
 They use the `gh` CLI and POSIX shell only, so they run from Claude Code's
 Bash tool on Windows (Git Bash), macOS, and Linux.
 
+## Portability traps
+
+What works on one machine and fails on another. Each of these made a script or
+test of Gimli fail; add one only when it has. They hold for any POSIX shell
+script.
+
+| Trap | Seen on | Instead |
+|---|---|---|
+| `mkdir` as a lock: it can succeed for two processes that make the same folder at the same moment | Ubuntu 26.04, whose `mkdir` is from uutils | Let the shell create a file that must not exist yet: `(set -C; : > "$lock") 2> /dev/null`, as `claim` in `setup_test.sh` does |
+| A `case` pattern without a leading `(` inside `$( )`: a syntax error | macOS, whose `sh` is bash 3.2 | Write `(pattern)` |
+| Comparing the output of `wc` or `od` as text: the numbers have other spaces around them | macOS | Compare as a number (`-eq`), or remove the spaces with `tr -d ' '` |
+| `\t` or `\r` in a `sed` bracket, such as `[ \t]`: it means the letter | macOS | `[[:space:]]`, or a variable that holds the character |
+
 ## stage.sh
 
 Move an issue between lifecycle stages. Keeps exactly one `stage:*` label on
@@ -113,13 +126,33 @@ A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
 
+## outdated.sh
+
+Say that this session's Gimli plugin is behind Gimli's `main`. The shared
+preamble runs it at the start of every skill; the notice stops nothing.
+
+```sh
+scripts/outdated.sh   # one notice, or nothing; always exits 0
+```
+
+It prints the notice when the plugin's folder is a git checkout on a branch,
+and `origin/main` has a change under `skills/`, `agents/`, `scripts/` or
+`docs/` that the branch lacks. The notice names both commits and the command
+to update. `docs/changes/`, `docs/evidence/` and `docs/specs/` do not count:
+they are records and requirements, and nearly every merge changes them.
+
+It prints nothing for an installed release, which is no git checkout or one at
+a tag: [installing](../docs/installing.md#pin-update-and-see-what-changed) says
+how to update that. It fetches `origin/main` and changes no checkout. Without
+a network it compares with the last `origin/main` fetched.
+
 ## comments.sh
 
 Read the comments, reviews, review threads and reactions that decide what a
 stage may do, and say who wrote each. The stage skills read them with this
 script and judge what it prints
 ([SKILL-14](../docs/specs/stage-skills/spec.md#requirement-skill-14-whose-words-count),
-[ADR 0014](../docs/adr/0014-scripts-decide-skills-judge.md)). It never writes
+[Gimli's ADR 0014](../docs/adr/0014-scripts-decide-skills-judge.md)). It never writes
 to GitHub.
 
 ```sh
@@ -325,7 +358,7 @@ format is in the [spec format](../docs/specs/README.md).
 | 2 | Usage error: not zero or two arguments, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
-why they are so is [ADR 0005](../docs/adr/0005-traceability.md).
+why they are so is [Gimli's ADR 0005](../docs/adr/0005-traceability.md).
 
 ## Tests
 
@@ -339,6 +372,7 @@ sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/guard_test.sh
+sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/pr_section_test.sh
 sh scripts/tests/setup_test.sh
@@ -366,6 +400,8 @@ whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
 `pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
 a `gh` stub that holds one body. Its cases run in groups side by side.
+`outdated_test.sh` checks [`outdated.sh`](#outdatedsh) on scratch repositories
+with a remote on disk.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
 [installation spec](../docs/specs/installation/spec.md) in throwaway
 repositories, with a stub `gh`. It runs its cases side by side, by default
@@ -373,6 +409,10 @@ with as many workers as there are cores, at most 12; `SETUP_TEST_JOBS=<n>`
 sets another number. A case group that stops early is reported as a
 `FAIL setup_test:` line and fails the test. On a Windows machine with 12
 cores it takes about one and a half minutes.
+`skills_test.sh` and `plugin_test.sh` take about a minute each on that machine.
+Starting a process is slow on Windows, so a test there reads a file with the
+shell's own `read` and matches with `case`, or asks one `awk` for everything,
+rather than start a pipe per question.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
 Windows.

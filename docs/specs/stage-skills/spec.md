@@ -18,12 +18,12 @@ Part of the [Gimli specs](../README.md).
   [`scripts/comments.sh`](../../../scripts/comments.sh);
   checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh)
   and [`scripts/tests/comments_test.sh`](../../../scripts/tests/comments_test.sh).
-- **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md),
-  [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
-  [ADR 0008](../../adr/0008-one-change-one-worktree.md),
-  [ADR 0011](../../adr/0011-retro-after-merge.md),
-  [ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md) and
-  [ADR 0014](../../adr/0014-scripts-decide-skills-judge.md); the
+- **Decisions:** [Gimli's ADR 0006](../../adr/0006-stage-skills-hand-on.md),
+  [Gimli's ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
+  [Gimli's ADR 0008](../../adr/0008-one-change-one-worktree.md),
+  [Gimli's ADR 0011](../../adr/0011-retro-after-merge.md),
+  [Gimli's ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md) and
+  [Gimli's ADR 0014](../../adr/0014-scripts-decide-skills-judge.md); the
   stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
 
 The stage skills run the lifecycle stages of
