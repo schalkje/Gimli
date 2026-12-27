@@ -67,8 +67,14 @@ Classify the most recent comments from this skill:
   objects, asks for a change or asks a question is no acknowledgement. A line
   with `"by":"reaction"` always is one. The plan is not acknowledged while a
   `thumbs-down` line is there, or while such a comment is not settled by a
-  later one, whoever else acknowledged it: name it, start nothing, and stop.
+  later one, whoever else acknowledged it.
   With no line left, there is none.
+
+  **Held back by such a comment or thumbs-down.** Name it. Non-interactive:
+  start nothing and stop. Interactive: draft a superseding plan as above, which
+  makes the change asked for or answers the question, and go on with step 1.
+  When nothing says what to change, as with only a thumbs-down, ask the user
+  first. The new plan needs its own acknowledgement.
 
   **Acknowledged, interactive session:** do not draft a new plan. Take the
   first line left and run, with `<login>` its `login`, `<reaction or comment>`

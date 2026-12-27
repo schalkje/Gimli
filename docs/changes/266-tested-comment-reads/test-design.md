@@ -425,7 +425,8 @@ Implemented by: T4.
 | a | normal | The 16 headings, a `Stage:`, a `Risk:` and both approval lines by owen at 11, and the same 20 by mia at 12 | 20 objections, all mia's; no `later`; `complete` |
 | b | normal | `m0` mia 11 `Why?`; at 12 a comment by claude, `## Plan` by lint, `## Plan` by lint with role `true`, and an unresolved thread opened by claude with a reply by lint | objection m0; five `later`, all `"kind":"bot"`; the thread |
 | c | edge | Only bots and records | `complete` |
-| d | edge | `m0` mia 11; `m1` owen `## Build: deviation` created 10, edited 12; `m2` the same created 11 | No `later`: an older answer edited since, and one of the same second, settle nothing |
+| d | edge | `m0` mia 11; `m1` owen `## Build: deviation` created 10, edited 12; `m2` the same created 11 | Objections m0 and m1, the latter with `"kind":"record"` as in e; no `later`: an older answer edited since, and one of the same second, settle nothing |
+| e | edge | The move to Plan at 08; by someone with a role a `## Plan` edited at 20, a `## Merge: waiting` edited at 30, a `## Test` never edited, and a `## Refine: proposals` edited at 07 | The first two as `objection` with `"kind":"record"` |
 
 ### SKILL-14.5: Someone with a role resolves a thread
 
@@ -520,7 +521,7 @@ asks, withdraws, answers, or names a change that did what was asked.
 
 ## Text checks (T7)
 
-Rows 54 to 90 of the table in
+Rows 54 to 92 of the table in
 [#225's test design](../225-fewer-stops/test-design.md#the-strings-t3-to-t6-write-to-this-table),
 with its matching. T5 and T6 also keep rows 1 to 53. `C` stands for
 `scripts/comments.sh"`, with the quote that ends the path.
@@ -564,11 +565,13 @@ with its matching. T5 and T6 also keep rows 1 to 53. `C` stands for
 | 88 | SKILL-14.1 | assess | says | `C all <n> "## Build: deviation"` |
 | 89 | SKILL-14.1 | assess | says | `C all <n> "Stage:"` |
 | 90 | SKILL-14.1 | assess | says | `C newest <pr> "## Test"` |
+| 91 | SKILL-14.7 | plan | says | `draft a superseding plan as above, which makes the change asked for` |
+| 92 | SKILL-14.4 | merge | says | `a skill's own comment that somebody edited later` |
 
 Row 79 is Build's read of the pull request when an issue comes back.
 
-The table now has 73 `says` and 17 `never` rows. The cases of #225 change to
-(ok, FAIL): a, b and f 90, 0; c 89, 1; d 17, 73; e 73, 17; g 89, 1; h 84, 6 (two
+The table now has 75 `says` and 17 `never` rows. The cases of #225 change to
+(ok, FAIL): a, b and f 92, 0; c 91, 1; d 17, 75; e 75, 17; g 91, 1; h 86, 6 (two
 SKILL-3.13, four SKILL-14.1); i as it was. Case c removes only the line starting
 `Standing approval: risk:medium`, since row 56 holds those words too. The
 fixture folders need an `evidence` folder.

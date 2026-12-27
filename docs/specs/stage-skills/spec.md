@@ -1028,6 +1028,8 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   line is one the skills and scripts write
 - **WHEN** `comments.sh objections <issue> <pr>` runs
 - **THEN** neither is printed as an `objection`
+- **AND** such a comment edited after it was posted is printed as one, with the
+  kind `record`
 
 #### Scenario SKILL-14.5: Someone with a role resolves a thread
 
@@ -1061,6 +1063,8 @@ decide who wrote each and which a rule settles; the skill judges the rest.
 - **AND** a thumbs-down on the plan by one of them is printed too, and the plan
   is not acknowledged while it or such a comment stands, whoever else
   acknowledged it
+- **AND** an interactive `/gimli:plan <issue>` then drafts a superseding plan
+  that answers it
 
 ## Retired scenario IDs
 

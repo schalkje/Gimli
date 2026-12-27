@@ -215,7 +215,9 @@ Read all of the output, also when the tool shows only a part. Before the last
 line, `complete`, each line is a word and a JSON object:
 
 - `objection`: a person's comment, reply or review that no rule settles, in
-  full. Whether it objects is yours to judge.
+  full. Whether it objects is yours to judge. With `kind` `record` it is a
+  skill's own comment that somebody edited later: only words a person added to
+  it can object, not what the skill wrote. In doubt whose they are, a person's.
 - `thumbs-down`: a person's, on the plan, the issue or the pull request. It is
   open as long as it is there.
 - `later`: the start of a newer text, which may settle an objection.

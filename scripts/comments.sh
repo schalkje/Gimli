@@ -285,7 +285,8 @@ function objections(plan,   i, s, t, objects, oldest) {
   }
   oldest = ""
   for (i = 1; i <= texts; i++) {
-    if (kind[i] != "person") continue
+    # A record edited after it was posted may hold a word of a person: listed.
+    if (kind[i] == "bot" || (kind[i] == "record" && !was_edited(i))) continue
     s = settled(i)
     if (s < 0) ask(t_by[opens[i]])
     if (s) continue

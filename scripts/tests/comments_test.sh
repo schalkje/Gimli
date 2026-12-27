@@ -181,7 +181,7 @@ of7() { { pass; page comments 7; } > "$D/comments_7"; } # rows on stdin
 # --- Expected output --------------------------------------------------------
 
 # Builds the lines the design's "Output" gives from the rows. A line of the
-# spec is o:<id> (objection), r:<id> (record), l:<id>:<kind> (later),
+# spec is o:<id>[:<kind>] (objection), r:<id> (record), l:<id>:<kind> (later),
 # s:<id>:<kind> (show), or else the expected line itself.
 cat > "$T/expect.awk" <<'AWK'
 BEGIN { FS = "\t" }
@@ -191,6 +191,7 @@ FILENAME != spec { if ($1 == "\"text\"") rows[$4] = $0; next }
   k = split($0, p, ":")
   split(rows["\"" p[2] "\""], f, "\t")
   word = "objection"; kind = "person"; cut = "false"; body = f[16]; num = f[2]; thr = f[11]
+  if (p[1] == "o" && k > 2) kind = p[3]
   if (p[1] == "r") { word = "record"; kind = "record" }
   if (p[1] == "l") { word = "later"; kind = p[3]; cut = f[14]; body = f[15] }
   if (p[1] == "s") { word = "text"; kind = p[3]; num = "null"; thr = "null" }
@@ -685,6 +686,17 @@ check SKILL-14.4 "a: the records of someone with a role, and the same by an outs
   o:y1 o:y2 o:y3 o:y4 o:y5 o:y6 o:y7 o:y8 o:y9 o:y10 \
   o:y11 o:y12 o:y13 o:y14 o:y15 o:y16 o:y17 o:y18 o:y19 o:y20 complete
 
+reset
+{
+  row s0 owen 08 'Stage: refine → plan'
+  row e1 owen 09 '## Plan' edited=20 body='## Plan\n\nOwner: do not build this'
+  row e2 mona 10 '## Merge: waiting' edited=30 body='## Merge: waiting\n\nDo not merge this'
+  row e3 owen 10 '## Test'
+  row e4 owen 06 '## Refine: proposals' edited=07
+} | of7
+run objections 7 8
+check SKILL-14.4 "e: a record edited since the move to Plan is listed" 0 "" o:e1:record o:e2:record complete
+
 bot_texts() {
   row c1 claude 12 'hello'
   row c2 lint 12 '## Plan'
@@ -715,7 +727,7 @@ reset
   row m2 owen 11 '## Build: deviation'
 } | of7
 run objections 7 8
-check SKILL-14.4 "d: an older or simultaneous answer settles nothing" 0 "" o:m0 complete
+check SKILL-14.4 "d: an older or simultaneous answer settles nothing" 0 "" o:m0 o:m1:record complete
 
 # --- SKILL-14.5: someone with a role resolves a thread ----------------------
 

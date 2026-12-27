@@ -308,7 +308,8 @@ the exact rules, and judge only what the words mean
 on the issue or the pull request, replies in review threads included, made or
 edited since the move to Plan, is one when it objects, asks for a change or
 asks a question, and nothing settles it. So is a thumbs-down that stands on
-the plan, the issue or the pull request. A bot's text never objects. Dismissing
+the plan, the issue or the pull request. A bot's text never objects; an
+objection someone adds by editing a skill's comment counts. Dismissing
 a review, a later approval by its author, or resolving the thread a comment
 opened can settle one without a reply, as
 [`comments.sh`](../scripts/README.md#commentssh) says. Otherwise only the

@@ -160,7 +160,7 @@ The whole line must match, with its case; only trailing whitespace is ignored.
 |---|---|---|
 | `record` | `newest`, `all` | A record. `all` ends with `complete`, also when it found none. |
 | `acknowledged` | `acknowledged` | One acknowledgement: who, when, by a reaction or a comment, and the comment's text. |
-| `objection` | `objections` | A person's comment, reply or review that no rule settles, in full. |
+| `objection` | `objections` | A person's comment, reply or review that no rule settles, in full; also a record edited after it was posted, with `"kind":"record"`, since someone may have added an objection to it. |
 | `thumbs-down` | `objections`, `acknowledged` | A person's thumbs-down on the newest plan, the issue or the pull request; from `acknowledged`, one on the plan by someone with a role. |
 | `later` | `objections` | A text newer than the oldest `objection`, which may settle one: its first 200 characters, with `"cut":true` when there is more. |
 | `thread` | `objections` | An unresolved review thread: its ID, path, line and who started it. |
@@ -179,8 +179,8 @@ objects, asks for a change or asks a question. After them it prints each
 thumbs-down by someone with a role; the plan is not acknowledged while one
 stands. Exit 1 means that nobody acknowledged it, thumbs-down or not.
 
-**What the script settles by itself.** A person's text is an `objection`
-unless one of these holds. Whether any other text objects or is settled is for
+**What the script settles by itself.** A person's text, or an edited record, is
+an `objection` unless one of these holds. Whether any other text objects or is settled is for
 the skill to judge, and in doubt it is open.
 
 - It was last edited, or posted if never edited, before the issue's move to
@@ -192,6 +192,10 @@ the skill to judge, and in doubt it is open.
 - It opened a review thread, was not edited since, and its author or someone with
   a role resolved the thread. Later replies in the thread are judged on their
   own.
+
+One case it cannot see: when the opening comment of a resolved thread is
+deleted, GitHub returns the next reply as the opening comment, without a trace
+of the deletion, so that reply counts as settled.
 
 **A failed read never looks like an empty list.** Every page is read before
 anything is printed. A failed call, an incomplete page, more than 100 replies
