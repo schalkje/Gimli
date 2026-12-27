@@ -294,7 +294,7 @@ A task starts when it is `todo`, not running, all its dependencies are
 `done`, no running or chosen task is in its stream, and no running or chosen
 task owns an overlapping file. At most three tasks run at once. The rules
 are [ROUTE-5](../docs/specs/task-routing/spec.md); how `/gimli:build` uses the
-lines is in [`skills/build/SKILL.md`](../skills/build/SKILL.md).
+lines is in [`skills/build/delegating.md`](../skills/build/delegating.md).
 
 | Exit | Meaning |
 |---|---|
@@ -389,7 +389,8 @@ ROUTE-5 with fixture `tasks.md` files. `trace_test.sh` checks `trace.sh` against
 of the stage skills spec: none sets `disable-model-invocation`, and each cites
 the shared preamble and names its stage. It also checks SKILL-10.2: the
 preamble has a "No accidental trigger" section, and no trigger text appears
-under `skills/`.
+under `skills/`. Every `SKILL.md` has fewer than 500 lines: what only some runs
+need goes in a file of its own that the skill links, as in `skills/build/`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.
