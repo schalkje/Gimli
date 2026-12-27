@@ -1,0 +1,11 @@
+name: fixture
+on:
+  pull_request:
+    branches: [fixture/base-f291b]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh fixture291/check.sh
+      - run: sh fixture291/other.sh
