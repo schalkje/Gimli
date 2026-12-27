@@ -136,21 +136,36 @@ in [`docs/workflow-dependencies.md`](workflow-dependencies.md).
 
 ## Gimli itself
 
-Gimli's repository uses its own plugin in place, from a local marketplace, so
-that edits take effect at the next session:
+Gimli's repository uses its own plugin in place, not a release. The recommended
+way is to start every session on Gimli from the root of the checkout with:
+
+```sh
+claude --plugin-dir .
+```
+
+This installs nothing and leaves your marketplaces alone, so it works beside a
+repository that uses a release of Gimli
+([ADR 0015](adr/0015-gimli-loads-itself-with-plugin-dir.md)). The flag counts
+for one session: without it, the next session does not load the checkout.
+
+The flag loads the plugin from the folder it names, and an edit there takes
+effect at the next session. Started in the main checkout, a session runs the
+skills and scripts of the main checkout, also while it works on a change in a
+worktree. To try a change to the plugin, start a session in the root of that
+change's worktree with the same command.
+
+The alternative is a local marketplace, installed once per machine, which needs
+no flag:
 
 ```sh
 claude plugin marketplace add <path of the main checkout> --scope local
 claude plugin install gimli@gimli --scope local
 ```
 
-For one session without installing, run `claude --plugin-dir .`.
-
-One Claude Code account holds one marketplace named `gimli`, whatever the
-scope. If you also work on a repository that uses a release of Gimli, the
-local marketplace and that repository's `schalkje/Gimli` one collide. Work on
-Gimli with `claude --plugin-dir <checkout>` instead of the local marketplace,
-or give one side its own `CLAUDE_CONFIG_DIR`.
+Use it only when you do not also work on a repository that uses a release of
+Gimli. One Claude Code account holds one marketplace named `gimli`, whatever the
+scope, so the local marketplace and that repository's `schalkje/Gimli` one
+collide, unless you give one side its own `CLAUDE_CONFIG_DIR`.
 
 In Git Bash, a
 headless run such as `claude -p "/gimli:plan <n>"` needs `MSYS_NO_PATHCONV=1`.
