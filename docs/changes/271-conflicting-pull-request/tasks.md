@@ -76,7 +76,7 @@ error.
 - **Complexity:** high
 - **Owns:** `scripts/tests/conflicts_test.sh`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Every case of `test-design.md`, in small repositories in a temporary directory,
 following `scripts/tests/outdated_test.sh`. The lines name no scenario ID, since
