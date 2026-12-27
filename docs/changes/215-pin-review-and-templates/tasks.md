@@ -57,6 +57,6 @@ Implement the cases of `test-design.md`, in the groups and helpers the file has.
 - **Complexity:** medium
 - **Owns:** `docs/specs/installation/spec.md`, `docs/workflow-dependencies.md`, `docs/installing.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Apply the installation delta to the spec word for word. Correct the text on the review plugin of a target repository in the two other documents, decision 2 included.

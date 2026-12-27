@@ -26,15 +26,16 @@ Part of the [change folder for #215](../../design.md). Changes to
 The settings `setup.sh` writes SHALL pin the `gimli` marketplace to the
 `--ref` given, by default the `version` in `plugin.json` as `v<version>`, and
 a run with another `--ref` SHALL change only the pinned ref in the settings,
-the workflows and the templates' links to Gimli, also in settings it did not
-write that hold the Gimli entries with one `"ref"` key. The review plugin
+the workflows and the links to Gimli in the issue and pull request templates,
+also in settings it did not write that hold the Gimli entries with one `"ref"` key. The review plugin
 SHALL come from Gimli at the same ref.
 
 #### Scenario INSTALL-3.2: Update to another ref
 
 - **GIVEN** a repository set up with `--ref v0.1.0`
 - **WHEN** `scripts/setup.sh --ref v0.2.0` runs
-- **THEN** the settings, the workflows and the templates that name the ref are
+- **THEN** the settings, and the workflows and the issue and pull request
+  templates that name the ref, are
   reported `updated` and pin `v0.2.0`
 - **AND** every other item is reported `unchanged`
 
