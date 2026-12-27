@@ -465,8 +465,9 @@ merge.
 
 #### Scenario SKILL-7.1: A current review with no findings
 
-- **GIVEN** an issue at `stage:review` whose ready pull request has a Claude
-  review comment posted after its head commit, with no findings
+- **GIVEN** an issue at `stage:review` whose ready pull request is at `risk:low`
+  or `risk:medium` and has a Claude review comment posted after its head commit,
+  with no findings
 - **AND** CI is green, every review thread is resolved, and the
   Documentation section matches the diff
 - **WHEN** `/gimli:review <issue>` runs
@@ -602,6 +603,18 @@ merge.
 - **THEN** the reply is no open objection and the thread is resolved
 
 **Verified by:** not yet: needs a second bot in a review thread; verify on the first pull request that has one. SKILL-14.4 tests the rule.
+
+#### Scenario SKILL-7.14: A clean workflow review at high risk
+
+- **GIVEN** a pull request at `risk:high` or `risk:critical` whose workflow review
+  counts and has no findings
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it runs the local `/code-review` on the whole diff as the next round,
+  within the cap of SKILL-7.4, and treats its findings as in SKILL-7.3
+- **AND** its `## AI review` comment names both reviews and says that the local
+  one covered the whole diff
+
+**Verified by:** not yet: a fixture run in the Test stage of #267.
 
 ### Requirement SKILL-8: Merge
 

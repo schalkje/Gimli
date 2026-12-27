@@ -36,7 +36,7 @@ Write the text checks as exact rows for `stops_table` in
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.1, SKILL-7.14
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec. Keep the evidence of SKILL-7.1.
 
