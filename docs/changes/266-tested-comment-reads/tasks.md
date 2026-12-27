@@ -39,7 +39,7 @@ rule that settles an objection. List the strings the text checks look for.
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1, SKILL-14.2, SKILL-14.3, SKILL-14.4, SKILL-14.5, SKILL-14.6, SKILL-14.7
-- **Status:** todo
+- **Status:** done
 
 Apply the delta. Scenarios only a run can prove get `**Verified by:** not yet`
 with the fixture run that will prove them.
@@ -147,7 +147,7 @@ Look for a way an objection gets lost.
 - **Kind:** test-e2e
 - **Complexity:** high
 - **Owns:** `docs/changes/266-tested-comment-reads/fixtures.md`, `docs/specs/stage-skills/spec.md`
-- **Covers:** SKILL-7.11, SKILL-8.14, SKILL-14.6
+- **Covers:** SKILL-7.11, SKILL-8.14, SKILL-12.6, SKILL-14.6
 - **Status:** todo
 
 Run Merge, Review and Plan with `claude -p` in the default permission mode on

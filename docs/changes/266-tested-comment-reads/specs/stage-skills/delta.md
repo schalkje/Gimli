@@ -108,7 +108,15 @@ decide who wrote each and which a rule settles; the skill judges the rest.
 
 ## MODIFIED
 
-None.
+#### Scenario SKILL-1.7: Plan finds the acknowledgement
+
+- **GIVEN** an issue at `stage:plan` whose `risk:high` plan has a reaction by an
+  owner, member or collaborator, or a later comment by one that is not a line
+  the skills and scripts write
+- **WHEN** `/gimli:plan <issue>` runs in an interactive session
+- **THEN** it runs `scripts/stage.sh <issue> build` with the note
+  `Plan acknowledged by <login> (<reaction or comment>, <date>).`
+- **AND** it starts `/gimli:build <issue>` without drafting a new plan
 
 ## REMOVED
 
