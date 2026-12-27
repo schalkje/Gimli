@@ -245,6 +245,17 @@ takes a result only from exit status 0.
 | 2 | Usage error, among them a first line that no record can have; `gh` is not called |
 | 3 | A read failed or was incomplete, or `lib.sh` is not next to the script; nothing on standard output |
 
+## count-adrs.sh
+
+Print how many decision records `docs/adr/` holds. It counts the files named
+`<nnnn>-*.md` and calls no `gh`.
+
+```sh
+scripts/count-adrs.sh   # <n> ADRs
+```
+
+It exits 1 when the folder is missing.
+
 ## route.sh
 
 Print the agent, model and effort for a task of a change folder, from its
