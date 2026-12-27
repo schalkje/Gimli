@@ -155,3 +155,4 @@ ADDED, MODIFIED and REMOVED.
 | [`225-fewer-stops`](225-fewer-stops/design.md) | #225: stop only for decisions that are the owner's |
 | [`266-tested-comment-reads`](266-tested-comment-reads/design.md) | #266: read objections and records with a tested script |
 | [`294-merge-low-adr`](294-merge-low-adr/design.md) | #294: Merge asks the owner about a low-risk pull request with an ADR |
+| [`215-pin-review-and-templates`](215-pin-review-and-templates/design.md) | #215: pin the review plugin and the template links in a target repository |
