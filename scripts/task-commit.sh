@@ -17,8 +17,8 @@
 #   remote <commit of origin's copy, or none>
 #   stream <commit> <path of a stream worktree>     (any number)
 #
-# It stages the paths, and refuses any other changed path. Right before the
-# commit it fetches and compares every ref with the record, and checks that
+# It fetches, stages the paths, and refuses any other changed path. Right before
+# the commit it compares every ref with the record, and checks that
 # each stream worktree is detached. Then it sets the tasks' status, commits
 # with the lines "Routed:", "Fixed-by: build", "Escalated-from:" and "Refs" and
 # the attribution, and checks the parent and the branch of the new commit. It
@@ -185,7 +185,6 @@ undo() {
 
 # check_refs: compare every ref with the record; name the first that differs.
 check_refs() {
-  fetch
   _b=$(git symbolic-ref -q --short HEAD) || _b="no branch"
   [ "$_b" = "$BRANCH" ] || refuse "the change's worktree is on $_b, not on $BRANCH"
   _c=$(git rev-parse HEAD)
@@ -203,6 +202,9 @@ check_refs() {
 
 # --- What goes in. ---
 
+# First, as it can take long: nothing slow stands between the checks and the
+# commit.
+fetch
 _rc=0
 git diff --quiet HEAD -- "$TASKS" 2> "$T/err" || _rc=$?
 case $_rc in

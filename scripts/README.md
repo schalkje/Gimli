@@ -316,7 +316,7 @@ scripts/task-commit.sh --record <file> --tasks docs/changes/<n>-<slug>/tasks.md 
 The record holds the refs as Build last left them: a `worktree`, `branch`,
 `head` and `remote` line (`none` when the branch is not on origin), and a
 `stream <commit> <path>` line per stream worktree. Before the commit the script
-fetches, compares every ref with the record and checks that each stream
+fetches; right before it, it compares every ref with the record and checks that each stream
 worktree is detached. It stages the paths, sets the task's status, commits with
 the `Routed:` and `Refs` lines, checks the new commit's parent and branch,
 writes the new commit to the record and prints it. `--status deferred` commits

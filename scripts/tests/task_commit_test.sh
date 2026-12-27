@@ -314,7 +314,15 @@ case_lock() {
   git -C "$T/seed" push -q "$T/origin.git" main:refs/heads/elsewhere
   both
   rm -f "$_lock"
-  refused "an index that is locked when tasks.md is staged" 5 'cannot stage docs/tasks.md: the index is locked'
+  refused "an index that stays locked" 5 'the index is locked'
+}
+case_stray() {
+  # The hook of the fetch stands in for another agent that stages a file then.
+  printf '#!/bin/sh\n[ ! -e stray.txt ] || exit 0\n: > stray.txt\ngit add stray.txt\n' > "$T/main/.git/hooks/reference-transaction"
+  chmod +x "$T/main/.git/hooks/reference-transaction"
+  git -C "$T/seed" push -q "$T/origin.git" main:refs/heads/elsewhere
+  both
+  refused "a file staged by another process during the fetch" 1 'not a path of the task: stray.txt'
 }
 case_unlock() {
   _lock=$(git rev-parse --git-path index.lock)
@@ -370,7 +378,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (
