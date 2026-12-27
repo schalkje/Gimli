@@ -166,7 +166,7 @@ as `${CLAUDE_PLUGIN_ROOT}/docs/specs/task-routing/spec.md` (ROUTE-3 to ROUTE-8, 
 `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md` describe. You stay the orchestrator: you choose
 the tasks, hand them over, check each result and commit it. Tasks of
 different streams may run at the same time, each in its own stream worktree
-(ROUTE-6, ADR 0009). A task that runs alone runs in the change's worktree
+(ROUTE-6, Gimli's ADR 0009). A task that runs alone runs in the change's worktree
 from step 2, so a change folder with one stream is built one task at a time,
 exactly as before when no task fails (ROUTE-6.4).
 

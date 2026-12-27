@@ -1,7 +1,7 @@
 # Change folders
 
 Part of the [Gimli documentation](../../README.md#documentation). The decisions
-behind change folders are in [ADR 0003](../adr/0003-change-folders.md).
+behind change folders are in [Gimli's ADR 0003](../adr/0003-change-folders.md).
 
 A change folder holds the plan of one large change: how it is built, the work
 split into tasks, and what it changes in the capability specs. It lets a large
@@ -156,3 +156,4 @@ ADDED, MODIFIED and REMOVED.
 | [`225-fewer-stops`](225-fewer-stops/design.md) | #225: stop only for decisions that are the owner's |
 | [`266-tested-comment-reads`](266-tested-comment-reads/design.md) | #266: read objections and records with a tested script |
 | [`294-merge-low-adr`](294-merge-low-adr/design.md) | #294: Merge asks the owner about a low-risk pull request with an ADR |
+| [`215-pin-review-and-templates`](215-pin-review-and-templates/design.md) | #215: pin the review plugin and the template links in a target repository |

@@ -21,6 +21,9 @@ only when the task needs them; do not survey the repository.
 
 Name each test after the scenario ID it checks. Test behaviour the spec states, not the implementation's internals. Run the tests and report the output; a test that passes against a broken implementation proves nothing, so check that it can fail.
 
+When you write a POSIX shell script or a test in one, first read the section
+"Portability traps" of `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`.
+
 ## Rules
 
 - Change only the files in the task's Owns list. If the task needs another

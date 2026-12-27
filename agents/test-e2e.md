@@ -21,6 +21,9 @@ only when the task needs them; do not survey the repository.
 
 Name each test after the scenario ID it checks, use the project's end-to-end tool, and run the tests and report the output. Keep tests independent of each other and of the order they run in.
 
+When you write a POSIX shell script or a test in one, first read the section
+"Portability traps" of `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`.
+
 ## Rules
 
 - Change only the files in the task's Owns list. If the task needs another

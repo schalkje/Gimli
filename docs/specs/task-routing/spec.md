@@ -10,9 +10,9 @@ Part of the [Gimli specs](../README.md).
   [`skills/build/SKILL.md`](../../../skills/build/SKILL.md)
   for delegation; the agents in `agents/`, described in
   [Agents](../../architecture/agents.md).
-- **Decisions:** [ADR 0004](../../adr/0004-task-routing.md),
-  [ADR 0008](../../adr/0008-one-change-one-worktree.md) and
-  [ADR 0009](../../adr/0009-parallel-streams-in-build.md).
+- **Decisions:** [Gimli's ADR 0004](../../adr/0004-task-routing.md),
+  [Gimli's ADR 0008](../../adr/0008-one-change-one-worktree.md) and
+  [Gimli's ADR 0009](../../adr/0009-parallel-streams-in-build.md).
 
 Build hands each task of a [change folder](../../changes/README.md) to an
 agent whose model and effort fit the task's kind and complexity, and keeps

@@ -85,6 +85,11 @@ A session here loads the plugin from this repository, not from a release:
   scope, so it collides with the `schalkje/Gimli` one of a repository that uses
   a release, unless one side has its own `CLAUDE_CONFIG_DIR`.
 
+A merge does not update the main checkout. After one, run
+`git -C <path of the main checkout> pull --ff-only`, then `/reload-plugins` or
+start a new session; until then sessions follow the old skills. A stage skill
+says so when it starts from an outdated checkout (`scripts/outdated.sh`).
+
 See `docs/installing.md`. Never run `scripts/setup.sh` on this repository; it
 refuses.
 

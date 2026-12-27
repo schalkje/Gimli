@@ -12,6 +12,9 @@
 # in .gitignore, so that Build's worktrees are not committed. Applies the
 # protect-main ruleset through protect-main.sh only with --ruleset.
 #
+# The templates link to Gimli's files on main; setup pins those links to the
+# ref, so schalkje/Gimli/blob/main/ is written as schalkje/Gimli/blob/<ref>/.
+#
 # The ref defaults to v<version> of .claude-plugin/plugin.json. Prints one
 # line per item, "<item>: <status>", the status being created, updated,
 # unchanged, skipped or failed, and writes nothing for an item that already
@@ -238,12 +241,19 @@ source_ok() {
   return 1
 }
 
-# The issue and pull request templates, copied as they are.
+# The issue and pull request templates, their links to Gimli pinned to the ref.
+
+# put_template <item> <text>
+put_template() {
+  replace "$2" schalkje/Gimli/blob/main/ "schalkje/Gimli/blob/$REF/"
+  put "$1" "$REPLACED"
+}
+
 set +f
 for _src in "$PLUGIN"/.github/ISSUE_TEMPLATE/*; do
   [ -f "$_src" ] || continue
   if load "$_src" 2>/dev/null; then
-    put ".github/ISSUE_TEMPLATE/${_src##*/}" "$TEXT"
+    put_template ".github/ISSUE_TEMPLATE/${_src##*/}" "$TEXT"
   else
     fail ".github/ISSUE_TEMPLATE/${_src##*/}" "cannot read $_src"
   fi
@@ -251,7 +261,7 @@ done
 set -f
 if source_ok .github/PULL_REQUEST_TEMPLATE.md "$PLUGIN/.github/PULL_REQUEST_TEMPLATE.md"; then
   load "$PLUGIN/.github/PULL_REQUEST_TEMPLATE.md" || :
-  put .github/PULL_REQUEST_TEMPLATE.md "$TEXT"
+  put_template .github/PULL_REQUEST_TEMPLATE.md "$TEXT"
 fi
 
 # The workflows, with the ref filled in.

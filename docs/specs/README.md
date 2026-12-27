@@ -7,7 +7,7 @@ A capability spec says what one capability of Gimli does, as requirements
 with scenarios. It is the lasting answer to "what should this do?": tests and
 evidence can point at its scenarios, and the reasons behind it are in the
 [ADRs](../adr/README.md). The format is decided in
-[ADR 0002](../adr/0002-documentation-model.md).
+[Gimli's ADR 0002](../adr/0002-documentation-model.md).
 
 ## Format
 

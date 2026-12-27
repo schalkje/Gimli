@@ -34,10 +34,10 @@ flowchart LR
 |---|---|---|
 | Lifecycle documents | `docs/` | The specification every other part implements. |
 | Change folders | `docs/changes/` | The design, tasks and spec deltas of each large change, written at Plan and followed by Build. |
-| The `gimli` plugin | `.claude-plugin/plugin.json`, the repository root | Packages the skills, agents, scripts and process documents so that another repository uses them without copying them; the skills are `/gimli:<stage>` and the agents `gimli:<kind>` ([ADR 0010](../adr/0010-gimli-as-a-plugin.md), [installing](../installing.md)). |
-| Stage skills | `skills/` | Run a lifecycle stage in Claude Code, invoked as `/gimli:<stage> <issue>` or by the previous stage's skill; each starts with the shared preamble and hands on to the next ([ADR 0006](../adr/0006-stage-skills-hand-on.md)). `/gimli:setup` sets a repository up. |
+| The `gimli` plugin | `.claude-plugin/plugin.json`, the repository root | Packages the skills, agents, scripts and process documents so that another repository uses them without copying them; the skills are `/gimli:<stage>` and the agents `gimli:<kind>` ([Gimli's ADR 0010](../adr/0010-gimli-as-a-plugin.md), [installing](../installing.md)). |
+| Stage skills | `skills/` | Run a lifecycle stage in Claude Code, invoked as `/gimli:<stage> <issue>` or by the previous stage's skill; each starts with the shared preamble and hands on to the next ([Gimli's ADR 0006](../adr/0006-stage-skills-hand-on.md)). `/gimli:setup` sets a repository up. |
 | Agents | `agents/` | Do one task of a change folder each, for `/gimli:build`, on the model and effort the routing table gives; described in [Agents](agents.md). |
-| Scripts | `scripts/` | Deterministic helpers for stage and risk labels, the duplicate guard, reading whose comments count (`comments.sh`), task routing, traceability (`trace.sh`), setup (`setup.sh`), and the ruleset. |
+| Scripts | `scripts/` | Deterministic helpers for stage and risk labels, the duplicate guard, reading whose comments count (`comments.sh`), task routing, traceability (`trace.sh`), setup (`setup.sh`), a notice when the plugin's checkout is outdated (`outdated.sh`), and the ruleset. |
 | Templates | `.github/ISSUE_TEMPLATE/`, `.github/PULL_REQUEST_TEMPLATE.md`, `templates/` | Shape the work item that starts the cycle and the pull request that carries the evidence; `templates/` holds what `setup.sh` copies into a target repository besides those two. |
 | Workflows | `.github/workflows/` | Run the tests and the traceability check on every pull request and push to `main` (CI), run the AI review when a pull request is marked ready, and answer `@claude` mentions. |
 | Vendored plugin | `vendor/claude-plugins/`, `.claude-plugin/marketplace.json` | The `code-review` plugin the AI review runs, copied verbatim from upstream. |
@@ -54,11 +54,11 @@ Changes are reviewed against these. Each links to where it is defined.
   that describe what it changes, in the same pull request
   ([documentation rule](../lifecycle.md#documentation-rule)).
 - **Progressive disclosure.** Short layers that link down to detail
-  ([ADR 0001](../adr/0001-progressive-disclosure.md)).
+  ([Gimli's ADR 0001](../adr/0001-progressive-disclosure.md)).
 - **Scripts are small, deterministic, and use only `gh` and POSIX shell,** so
   they run on Windows, macOS and Linux ([`scripts/README.md`](../../scripts/README.md)).
   They decide what a rule can decide, and a skill holds only the judgement
-  ([ADR 0014](../adr/0014-scripts-decide-skills-judge.md)).
+  ([Gimli's ADR 0014](../adr/0014-scripts-decide-skills-judge.md)).
 - **Record before acting.** The scripts that change issue or pull request
   labels or state, `stage.sh` and `risk.sh`, post their comment first, so a
   failure part way leaves the change documented
@@ -70,7 +70,7 @@ Changes are reviewed against these. Each links to where it is defined.
 - **Every scenario is tested, evidenced or marked not yet.** `scripts/trace.sh`
   fails on a scenario that is none of these
   ([traceability spec](../specs/traceability/spec.md),
-  [ADR 0005](../adr/0005-traceability.md)).
+  [Gimli's ADR 0005](../adr/0005-traceability.md)).
 - **Pinned and vendored dependencies.** Workflow actions are pinned and the
   review plugin is vendored, never edited by hand
   ([`workflow-dependencies.md`](../workflow-dependencies.md)).

@@ -6,7 +6,7 @@ The agents in [`agents/`](../../agents/), named `gimli:<kind>` once the
 plugin loads them, do the tasks of a
 [change folder](../changes/README.md) for `/gimli:build`. Which agent, model and
 effort a task gets is the [task routing spec](../specs/task-routing/spec.md);
-why it works this way is [ADR 0004](../adr/0004-task-routing.md). This page
+why it works this way is [Gimli's ADR 0004](../adr/0004-task-routing.md). This page
 says what the agents are and what each one is given.
 
 ## Roster
@@ -34,7 +34,7 @@ changes nothing.
 ## Context packet
 
 An agent starts with only what its task needs, the rule of
-[ADR 0001](../adr/0001-progressive-disclosure.md) applied to agents. Less
+[Gimli's ADR 0001](../adr/0001-progressive-disclosure.md) applied to agents. Less
 context also lets a cheaper model do the task. `/gimli:build` gives each agent:
 
 | Part | From |
@@ -58,7 +58,7 @@ follow, the agent reads when it needs it.
    per stream ([ROUTE-5](../specs/task-routing/spec.md)). A task that runs
    alone works in the change's worktree; tasks that run together each work
    in a stream worktree and come back as a patch Build applies
-   ([ROUTE-6](../specs/task-routing/spec.md); [ADR 0009](../adr/0009-parallel-streams-in-build.md)).
+   ([ROUTE-6](../specs/task-routing/spec.md); [Gimli's ADR 0009](../adr/0009-parallel-streams-in-build.md)).
 3. The agent changes files and reports back. It never commits, pushes,
    changes a label or posts a comment.
 4. Build compares the changed files with the task's Owns list. A change to a
