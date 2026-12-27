@@ -98,9 +98,10 @@ The statuses:
   follows the pin. `claude plugin marketplace update gimli` keeps the ref
   recorded when the marketplace was added, so it does not move the install.
 - **Add the project's own sections to `CLAUDE.md`,** outside the Gimli
-  markers: `## Testing` with the test commands `/gimli:test` runs, and
-  `## Conventions` with the branch names and commit messages Plan and Build
-  follow. Without `## Testing`, `/gimli:test` stops blocked.
+  markers: `## Testing` with the project's test commands (`/gimli:test` takes
+  CI's result for those CI runs and runs the others), and `## Conventions` with
+  the branch names and commit messages Plan and Build follow. Without
+  `## Testing`, `/gimli:test` stops blocked.
 - **Review the diff before committing.** Setup replaces a workflow, template
   or `ISSUE_TEMPLATE/config.yml` of the same name and reports it `updated`.
 - **Commit the files.** Setup stages and commits nothing. The written files
