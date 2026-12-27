@@ -334,6 +334,28 @@ check_retro() {
   [ "$_rbad" -eq 0 ]
 }
 
+# check_length <dir>: every SKILL.md has fewer than 500 lines, the limit of the
+# skill authoring best practices: a run loads the whole file. What only some
+# runs need goes in a file of its own that the skill links. Returns 0 only when
+# it printed no FAIL line. No spec has a scenario for it.
+check_length() {
+  _bad=0
+  for _f in "$1"/*/SKILL.md; do
+    [ -f "$_f" ] || continue
+    _n=0
+    while IFS= read -r _l || [ -n "$_l" ]; do _n=$((_n + 1)); done < "$_f"
+    _s=${_f%/SKILL.md}
+    _s=${_s##*/}
+    if [ "$_n" -lt 500 ]; then
+      echo "ok length: $_s/SKILL.md has fewer than 500 lines"
+    else
+      echo "FAIL length: $_s/SKILL.md has $_n lines, the limit is 499"
+      _bad=1
+    fi
+  done
+  return "$_bad"
+}
+
 # check_ci_rule <dir>: the SKILL-3.12 lines for <dir>: the section, test,
 # review. A skill cites the section as in SKILL-9.5. Returns 0 only when it
 # printed no FAIL line.
@@ -485,8 +507,8 @@ if [ "$TRIG_STATUS" -ne 0 ] && [ "$(grep -c '^FAIL ' "$T/trig.real")" -eq 0 ]; t
   FAIL=$((FAIL + 1))
 fi
 
-# The real skills folder for SKILL-11.5, RETRO-7.1 and SKILL-3.12.
-for _fn in check_grilling check_retro check_ci_rule; do
+# The real skills folder for SKILL-11.5, RETRO-7.1, SKILL-3.12 and the length.
+for _fn in check_grilling check_retro check_ci_rule check_length; do
   $_fn "$SKILLS_DIR" > "$T/gr.real"
   _GS=$?
   cat "$T/gr.real"
@@ -581,6 +603,19 @@ _none=0
 check_is 1 "$T/empty" "$T/o.empty" "FAIL SKILL-2.1: no skills found in $T/empty" || _none=1
 check_is 1 "$T/nope" "$T/o.nope" "FAIL SKILL-2.1: no skills found in $T/nope" || _none=1
 verdict SKILL-2.1 "a folder with no skills is rejected" "$_none"
+
+# The length: 499 lines pass, 500 fail.
+_o=0
+_text=line
+_n=1
+while [ "$_n" -lt 499 ]; do _text=$_text${NL}line; _n=$((_n + 1)); done
+printf '%s\n' "$_text" | place len-ok demo
+printf '%s\nline\n' "$_text" | place len-long demo
+check_length "$T/len-ok" > "$T/o.len" || _o=1
+[ "$(cat "$T/o.len")" = "ok length: demo/SKILL.md has fewer than 500 lines" ] || _o=1
+check_length "$T/len-long" > "$T/o.len" && _o=1
+[ "$(cat "$T/o.len")" = "FAIL length: demo/SKILL.md has 500 lines, the limit is 499" ] || _o=1
+verdict length "a skill of 500 lines is rejected, one of 499 is accepted" "$_o"
 
 # SKILL-2.2 cases.
 _su=0

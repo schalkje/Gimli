@@ -387,7 +387,8 @@ ROUTE-5 with fixture `tasks.md` files. `trace_test.sh` checks `trace.sh` against
 of the stage skills spec: none sets `disable-model-invocation`, and each cites
 the shared preamble and names its stage. It also checks SKILL-10.2: the
 preamble has a "No accidental trigger" section, and no trigger text appears
-under `skills/`.
+under `skills/`. Every `SKILL.md` has fewer than 500 lines: what only some runs
+need goes in a file of its own that the skill links, as in `skills/build/`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.
