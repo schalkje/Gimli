@@ -89,7 +89,9 @@ For each task it names:
 3. Build the context packet: the task's section of `tasks.md`, its Owns list,
    the Decisions section of `design.md`, the spec or delta sections for the
    scenario IDs in its Covers field, the folder's `test-design.md` when the
-   task depends on a `test-design` task, directly or through other tasks, the Principles section of the
+   task depends on a `test-design` task, directly or through other tasks, on a
+   re-entry the findings of the return note on this task (and section 8 of the
+   preamble when step 3 of `SKILL.md` asks for it), the Principles section of the
    working repository's own `docs/architecture/README.md` when it has one
    (none otherwise; in Gimli's repository it is Gimli's), and the absolute path of the worktree from
    step 1. Paste them into the prompt; do not tell the agent to

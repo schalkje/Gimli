@@ -1396,10 +1396,14 @@ SKILL-14.7|plan/SKILL.md|says|draft a superseding plan as above, which makes the
 SKILL-14.4|merge/SKILL.md|says|a skill's own comment that somebody edited later
 SKILL-14.4|merge/SKILL.md|says|Judge only what the edit added or changed
 restate|_shared/preamble.md|says|## 8. A second finding in the same text
-restate|_shared/preamble.md|says|Before the push, go through the list again and name for each finding
-restate|review/SKILL.md|says|On a second finding in the same text, do not add an exception: restate the rule as a whole
+restate|_shared/preamble.md|says|left a case of the same rule wrong or uncovered
+restate|_shared/preamble.md|says|every case that the old text already had right
+restate|_shared/preamble.md|says|Before the push, go through the list again and name for each entry
+restate|review/SKILL.md|says|For a gap in an earlier fix, do not add an exception: restate the rule as a whole
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
+restate|review/SKILL.md|says|Findings that a Returned from Review: note since the last ## AI review holds are listed too
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
+restate|build/SKILL.md|says|its context packet also holds section 8 and every finding so far on that text
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"

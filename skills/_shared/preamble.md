@@ -261,17 +261,23 @@ for CI first, and runs locally only when sign (b) turns out to be missing.
 
 ## 8. A second finding in the same text
 
-A finding is a **gap in an earlier fix** when it is about a paragraph, a table
-or a function that the fix of another review finding on this pull request
-changed: in an earlier round, or in Build after a return. One more exception
-for it usually opens the next gap. So its fix restates the rule as a whole:
+A finding is a **gap in an earlier fix** when it shows that the fix of another
+review finding left a case of the same rule wrong or uncovered. The earlier fix
+may be from a round of this run, from Build after a return, or from the pull
+request that a follow-up issue came from. A nit, or a separate defect in the
+same lines, is no gap: fix it as any other finding.
 
-1. List every finding so far on that text, from the rounds of this run, the
-   `Returned from Review:` notes and the `## AI review` comments.
+One more exception for a gap usually opens the next one. So its fix restates the
+rule as a whole:
+
+1. List what the rule must do: every finding on it so far that was not
+   dismissed, from the rounds of this run, the `Returned from Review:` notes, the
+   `## AI review` comments and the follow-up issue; and every case that the old
+   text already had right, with the requirement or acceptance criterion behind it.
 2. Write the rule anew, in as few cases as cover the whole list, and replace
-   the old text with it. Keep no sentence only because it was there.
-3. Before the push, go through the list again and name for each finding the
+   the old text with it.
+3. Before the push, go through the list again and name for each entry the
    words or the line that answer it. One without an answer: back to 2.
-4. Search the skills, the documents and the scripts for other places where the
-   same rule stands. Change them in the same push, or let them refer to one
-   place.
+4. Search the whole working repository, its code, tests and documents, for other
+   places where the same rule stands. Change them in the same push, or let them
+   refer to one place.

@@ -241,7 +241,7 @@ place. A finding's fix is judged whole: if any part of it is not in place,
 none of it is, and nothing of it is committed. When unsure, it is not in
 place.
 
-On a second finding in the same text, do not add an exception: restate the
+For a gap in an earlier fix, do not add an exception: restate the
 rule as a whole, as section 8 of `../_shared/preamble.md` says. When that
 touches a file the change does not, the fix is not in place.
 
@@ -330,7 +330,8 @@ At the cap, create exactly one issue for the important findings left, from
 `.github/ISSUE_TEMPLATE/work-item.yml` as `/gimli:refine` creates one: every
 template label as a `### <Label>` heading in template order, the pull
 request as `#<pr>`, and each important finding with its file and line under
-Requirements and Acceptance criteria. No nit goes in it.
+Requirements and Acceptance criteria; for a gap in an earlier fix, its mark and
+the earlier findings on that text too. No nit goes in it.
 
 ```sh
 gh issue create --title "[Work item]: <what the findings are about>" --label stage:refine --body-file <path>
@@ -445,7 +446,9 @@ Post on the pull request a comment whose first line is `## AI review`:
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
   digits), `dismissed: <reason>`, `moved to #<m>` or, for a person's question,
   `answered: <answer>`. A gap in an earlier fix ends with
-  `(gap in the fix <sha>)`. Or the single line
+  `(gap in the fix <sha>)`. Findings that a `Returned from Review:` note since
+  the last `## AI review` holds are listed too, with their gap marks and the
+  commits that fixed them. Or, without any, the single line
   `No findings.` In a review with no findings no other line uses the words
   fixed, dismissed or moved;
 - the Documentation check: the section matches the diff, and any bullet this
