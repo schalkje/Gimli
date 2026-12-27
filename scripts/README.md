@@ -113,6 +113,26 @@ A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
 
+## outdated.sh
+
+Say that this session's Gimli plugin is behind Gimli's `main`. The shared
+preamble runs it at the start of every skill; the notice stops nothing.
+
+```sh
+scripts/outdated.sh   # one notice, or nothing; always exits 0
+```
+
+It prints the notice when the plugin's folder is a git checkout on a branch,
+and `origin/main` has a change under `skills/`, `agents/`, `scripts/` or
+`docs/` that the branch lacks. The notice names both commits and the command
+to update. `docs/changes/`, `docs/evidence/` and `docs/specs/` do not count:
+they are records and requirements, and nearly every merge changes them.
+
+It prints nothing for an installed release, which is no git checkout or one at
+a tag: [installing](../docs/installing.md#pin-update-and-see-what-changed) says
+how to update that. It fetches `origin/main` and changes no checkout. Without
+a network it compares with the last `origin/main` fetched.
+
 ## comments.sh
 
 Read the comments, reviews, review threads and reactions that decide what a
@@ -339,6 +359,7 @@ sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/guard_test.sh
+sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
@@ -363,6 +384,8 @@ run in CI.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
 whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
+`outdated_test.sh` checks [`outdated.sh`](#outdatedsh) on scratch repositories
+with a remote on disk.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
 [installation spec](../docs/specs/installation/spec.md) in throwaway
 repositories, with a stub `gh`. It runs its cases side by side, by default
