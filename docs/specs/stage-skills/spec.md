@@ -592,7 +592,7 @@ merge.
   and the commit, and resolves the thread
 - **AND** no person has to write there for Review to finish
 
-**Verified by:** not yet: a fixture run of #266 (task T10) proves it.
+**Verified by:** [fixture PR #278](https://github.com/schalkje/Gimli/pull/278#discussion_r5066269793): asked in a thread of the Claude app to rename a variable, `claude -p "/gimli:review 275"` did it in 9cc7db7, replied there with `## Review: answered` and that commit, resolved the thread and moved the issue to `stage:merge` without another word from a person; `/gimli:merge 275` then found the request settled (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
 
 #### Scenario SKILL-7.12: Another bot replies in a thread
 
@@ -757,7 +757,7 @@ not to merge SHALL hold at every tier.
 - **WHEN** `/gimli:merge <issue>` runs at `risk:low` or `risk:medium`
 - **THEN** it merges nothing and posts `## Merge: blocked` with the error
 
-**Verified by:** not yet: a fixture run of #266 (task T10) proves it.
+**Verified by:** [fixture PR #277](https://github.com/schalkje/Gimli/pull/277#issuecomment-8120301716): with a failing read of the review threads, `claude -p "/gimli:merge 276"` at `risk:low` merged nothing and posted `## Merge: blocked` with the error line of `comments.sh`; without that failure it merged. SKILL-14.2 tests the other reads (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
 
 #### Scenario SKILL-8.15: An outsider writes a standing approval
 
@@ -965,7 +965,7 @@ took, with the reason, under `Decided without asking`.
 - **WHEN** `/gimli:plan <issue>` sets the tier
 - **THEN** it is not lower than the raised tier
 
-**Verified by:** not yet: a fixture run of #266 (task T10) proves it.
+**Verified by:** [fixture #279](https://github.com/schalkje/Gimli/issues/279#issuecomment-8120329662): lowered from high to low and then raised to medium, the unattended `## Plan: draft` keeps `risk:medium` and proposes `risk:low`; [fixture #280](https://github.com/schalkje/Gimli/issues/280#issuecomment-8120381497): the same at `risk:high` for a raise by the label alone; not yet seen in an interactive session (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
 
 ### Requirement SKILL-13: Plan checks what later stages need
 
@@ -1046,7 +1046,7 @@ decide who wrote each and which a rule settles; the skill judges the rest.
 - **THEN** it reads that comment in full with `comments.sh show`, and the
   objection stays open
 
-**Verified by:** not yet: a fixture run of #266 (task T10) proves it.
+**Verified by:** [fixture PR #277](https://github.com/schalkje/Gimli/pull/277#issuecomment-8120328113): `claude -p "/gimli:merge 276"` read a cut `## Build: deviation` in full with `comments.sh show`, found at its end that the objection still stands, and posted `## Merge: waiting` with the objection (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
 
 #### Scenario SKILL-14.7: Who acknowledges a plan
 

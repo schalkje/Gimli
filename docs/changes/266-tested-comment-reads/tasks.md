@@ -149,7 +149,7 @@ Look for a way an objection gets lost.
 - **Complexity:** high
 - **Owns:** `docs/changes/266-tested-comment-reads/fixtures.md`, `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.11, SKILL-8.14, SKILL-12.6, SKILL-14.6
-- **Status:** todo
+- **Status:** done
 
 Run Merge, Review and Plan with `claude -p` in the default permission mode on
 temporary issues and pull requests against a fixture base branch, never `main`.
