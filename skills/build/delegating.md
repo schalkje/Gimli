@@ -247,12 +247,14 @@ For each task it names:
      differs, or a `tasks.md` with changes of its own, stop, as "Stopping" says.
      A staged or changed path beyond the task's is handled as step 5 says, or
      added to the call when the task keeps it; a path it says did not change is
-     corrected in the call. Then run it again.
+     corrected in the call, and so is a wrong task or worktree. Then run it
+     again.
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
-   - **4:** the commit was made, but a ref moved between the check and the
-     commit: stop, as "Stopping" says, naming the change branch.
+   - **4:** a ref moved during the commit, or the record could not be written.
+     Its message says whether the commit was made. Stop, as "Stopping" says,
+     naming the change branch and that commit, or that there is none.
    - **5:** origin could not be fetched in three tries, and nothing was
      committed: run the same call again, once. On a second 5, stop, as
      "Stopping" says, naming the error.

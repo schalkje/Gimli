@@ -204,8 +204,15 @@ case_tasks() {
   refused "a tasks.md with changes of its own" 1 'changes of its own'
 }
 case_already() {
-  run --task T2 --status done --subject S --routed r -- a.txt "docs/new file.md"
-  refused "a task that has the status already" 1 'already done in'
+  mv a.txt "docs/new file.md" "$T"
+  git checkout -q -- a.txt
+  run --task T2 --status done --subject S --routed r
+  refused "a task that has the status already, with no path" 1 'already done in'
+  mv "$T/a.txt" .
+  mv "$T/new file.md" docs
+  run --task T2 --status done --subject "Do it again" --routed r -- a.txt "docs/new file.md"
+  [ "$RC" -eq 0 ] && [ "$(git show --format= --name-only HEAD | tr '\n' '|')" = "a.txt|docs/new file.md|" ]
+  report "a done task that was changed again: its paths, and tasks.md as it was" $?
 }
 case_unknown() {
   run --task T3 --status done --subject S --routed r -- a.txt "docs/new file.md"
@@ -230,6 +237,15 @@ case_race() {
   # git may see the move itself and refuse; either way it is not reported as done.
   { [ "$RC" -eq 4 ] || [ "$RC" -eq 3 ]; } && [ ! -s "$T/out" ] && cmp -s "$T/record" "$T/record.was"
   report "a branch that moves during the commit is never reported as committed" $?
+}
+case_record() {
+  # The hook puts a folder where the record was, so it cannot be written.
+  printf '#!/bin/sh\nrm -f "%s"\nmkdir "%s"\n' "$T/record" "$T/record" > "$T/main/.git/hooks/post-commit"
+  chmod +x "$T/main/.git/hooks/post-commit"
+  both
+  [ "$RC" -eq 4 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ] && [ "$(git rev-parse HEAD^)" = "$START" ] &&
+    grep -qF 'could not be written' "$T/err"
+  report "a commit whose record cannot be written is reported with its hash" $?
 }
 case_usage() {
   run --task T1 --status done --subject S -- a.txt
@@ -321,7 +337,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race usage unlisted pattern quoted link again fence lock fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock fetch signal"
 _n=0
 for _c in $CASES; do
   (

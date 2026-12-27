@@ -26,8 +26,9 @@
 #
 # Exit status: 0 committed; 1 something differs, named on standard error, and
 # nothing is committed; 2 usage; 3 git failed and nothing is committed; 4 the
-# branch moved during the commit, or the new commit's parent or branch is not
-# the recorded one; 5 origin could not be fetched in three tries and nothing is
+# branch moved during the commit, or the commit was made but its parent or branch
+# is not the recorded one or the record could not be written, as standard error
+# says; 5 origin could not be fetched in three tries and nothing is
 # committed, so the call can be run again. A signal during the commit does not
 # stop the script: it reports what became of the commit.
 # See scripts/README.md; the rule is ROUTE-3.2 in
@@ -158,7 +159,7 @@ fetch() {
 undo() {
   git reset -q -- "$TASKS" 2> /dev/null || :
   if [ "$(git rev-parse HEAD)" = "$HEAD" ]; then
-    cat "$T/tasks.was" > "$TASKS"
+    { cat "$T/tasks.was" > "$TASKS"; } 2> /dev/null || :
   else
     git checkout -q -- "$TASKS" || :
   fi
@@ -211,8 +212,8 @@ unstaged > "$T/unstaged"
 only_wanted "$T/unstaged" changed
 
 # The new tasks.md, read as tasks.sh reads it: each task's one Status line. A
-# task may have the status already, as a deferred one that depends on two, but
-# not all of them.
+# task may have the status already, as a deferred one that depends on two or a
+# done one that a review sent back, but then something else must change.
 cp "$TASKS" "$T/tasks"
 cp "$TASKS" "$T/tasks.was"
 for _id in $IDS; do
@@ -230,7 +231,7 @@ for _id in $IDS; do
   ' "$T/tasks" > "$T/tasks.new" || refuse "$_id has no Status line in $TASKS to set to $STATUS"
   mv "$T/tasks.new" "$T/tasks"
 done
-if cmp -s "$T/tasks" "$T/tasks.was"; then refuse "already $STATUS in $TASKS: $IDS"; fi
+if [ $# -eq 0 ] && cmp -s "$T/tasks" "$T/tasks.was"; then refuse "already $STATUS in $TASKS: $IDS"; fi
 
 check_refs
 
@@ -239,7 +240,11 @@ check_refs
 # From here on a signal is noted and no more: the shell handles it once git is
 # done, and the lines below then say what became of the commit.
 trap ':' HUP INT TERM
-cat "$T/tasks" > "$TASKS"
+if ! { cat "$T/tasks" > "$TASKS"; } 2> "$T/err"; then
+  cat "$T/err" >&2
+  undo
+  broken "cannot write $TASKS"
+fi
 if ! git --literal-pathspecs add -- "$TASKS" 2> "$T/err"; then
   cat "$T/err" >&2
   undo
@@ -258,6 +263,10 @@ if [ "$(git rev-parse -q --verify HEAD^)" != "$HEAD" ] || [ "$_b" != "$BRANCH" ]
   say "committed $NEW, but on $_b with the parent $(git rev-parse HEAD^), not on $BRANCH at $HEAD: a ref moved during the commit"
   exit 4
 fi
-awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record"
-cat "$T/record" > "$RECORD"
 echo "$NEW"
+if ! { awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record" &&
+  cat "$T/record" > "$RECORD"; } 2> "$T/err"; then
+  cat "$T/err" >&2
+  say "committed $NEW, but the record $RECORD could not be written"
+  exit 4
+fi
