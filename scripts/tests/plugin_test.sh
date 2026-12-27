@@ -35,6 +35,11 @@ mkdir -p "$T/fx" "$T/bin"
 
 CR=$(printf '\r')
 TAB=$(printf '\t')
+NL='
+'
+
+# The helpers below start as few processes as they can: on Windows each start
+# takes long enough that a pipe per question made this file take minutes (#287).
 
 # ---------------------------------------------------------------- awk programs
 
@@ -215,21 +220,40 @@ list_files() {
 }
 
 # text_files <root> <list file>: the files of the list that are text, one
-# per line (a binary file, one with a NUL byte, is left out; so is an empty
+# per line, in the list's order (a binary file, one with a NUL byte, is left out; so is an empty
 # one, which has nothing to read).
 text_files() {
-  _tl=$(cat "$2")
-  [ -n "$_tl" ] || return 0
-  (
-    cd "$1" || exit 0
-    printf '%s\n' "$_tl" | tr '\n' '\0' | xargs -0 grep -I -l -e '' -- 2>/dev/null
-  ) | LC_ALL=C sort
+  [ -s "$2" ] || return 0
+  tr '\n' '\0' < "$2" | (cd "$1" && xargs -0 grep -I -l -e '' -- 2>/dev/null)
+}
+
+# pass: standard input to standard output, a final line break added when it
+# lacks one. Not for a file with a NUL byte.
+pass() {
+  while IFS= read -r _l || [ -n "$_l" ]; do printf '%s\n' "$_l"; done
+}
+
+# tally <file>: sets N_OK and N_FAIL, its lines starting "ok " and "FAIL ",
+# FAILS, the FAIL lines, and HAS_CR, yes when a line holds a carriage return.
+tally() {
+  N_OK=0
+  N_FAIL=0
+  FAILS=
+  HAS_CR=no
+  while IFS= read -r _l || [ -n "$_l" ]; do
+    case "$_l" in
+      ('ok '*) N_OK=$((N_OK + 1)) ;;
+      ('FAIL '*) N_FAIL=$((N_FAIL + 1)); FAILS=$FAILS$_l$NL ;;
+    esac
+    case "$_l" in (*"$CR"*) HAS_CR=yes ;; esac
+  done < "$1"
 }
 
 # finish <outfile>: prints the file, returns 0 only when it holds no FAIL.
 finish() {
-  cat "$1"
-  ! grep -q '^FAIL ' "$1"
+  pass < "$1"
+  tally "$1"
+  [ "$N_FAIL" -eq 0 ]
 }
 
 # jflat <file>: the JSON file as one line.
@@ -237,18 +261,37 @@ jflat() {
   tr -d '\r\n' < "$1"
 }
 
-# jtop <flat json> <key>: a top-level string field; nested objects removed.
+# jtop <flat json> <key>...: one line per key, its top-level string field, or
+# an empty line; nested objects are removed first.
 jtop() {
-  _jt=$(printf '%s\n' "$1" | sed 's/^[[:space:]]*{//; s/}[[:space:]]*$//')
-  while printf '%s' "$_jt" | grep -q '{[^{}]*}'; do
-    _jt=$(printf '%s\n' "$_jt" | sed 's/{[^{}]*}//g')
-  done
-  printf '%s\n' "$_jt" | sed -n 's/.*"'"$2"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+  printf '%s\n' "$1" | awk -v keys="$(shift; echo "$*")" '
+    {
+      sub(/^[ \t]*\{/, "")
+      sub(/\}[ \t]*$/, "")
+      while (gsub(/\{[^{}]*\}/, "")) {}
+      n = split(keys, K, " ")
+      for (i = 1; i <= n; i++) {
+        s = $0; v = ""
+        # the last one counts, as in a greedy match
+        while (match(s, "\"" K[i] "\"[ \t]*:[ \t]*\"[^\"]*\"")) {
+          v = substr(s, RSTART, RLENGTH - 1)
+          s = substr(s, RSTART + RLENGTH)
+          sub(/^"[^"]*"[ \t]*:[ \t]*"/, "", v)
+        }
+        print v
+      }
+    }'
 }
 
-# jfield <object text> <key>
+# jfield <object text> <key>: sets FIELD to the string field, or to nothing.
 jfield() {
-  printf '%s\n' "$1" | sed -n 's/.*"'"$2"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+  FIELD=
+  case "$1" in (*"\"$2\""*) ;; (*) return 0 ;; esac
+  _jr=${1##*"\"$2\""}
+  _jr=${_jr#"${_jr%%[! $TAB]*}"}
+  case "$_jr" in (:*) _jr=${_jr#:} ;; (*) return 0 ;; esac
+  _jr=${_jr#"${_jr%%[! $TAB]*}"}
+  case "$_jr" in ('"'*'"'*) _jr=${_jr#?}; FIELD=${_jr%%'"'*} ;; esac
 }
 
 # ---------------------------------------------------------------- checkers
@@ -269,11 +312,13 @@ check_manifest() {
     _seen=""
     while IFS= read -r _e; do
       [ -n "$_e" ] || continue
-      if [ "$(jfield "$_e" name)" = gimli ]; then
-        if [ "$(jfield "$_e" source)" = "./" ]; then
+      jfield "$_e" name
+      if [ "$FIELD" = gimli ]; then
+        jfield "$_e" source
+        if [ "$FIELD" = "./" ]; then
           _mok=1
         else
-          _seen="$_seen source \"$(jfield "$_e" source)\""
+          _seen="$_seen source \"$FIELD\""
         fi
       fi
     done < "$T/chk.entries"
@@ -287,8 +332,12 @@ check_manifest() {
     echo "FAIL INSTALL-1.1: $_pj is missing" >> "$_o"
   else
     _flat=$(jflat "$_root/$_pj")
-    _n=$(jtop "$_flat" name)
-    _v=$(jtop "$_flat" version)
+    {
+      IFS= read -r _n
+      IFS= read -r _v
+    } <<FIELDS
+$(jtop "$_flat" name version)
+FIELDS
     _pbad=0
     if [ "$_n" != gimli ]; then
       echo "FAIL INSTALL-1.1: $_pj names \"$_n\", not gimli" >> "$_o"
@@ -417,7 +466,8 @@ check_names() {
     _have=""
     for _d in "$_root"/skills/*/; do
       [ -d "$_d" ] || continue
-      _b=$(basename "$_d")
+      _b=${_d%/}
+      _b=${_b##*/}
       case "$_b" in (_shared|setup) continue ;; esac
       _have="$_have $_b"
     done
@@ -429,7 +479,8 @@ check_names() {
     _have=""
     for _f in "$_root"/agents/*.md; do
       [ -f "$_f" ] || continue
-      _have="$_have $(basename "$_f" .md)"
+      _b=${_f##*/}
+      _have="$_have ${_b%.md}"
     done
     guard_applies "$KINDS" "$_have" && list_guard kind "$KINDS" "$_have" agents/
   elif [ "$_root" = "$ROOT" ]; then
@@ -553,16 +604,25 @@ t() {
   _st=$?
   _good=0
   [ "$_st" -eq "$_ws" ] || _good=1
-  [ "$(grep -c '^FAIL ' "$T/t.out")" -eq "$_wf" ] || _good=1
+  tally "$T/t.out"
+  [ "$N_FAIL" -eq "$_wf" ] || _good=1
   if [ "$_ws" -eq 0 ]; then
-    grep -q '^ok ' "$T/t.out" || _good=1
+    [ "$N_OK" -gt 0 ] || _good=1
   fi
   for _a in "$@"; do
     _loc=${_a%%|*}
     _txt=${_a#*|}
-    grep '^FAIL ' "$T/t.out" | grep -F -- "$_loc" | grep -q -F -- "$_txt" || _good=1
+    _hit=no
+    while IFS= read -r _l; do
+      case "$_l" in
+        (*"$_loc"*) case "$_l" in (*"$_txt"*) [ -z "$_l" ] || _hit=yes ;; esac ;;
+      esac
+    done <<FAILS
+$FAILS
+FAILS
+    [ "$_hit" = yes ] || _good=1
   done
-  if grep -q "$CR" "$T/t.out"; then _good=1; fi
+  [ "$HAS_CR" = no ] || _good=1
   verdict "$_id" "$_cl, $_desc" "$_good"
 }
 
@@ -583,15 +643,24 @@ real() {
 
 # fx <name>: a fresh, empty fixture root; sets R to its path.
 fx() {
-  rm -rf "${T:?}/fx/$1"
-  mkdir -p "$T/fx/$1"
+  [ ! -e "$T/fx/$1" ] || rm -rf "${T:?}/fx/$1"
+  mkdir "$T/fx/$1"
   R=$T/fx/$1
 }
 
-# put <root> <relpath>: reads standard input into the file.
+# put <root> <relpath>: reads standard input into the file, byte for byte.
 put() {
-  case "$2" in (*/*) mkdir -p "$1/${2%/*}" ;; esac
+  case "$2" in (*/*) [ -d "$1/${2%/*}" ] || mkdir -p "$1/${2%/*}" ;; esac
   cat > "$1/$2"
+}
+
+# puts <root> <relpath> <line>...: writes the lines to the file, starting no
+# process but the one that makes a new folder.
+puts() {
+  _pf=$1/$2
+  [ -d "${_pf%/*}" ] || mkdir -p "${_pf%/*}"
+  shift 2
+  lines "$@" > "$_pf"
 }
 
 to_crlf() {
@@ -701,37 +770,37 @@ rm -f "$T/bin/claude"
 # ---------------------------------------------------------------- INSTALL-1.2
 
 stage_fixture() { # <root>: scripts/stage.sh and docs/lifecycle.md
-  : | put "$1" scripts/stage.sh
-  : | put "$1" docs/lifecycle.md
+  puts "$1" scripts/stage.sh
+  puts "$1" docs/lifecycle.md
 }
 
 fx c2b; stage_fixture "$R"
-lines 'Use `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` to move.' | put "$R" skills/demo/SKILL.md
-lines 'Read ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md first.' | put "$R" agents/demo.md
+puts "$R" skills/demo/SKILL.md 'Use `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` to move.'
+puts "$R" agents/demo.md 'Read ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md first.'
 t INSTALL-1.2 b "existing cited paths pass" check_cited "$R" 0 0
 
 fx c2c; stage_fixture "$R"
-lines 'one' 'two' 'three' 'Run ${CLAUDE_PLUGIN_ROOT}/scripts/nope.sh now.' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'one' 'two' 'three' 'Run ${CLAUDE_PLUGIN_ROOT}/scripts/nope.sh now.'
 t INSTALL-1.2 c "a missing cited path is found with its line" check_cited "$R" 1 1 "skills/demo/SKILL.md:4|scripts/nope.sh"
 
 fx c2d; stage_fixture "$R"
-lines 'one' 'Both ${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh and ${CLAUDE_PLUGIN_ROOT}/docs/nope.md.' | put "$R" agents/demo.md
+puts "$R" agents/demo.md 'one' 'Both ${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh and ${CLAUDE_PLUGIN_ROOT}/docs/nope.md.'
 t INSTALL-1.2 d "only the missing one of two citations is found" check_cited "$R" 1 1 "agents/demo.md:2|docs/nope.md"
 
 fx c2e; stage_fixture "$R"
-lines 'see ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md.' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'see ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md.'
 t INSTALL-1.2 e "the sentence's final dot is not part of the path" check_cited "$R" 0 0
 
 fx c2f; stage_fixture "$R"; mkdir -p "$R/docs/changes"
-lines '${CLAUDE_PLUGIN_ROOT}/scripts/' '${CLAUDE_PLUGIN_ROOT}/docs/changes/<n>-<slug>/' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md '${CLAUDE_PLUGIN_ROOT}/scripts/' '${CLAUDE_PLUGIN_ROOT}/docs/changes/<n>-<slug>/'
 t INSTALL-1.2 f "a folder counts and the path stops at <" check_cited "$R" 0 0
 
 fx c2g; stage_fixture "$R"
-lines 'A ${CLAUDE_PLUGIN_ROOT}/ then a space.' 'B ${CLAUDE_PLUGIN_ROOT}/<path>' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'A ${CLAUDE_PLUGIN_ROOT}/ then a space.' 'B ${CLAUDE_PLUGIN_ROOT}/<path>'
 t INSTALL-1.2 g "an empty path is a finding each time" check_cited "$R" 1 2 "SKILL.md:1|" "SKILL.md:2|"
 
 fx c2h; stage_fixture "$R"
-lines 'Intro' '```sh' 'sh ${CLAUDE_PLUGIN_ROOT}/scripts/missing.sh' '```' | put "$R" skills/_shared/preamble.md
+puts "$R" skills/_shared/preamble.md 'Intro' '```sh' 'sh ${CLAUDE_PLUGIN_ROOT}/scripts/missing.sh' '```'
 t INSTALL-1.2 h "a citation in a fence of _shared is checked" check_cited "$R" 1 1 "skills/_shared/preamble.md:3|scripts/missing.sh"
 
 fx c2i; stage_fixture "$R"
@@ -739,13 +808,13 @@ lines 'one' 'two' 'three' 'Run ${CLAUDE_PLUGIN_ROOT}/scripts/nope.sh now.' | to_
 t INSTALL-1.2 i "CRLF: the same finding, no carriage return" check_cited "$R" 1 1 "skills/demo/SKILL.md:4|scripts/nope.sh"
 
 fx c2j; stage_fixture "$R"
-lines 'No citation here.' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'No citation here.'
 t INSTALL-1.2 j "no citation at all is a failure" check_cited "$R" 1 1 "|no \${CLAUDE_PLUGIN_ROOT} path in skills/ or agents/"
 
 # ---------------------------------------------------------------- INSTALL-1.3
 
 fx r3b
-lines 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build' 'See ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'sh "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build' 'See ${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md'
 t INSTALL-1.3 b "paths through CLAUDE_PLUGIN_ROOT pass" check_relative "$R" 0 0
 
 mk_c3() {
@@ -755,31 +824,31 @@ fx r3c; mk_c3 | put "$R" skills/demo/SKILL.md
 t INSTALL-1.3 c "bare script and doc paths are found" check_relative "$R" 1 2 "SKILL.md:5|scripts/stage.sh" "SKILL.md:6|docs/lifecycle.md"
 
 fx r3d
-lines 'Use ${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh and scripts/risk.sh together.' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'Use ${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh and scripts/risk.sh together.'
 t INSTALL-1.3 d "the rule is per occurrence" check_relative "$R" 1 1 "SKILL.md:1|scripts/risk.sh"
 
 fx r3e
-lines './scripts/x.sh' '<wt>/scripts/x.sh' '$CLAUDE_PLUGIN_ROOT/scripts/x.sh' '"${CLAUDE_PLUGIN_ROOT}"/scripts/x.sh' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md './scripts/x.sh' '<wt>/scripts/x.sh' '$CLAUDE_PLUGIN_ROOT/scripts/x.sh' '"${CLAUDE_PLUGIN_ROOT}"/scripts/x.sh'
 t INSTALL-1.3 e "four ways to get the prefix wrong" check_relative "$R" 1 4 "SKILL.md:1|" "SKILL.md:2|" "SKILL.md:3|" "SKILL.md:4|"
 
 fx r3f
-lines 'docs/changes/<n>-<slug>/tasks.md' 'scripts/tests/x_test.sh' 'docs/specs/a/spec.md' 'myscripts/x.sh' 'gimli-docs/x.md' 'docs/<name>.md' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'docs/changes/<n>-<slug>/tasks.md' 'scripts/tests/x_test.sh' 'docs/specs/a/spec.md' 'myscripts/x.sh' 'gimli-docs/x.md' 'docs/<name>.md'
 t INSTALL-1.3 f "none of these is an occurrence" check_relative "$R" 0 0
 
 fx r3g
-lines '---' 'name: demo' 'description: Helps with scripts/risk.sh' '---' | put "$R" agents/demo.md
+puts "$R" agents/demo.md '---' 'name: demo' 'description: Helps with scripts/risk.sh' '---'
 t INSTALL-1.3 g "frontmatter counts" check_relative "$R" 1 1 "agents/demo.md:3|scripts/risk.sh"
 
 fx r3h
-lines 'x' '```sh target' 'sh scripts/trace.sh' '```' 'y' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'x' '```sh target' 'sh scripts/trace.sh' '```' 'y'
 t INSTALL-1.3 h "a fence marked target is exempt" check_relative "$R" 0 0
 
 fx r3i
-lines 'x' '```sh' 'sh scripts/trace.sh' '```' 'y' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md 'x' '```sh' 'sh scripts/trace.sh' '```' 'y'
 t INSTALL-1.3 i "an unmarked fence is checked" check_relative "$R" 1 1 "SKILL.md:3|scripts/trace.sh"
 
 fx r3j
-lines '````target' '```' 'scripts/x.sh' '````' 'y' | put "$R" skills/demo/SKILL.md
+puts "$R" skills/demo/SKILL.md '````target' '```' 'scripts/x.sh' '````' 'y'
 t INSTALL-1.3 j "a shorter fence line does not close a four-backtick fence" check_relative "$R" 0 0
 
 fx r3k; mk_c3 | to_crlf | put "$R" skills/demo/SKILL.md
@@ -788,46 +857,46 @@ t INSTALL-1.3 k "CRLF: the same two findings" check_relative "$R" 1 2 "SKILL.md:
 # ---------------------------------------------------------------- INSTALL-1.4
 
 fx n4b
-lines '`/refine`' '/plan 12' 'by /build.' '(/test)' '**/evidence**' '/assess:' '/review,' 'ends in /merge' | put "$R" README.md
+puts "$R" README.md '`/refine`' '/plan 12' 'by /build.' '(/test)' '**/evidence**' '/assess:' '/review,' 'ends in /merge'
 t INSTALL-1.4 b "eight ways to write a short skill name" check_names "$R" 1 8 \
   "README.md:1|/refine" "README.md:2|/plan" "README.md:3|/build" "README.md:4|/test" \
   "README.md:5|/evidence" "README.md:6|/assess" "README.md:7|/review" "README.md:8|/merge"
 
 fx n4c
-lines '/gimli:plan' '/code-review' '/code-review:code-review' 'skills/plan/SKILL.md' '../review/SKILL.md' \
+puts "$R" CLAUDE.md '/gimli:plan' '/code-review' '/code-review:code-review' 'skills/plan/SKILL.md' '../review/SKILL.md' \
   'docs/plan.md' 'scripts/tests' '/tests' '/test-design' '/reviewer' '/<stage>' '/Plan' \
-  'https://github.com/o/r/pull/1/merge' | put "$R" CLAUDE.md
+  'https://github.com/o/r/pull/1/merge'
 t INSTALL-1.4 c "names that are not short skill names pass" check_names "$R" 0 0
 
-fx n4d; lines '/plan /build' | put "$R" docs/x.md
+fx n4d; puts "$R" docs/x.md '/plan /build'
 t INSTALL-1.4 d "two names on a line are two findings" check_names "$R" 1 2 "docs/x.md:1|/plan" "docs/x.md:1|/build"
 
 fx n4e
-lines 'gimli-implement' 'gimli-test-design' '.claude/agents/gimli-docs.md' | put "$R" docs/architecture/agents.md
+puts "$R" docs/architecture/agents.md 'gimli-implement' 'gimli-test-design' '.claude/agents/gimli-docs.md'
 t INSTALL-1.4 e "old agent names are found" check_names "$R" 1 3 "agents.md:1|gimli-implement" "agents.md:2|gimli-test-design" "agents.md:3|gimli-docs"
 
 fx n4f
-lines 'gimli:implement' 'gimli-<kind>' 'gimli-*' 'gimli-plugin' '183-gimli-plugin' 'gimli-logo.png' 'gimli-implementer' | put "$R" docs/x.md
+puts "$R" docs/x.md 'gimli:implement' 'gimli-<kind>' 'gimli-*' 'gimli-plugin' '183-gimli-plugin' 'gimli-logo.png' 'gimli-implementer'
 t INSTALL-1.4 f "names that are not agent names pass" check_names "$R" 0 0
 
 fx n4g
-lines '/plan' 'gimli-implement' | put "$R" docs/changes/9-x/design.md
-lines '/plan' 'gimli-implement' | put "$R" docs/adr/0001-x.md
+puts "$R" docs/changes/9-x/design.md '/plan' 'gimli-implement'
+puts "$R" docs/adr/0001-x.md '/plan' 'gimli-implement'
 t INSTALL-1.4 g "docs/changes and docs/adr are out of scope" check_names "$R" 0 0
 
 fx n4h
-lines '# A' '' '**Verified by:** `x_test.sh`, /build' 'and gimli-implement' '' 'text' | put "$R" docs/specs/a/spec.md
+puts "$R" docs/specs/a/spec.md '# A' '' '**Verified by:** `x_test.sh`, /build' 'and gimli-implement' '' 'text'
 t INSTALL-1.4 h "a Verified by paragraph under docs/specs is exempt" check_names "$R" 0 0
 
 fx n4i
-lines '- THEN run /build' '' '**Verified by:** x' 'y' '' '/merge' | put "$R" docs/specs/a/spec.md
+puts "$R" docs/specs/a/spec.md '- THEN run /build' '' '**Verified by:** x' 'y' '' '/merge'
 t INSTALL-1.4 i "only the Verified by paragraph is exempt" check_names "$R" 1 2 "spec.md:1|/build" "spec.md:6|/merge"
 
 fx n4j
-lines 'run /merge' | put "$R" .github/workflows/x.yml
-lines 'see /plan' | put "$R" skills/_shared/preamble.md
-lines '---' 'description: Called by /build' '---' | put "$R" agents/demo.md
-lines '```' '/test' '```' | put "$R" docs/a/b/c.md
+puts "$R" .github/workflows/x.yml 'run /merge'
+puts "$R" skills/_shared/preamble.md 'see /plan'
+puts "$R" agents/demo.md '---' 'description: Called by /build' '---'
+puts "$R" docs/a/b/c.md '```' '/test' '```'
 t INSTALL-1.4 j "workflows, _shared, frontmatter and fences are all scanned" check_names "$R" 1 4 \
   ".github/workflows/x.yml:1|/merge" "skills/_shared/preamble.md:1|/plan" "agents/demo.md:2|/build" "docs/a/b/c.md:2|/test"
 
@@ -841,70 +910,70 @@ lines 'x' '`/plan`' | to_crlf | put "$R" README.md
 t INSTALL-1.4 l "a binary file is not read; CRLF leaves no carriage return" check_names "$R" 1 1 "README.md:2|/plan"
 
 fx n4m
-lines 'a' 'b' 'Run `/plan 12` next.' | put "$R" README.md
+puts "$R" README.md 'a' 'b' 'Run `/plan 12` next.'
 t INSTALL-1.4 m "trial break: a short skill name in README.md is found" check_names "$R" 1 1 "README.md:3|/plan"
 
 fx n4n
-for _s in $STAGES _shared setup extra; do : | put "$R" skills/$_s/SKILL.md; done
-for _k in $KINDS extra; do : | put "$R" agents/$_k.md; done
+for _s in $STAGES _shared setup extra; do puts "$R" skills/$_s/SKILL.md; done
+for _k in $KINDS extra; do puts "$R" agents/$_k.md; done
 t INSTALL-1.4 n "both list guards name the extra entry" check_names "$R" 1 2 "skills/|extra" "agents/|extra"
 
 # ---------------------------------------------------------------- INSTALL-1.5
 
-fx d5b; : | put "$R" README.md
+fx d5b; puts "$R" README.md
 t INSTALL-1.5 b "no .claude at all" check_dotclaude "$R" 0 0
 
 fx d5c
 mkdir -p "$R/.claude/skills" "$R/.claude/agents"
-: | put "$R" .claude/settings.json
-: | put "$R" .claude/worktrees/x/.claude/skills/plan/SKILL.md
+puts "$R" .claude/settings.json
+puts "$R" .claude/worktrees/x/.claude/skills/plan/SKILL.md
 t INSTALL-1.5 c "empty folders, settings and a worktree's skills are not findings" check_dotclaude "$R" 0 0
 
-fx d5d; : | put "$R" .claude/skills/plan/SKILL.md
+fx d5d; puts "$R" .claude/skills/plan/SKILL.md
 t INSTALL-1.5 d "a skill left behind is found" check_dotclaude "$R" 1 1 ".claude/skills/plan/SKILL.md|"
 
-fx d5e; : | put "$R" .claude/agents/gimli-implement.md; : | put "$R" .claude/agents/.gitkeep
+fx d5e; puts "$R" .claude/agents/gimli-implement.md; puts "$R" .claude/agents/.gitkeep
 t INSTALL-1.5 e "any file under .claude/agents counts" check_dotclaude "$R" 1 2 ".claude/agents/gimli-implement.md|" ".claude/agents/.gitkeep|"
 
 # ---------------------------------------------------------------- INSTALL-4.1
 
 BM='<!-- gimli:begin -->'
 EM='<!-- gimli:end -->'
-tpl() { lines '## Rules' 'Follow them.' | put "$1" templates/CLAUDE.gimli.md; }
+tpl() { puts "$1" templates/CLAUDE.gimli.md '## Rules' 'Follow them.'; }
 
 fx b4b; tpl "$R"
-lines '# P' "$BM" '## Rules' 'Follow them.' "$EM" 'More.' | put "$R" CLAUDE.md
+puts "$R" CLAUDE.md '# P' "$BM" '## Rules' 'Follow them.' "$EM" 'More.'
 t INSTALL-4.1 b "a block equal to the template passes" check_block "$R" 0 0
 
 fx b4c1; tpl "$R"
 lines '# P' "$BM" '## Rules' 'Follow them.' "$EM" 'More.' | to_crlf | put "$R" CLAUDE.md
 t INSTALL-4.1 c "CRLF in CLAUDE.md passes" check_block "$R" 0 0
 fx b4c2; printf '## Rules\nFollow them.' | put "$R" templates/CLAUDE.gimli.md
-lines '# P' "$BM" '## Rules' 'Follow them.' "$EM" 'More.' | put "$R" CLAUDE.md
+puts "$R" CLAUDE.md '# P' "$BM" '## Rules' 'Follow them.' "$EM" 'More.'
 t INSTALL-4.1 c "a template without a final newline passes" check_block "$R" 0 0
 
 fx b4d; tpl "$R"
-lines '# P' "$BM" '## Rules' 'Follow them!' "$EM" | put "$R" CLAUDE.md
+puts "$R" CLAUDE.md '# P' "$BM" '## Rules' 'Follow them!' "$EM"
 t INSTALL-4.1 d "a differing line is named" check_block "$R" 1 1 "CLAUDE.md|line 2"
 
 fx b4e; tpl "$R"
-lines '# P' "$BM" '' '## Rules' 'Follow them.' "$EM" | put "$R" CLAUDE.md
+puts "$R" CLAUDE.md '# P' "$BM" '' '## Rules' 'Follow them.' "$EM"
 t INSTALL-4.1 e "an extra empty line is a difference" check_block "$R" 1 1 "CLAUDE.md|"
 
 _ff=0
-fx b4f1; tpl "$R"; lines '# P' 'text' | put "$R" CLAUDE.md
+fx b4f1; tpl "$R"; puts "$R" CLAUDE.md '# P' 'text'
 check_block "$R" > "$T/t.out" 2>&1; [ $? -eq 1 ] && [ "$(grep -c '^FAIL ' "$T/t.out")" -eq 1 ] || _ff=1
-fx b4f2; tpl "$R"; lines '# P' "$BM" '## Rules' 'Follow them.' | put "$R" CLAUDE.md
+fx b4f2; tpl "$R"; puts "$R" CLAUDE.md '# P' "$BM" '## Rules' 'Follow them.'
 check_block "$R" > "$T/t.out" 2>&1; [ $? -eq 1 ] && [ "$(grep -c '^FAIL ' "$T/t.out")" -eq 1 ] && grep -q 'end marker' "$T/t.out" || _ff=1
-fx b4f3; tpl "$R"; lines "$EM" '## Rules' 'Follow them.' "$BM" | put "$R" CLAUDE.md
+fx b4f3; tpl "$R"; puts "$R" CLAUDE.md "$EM" '## Rules' 'Follow them.' "$BM"
 check_block "$R" > "$T/t.out" 2>&1; [ $? -eq 1 ] && [ "$(grep -c '^FAIL ' "$T/t.out")" -eq 1 ] && grep -q 'before' "$T/t.out" || _ff=1
-fx b4f4; tpl "$R"; lines "$BM" '## Rules' 'Follow them.' "$EM" "$BM" '## Rules' 'Follow them.' "$EM" | put "$R" CLAUDE.md
+fx b4f4; tpl "$R"; puts "$R" CLAUDE.md "$BM" '## Rules' 'Follow them.' "$EM" "$BM" '## Rules' 'Follow them.' "$EM"
 check_block "$R" > "$T/t.out" 2>&1; [ $? -eq 1 ] && [ "$(grep -c '^FAIL ' "$T/t.out")" -eq 1 ] && grep -q 'doubled' "$T/t.out" || _ff=1
-fx b4f5; tpl "$R"; lines "$BM " '## Rules' 'Follow them.' "$EM" | put "$R" CLAUDE.md
+fx b4f5; tpl "$R"; puts "$R" CLAUDE.md "$BM " '## Rules' 'Follow them.' "$EM"
 check_block "$R" > "$T/t.out" 2>&1; [ $? -eq 1 ] && [ "$(grep -c '^FAIL ' "$T/t.out")" -eq 1 ] || _ff=1
 verdict INSTALL-4.1 "f, broken, missing, reversed, doubled and padded markers are each rejected" "$_ff"
 
-fx b4g; lines "$BM" '## Rules' 'Follow them.' "$EM" | put "$R" CLAUDE.md
+fx b4g; puts "$R" CLAUDE.md "$BM" '## Rules' 'Follow them.' "$EM"
 t INSTALL-4.1 g "no template" check_block "$R" 1 1 "|templates/CLAUDE.gimli.md"
 
 # ---------------------------------------------------------------- INSTALL-4.2
@@ -915,7 +984,7 @@ wf() { # <root> <rel> <line>...
   _wr=$1
   _wp=$2
   shift 2
-  lines 'jobs:' '  x:' '    steps:' "$@" | put "$_wr" "$_wp"
+  puts "$_wr" "$_wp" 'jobs:' '  x:' '    steps:' "$@"
 }
 
 fx p4b

@@ -366,6 +366,10 @@ with as many workers as there are cores, at most 12; `SETUP_TEST_JOBS=<n>`
 sets another number. A case group that stops early is reported as a
 `FAIL setup_test:` line and fails the test. On a Windows machine with 12
 cores it takes about one and a half minutes.
+`skills_test.sh` and `plugin_test.sh` take about a minute each on that machine.
+Starting a process is slow on Windows, so a test there reads a file with the
+shell's own `read` and matches with `case`, or asks one `awk` for everything,
+rather than start a pipe per question.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
 Windows.
