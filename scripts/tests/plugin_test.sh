@@ -284,14 +284,20 @@ jtop() {
 }
 
 # jfield <object text> <key>: sets FIELD to the string field, or to nothing.
+# The last "<key>" with a string after its colon counts; the same text as a
+# value is passed over.
 jfield() {
   FIELD=
-  case "$1" in (*"\"$2\""*) ;; (*) return 0 ;; esac
-  _jr=${1##*"\"$2\""}
-  _jr=${_jr#"${_jr%%[! $TAB]*}"}
-  case "$_jr" in (:*) _jr=${_jr#:} ;; (*) return 0 ;; esac
-  _jr=${_jr#"${_jr%%[! $TAB]*}"}
-  case "$_jr" in ('"'*'"'*) _jr=${_jr#?}; FIELD=${_jr%%'"'*} ;; esac
+  _jl=$1
+  while :; do
+    case "$_jl" in (*"\"$2\""*) ;; (*) return 0 ;; esac
+    _jr=${_jl##*"\"$2\""}
+    _jl=${_jl%"\"$2\"$_jr"}
+    _jr=${_jr#"${_jr%%[! $TAB]*}"}
+    case "$_jr" in (:*) _jr=${_jr#:} ;; (*) continue ;; esac
+    _jr=${_jr#"${_jr%%[! $TAB]*}"}
+    case "$_jr" in ('"'*'"'*) _jr=${_jr#?}; FIELD=${_jr%%'"'*}; return 0 ;; esac
+  done
 }
 
 # ---------------------------------------------------------------- checkers
