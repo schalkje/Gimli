@@ -7,7 +7,7 @@ Part of the [Gimli specs](../README.md).
   [`skills/`](../../../skills/), [`agents/`](../../../agents/),
   [`scripts/setup.sh`](../../../scripts/setup.sh) and
   [`templates/`](../../../templates/).
-- **Decisions:** [ADR 0010](../../adr/0010-gimli-as-a-plugin.md).
+- **Decisions:** [Gimli's ADR 0010](../../adr/0010-gimli-as-a-plugin.md).
 
 Gimli installs into another repository as a Claude Code plugin, and
 `scripts/setup.sh` writes the files of the target repository that a plugin

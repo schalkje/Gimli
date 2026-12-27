@@ -43,6 +43,22 @@ number first, the later pull request renumbers its ADR, and the links to it,
 before it merges. A number on `main` is never reused, not even for an ADR that
 is superseded or deprecated.
 
+## Citing an ADR, and an adopter's own numbers
+
+A repository that uses Gimli has ADRs of its own in its `docs/adr/`, numbered
+from 0001, and never copies Gimli's. The same number then names two decisions:
+its ADR 0006 is not Gimli's. So:
+
+- Gimli's own documents and skills cite one as "Gimli's ADR 0006", linked. Only
+  the ADRs themselves, the change folders and Gimli's `CLAUDE.md` leave
+  "Gimli's" out.
+- An adopter's "ADR 0006" is its own. It cites Gimli's as "Gimli's ADR 0006",
+  linked at the release it uses, for example
+  `https://github.com/schalkje/Gimli/blob/v0.3.0/docs/adr/0006-stage-skills-hand-on.md`.
+
+An adopter does not skip or reserve numbers for Gimli's: `/gimli:merge`
+compares a new number only with the repository's own `docs/adr/` on `main`.
+
 ## Status
 
 | Status | Meaning |

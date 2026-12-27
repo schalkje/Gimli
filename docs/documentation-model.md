@@ -3,8 +3,8 @@
 Part of the [Gimli documentation](../README.md#documentation).
 
 Gimli's documentation is layered, so a reader or an agent can stop at the
-layer they need ([ADR 0001](adr/0001-progressive-disclosure.md)). The layers
-and their format are decided in [ADR 0002](adr/0002-documentation-model.md);
+layer they need ([Gimli's ADR 0001](adr/0001-progressive-disclosure.md)). The layers
+and their format are decided in [Gimli's ADR 0002](adr/0002-documentation-model.md);
 this page describes them as they are now.
 
 ## Layers

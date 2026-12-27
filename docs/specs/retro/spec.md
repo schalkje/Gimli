@@ -9,8 +9,8 @@ Part of the [Gimli specs](../README.md).
   RETRO-6 [`skills/refine/SKILL.md`](../../../skills/refine/SKILL.md); checked
   in part by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh)
   (RETRO-7.1).
-- **Decisions:** [ADR 0011](../../adr/0011-retro-after-merge.md) and
-  [ADR 0001](../../adr/0001-progressive-disclosure.md).
+- **Decisions:** [Gimli's ADR 0011](../../adr/0011-retro-after-merge.md) and
+  [Gimli's ADR 0001](../../adr/0001-progressive-disclosure.md).
 
 `/gimli:retro` reviews a merged change, or a range of them, from the GitHub
 record and the local transcripts, proposes lessons ranked by severity, and
