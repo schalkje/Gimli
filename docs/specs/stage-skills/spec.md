@@ -615,7 +615,7 @@ merge.
 - **AND** its `## AI review` comment names both reviews and says that the local
   one covered the whole diff
 
-**Verified by:** not yet: a fixture run in the Test stage of #267.
+**Verified by:** [fixture issue #326](https://github.com/schalkje/Gimli/issues/326#issuecomment-8132825205) at `risk:high`: the workflow's [review of PR #327](https://github.com/schalkje/Gimli/pull/327#issuecomment-8132402106) found nothing, `claude -p "/gimli:review 326"` then ran `/code-review high 327` on the whole diff, and its finding returned the issue to Build. The run ended before an `## AI review` comment; its two lines are checked in the skill's text.
 
 ### Requirement SKILL-8: Merge
 
