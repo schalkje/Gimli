@@ -355,9 +355,15 @@ every behaviour the diff changes is described in a document the diff
 updates: search `README.md` and `docs/` for the scripts, skills, commands and
 files the diff changes.
 
-- **A changed document is not listed:** add its bullet to the section, and
-  change nothing else in the body (`gh pr edit <pr> --body-file <path>`; read
-  the body back and check the rest is byte-identical).
+- **A changed document is not listed:** add its bullet to the section. The
+  first command prints the content; save it with the bullet added, and the
+  second puts it back and changes nothing else in the body. Any exit status but
+  0: post `## Review: blocked` with what it printed (step 10) and stop.
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## Documentation"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## Documentation" <path>
+  ```
 - **A document the change touches is stale on a point the diff changes:** a
   finding; fix it in place (step 5), or return it to Build when it is a spec.
 - **A document the change does not touch is stale:** not a finding and not a
