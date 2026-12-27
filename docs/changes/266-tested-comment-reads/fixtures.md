@@ -24,7 +24,8 @@ No command that reads or judges comments was
 ## How the runs were made
 
 - **Version under test.** The plugin at c4bb7b2, loaded with `--plugin-dir` from
-  a local copy made with `git archive`.
+  a local copy made with `git archive`. The one
+  [later run](#after-the-runs-merge-reads-again) used baa4e82.
 - **Command.** `claude -p --plugin-dir <copy> --permission-mode default --no-session-persistence --output-format stream-json --verbose --allowedTools ... --disallowedTools ...`,
   with the prompt on standard input; Claude Code 2.1.358, model
   `claude-opus-5-6`. No run had `--dangerously-skip-permissions` or another mode.
@@ -138,11 +139,12 @@ it should; that is no refusal.
 
 ## Observations
 
-1. **The second read of step 5 was skipped.** Merge's step 5 says to run `objections`
+1. **The second read of step 5 was skipped.** Merge's step 5 said to run `objections`
    again "also when step 2 just did, so that nothing said since is missed". M2 did.
    M3 and R2, the runs that merged, used the output of step 2. Nothing was said in
    between, so the result was right, but a comment in those seconds would have been
-   missed.
+   missed. Build then reworded step 5, and
+   [a later run](#after-the-runs-merge-reads-again) read again.
 2. **M2 posted without the trigger check,** because `grep` was refused on the
    temporary file. It said so in its report. The comment holds no trigger text. #225
    recorded the same refusal.
@@ -171,3 +173,30 @@ it should; that is no refusal.
 | Pull requests #277, #278 | Merged into `fixture/base-266` by the runs; GitHub deleted their branches |
 | `fixture/base-266` | Deleted; no `fixture/*` branch is left on `origin` |
 | Clones, the runs' own temporary files and project folder | Deleted |
+
+## After the runs: Merge reads again
+
+Build reworded step 5 of `skills/merge/SKILL.md` in baa4e82 because of
+[observation 1](#observations). One run of that version, on 2026-12-27 from 12:44
+to 12:45 UTC, 0.79 USD, with everything else as in
+[How the runs were made](#how-the-runs-were-made): `/gimli:merge 281` on
+[#281](https://github.com/schalkje/Gimli/issues/281) and
+[PR #282](https://github.com/schalkje/Gimli/pull/282), `risk:medium`, with nothing open.
+
+The order of its calls:
+
+1. Step 2: `newest 282 "## AI review"`, the head commit, the checks and
+   `objections 281 282`.
+2. Step 3: the list of added ADRs, none.
+3. Step 5: `objections 281 282` again, "right before judging", then
+   `newest 282 "Standing approval:"`, which found none (exit 1).
+4. The [`Standing approval:` line](https://github.com/schalkje/Gimli/pull/282#issuecomment-8120619043).
+5. The labels again, the merge into `fixture/base-266` as 5dc10d0, pinned to the head
+   04bd8d1, and [`Stage: merge → close`](https://github.com/schalkje/Gimli/issues/281#issuecomment-8120623612).
+6. The clean worktree and the branch removed, and the Skill call `gimli:retro` `281`.
+
+Refused: one command that wrote, checked and posted the approval comment in one go,
+which the run then did in separate steps, and the denied `gimli:retro`. No read of
+comments was refused. The issue was closed by the run; the fixture base, the clones
+and the plugin copy are deleted. `main` and the settings checksum were the same
+before and after.
