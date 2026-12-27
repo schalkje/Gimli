@@ -1,0 +1,212 @@
+#!/usr/bin/env sh
+# Commit one finished or deferred task of a change folder, for /gimli:build.
+#
+#   task-commit.sh --record <file> --tasks <tasks.md> --task <T<n>[,T<m>...]>
+#     --status <done|deferred> --subject <text> --issue <n>
+#     [--routed <text>] [--escalated-from <text>] [--fixed-by-build]
+#     [--attribution <file>] [-- <path>...]
+#
+# Run it in the change's worktree. <path> and <tasks.md> are files, written
+# from the worktree's root. The paths are the files the task changed and
+# keeps; a status alone has none.
+#
+# <record> holds the refs as Build last left them, one per line:
+#   worktree <path of the change's worktree>
+#   branch <name of the change branch>
+#   head <commit of that branch>
+#   remote <commit of origin's copy, or none>
+#   stream <commit> <path of a stream worktree>     (any number)
+#
+# It stages the paths, and refuses any other staged path. Right before the
+# commit it fetches and compares every ref with the record, and checks that
+# each stream worktree is detached. Then it sets the tasks' status, commits
+# with the lines "Routed:", "Fixed-by: build", "Escalated-from:" and "Refs" and
+# the attribution, and checks the parent and the branch of the new commit. It
+# writes the new commit to the record's head line and prints it.
+#
+# Exit status: 0 committed; 1 something differs, named on standard error, and
+# nothing is committed; 2 usage; 3 git failed and nothing is committed; 4 the
+# commit was made, but its parent or branch is not the recorded one.
+# See scripts/README.md; the rule is ROUTE-3.2 in
+# docs/specs/task-routing/spec.md.
+
+set -eu
+
+. "$(dirname "$0")/lib.sh"
+
+say() { echo "$PROG: $1" >&2; }
+refuse() { say "$1; nothing committed"; exit 1; }
+broken() { say "$1; nothing committed"; exit 3; }
+
+RECORD='' TASKS='' IDS='' STATUS='' SUBJECT='' ISSUE='' ROUTED='' FROM='' FIXED='' ATTR=''
+while [ $# -gt 0 ]; do
+  case $1 in
+    --) shift; break ;;
+    --fixed-by-build) FIXED=1; shift; continue ;;
+    --record|--tasks|--task|--status|--subject|--issue|--routed|--escalated-from|--attribution)
+      [ $# -ge 2 ] || usage >&2 ;;
+    *) usage >&2 ;;
+  esac
+  case $1 in
+    --record) RECORD=$2 ;;
+    --tasks) TASKS=$2 ;;
+    --task) IDS=$(printf '%s' "$2" | tr ',' ' ') ;;
+    --status) STATUS=$2 ;;
+    --subject) SUBJECT=$2 ;;
+    --issue) ISSUE=$2 ;;
+    --routed) ROUTED=$2 ;;
+    --escalated-from) FROM=$2 ;;
+    --attribution) ATTR=$2 ;;
+  esac
+  shift 2
+done
+for _v in "$RECORD" "$TASKS" "$IDS" "$SUBJECT"; do
+  [ -n "$_v" ] || usage >&2
+done
+require_number "$ISSUE"
+case $STATUS in
+  done) [ -n "$ROUTED" ] || { say "a done task needs --routed"; exit 2; } ;;
+  deferred) [ $# -eq 0 ] || { say "a deferred task keeps no path"; exit 2; } ;;
+  *) say "the status is done or deferred, got '$STATUS'"; exit 2 ;;
+esac
+for _id in $IDS; do
+  case ${_id#T} in
+    "$_id"|''|*[!0-9]*) say "a task is T<n>, got '$_id'"; exit 2 ;;
+  esac
+done
+[ -r "$RECORD" ] || { say "cannot read the record $RECORD"; exit 2; }
+[ -z "$ATTR" ] || [ -r "$ATTR" ] || { say "cannot read $ATTR"; exit 2; }
+
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+trap 'exit 3' HUP INT TERM
+
+{
+  printf '%s\n\n' "$SUBJECT"
+  [ -z "$ROUTED" ] || printf 'Routed: %s\n' "$ROUTED"
+  [ -z "$FIXED" ] || echo "Fixed-by: build"
+  [ -z "$FROM" ] || printf 'Escalated-from: %s\n' "$FROM"
+  printf 'Refs #%s\n' "$ISSUE"
+  if [ -n "$ATTR" ]; then echo; cat "$ATTR"; fi
+} > "$T/message"
+_at='@'
+if grep -qi "${_at}claude" "$T/message"; then
+  say "the message contains the at-sign followed by claude, which starts the claude.yml workflow; reword it"
+  exit 2
+fi
+
+# The record. A path may hold spaces, so it is the rest of its line.
+TREE='' BRANCH='' HEAD='' REMOTE=''
+: > "$T/streams"
+CR=$(printf '\r')
+while read -r _key _rest || [ -n "$_key" ]; do
+  _rest=${_rest%"$CR"}
+  case $_key in
+    worktree) TREE=$_rest ;;
+    branch) BRANCH=$_rest ;;
+    head) HEAD=$_rest ;;
+    remote) REMOTE=$_rest ;;
+    stream) printf '%s\n' "$_rest" >> "$T/streams" ;;
+    ''|"$CR") ;;
+    *) say "unknown line in the record: $_key $_rest"; exit 2 ;;
+  esac
+done < "$RECORD"
+if [ -z "$TREE" ] || [ -z "$BRANCH" ] || [ -z "$HEAD" ] || [ -z "$REMOTE" ]; then
+  say "the record needs a worktree, branch, head and remote line"
+  exit 2
+fi
+RECORD=$(cd "$(dirname "$RECORD")" && pwd)/$(basename "$RECORD")
+
+TOP=$(git rev-parse --show-toplevel) || broken "not in a git worktree"
+[ "$TOP" -ef "$TREE" ] || refuse "this is $TOP, not the change's worktree $TREE"
+cd "$TOP"
+[ -f "$TASKS" ] || { say "no file $TASKS"; exit 2; }
+
+staged() { git -c core.quotepath=off diff --cached --name-only --no-renames; }
+
+# only_wanted: refuse a staged path that is no path of the task.
+only_wanted() {
+  _other=$(awk -v want="$T/want" '
+    BEGIN { while ((getline p < want) > 0) W[p] = 1 }
+    !($0 in W) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$T/staged")
+  [ -z "$_other" ] || refuse "staged, but not a path of the task: $_other"
+}
+
+# check_refs: compare every ref with the record; name the first that differs.
+check_refs() {
+  git fetch -q origin || broken "git fetch failed"
+  _b=$(git symbolic-ref -q --short HEAD) || _b="no branch"
+  [ "$_b" = "$BRANCH" ] || refuse "the change's worktree is on $_b, not on $BRANCH"
+  _c=$(git rev-parse HEAD)
+  [ "$_c" = "$HEAD" ] || refuse "$BRANCH moved: it is at $_c, recorded $HEAD"
+  _c=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH") || _c=none
+  [ "$_c" = "$REMOTE" ] || refuse "origin/$BRANCH moved: it is at $_c, recorded $REMOTE"
+  while read -r _want _path; do
+    _c=$(git -C "$_path" rev-parse HEAD 2> /dev/null) || refuse "the stream worktree $_path cannot be read"
+    [ "$_c" = "$_want" ] || refuse "the stream worktree $_path moved: it is at $_c, recorded $_want"
+    if _b=$(git -C "$_path" symbolic-ref -q HEAD); then
+      refuse "the stream worktree $_path is on the branch ${_b#refs/heads/}"
+    fi
+  done < "$T/streams"
+}
+
+# --- What goes in. ---
+
+git diff --quiet HEAD -- "$TASKS" || refuse "$TASKS has changes of its own already"
+: > "$T/want"
+for _p in "$@"; do
+  [ "$_p" != "$TASKS" ] || { say "$TASKS is no path of the task; the script adds it"; exit 2; }
+  printf '%s\n' "$_p" >> "$T/want"
+done
+staged > "$T/staged"
+only_wanted
+for _p in "$@"; do
+  # A deletion that is staged already is in neither the tree nor the index.
+  if [ -e "$_p" ] || [ -n "$(git ls-files -- "$_p")" ]; then
+    git add -A -- "$_p" 2> "$T/err" || { cat "$T/err" >&2; broken "cannot stage $_p"; }
+  fi
+done
+staged > "$T/staged"
+while IFS= read -r _p; do
+  grep -qxF -- "$_p" "$T/staged" || refuse "nothing changed at $_p, or it is no single file"
+done < "$T/want"
+only_wanted
+
+# The new tasks.md: each task's one Status line that is not yet the status.
+cp "$TASKS" "$T/tasks"
+for _id in $IDS; do
+  LC_ALL=C awk -v BINMODE=3 -v id="$_id" -v status="$STATUS" '
+    /^### / { in_task = (index($0, "### " id ":") == 1) }
+    /^(```|~~~)/ { fence = !fence }
+    in_task && !fence && /^- \*\*Status:\*\* / {
+      cr = /\r$/ ? "\r" : ""
+      n++
+      if ($0 != "- **Status:** " status cr) changed++
+      $0 = "- **Status:** " status cr
+    }
+    { print }
+    END { exit !(n == 1 && changed == 1) }
+  ' "$T/tasks" > "$T/tasks.new" || refuse "$_id has no Status line in $TASKS to set to $STATUS"
+  mv "$T/tasks.new" "$T/tasks"
+done
+
+check_refs
+
+# --- The commit. ---
+
+cat "$T/tasks" > "$TASKS"
+git add -- "$TASKS" 2> /dev/null
+if ! git commit -q -F "$T/message" >&2; then
+  git reset -q -- "$TASKS" && git checkout -q -- "$TASKS" || :
+  broken "git commit failed"
+fi
+
+NEW=$(git rev-parse HEAD)
+_b=$(git symbolic-ref -q --short HEAD) || _b="no branch"
+if [ "$(git rev-parse -q --verify HEAD^)" != "$HEAD" ] || [ "$_b" != "$BRANCH" ]; then
+  say "committed $NEW, but on $_b with the parent $(git rev-parse HEAD^), not on $BRANCH at $HEAD: a ref moved during the commit"
+  exit 4
+fi
+awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record"
+cat "$T/record" > "$RECORD"
+echo "$NEW"

@@ -105,13 +105,24 @@ For each task it names:
    (`git for-each-ref --format='%(refname) %(objectname)'
    refs/heads/<branch> refs/remotes/origin/<branch>`), and the `HEAD` of
    each stream worktree a running task works in
-   (`git -C <path> rev-parse HEAD`), as detached. Record them once, before
+   (`git -C <path> rev-parse HEAD`), as detached. The record is a file in your
+   scratchpad, which `task-commit.sh` (step 9) reads:
+
+   ```text
+   worktree <path of the change's worktree>
+   branch <change branch>
+   head <commit>
+   remote <commit of origin's copy, or none>
+   stream <commit> <path of the stream worktree>
+   ```
+
+   with one `stream` line per stream worktree. Record them once, before
    the first agents start; on later passes do not record again. From then on the record changes only by what you
    do, never by reading the refs again (ROUTE-3.2): after your own commit,
-   set the change branch and the change worktree's `HEAD` to the new commit
-   (step 9); when you add a stream worktree (step 1), add its `HEAD` as
-   detached; when you remove one, drop it; after your own push, set the
-   remote copy. A ref an agent moved therefore differs from the record at
+   the change branch and the change worktree's `HEAD` are the new commit
+   (`task-commit.sh` writes the `head` line itself); when you add a stream
+   worktree (step 1), add its `stream` line; when you remove one, drop the
+   line; after your own push, set the `remote` line. A ref an agent moved therefore differs from the record at
    the next check, whenever it moved. Only these are checked. Other
    branches, tags and the stash are not: they are shared by every worktree
    of the repository, so a parallel session working on another change moves
@@ -212,30 +223,36 @@ For each task it names:
    run `git apply --index <file>`. Tasks that run together own different files,
    so the patch applies onto the newer tip; if it does not, stop, as
    "Stopping" says, rather than overwrite anything.
-9. In the change's worktree, set the task's status in `tasks.md` and commit
-   the agent's changes with it, as one commit. A task brought over from a
-   stream worktree already has its paths staged by step 8; for a task that
-   ran in the change's worktree, stage the paths it keeps by path
-   (`git add -A -- <paths>`). Stage `tasks.md` by its path and commit the
-   index, never with `git commit -a` or a `git add -A` with no paths: other
-   agents may still be running. Before committing, check that
-   `git diff --cached --name-only` names exactly the paths the task keeps and
-   `tasks.md` (only `tasks.md` for a task with no patch); a path beyond those is handled as step 5 says, and a kept path
-   that is missing was not staged: stage it before committing. The message body has a line
-   `Routed: <agent> <model> <effort>` with what `route.sh` printed, before
-   `Refs #<n>`; for an escalated task, `Routed:` names the route that
-   finished it, and a line `Escalated-from: <agent> <model> <effort>` under
-   it names the routed one. Right before `git commit`, fetch and check the
-   refs and that every stream worktree is still detached, as step 5 does; a
-   difference stops Build, as "Stopping" says. If `git commit` exits
-   non-zero, for example because a hook rejected it, no commit was made and
-   `HEAD` has not moved: skip the check below and stop, as "Stopping" says,
-   naming the error. Right after a commit that exited 0, check that
-   `git rev-parse HEAD^` is the recorded `HEAD` of the change's worktree and
-   that `git symbolic-ref --short HEAD` still prints the change branch; if
-   not, a ref moved between the check and the commit: stop, as "Stopping"
-   says, naming the change branch. Only then update the record (step 4):
-   the change branch and the change worktree's `HEAD` are the new commit.
+9. In the change's worktree, commit the agent's changes and the task's status
+   in `tasks.md` as one commit, with the script, not with git commands of your
+   own:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/task-commit.sh" --record <record> --tasks <folder>/tasks.md --task T<n> --status done --subject "<what the task did>" --issue <issue> --routed "<agent> <model> <effort>" --attribution <file> -- <path>...
+   ```
+
+   `<path>...` are the files the task changed and keeps, a deleted one
+   included, each named itself, from the worktree's root; none for a task
+   without a patch. `--routed` is what `route.sh` printed, and `<file>` holds
+   this session's attribution lines. For an escalated task `--routed` names the
+   route that finished it, and `--escalated-from "<agent> <model> <effort>"` the
+   routed one. After a fix of your own (step 7), add `--fixed-by-build`.
+
+   The script checks the refs and that every stream worktree is still detached,
+   as step 5 does, right before the commit, and the commit's parent and branch
+   right after it. By its exit status:
+
+   - **0:** it printed the new commit and updated the record.
+   - **1:** nothing was committed. For a ref or a stream worktree that
+     differs, or a `tasks.md` with changes of its own, stop, as "Stopping" says.
+     A staged path beyond the task's is handled as step 5 says, and a path it
+     says did not change is corrected in the call; then run it again.
+   - **2:** the call is wrong: correct it.
+   - **3:** git failed, for example because a hook rejected the commit, and
+     nothing was committed: stop, as "Stopping" says, naming the error.
+   - **4:** the commit was made, but a ref moved between the check and the
+     commit: stop, as "Stopping" says, naming the change branch.
+
    Then remove the task's stream worktree, if it
    has one, with `git worktree remove --force <path>`, and drop it from the
    record; if the removal fails, for
@@ -263,8 +280,9 @@ worktree with `git worktree remove --force` and drop it from the record, or
 in the change's worktree restore and delete what step 5 listed), set it and
 every task that depends on it to `deferred` with a deviation entry each, and
 commit only that status change in the change's worktree, so the next task
-starts from a clean tree. Check right before and right after that commit,
-and update the record, as step 9 says. Then choose the tasks again, as after
+starts from a clean tree: the call of step 9 with `--task T<n>,T<m>`,
+`--status deferred`, and no `--routed` and no path. Its exit status means what
+step 9 says. Then choose the tasks again, as after
 step 9.
 
 **Stopping (ROUTE-3.2).** When a ref moved or a stream worktree is on a

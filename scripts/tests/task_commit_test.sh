@@ -1,0 +1,269 @@
+#!/usr/bin/env sh
+# Test task-commit.sh, which commits one task of a change folder for Build.
+#
+#   sh scripts/tests/task_commit_test.sh
+#
+# Every case has its own small repository in a temporary directory, with an
+# origin on disk, the change's worktree and one stream worktree; the cases run
+# side by side. The script does what Build must do for ROUTE-3.2 of the task
+# routing spec; that Build calls it is a run's evidence, so the lines name no
+# ID. The trigger text is built from parts. Prints one line per case and a
+# summary; exits 1 if any case fails.
+
+set -u
+
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+SCRIPT=$HERE/../task-commit.sh
+
+TOP=$(mktemp -d) || exit 1
+trap 'rm -rf "$TOP"' EXIT
+trap 'exit 1' HUP INT TERM
+
+GIT_CONFIG_GLOBAL=$TOP/gitconfig
+GIT_CONFIG_NOSYSTEM=1
+export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
+printf '[user]\n\tname = t\n\temail = t@example.invalid\n[init]\n\tdefaultBranch = main\n[core]\n\tautocrlf = false\n[advice]\n\tdetachedHead = false\n' > "$TOP/gitconfig"
+
+TASKS=docs/tasks.md
+cat > "$TOP/base.md" <<'EOT'
+# Tasks
+
+### T1: First
+
+- **Stream:** A
+- **Status:** todo
+
+```markdown
+### T1: Example
+- **Status:** todo
+```
+
+### T10: Tenth
+
+- **Stream:** B
+- **Status:** todo
+
+### T2: Second
+
+- **Stream:** B
+- **Status:** done
+EOT
+
+# setup: the repositories of one case, and its record.
+setup() {
+  git init -q "$T/seed"
+  mkdir "$T/seed/docs"
+  cat "$TOP/base.md" > "$T/seed/$TASKS"
+  echo a > "$T/seed/a.txt"
+  echo old > "$T/seed/old.txt"
+  git -C "$T/seed" add -A
+  git -C "$T/seed" commit -q -m seed
+  git -C "$T/seed" branch feature/x
+  git clone -q --bare "$T/seed" "$T/origin.git"
+  git clone -q "$T/origin.git" "$T/main"
+  git -C "$T/main" worktree add -q "$T/change tree" feature/x 2> /dev/null
+  git -C "$T/main" worktree add -q --detach "$T/stream b" feature/x 2> /dev/null
+  cd "$T/change tree" || exit 1
+  START=$(git rev-parse HEAD)
+  printf 'worktree %s\nbranch feature/x\nhead %s\nremote %s\nstream %s %s\n' \
+    "$T/change tree" "$START" "$START" "$START" "$T/stream b" > "$T/record"
+  cat "$T/record" > "$T/record.was"
+  printf 'Co-Authored-By: Someone <s@example.invalid>\n' > "$T/attribution"
+  echo b >> a.txt
+  echo new > "docs/new file.md"
+}
+
+run() {
+  sh "$SCRIPT" --record "$T/record" --tasks "$TASKS" --issue 7 --attribution "$T/attribution" "$@" \
+    > "$T/out" 2> "$T/err"
+  RC=$?
+}
+# done_t1 <path>...: the usual call.
+done_t1() { run --task T1 --status done --subject "Do the first" --routed "gimli:docs sonnet low" -- "$@"; }
+
+report() { # <description> <status>
+  if [ "$2" -eq 0 ]; then echo "ok task_commit: $1"; return; fi
+  echo "FAIL task_commit: $1"
+  echo "  status $RC: $(cat "$T/out" "$T/err")"
+  git log --oneline -3 | sed 's/^/  /'
+}
+# refused <description> <status> <words>: that status and those words, no
+# commit, the status in tasks.md and the record as they were.
+refused() {
+  [ "$RC" -eq "$2" ] && grep -qF -- "$3" "$T/err" && [ ! -s "$T/out" ] &&
+    [ "$(git log --format=%s -1)" = "${HEADLINE:-seed}" ] && cmp -s "$TASKS" "${WAS:-$TOP/base.md}" &&
+    cmp -s "$T/record" "$T/record.was"
+  report "$1" $?
+}
+
+# ------------------------------------------------- the cases
+
+case_commit() {
+  done_t1 a.txt "docs/new file.md"
+  _new=$(git rev-parse HEAD)
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$_new" ] && [ "$(git rev-parse HEAD^)" = "$START" ] &&
+    [ "$(git show --format= --name-only HEAD | tr '\n' '|')" = "a.txt|docs/new file.md|$TASKS|" ] &&
+    [ -z "$(git status --porcelain)" ]
+  report "the paths and tasks.md in one commit, whose hash is printed" $?
+  git log -1 --format=%B > "$T/message"
+  printf 'Do the first\n\nRouted: gimli:docs sonnet low\nRefs #7\n\nCo-Authored-By: Someone <s@example.invalid>\n\n' > "$T/want"
+  cmp -s "$T/message" "$T/want"
+  report "the message has the Routed, Refs and attribution lines" $?
+  awk '!n && /Status:.. todo/ { sub(/todo/, "done"); n = 1 } { print }' "$TOP/base.md" > "$T/want"
+  cmp -s "$TASKS" "$T/want"
+  report "only the status of T1 changes, not T10 or the example in a fence" $?
+  sed "s/^head .*/head $_new/" "$T/record.was" > "$T/want"
+  cmp -s "$T/record" "$T/want"
+  report "the record has the new head, and nothing else changes in it" $?
+}
+
+case_next() {
+  done_t1 a.txt
+  rm -f old.txt "docs/new file.md"
+  git rm -q --cached old.txt
+  run --task T10 --status done --subject "Tenth" --routed "gimli:docs opus low" \
+    --escalated-from "gimli:docs sonnet low" --fixed-by-build -- old.txt
+  [ "$RC" -eq 0 ] && [ "$(git show --format= --name-status HEAD | tr '\t\n' ' |')" = "M $TASKS|D old.txt|" ] &&
+    git log -1 --format=%B | tr '\n' '|' | grep -qF 'Routed: gimli:docs opus low|Fixed-by: build|Escalated-from: gimli:docs sonnet low|Refs #7|'
+  report "a second task from the updated record, with a deletion that was staged already" $?
+}
+
+case_status() {
+  git checkout -q -- a.txt
+  rm "docs/new file.md"
+  run --task T1,T10 --status deferred --subject "Defer two"
+  [ "$RC" -eq 0 ] && [ "$(git show --format= --name-only HEAD)" = "$TASKS" ] &&
+    [ "$(grep -c 'Status:.. deferred' "$TASKS")" -eq 2 ] && ! git log -1 --format=%B | grep -q Routed
+  report "two deferred tasks in one commit with only their status" $?
+}
+
+case_crlf() {
+  awk '{ printf "%s\r\n", $0 }' "$TOP/base.md" > "$TASKS"
+  git add "$TASKS"; git commit -q -m crlf
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  done_t1 a.txt
+  [ "$RC" -eq 0 ] && [ "$(tr -cd '\r' < "$TASKS" | wc -c)" -eq "$(grep -c '' "$TASKS")" ] &&
+    [ "$(git show --format= --numstat HEAD -- "$TASKS" | cut -f 1,2 | tr '\t' ' ')" = "1 1" ]
+  report "a tasks.md with CRLF keeps it" $?
+}
+
+case_branch() {
+  git commit -q --allow-empty -m moved
+  HEADLINE=moved
+  done_t1 a.txt
+  refused "the change branch moved" 1 'feature/x moved'
+}
+case_switched() {
+  git switch -q -c other
+  done_t1 a.txt
+  refused "the change's worktree is on another branch" 1 'is on other'
+}
+case_remote() {
+  git -C "$T/seed" commit -q --allow-empty -m elsewhere
+  git -C "$T/seed" push -q "$T/origin.git" main:feature/x
+  done_t1 a.txt
+  refused "origin's copy moved" 1 'origin/feature/x moved'
+}
+case_unpushed() {
+  git --git-dir="$T/origin.git" update-ref -d refs/heads/feature/x
+  git update-ref -d refs/remotes/origin/feature/x
+  sed 's/^remote .*/remote none/' "$T/record.was" > "$T/record"
+  done_t1 a.txt
+  [ "$RC" -eq 0 ]
+  report "a branch that is not on origin, recorded as none" $?
+}
+case_stream() {
+  git -C "$T/stream b" commit -q --allow-empty -m stray
+  done_t1 a.txt
+  refused "a stream worktree moved" 1 "$T/stream b moved"
+}
+case_onbranch() {
+  git -C "$T/stream b" switch -q -c stray
+  done_t1 a.txt
+  refused "a stream worktree on a branch, at the recorded commit" 1 'is on the branch stray'
+}
+case_staged() {
+  git add -A
+  done_t1 a.txt
+  refused "a staged path outside the list" 1 'not a path of the task: docs/new file.md'
+}
+case_nothing() {
+  done_t1 a.txt old.txt
+  refused "a path the task did not change" 1 'nothing changed at old.txt'
+}
+case_folder() {
+  done_t1 docs
+  refused "a folder instead of its files" 1 'is no single file'
+}
+case_tasks() {
+  echo x >> "$TASKS"
+  cat "$TASKS" > "$T/was"
+  WAS=$T/was
+  done_t1 a.txt
+  refused "a tasks.md with changes of its own" 1 'changes of its own'
+}
+case_already() {
+  run --task T2 --status done --subject S --routed r -- a.txt
+  refused "a task that has the status already" 1 'T2 has no Status line'
+}
+case_unknown() {
+  run --task T3 --status done --subject S --routed r -- a.txt
+  refused "a task that is not there" 1 'T3 has no Status line'
+}
+case_elsewhere() {
+  cd "$T/main" || exit 1
+  done_t1 a.txt
+  refused "another worktree than the recorded one" 1 "not the change's worktree"
+}
+case_hook() {
+  printf '#!/bin/sh\necho no >&2\nexit 1\n' > "$T/main/.git/hooks/pre-commit"
+  chmod +x "$T/main/.git/hooks/pre-commit"
+  done_t1 a.txt
+  refused "a hook that rejects the commit" 3 'git commit failed'
+}
+case_race() {
+  # The hook stands in for someone who commits between the check and the commit.
+  printf '#!/bin/sh\n[ -z "${INNER:-}" ] || exit 0\nINNER=1 git commit-tree -p HEAD -m race "HEAD^{tree}" > "%s"\ngit update-ref refs/heads/feature/x "$(cat "%s")"\n' "$T/race" "$T/race" > "$T/main/.git/hooks/prepare-commit-msg"
+  chmod +x "$T/main/.git/hooks/prepare-commit-msg"
+  done_t1 a.txt
+  # git may see the move itself and refuse; either way it is not reported as done.
+  { [ "$RC" -eq 4 ] || [ "$RC" -eq 3 ]; } && [ ! -s "$T/out" ] && cmp -s "$T/record" "$T/record.was"
+  report "a branch that moves during the commit is never reported as committed" $?
+}
+case_usage() {
+  run --task T1 --status done --subject S -- a.txt
+  refused "a done task without its route" 2 'needs --routed'
+  run --task T1 --status deferred --subject S -- a.txt
+  refused "a deferred task with a path" 2 'keeps no path'
+  run --task 1 --status deferred --subject S
+  refused "a task ID without T" 2 'a task is T<n>'
+  _at='@'
+  run --task T1 --status deferred --subject "ask ${_at}Claude"
+  refused "a message with the trigger" 2 'at-sign'
+}
+
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race usage"
+_n=0
+for _c in $CASES; do
+  (
+    T=$TOP/$_c
+    mkdir "$T"
+    setup
+    case_$_c
+    echo done > "$T/finished"
+  ) > "$TOP/$_c.out" 2>&1 &
+  _n=$((_n + 1))
+  # At most six at once.
+  [ $((_n % 6)) -ne 0 ] || wait
+done
+wait
+
+for _c in $CASES; do
+  cat "$TOP/$_c.out"
+  [ -f "$TOP/$_c/finished" ] || echo "FAIL task_commit: the case $_c stopped early"
+done > "$TOP/all"
+cat "$TOP/all"
+PASS=$(grep -c '^ok ' "$TOP/all")
+FAIL=$(grep -c '^FAIL ' "$TOP/all")
+echo "task_commit_test: $PASS passed, $FAIL failed"
+[ "$FAIL" -eq 0 ] && [ "$PASS" -gt 0 ]
