@@ -100,7 +100,7 @@ For each task it names:
    at the same time in other worktrees.
 4. The first time you reach this step, run `git fetch origin` and record,
    in the change's worktree, its branch
-   (`git symbolic-ref --short HEAD`) and `HEAD` (`git rev-parse HEAD`), the
+   (`git symbolic-ref HEAD`, without `refs/heads/`) and `HEAD` (`git rev-parse HEAD`), the
    change branch and its remote copy with their commits
    (`git for-each-ref --format='%(refname) %(objectname)'
    refs/heads/<branch> refs/remotes/origin/<branch>`), and the `HEAD` of
@@ -252,8 +252,9 @@ For each task it names:
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
-   - **4:** a ref moved during the commit, or the record could not be written.
-     Its message says whether the commit was made. Stop, as "Stopping" says,
+   - **4:** a ref moved during the commit, or the commit was made but holds more
+     than the task's paths or could not be recorded. Its message says which, and
+     names the commit when it was made. Stop, as "Stopping" says,
      naming the change branch and that commit, or that there is none.
    - **5:** origin could not be fetched, or the index was locked, in three tries,
      and nothing was committed: run the same call again, once. On a second 5, stop, as

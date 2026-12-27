@@ -26,9 +26,8 @@
 #
 # Exit status: 0 committed; 1 something differs, named on standard error, and
 # nothing is committed; 2 usage; 3 git failed and nothing is committed; 4 the
-# branch moved during the commit, or the commit was made but its parent or branch
-# is not the recorded one or the record could not be written, as standard error
-# says; 5 origin could not be fetched, or the index was locked, in three tries,
+# branch moved during the commit, or the commit was made but is not as it should
+# be or could not be recorded, as standard error says; 5 origin could not be fetched, or the index was locked, in three tries,
 # and nothing is committed, so the call can be run again. A signal during the commit does not
 # stop the script: it reports what became of the commit.
 # See scripts/README.md; the rule is ROUTE-3.2 in
@@ -185,8 +184,8 @@ undo() {
 
 # check_refs: compare every ref with the record; name the first that differs.
 check_refs() {
-  _b=$(git symbolic-ref -q --short HEAD) || _b="no branch"
-  [ "$_b" = "$BRANCH" ] || refuse "the change's worktree is on $_b, not on $BRANCH"
+  _b=$(git symbolic-ref -q HEAD) || _b="no branch"
+  [ "$_b" = "refs/heads/$BRANCH" ] || refuse "the change's worktree is on ${_b#refs/heads/}, not on $BRANCH"
   _c=$(git rev-parse HEAD)
   [ "$_c" = "$HEAD" ] || refuse "$BRANCH moved: it is at $_c, recorded $HEAD"
   _c=$(git rev-parse -q --verify "refs/remotes/origin/$BRANCH") || _c=none
@@ -277,29 +276,35 @@ if ! attempt git --literal-pathspecs add -- "$TASKS"; then
   undo
   failed "cannot stage $TASKS"
 fi
-if attempt git commit -q -F "$T/message" >&2; then
-  cat "$T/err" >&2
-elif [ "$(git rev-parse HEAD)" = "$HEAD" ]; then
-  undo
-  failed "git commit failed"
-elif [ "$(git rev-parse -q --verify HEAD^)" = "$HEAD" ] && [ "$(git log -1 --format=%s)" = "$SUBJECT" ]; then
-  # git fails also after it made the commit, for example when it cannot write
-  # the index or is stopped in a hook that runs afterwards.
-  cat "$T/err" >&2
-  say "git reported an error, but the commit was made"
-else
-  cat "$T/err" >&2
-  undo
-  say "git commit failed, but $BRANCH moved to $(git rev-parse HEAD) during it"
-  exit 4
-fi
+# Another process may have staged a file since the first check. What is in the
+# index now is the tree of the commit, by which it is recognised below.
+printf '%s\n' "$TASKS" >> "$T/want"
+staged > "$T/staged"
+if ! (only_wanted "$T/staged" staged); then undo; exit 1; fi
+CONTENT=$(git write-tree 2> "$T/err") || { undo; failed "git write-tree failed"; }
+_rc=0
+attempt git commit -q -F "$T/message" >&2 || _rc=$?
+cat "$T/err" >&2
 
-NEW=$(git rev-parse HEAD)
-_b=$(git symbolic-ref -q --short HEAD) || _b="no branch"
-if [ "$(git rev-parse -q --verify HEAD^)" != "$HEAD" ] || [ "$_b" != "$BRANCH" ]; then
-  say "committed $NEW, but on $_b with the parent $(git rev-parse HEAD^), not on $BRANCH at $HEAD: a ref moved during the commit"
-  exit 4
+# The new commit: the first one with that content. git fails also after it made one,
+# for example when it cannot write the index or is stopped in a later hook. A
+# hook may change the content; then git's success says that the tip is it.
+NEW=$(git log --format='%H %T' "$HEAD..HEAD" | awk -v tree="$CONTENT" '$2 == tree { c = $1 } END { print c }')
+[ -n "$NEW" ] || [ "$_rc" -ne 0 ] || NEW=$(git rev-parse HEAD)
+_tip=$(git rev-parse HEAD)
+if [ -z "$NEW" ]; then
+  undo
+  [ "$_tip" = "$HEAD" ] || { say "git commit failed, nothing committed, but $BRANCH moved to $_tip during it"; exit 4; }
+  failed "git commit failed"
 fi
+made() { say "committed $NEW, but $1"; exit 4; }
+_b=$(git symbolic-ref -q HEAD) || _b="no branch"
+[ "$_b" = "refs/heads/$BRANCH" ] || made "on ${_b#refs/heads/}, not on $BRANCH"
+_c=$(git rev-parse -q --verify "$NEW^") || _c=none
+[ "$_c" = "$HEAD" ] || made "its parent is $_c, not $HEAD: $BRANCH moved before it"
+[ "$_tip" = "$NEW" ] || made "$BRANCH moved on to $_tip after it"
+git diff --name-only --no-renames -z "$HEAD" "$NEW" | tr '\000' '\n' > "$T/staged"
+_other=$(only_wanted "$T/staged" "in it" 2>&1) || made "it holds more than the task's paths: $_other"
 echo "$NEW"
 if ! { awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record" &&
   cat "$T/record" > "$RECORD"; } 2> "$T/err"; then

@@ -324,6 +324,38 @@ case_stray() {
   both
   refused "a file staged by another process during the fetch" 1 'not a path of the task: stray.txt'
 }
+# hook <name> <body>: a hook that git runs for the change's worktree.
+hook() { printf '#!/bin/sh\n%s\n' "$2" > "$T/main/.git/hooks/$1"; chmod +x "$T/main/.git/hooks/$1"; }
+# made <description> <words>: exit 4, naming the task's own commit.
+made() {
+  _own=$(git log --format='%H %s' | awk '/Do the first/ { print $1 }')
+  [ "$RC" -eq 4 ] && [ -n "$_own" ] && grep -qF "committed $_own, but" "$T/err" && grep -qF -- "$2" "$T/err" &&
+    [ ! -s "$T/out" ] && cmp -s "$T/record" "$T/record.was"
+  report "$1" $?
+}
+case_slipped() {
+  # A file that gets into the commit after the last check.
+  hook pre-commit ': > stray.txt; git add stray.txt'
+  both
+  made "a commit that holds a file that is not the task's" 'more than the task'"'"'s paths'
+}
+case_ontop() {
+  hook post-commit '[ -z "${INNER:-}" ] || exit 0; INNER=1 git commit -q --allow-empty -m "on top"'
+  both
+  made "someone else's commit right after it" 'moved on to'
+}
+case_trimmed() {
+  hook post-commit 'kill -KILL "$PPID"'
+  run --task T1 --status done --subject " Do  it " --routed r -- a.txt "docs/new file.md"
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
+  report "a subject that git trims, and an error after the commit" $?
+}
+case_tag() {
+  git tag feature/x
+  both
+  [ "$RC" -eq 0 ]
+  report "a tag with the name of the branch" $?
+}
 case_unlock() {
   _lock=$(git rev-parse --git-path index.lock)
   : > "$_lock"
@@ -378,7 +410,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (
