@@ -6,7 +6,8 @@
 #
 # Covers SKILL-2.1, SKILL-2.2, SKILL-3.12, SKILL-9.5, SKILL-10.2, SKILL-11.5 and
 # RETRO-7.1 in docs/specs/stage-skills/spec.md and docs/specs/retro/spec.md
-# (SKILL-3.12: the preamble has a section headed "Test commands and CI" and test
+# (SKILL-9.5 and SKILL-14.1 read the other .md files of a skill's folder too;
+# SKILL-3.12: the preamble has a section headed "Test commands and CI" and test
 # and review cite it; SKILL-9.5: no skill contains git checkout,
 # git switch or gh pr checkout, and plan, build, test, evidence, assess and
 # review cite the preamble's section "The change's worktree"; SKILL-10.2: the
@@ -163,9 +164,19 @@ check_skills() {
     fi
     fi
     # SKILL-9.5: match on FLAT, so a line break or CRLF does not hide a command.
+    # A skill can keep part of its steps in other .md files of its folder.
+    _own=$FLAT
+    _all=$FLAT
+    for _x in "$_p"/*.md; do
+      case "$_x" in (*/SKILL.md) continue ;; esac
+      [ -f "$_x" ] || continue
+      scan "$_x"
+      _all="$_all $FLAT"
+    done
+    FLAT=$_own
     _found=0
     for _c in "git checkout" "git switch" "gh pr checkout"; do
-      case "$FLAT" in
+      case "$_all" in
         (*"$_c"*)
           echo "FAIL SKILL-9.5: $_skill contains \"$_c\""
           _bad=$((_bad + 1))
@@ -706,6 +717,8 @@ body | plus 'git switch x' | place n-two b
 body | place o-shared demo
 mkdir -p "$T/o-shared/_shared"
 printf 'git checkout\ngit switch\ngh pr checkout\n' > "$T/o-shared/_shared/preamble.md"
+body | place ab-other demo
+printf '# More steps\n\ngit checkout main\n' > "$T/ab-other/demo/more.md"
 cbody | place p-build build
 for _s in $SIX; do cbody | place q-six "$_s"; body | place s-six "$_s"; done
 body | place r-nocite build
@@ -727,6 +740,9 @@ _o=0
 check_is 1 "$T/trial-break" "$T/o9.b" "$(f95 demo 'git checkout')" || _o=1
 [ "$(grep -c '^FAIL SKILL-9.5' "$T/o9.b")" -eq 1 ] || _o=1
 verdict SKILL-9.5 "trial break: git checkout in a code block is rejected" "$_o"
+
+check_is 1 "$T/ab-other" "$T/o9.ab" "$(f95 demo 'git checkout')"
+verdict SKILL-9.5 "trial break: git checkout in another file of the skill's folder is rejected" $?
 
 check_is 1 "$T/c-switch" "$T/o9.c" "$(f95 demo 'git switch')"
 verdict SKILL-9.5 "git switch in inline code is rejected" $?
@@ -1405,6 +1421,12 @@ SKILL-8.4|merge/SKILL.md|never|risk:medium one that adds an ADR
 SKILL-8.5|merge/SKILL.md|never|the lifecycle merges it by hand
 SKILL-8.5|merge/SKILL.md|never|## Merge: waiting, below
 SKILL-8.4|assess/SKILL.md|never|is merged by hand
+SKILL-4.1|evidence/SKILL.md|says|scripts/pr-section.sh" <pr> "## <heading>" <path>
+SKILL-4.1|evidence/SKILL.md|never|gh pr edit
+SKILL-5.1|assess/SKILL.md|says|scripts/pr-section.sh" <pr> "## Risk assessment" <path>
+SKILL-5.1|assess/SKILL.md|never|gh pr edit
+SKILL-7.6|review/SKILL.md|says|scripts/pr-section.sh" <pr> "## Documentation" <path>
+SKILL-7.6|review/SKILL.md|never|gh pr edit
 EOF
 }
 
@@ -1457,8 +1479,8 @@ check_stops() {
 }
 
 # check_own_reads <dir>: the SKILL-14.1 lines for the seven skills that read
-# records or objections: one FAIL line per own gh query found in a skill, or one
-# ok line. Matches as check_stops does. Returns 0 only when it printed no FAIL
+# records or objections: one FAIL line per own gh query found in SKILL.md or
+# another .md file of the skill's folder, or one ok line per file. Matches as check_stops does. Returns 0 only when it printed no FAIL
 # line.
 check_own_reads() {
   _dir=$1
@@ -1470,21 +1492,24 @@ check_own_reads() {
       _obad=$((_obad + 1))
       continue
     fi
-    _flat=$(join_text "$_dir/$_file")
-    _hit=0
-    for _str in 'authorAssociation' 'author_association' 'lastEditedAt' \
-      '/reactions' 'issueOrPullRequest' 'reviewThreads(' 'issues/<n>/comments' \
-      '--json comments' 'commits,comments --jq' 'gh pr view <pr> --comments'; do
-      case "$_flat" in
-        (*"$_str"*)
-          printf 'FAIL text SKILL-14.1: %s reads with "%s"\n' "$_file" "$_str"
-          _obad=$((_obad + 1))
-          _hit=1 ;;
-      esac
+    for _x in "$_dir/$_s"/*.md; do
+      _file=$_s/${_x##*/}
+      _flat=$(join_text "$_x")
+      _hit=0
+      for _str in 'authorAssociation' 'author_association' 'lastEditedAt' \
+        '/reactions' 'issueOrPullRequest' 'reviewThreads(' 'issues/<n>/comments' \
+        '--json comments' 'commits,comments --jq' 'gh pr view <pr> --comments'; do
+        case "$_flat" in
+          (*"$_str"*)
+            printf 'FAIL text SKILL-14.1: %s reads with "%s"\n' "$_file" "$_str"
+            _obad=$((_obad + 1))
+            _hit=1 ;;
+        esac
+      done
+      if [ "$_hit" -eq 0 ]; then
+        printf 'ok text SKILL-14.1: %s reads no record or objection with gh itself\n' "$_file"
+      fi
     done
-    if [ "$_hit" -eq 0 ]; then
-      printf 'ok text SKILL-14.1: %s reads no record or objection with gh itself\n' "$_file"
-    fi
   done
   [ "$_obad" -eq 0 ]
 }
@@ -1636,6 +1661,7 @@ own_case() {
   [ "$_ost" -eq "$1" ]
 }
 own_ok() { echo "ok text SKILL-14.1: $1/SKILL.md reads no record or objection with gh itself"; }
+OWN_MORE='ok text SKILL-14.1: build/delegating.md reads no record or objection with gh itself'
 
 # a: the real folder; its own lines are counted, then the whole result.
 _o=0
@@ -1643,9 +1669,11 @@ own_case 0 "$SKILLS_DIR" "$T/own.real" || _o=1
 cat "$T/own.real"
 PASS=$((PASS + N_OK))
 FAIL=$((FAIL + N_FAIL))
-stops_counts 7 0 || _o=1
-for _s in merge review plan build test evidence assess; do own_ok "$_s"; done > "$T/own.want"
-cmp -s "$T/own.want" "$T/own.real" || _o=1
+stops_counts 8 0 || _o=1
+for _s in merge review plan build test evidence assess; do
+  has_lines "$T/own.real" "$(own_ok "$_s")" || _o=1
+done
+has_lines "$T/own.real" "$OWN_MORE" || _o=1
 verdict "text SKILL-14.1" "the real skills read no record or objection with gh themselves" "$_o"
 
 # b: every string is found, one line each.
@@ -1665,6 +1693,15 @@ stops_counts 6 10 || _o=1
 } > "$T/own.want"
 cmp -s "$T/own.want" "$T/s-own.out" || _o=1
 verdict "text SKILL-14.1" "each of the ten own reads in a skill is rejected with its line" "$_o"
+
+# An own read in another file of the skill's folder.
+_o=0
+cp -R "$T/s-ok" "$T/s-own2"
+printf 'gh issue view <n> --json comments\n' > "$T/s-own2/build/delegating.md"
+own_case 1 "$T/s-own2" "$T/s-own2.out" || _o=1
+stops_counts 7 1 || _o=1
+has_lines "$T/s-own2.out" 'FAIL text SKILL-14.1: build/delegating.md reads with "--json comments"' || _o=1
+verdict "text SKILL-14.1" "an own read in another file of a skill's folder is rejected" "$_o"
 
 # c: a missing file.
 _o=0

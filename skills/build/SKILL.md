@@ -147,7 +147,8 @@ Follow the plan's Steps in order. When the plan links to a change folder,
 its `tasks.md` holds the steps, in the format of `${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md`:
 start the tasks `${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh` names; have their agents do them, as
 [`delegating.md`](delegating.md), in this skill's folder, describes (read it in
-full before the first task, and only for a change folder); and set each task's
+full before the first task, and only for a change folder; read it in full again
+before you go on whenever this conversation was summarised since); and set each task's
 status to `done` in the commit that completes it. A task you cannot
 complete gets status `deferred` and an
 entry in the deviation list. A task that depends on a `deferred` task is
