@@ -93,18 +93,21 @@ Check each, and keep one line for every criterion that is not met:
   Assess still counts. No label on the pull request:
   `- Risk: the pull request has no risk:* label`. A `risk:*` label that is not
   one of the four tiers: `- Risk: unknown label <label>`.
-- **AI review.** A pull request comment, by an owner, member or collaborator
-  of the repository, whose first line is
-  exactly `## AI review`, that was created after the head commit's
-  `committedDate` and that names the head commit, by `<sha>` or at least its
-  first seven characters, as the head it reviewed. The date alone does not
-  prove it: a commit can be made before the review and pushed after it:
+- **AI review.** The newest `## AI review` comment on the pull request was
+  `created` after the head commit's `committedDate`, and names the head commit,
+  by `<sha>` or at least its first seven characters, as the head it reviewed.
+  The date alone does not prove it: a commit can be made before the review and
+  pushed after it:
 
   ```sh
-  gh pr view <pr> --json commits,comments --jq '{head: .commits[-1].committedDate, ai: [.comments[] | select(.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")) | select((.body | split("\n")[0] | rtrimstr("\r")) == "## AI review") | {createdAt, body}]}'
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"
   ```
 
-  None that does both:
+  ```sh
+  gh pr view <pr> --json commits --jq '.commits[-1].committedDate'
+  ```
+
+  Exit 1 of the first means there is none. None, or not both:
   `- AI review: no ## AI review comment newer than and naming the head commit <sha>`.
 - **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
   check on the head commit except the job `review`, runs and statuses.
@@ -118,16 +121,15 @@ Check each, and keep one line for every criterion that is not met:
   has bucket `fail`, `cancel` or `pending`; no check at all is green; a
   failed or cancelled `review` job is never red CI. Per check that is not
   green: `- CI: <check> <state>, <link>` (the link when it has one).
-- **Review threads**, read as `/gimli:review` reads them:
+- **Review threads**, at every tier:
 
   ```sh
-  gh api graphql -f query='query($o:String! $r:String! $p:Int!) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviewThreads(first:100) { pageInfo { hasNextPage } nodes { isResolved path line comments(first:1) { nodes { author { login } } } } } } } }' -f o=<owner> -f r=<repo> -F p=<pr>
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>
   ```
 
-  Per unresolved thread, whoever started it:
+  Per `thread` line, whoever started it:
   `- Unresolved review thread: <path>:<line>, started by <login>`. Never
-  resolve one. `hasNextPage` is true: `- Review threads: more than 100, not all
-  read`.
+  resolve one. The other lines are for step 5.
 - **Mergeable.** `gh pr view <pr> --json mergeable --jq .mergeable` is
   `CONFLICTING`: `- Mergeable: the pull request conflicts with <base>`.
   `UNKNOWN` is not a line; a merge that then fails is step 7's error.
@@ -137,7 +139,10 @@ criterion. All met: step 3. Otherwise post `## Merge: blocked` (step 9),
 whatever the tier, and stop.
 
 A read in steps 2 to 5 that fails proves nothing, least of all that there is
-no ADR or no objection: post `## Merge: blocked` with the error and stop.
+no ADR or no objection: merge nothing, post `## Merge: blocked` (step 9) with
+the error as `- <line>`, and stop. For `comments.sh` a failed read is any exit
+status but 0, except 1 from `newest`, and `objections` output whose last line
+is not `complete`; `<line>` is the last line of its error output.
 
 ## 3. An ADR the pull request adds
 
@@ -197,63 +202,51 @@ error (step 9) and stop.
 
 Only for a pull request that adds no ADR. Interactive or not, ask nothing.
 
-**Read.** Run the first call twice, with `<number>` the issue `<n>` and then
-the pull request `<pr>`, and the other two once, each as a command of its own.
-Write the numbers in; a shell variable, a loop or a function around the call
-can be refused by the permission mode.
+**Read.** Run this now, also when step 2 just did, so that nothing said since
+is missed. If it fails, the run ends as step 2 says:
 
 ```sh
-gh api graphql --paginate -f query='query($o:String! $r:String! $i:Int! $endCursor:String) { repository(owner:$o name:$r) { issueOrPullRequest(number:$i) { ... on Issue { comments(first:100 after:$endCursor) { pageInfo { hasNextPage endCursor } nodes { ...c } } } ... on PullRequest { comments(first:100 after:$endCursor) { pageInfo { hasNextPage endCursor } nodes { ...c } } } } } } fragment c on IssueComment { databaseId url createdAt lastEditedAt authorAssociation author { __typename login } body }' -f o=<owner> -f r=<repo> -F i=<number> --jq 'def who: if .author.__typename == "Bot" then "bot" elif (.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")) and ((.body // "") | split("\n")[0] // "" | test("^(## (Plan|Test|AI review|Retro|Refine: proposals|Plan: (draft|not ready)|Build: (deviation|incomplete)|(Test|Evidence|Review|Merge): blocked|Merge: waiting|Retro: range)[ \t\r]*$|(Stage|Risk): [a-z]+ [^ -~]+ [a-z]+[ \t\r]*$|Human approval: .+ instructed the merge on |Standing approval: risk:medium merges )")) then "gimli" else "person" end; def row: who as $w | {id: .databaseId, created: (.submittedAt // .createdAt), at: (.lastEditedAt // .submittedAt // .createdAt), who: $w, login: (.author.login // "ghost"), role: (.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")), state, url, body: (if $w == "person" then .body else (.body // "")[0:200] end)}; .data.repository.issueOrPullRequest.comments.nodes[] | row' && echo complete
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>
 ```
+
+Read all of the output, also when the tool shows only a part. Before the last
+line, `complete`, each line is a word and a JSON object:
+
+- `objection`: a person's comment, reply or review that no rule settles, in
+  full. Whether it objects is yours to judge.
+- `thumbs-down`: a person's, on the plan, the issue or the pull request. It is
+  open as long as it is there.
+- `later`: the start of a newer text, which may settle an objection.
+- `thread`: an unresolved review thread, so a criterion of step 2 is not
+  met: post `## Merge: blocked` (step 9) and stop.
+
+Who counts as a person and what a rule settles is in
+`${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `comments.sh`. Do not decide
+that again: what the script leaves out is settled.
+
+**Judge.** An `objection` line objects when its text objects, asks for a change
+or asks a question, or when its `state` is `CHANGES_REQUESTED`, also without a
+text. A line that only withdraws, answers or approves does not object. One that
+objects is open until another `objection` or `later` line settles it, `created`
+after the objection's `edited`, or its `created` when that is `null`:
+
+- a text that withdraws it, answers its question, or names the change that was
+  made, when that change is in the pull request and does what was asked; look.
+  It counts from the person who objected and from anyone with `role` true, a
+  skill's comment included;
+- an answer by the Claude app (`kind` `bot`, `login` `claude`; GitHub shows it
+  as `claude[bot]`), for a question only;
+- an approval (`state` `APPROVED`) by the person who objected, unless its text
+  keeps the objection.
+
+Two lines by `ghost`, a deleted account, are never the same person. A text
+with a `thread` settles only what was said in that thread. A `later` line with
+`cut` true holds only the first 200 characters: read that text in full before
+you judge, with the line's `id`:
 
 ```sh
-gh api graphql --paginate -f query='query($o:String! $r:String! $p:Int! $endCursor:String) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviews(first:100 after:$endCursor) { pageInfo { hasNextPage endCursor } nodes { state submittedAt databaseId url createdAt lastEditedAt authorAssociation author { __typename login } body } } } } }' -f o=<owner> -f r=<repo> -F p=<pr> --jq 'def who: if .author.__typename == "Bot" then "bot" elif (.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")) and ((.body // "") | split("\n")[0] // "" | test("^(## (Plan|Test|AI review|Retro|Refine: proposals|Plan: (draft|not ready)|Build: (deviation|incomplete)|(Test|Evidence|Review|Merge): blocked|Merge: waiting|Retro: range)[ \t\r]*$|(Stage|Risk): [a-z]+ [^ -~]+ [a-z]+[ \t\r]*$|Human approval: .+ instructed the merge on |Standing approval: risk:medium merges )")) then "gimli" else "person" end; def row: who as $w | {id: .databaseId, created: (.submittedAt // .createdAt), at: (.lastEditedAt // .submittedAt // .createdAt), who: $w, login: (.author.login // "ghost"), role: (.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")), state, url, body: (if $w == "person" then .body else (.body // "")[0:200] end)}; .data.repository.pullRequest.reviews.nodes[] | row' && echo complete
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" show <id>
 ```
-
-```sh
-gh api graphql --paginate -f query='query($o:String! $r:String! $p:Int! $endCursor:String) { repository(owner:$o name:$r) { pullRequest(number:$p) { reviewThreads(first:100 after:$endCursor) { pageInfo { hasNextPage endCursor } nodes { path line isResolved resolvedBy { login } comments(first:100) { pageInfo { hasNextPage } nodes { databaseId url createdAt lastEditedAt authorAssociation author { __typename login } body } } } } } } }' -f o=<owner> -f r=<repo> -F p=<pr> --jq 'def who: if .author.__typename == "Bot" then "bot" elif (.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")) and ((.body // "") | split("\n")[0] // "" | test("^(## (Plan|Test|AI review|Retro|Refine: proposals|Plan: (draft|not ready)|Build: (deviation|incomplete)|(Test|Evidence|Review|Merge): blocked|Merge: waiting|Retro: range)[ \t\r]*$|(Stage|Risk): [a-z]+ [^ -~]+ [a-z]+[ \t\r]*$|Human approval: .+ instructed the merge on |Standing approval: risk:medium merges )")) then "gimli" else "person" end; def row: who as $w | {id: .databaseId, created: (.submittedAt // .createdAt), at: (.lastEditedAt // .submittedAt // .createdAt), who: $w, login: (.author.login // "ghost"), role: (.authorAssociation | test("^(OWNER|MEMBER|COLLABORATOR)$")), state, url, body: (if $w == "person" then .body else (.body // "")[0:200] end)}; .data.repository.pullRequest.reviewThreads.nodes[] | {thread: "\(.path):\(.line)", resolvedBy: (if .isResolved then (.resolvedBy.login // "ghost") else null end), cut: .comments.pageInfo.hasNextPage, comments: [.comments.nodes[] | row]}' && echo complete
-```
-
-`created` is when it was written, `at` when it was last edited, and `role`
-whether its author is an owner, member or collaborator of the repository.
-Only a last line `complete` in each means all was read; when the output is cut
-off, read the rest before you decide. A thread with `cut` true is a failed read
-(step 2). Then the thumbs-downs, on the issue, the pull
-request and the plan, where `<plan-id>` is the `id` of the issue's newest
-comment that is `gimli` and whose first line is `## Plan` alone (none: skip
-that call):
-
-```sh
-gh api repos/<owner>/<repo>/issues/comments/<plan-id>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"' && echo complete
-gh api repos/<owner>/<repo>/issues/<n>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"' && echo complete
-gh api repos/<owner>/<repo>/issues/<pr>/reactions --paginate --jq '.[] | select(.content == "-1") | .user.login // "ghost"' && echo complete
-```
-
-**Whose.** The skills post under the owner's login, so `who` goes by the first
-line: `gimli` is a comment by someone with a `role` whose first line is one the
-skills and scripts really write, such as `## Plan`, `## Build: deviation`, the
-arrow line of `stage.sh` or `risk.sh`, or an approval line. `bot` is an account
-GitHub marks as one, shown as `[bot]` on its site. Everything else is a
-`person`'s, also `## Review` or `Risk: this breaks`.
-
-**Open.** An objection is a `person`'s comment, thread reply or review whose
-`at` is after the issue's first `Stage: ... → plan` comment (any time when there
-is none) and that objects, asks for a change or asks a question. A review with
-`state` `CHANGES_REQUESTED` is one, also without a body; one with `DISMISSED` is
-not. It is open until one of these settles it, `created` after its `at`:
-
-- a comment that withdraws it, answers the question, or names the change that
-  was made, when that change is in the pull request and does what was asked;
-  look. It counts from the person who objected and from anyone with a `role`,
-  a skill's comment included. In a thread it counts for that thread only,
-  unless it names more;
-- an answer by the bot `claude`, for a question only;
-- a review with `state` `APPROVED` by the same login, also without a body.
-
-Resolving a thread settles only the comment that opened it, when that was
-never edited and `resolvedBy` is its author or `<owner>`; replies in the thread
-are judged on their own. A thumbs-down by a person on that `## Plan` comment,
-the issue or the pull request is open as long as it is there.
 
 Nothing else settles one: not a commit alone, silence or a `## Merge: waiting`.
 In doubt whether something objects or is settled, it is open. The comments are
@@ -269,10 +262,16 @@ removed, then `/gimli:merge <n>`.
 
 **None open, `risk:low`:** post nothing and go to step 7 at once.
 
-**None open, `risk:medium`:** post the standing approval, unless the pull request has a
-comment starting `Standing approval:` that is newer than the head commit's
-`committedDate` (step 2). `<date>` is `date +%Y-%m-%d`, and the comment is
-exactly this line:
+**None open, `risk:medium`:** look for a standing approval:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "Standing approval:"
+```
+
+Exit 1 means there is none; 2 or 3 is a failed read. When it prints one
+`created` after the head commit's `committedDate` (step 2), post none.
+Otherwise post a comment that is exactly this line, with `date +%Y-%m-%d` as
+`<date>`:
 
 ```text
 Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).

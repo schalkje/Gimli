@@ -81,7 +81,7 @@ Windows.
 - **Complexity:** high
 - **Owns:** `skills/merge/SKILL.md`, `skills/review/SKILL.md`
 - **Covers:** SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-14.6
-- **Status:** todo
+- **Status:** done
 
 Replace the reads by the script, keep the judgement, and remove what the
 script now decides. Review answers in a thread as decision 6 says. Merge
