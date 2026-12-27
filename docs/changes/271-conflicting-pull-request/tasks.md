@@ -22,7 +22,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/271-conflicting-pull-request/test-design.md`
 - **Covers:** SKILL-3.14, SKILL-4.5, SKILL-7.13
-- **Status:** todo
+- **Status:** done
 
 Write the cases of `scripts/tests/conflicts_test.sh`, with the repository each
 needs, the exact output and the exit status: no conflict, only behind, a
