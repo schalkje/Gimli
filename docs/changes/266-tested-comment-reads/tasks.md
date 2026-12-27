@@ -95,7 +95,7 @@ merges nothing when the script exits with anything but 0.
 - **Complexity:** medium
 - **Owns:** `skills/plan/SKILL.md`, `skills/build/SKILL.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`, `skills/assess/SKILL.md`, `skills/_shared/preamble.md`
 - **Covers:** SKILL-12.6, SKILL-14.1, SKILL-14.7
-- **Status:** todo
+- **Status:** done
 
 Read each record a stage acts on with `comments.sh`: the plan, Test, Build
 deviations and `Stage:` notes. The preamble's section 3 says that a comment by
