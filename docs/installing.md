@@ -161,6 +161,12 @@ skills and scripts of the main checkout, also while it works on a change in a
 worktree. To try a change to the plugin, start a session in the root of that
 change's worktree with the same command.
 
+A merge on GitHub leaves the main checkout as it was. Update it after a merge
+with `git pull --ff-only` there, then run `/reload-plugins` or start a new
+session. When a checkout lacks changes to the skills, agents, scripts or
+process documents of `origin/main`, a stage skill says so before it starts and
+goes on ([`outdated.sh`](../scripts/README.md#outdatedsh)).
+
 The alternative is a local marketplace, installed once per machine, which needs
 no flag:
 
