@@ -42,6 +42,18 @@ Temporary files, such as a comment body to pass with `--body-file`, go in the
 session's scratchpad directory when one is given, otherwise in the system
 temporary directory. Never write them inside the repository.
 
+Then, in either mode, run this once in a session, also when one skill hands
+on to the next:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/outdated.sh"
+```
+
+It prints nothing, or one notice that this session's skills are older than
+Gimli's `main`, with the command to update. Show the user the notice as it is,
+repeat it in the report, and go on: it never stops a skill, and you do not run
+the update yourself.
+
 ## 3. Stage check
 
 Read the issue:

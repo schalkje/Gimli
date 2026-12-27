@@ -99,11 +99,18 @@ rules in natural language, in your own `~/.claude/settings.json`:
 
 ## Pin, update and see what changed
 
-The pin is the `ref` in `.claude/settings.json` and in the CI workflow. To move
-to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. In the
-settings it moves the ref and nothing else, also in a `.claude/settings.json` that you or
-`claude plugin marketplace add` wrote. Commit that change. Then, in each
-clone, after pulling it:
+The pin is the `ref` in `.claude/settings.json`, in the CI and the review
+workflow, and in the links to Gimli in the issue and pull request templates. To
+move to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. In
+the settings it moves the ref and nothing else, also in a
+`.claude/settings.json` that you or `claude plugin marketplace add` wrote.
+Commit that change.
+
+The pull request that moves the ref changes the review workflow, so the action
+skips its AI review ([AI review](ai-review.md), Workflow changes). That review
+is a local `/code-review`, which `/gimli:review` runs.
+
+Then, in each clone, after pulling the change:
 
 ```sh
 claude plugin marketplace add schalkje/Gimli#<new-tag> --scope project
@@ -130,9 +137,9 @@ To see what changed between two releases, read the release notes of the tags on
 
 The CI workflow checks out Gimli at the pinned ref and runs its `trace.sh` on
 your `docs/specs` and `scripts/tests`; it passes with a notice while you have
-none. The review workflow installs `code-review@gimli` from Gimli's
-marketplace, which is not pinned to the ref. What the workflows pin and load is
-in [`docs/workflow-dependencies.md`](workflow-dependencies.md).
+none. The review workflow installs the `code-review` plugin from Gimli at the
+pinned ref. What the workflows pin and load is in
+[`docs/workflow-dependencies.md`](workflow-dependencies.md).
 
 ## Gimli itself
 
@@ -153,6 +160,12 @@ effect at the next session. Started in the main checkout, a session runs the
 skills and scripts of the main checkout, also while it works on a change in a
 worktree. To try a change to the plugin, start a session in the root of that
 change's worktree with the same command.
+
+A merge on GitHub leaves the main checkout as it was. Update it after a merge
+with `git pull --ff-only` there, then run `/reload-plugins` or start a new
+session. When a checkout lacks changes to the skills, agents, scripts or
+process documents of `origin/main`, a stage skill says so before it starts and
+goes on ([`outdated.sh`](../scripts/README.md#outdatedsh)).
 
 The alternative is a local marketplace, installed once per machine, which needs
 no flag:

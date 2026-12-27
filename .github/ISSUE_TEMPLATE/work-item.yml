@@ -62,7 +62,7 @@ body:
     id: risk
     attributes:
       label: Preliminary risk tier
-      description: Best guess using `docs/risk-assessment.md`. Confirmed during Plan and Assess.
+      description: Best guess using [Gimli's risk assessment](https://github.com/schalkje/Gimli/blob/main/docs/risk-assessment.md). Confirmed during Plan and Assess.
       options:
         - Unknown
         - Low

@@ -6,6 +6,19 @@ Small, deterministic helpers for running the lifecycle in `docs/lifecycle.md`.
 They use the `gh` CLI and POSIX shell only, so they run from Claude Code's
 Bash tool on Windows (Git Bash), macOS, and Linux.
 
+## Portability traps
+
+What works on one machine and fails on another. Each of these made a script or
+test of Gimli fail; add one only when it has. They hold for any POSIX shell
+script.
+
+| Trap | Seen on | Instead |
+|---|---|---|
+| `mkdir` as a lock: it can succeed for two processes that make the same folder at the same moment | Ubuntu 26.04, whose `mkdir` is from uutils | Let the shell create a file that must not exist yet: `(set -C; : > "$lock") 2> /dev/null`, as `claim` in `setup_test.sh` does |
+| A `case` pattern without a leading `(` inside `$( )`: a syntax error | macOS, whose `sh` is bash 3.2 | Write `(pattern)` |
+| Comparing the output of `wc` or `od` as text: the numbers have other spaces around them | macOS | Compare as a number (`-eq`), or remove the spaces with `tr -d ' '` |
+| `\t` or `\r` in a `sed` bracket, such as `[ \t]`: it means the letter | macOS | `[[:space:]]`, or a variable that holds the character |
+
 ## stage.sh
 
 Move an issue between lifecycle stages. Keeps exactly one `stage:*` label on
@@ -112,6 +125,26 @@ platform `date` parsing is involved.
 A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
+
+## outdated.sh
+
+Say that this session's Gimli plugin is behind Gimli's `main`. The shared
+preamble runs it at the start of every skill; the notice stops nothing.
+
+```sh
+scripts/outdated.sh   # one notice, or nothing; always exits 0
+```
+
+It prints the notice when the plugin's folder is a git checkout on a branch,
+and `origin/main` has a change under `skills/`, `agents/`, `scripts/` or
+`docs/` that the branch lacks. The notice names both commits and the command
+to update. `docs/changes/`, `docs/evidence/` and `docs/specs/` do not count:
+they are records and requirements, and nearly every merge changes them.
+
+It prints nothing for an installed release, which is no git checkout or one at
+a tag: [installing](../docs/installing.md#pin-update-and-see-what-changed) says
+how to update that. It fetches `origin/main` and changes no checkout. Without
+a network it compares with the last `origin/main` fetched.
 
 ## comments.sh
 
@@ -340,6 +373,7 @@ sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/guard_test.sh
 sh scripts/tests/merge_fixture_test.sh
+sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
@@ -366,6 +400,8 @@ whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
 `merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
 stub and a git remote on disk. Its cases for the `--jq` filters need `jq` too.
+`outdated_test.sh` checks [`outdated.sh`](#outdatedsh) on scratch repositories
+with a remote on disk.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
 [installation spec](../docs/specs/installation/spec.md) in throwaway
 repositories, with a stub `gh`. It runs its cases side by side, by default

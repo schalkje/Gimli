@@ -44,12 +44,17 @@ in front of the reviewer through files the plugin reads; see the limits.
   `${{ github.server_url }}/${{ github.repository }}.git` so that it follows a
   rename or a copy of the repository, and clones its default branch. A local
   path (`./`), which the action also accepts, would read the plugin from the
-  pull request's checkout. The review workflow `setup.sh` writes into a target
-  repository (`templates/workflows/`) installs `code-review@gimli` from
-  Gimli's marketplace URL, `https://github.com/schalkje/Gimli.git`, which
-  follows Gimli's default branch, not the ref the target pinned for the
-  `gimli` plugin. The vendored copy a target's review runs is therefore
-  Gimli's current one.
+  pull request's checkout.
+- **In a target repository the plugin comes from the pinned ref.** The review
+  workflow `setup.sh` writes into a target (`templates/workflows/`) checks out
+  Gimli at the ref the target pinned into `.gimli/`, as the target's CI
+  workflow does, and installs `code-review@gimli` from that folder, given as
+  `${{ github.workspace }}/.gimli`. It is a folder because the action accepts a
+  marketplace as an `https` URL ending in `.git` or a local path, and refuses a
+  URL with `#<ref>` (`base-action/src/install-plugins.ts` at the pinned
+  `cc98b3a`). This checkout runs after the pull request's own and empties the
+  folder first, so a pull request that brings a `.gimli/` cannot replace the
+  plugin.
 - **The action restores the root configuration from the base branch.** On
   every pull request event, before it installs plugins or starts Claude Code,
   the action copies the pull request's `.claude`, `.mcp.json`,
@@ -94,7 +99,8 @@ The limits:
   `bun install --production`. The versions are fixed by the pinned action,
   but none of these downloads is checked against a hash by this repository,
   so they can change without a pull request here.
-- Whatever is on `main` reviews every open pull request. The `protect-main`
+- In this repository, whatever is on `main` reviews every open pull request.
+  The `protect-main`
   ruleset admits changes to `main` only through a pull request, but admin
   credentials, including those Claude runs with, could change or remove the
   ruleset (`lifecycle.md`, Review).
@@ -105,9 +111,10 @@ The limits:
   still runs before the plugin install, which paths and which base branch it
   uses, that `--setting-sources` still reaches the session, and that
   `claude plugin install` still installs at user scope, which
-  `--setting-sources user` needs to load the plugin, and that the token
-  exchange in `src/github/token.ts` still sends no repository list (see What
-  the review may post).
+  `--setting-sources user` needs to load the plugin, that a local folder is
+  still accepted as a marketplace, which a target's review uses, and that the
+  token exchange in `src/github/token.ts` still sends no repository list (see
+  What the review may post).
 
 ## What the review may post
 
