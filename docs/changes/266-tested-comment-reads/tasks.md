@@ -52,7 +52,7 @@ with the fixture run that will prove them.
 - **Complexity:** high
 - **Owns:** `scripts/comments.sh`, `scripts/lib.sh`
 - **Covers:** SKILL-14.1, SKILL-14.2, SKILL-14.3, SKILL-14.4, SKILL-14.5, SKILL-14.6, SKILL-14.7
-- **Status:** todo
+- **Status:** done
 
 Write `comments.sh` as the design describes, in the style of `guard.sh`: `gh`
 and POSIX shell with `awk` only, no `set -e`, every exit explicit.
