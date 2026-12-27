@@ -209,7 +209,10 @@ problem, a broken project rule or document, an acceptance criterion not met)
 or **nits** (wording, style or formatting with no effect on behaviour or on
 what a document says). Mark a finding that is a **gap in an earlier fix**, as
 section 8, "A second finding in the same text", of `../_shared/preamble.md`
-defines it, with the commit of that fix. Then, in this order:
+defines it, with the commit of that fix; the earlier findings are in the
+`Stage:` notes and in what `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`
+prints, read before the first round's findings are judged, and for a follow-up
+issue also on the pull request it names. Then, in this order:
 
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.
@@ -331,7 +334,7 @@ At the cap, create exactly one issue for the important findings left, from
 template label as a `### <Label>` heading in template order, the pull
 request as `#<pr>`, and each important finding with its file and line under
 Requirements and Acceptance criteria; for a gap in an earlier fix, its mark and
-the earlier findings on that text too. No nit goes in it.
+the earlier findings on that rule too. No nit goes in it.
 
 ```sh
 gh issue create --title "[Work item]: <what the findings are about>" --label stage:refine --body-file <path>
@@ -446,9 +449,9 @@ Post on the pull request a comment whose first line is `## AI review`:
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
   digits), `dismissed: <reason>`, `moved to #<m>` or, for a person's question,
   `answered: <answer>`. A gap in an earlier fix ends with
-  `(gap in the fix <sha>)`. Findings that a `Returned from Review:` note since
-  the last `## AI review` holds are listed too, with their gap marks and the
-  commits that fixed them. Or, without any, the single line
+  `(gap in the fix <sha>)`. The findings that a `Returned from Review:` note
+  since the last `## AI review` names are listed too, each once, with its gap
+  mark and what became of it since. Or, without any, the single line
   `No findings.` In a review with no findings no other line uses the words
   fixed, dismissed or moved;
 - the Documentation check: the section matches the diff, and any bullet this
