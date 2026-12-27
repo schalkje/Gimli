@@ -33,7 +33,7 @@ Write `test-design.md` for the three scenarios, for `scripts/tests/setup_test.sh
 - **Complexity:** medium
 - **Owns:** `scripts/setup.sh`, `templates/workflows/claude-code-review.yml`, `.github/ISSUE_TEMPLATE/work-item.yml`, `.github/PULL_REQUEST_TEMPLATE.md`
 - **Covers:** INSTALL-2.8, INSTALL-3.2, INSTALL-3.4
-- **Status:** todo
+- **Status:** done
 
 Do decisions 1 and 3 of the design. Keep every heading, comment and field of the templates; only the way they name Gimli's files changes. Keep `setup.sh` fast on Windows as its header comment asks.
 
