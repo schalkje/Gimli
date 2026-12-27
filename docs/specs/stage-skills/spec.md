@@ -651,7 +651,7 @@ the session not to merge SHALL hold at every tier.
   squash-merges and closes the stage
 - **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
-**Verified by:** not yet: needs the owner's answer; the interactive runs of #294 at `risk:low`, one answered yes and one no, are to prove it in the Test stage.
+**Verified by:** interactive runs of #294 at `risk:low` with an ADR: on [fixture PR #298](https://github.com/schalkje/Gimli/pull/298#issuecomment-8129015596) the question named an open request, and on the owner's yes the `Human approval:` comment came before the merge; on [PR #299](https://github.com/schalkje/Gimli/pull/299) the owner answered no and nothing was merged or written (record in `docs/changes/294-merge-low-adr/fixtures.md`).
 
 #### Scenario SKILL-8.5: High, or an ADR at low or medium, non-interactive
 
@@ -661,7 +661,7 @@ the session not to merge SHALL hold at every tier.
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
-**Verified by:** [fixture PR #243](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095451852) (`risk:high` on the issue, then [`risk:critical`](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095538423)) and [PR #247](https://github.com/schalkje/Gimli/pull/247#issuecomment-8095452492) (`risk:medium`, adds an ADR): `## Merge: waiting`, nothing merged, still `stage:merge` (record in `docs/changes/225-fewer-stops/fixtures.md`). The `risk:low` case is not yet shown: the `claude -p` run of #294 is to show it.
+**Verified by:** [fixture PR #243](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095451852) (`risk:high` on the issue, then [`risk:critical`](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095538423)) and [PR #247](https://github.com/schalkje/Gimli/pull/247#issuecomment-8095452492) (`risk:medium`, adds an ADR): `## Merge: waiting`, nothing merged, still `stage:merge` (record in `docs/changes/225-fewer-stops/fixtures.md`). At `risk:low` with an ADR: the same on [PR #299](https://github.com/schalkje/Gimli/pull/299#issuecomment-8128886940) (record in `docs/changes/294-merge-low-adr/fixtures.md`).
 
 #### Scenario SKILL-8.6: Review not complete
 
