@@ -847,7 +847,8 @@ branch of the checkout it started in.
 
 #### Scenario SKILL-9.5: No skill switches a checkout
 
-- **WHEN** every `skills/*/SKILL.md` is read
+- **WHEN** every `skills/*/SKILL.md` is read, with the other `.md` files in its
+  folder
 - **THEN** none runs `git checkout`, `git switch` or `gh pr checkout`
 - **AND** `plan`, `build`, `test`, `evidence`, `assess` and `review` each
   cite the preamble's section "The change's worktree"
