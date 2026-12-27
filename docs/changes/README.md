@@ -1,7 +1,7 @@
 # Change folders
 
 Part of the [Gimli documentation](../../README.md#documentation). The decisions
-behind change folders are in [ADR 0003](../adr/0003-change-folders.md).
+behind change folders are in [Gimli's ADR 0003](../adr/0003-change-folders.md).
 
 A change folder holds the plan of one large change: how it is built, the work
 split into tasks, and what it changes in the capability specs. It lets a large
