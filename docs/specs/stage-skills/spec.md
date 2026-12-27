@@ -351,7 +351,7 @@ when the Test exit criteria hold.
   `` Note: CI seems to run `<command>` in another form: `<the step's command>` in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>. ``
 - **AND** the note blocks nothing
 
-**Verified by:** not yet: a fixture run in the Test stage of #291.
+**Verified by:** [fixture PR #324](https://github.com/schalkje/Gimli/pull/324#issuecomment-8132399986): CI ran `sh check.sh` in the folder `fixture291` and `CLAUDE.md` lists `sh fixture291/check.sh`; `claude -p "/gimli:test 321"` ran it locally and wrote the note with "the difference is the folder" in the comment and the report.
 
 #### Scenario SKILL-3.16: No note without a similar step
 
@@ -361,7 +361,7 @@ when the Test exit criteria hold.
 - **THEN** its `## Test` comment has no line starting
   `Note: CI seems to run`
 
-**Verified by:** not yet: a fixture run in the Test stage of #291.
+**Verified by:** [fixture PR #323](https://github.com/schalkje/Gimli/pull/323#issuecomment-8132401378): one listed command runs literally in CI and CI runs nothing like the other, only another script; `claude -p "/gimli:test 322"` ran the second locally and wrote no note.
 
 ### Requirement SKILL-4: Evidence
 
