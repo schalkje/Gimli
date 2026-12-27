@@ -24,7 +24,7 @@ follow it with:
 - expected stage: `stage:assess`;
 - writes a non-interactive run may make, the same as an interactive run:
   - the Risk assessment section of the pull request body, and nothing else
-    in it (`gh pr edit <pr> --body-file <path>`);
+    in it (`pr-section.sh`, step 5);
   - `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier>`, with the pull request's number;
   - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review`.
 
@@ -133,12 +133,7 @@ case.
 
 ## 5. The Risk assessment section
 
-Take the current body (`gh pr view <pr> --json body`). The section runs from
-the `## Risk assessment` heading to the next level-2 heading, the attribution
-lines (from a line starting `🤖 Generated with`), or the end of the body,
-whichever comes first. Keep, byte for byte, everything before it, the
-heading and its HTML comment, and everything after it. Replace only the rest
-of the section with:
+Write the section's text to a file in the scratchpad:
 
 ```text
 **Tier:** risk:<tier>
@@ -160,9 +155,15 @@ The `Proposal for the owner:` line appears only when the diff scores lower.
 `<tier>` is the tier chosen in step 4. Escape a `|` in a cell as `\|`. A
 section filled by an earlier run is replaced the same way.
 
-Write it with `gh pr edit <pr> --body-file <path>`, read the body back, and
-check that everything outside the replaced part is byte-identical to before.
-If not, restore the old body, say what differed, and stop.
+Then put it in the body:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## Risk assessment" <path>
+```
+
+It keeps the heading, its HTML comment and every other byte of the body, and
+restores the old body when anything else changed. Any exit status but 0: say
+what it printed and stop.
 
 ## 6. Label, move and hand on
 

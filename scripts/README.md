@@ -339,6 +339,7 @@ sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/comments_test.sh
+sh scripts/tests/pr_section_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
 ```
@@ -359,6 +360,8 @@ calls, so it needs no network. The stub is not the real `gh`.
 `comments_test.sh` checks `comments.sh` against SKILL-14 with a `gh` stub. Its
 cases for the `--jq` filters need `jq`: without it they are skipped, and they
 run in CI.
+`pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
+a `gh` stub that holds one body. Its cases run in groups side by side.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
 [installation spec](../docs/specs/installation/spec.md) in throwaway
 repositories, with a stub `gh`. It runs its cases side by side, by default
@@ -383,6 +386,37 @@ that does not show its scenario on that machine, names no ID, as
 `trial-break:`, `locale picker:`, `fake sort:` and `system sort:` in
 `trace_test.sh` do. `trace_test.sh` forces its TRACE-1.8 skips when `TRACE_TEST_NO_LOCALE` or
 `TRACE_TEST_NO_SYSTEM_SORT` is set to a non-empty value.
+
+## pr-section.sh
+
+Print or replace the content of one section of a pull request body. Evidence,
+Assess and Review write the body with it, one section at a time, so what
+another stage wrote stays the same to the byte.
+
+```sh
+scripts/pr-section.sh 6 "## Documentation"            # print the content
+scripts/pr-section.sh 6 "## Documentation" docs.md    # replace it
+```
+
+- `<heading>` is the whole heading line. The section ends at the next level-2
+  heading, at the attribution lines (`Generated with [Claude Code]`) or at the
+  end of the body. A line in a code fence is none of these, so pasted output
+  can hold a heading.
+- The heading and an HTML comment right under it stay. The text goes between
+  empty lines, in the body's own line ending, LF or CRLF.
+- A text that would move the section's end is refused: a level-2 heading, an
+  attribution line, an open code fence, or a comment at its start.
+- After the write it reads the body back. When anything outside the section
+  differs, it puts the old body back. If that fails too, it names a file that
+  holds the old body.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Printed, replaced, or already the same (nothing is written then) |
+| 1 | Refused and nothing written: the heading is missing or there more than once, or the text would not stay inside the section |
+| 2 | Usage error, a file that cannot be read or holds no text, or a text with the at-sign followed by claude. `gh` is not called |
+| 3 | `gh` failed, or `lib.sh` is not next to the script |
+| 4 | Something outside the section read back differently; the old body is restored, or in the file the message names |
 
 ## protect-main.sh
 
@@ -461,7 +495,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `comments.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `comments.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the
