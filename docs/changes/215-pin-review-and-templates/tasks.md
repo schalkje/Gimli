@@ -45,7 +45,7 @@ Do decisions 1 and 3 of the design. Keep every heading, comment and field of the
 - **Complexity:** medium
 - **Owns:** `scripts/tests/setup_test.sh`
 - **Covers:** INSTALL-2.8, INSTALL-3.2, INSTALL-3.4
-- **Status:** todo
+- **Status:** done
 
 Implement the cases of `test-design.md`, in the groups and helpers the file has. The rendered sources the test compares with must be made the way setup makes them.
 

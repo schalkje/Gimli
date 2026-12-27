@@ -3,11 +3,13 @@
 #
 #   sh scripts/tests/setup_test.sh
 #
-# Covers INSTALL-2.1 to INSTALL-2.7, INSTALL-3.1 to INSTALL-3.3 in
+# Covers INSTALL-2.1 to INSTALL-2.8, INSTALL-3.1 to INSTALL-3.4 in
 # docs/specs/installation/spec.md; the cases are in
 # docs/changes/183-gimli-plugin/test-design.md (INSTALL-2.1 to 2.5, 3.1 to 3.3)
 # and docs/changes/185-setup-worktrees-line-endings/test-design.md
-# (INSTALL-2.6, 2.7). setup.sh runs in throwaway git
+# (INSTALL-2.6, 2.7), and in
+# docs/changes/215-pin-review-and-templates/test-design.md (INSTALL-2.8, 3.2,
+# 3.4). setup.sh runs in throwaway git
 # repositories under a temporary folder, with a stub gh and a stub claude
 # first on PATH and an empty HOME, so no network, no real gh and no jq is
 # used. "No file changed" is measured twice: by cksum of every file outside
@@ -525,9 +527,14 @@ source_files() {
     "$1/templates/settings.json" "$1/templates/CLAUDE.gimli.md" "$1/.claude-plugin/plugin.json" 2> /dev/null
 }
 
-# render <source> <ref>
+# render <source> <ref>: in the issue and pull request templates the links to
+# Gimli on main are pinned to the ref too.
 render() {
-  tr -d '\r' < "$1" | sed "s|__GIMLI_REF__|$2|g"
+  case $1 in
+    */.github/ISSUE_TEMPLATE/*|*/.github/PULL_REQUEST_TEMPLATE.md)
+      tr -d '\r' < "$1" | sed -e "s|__GIMLI_REF__|$2|g" -e "s|schalkje/Gimli/blob/main/|schalkje/Gimli/blob/$2/|g" ;;
+    *) tr -d '\r' < "$1" | sed "s|__GIMLI_REF__|$2|g" ;;
+  esac
 }
 
 # rendered_for <source> <ref>: set RENDERED to a file holding the source as
@@ -576,6 +583,19 @@ refd() {
   done
 }
 
+# linked: set LINKED to the templates of PL whose source links Gimli on main,
+# as paths from the top level.
+linked() {
+  LINKED=''
+  for _f in "$PL"/.github/ISSUE_TEMPLATE/* "$PL/.github/PULL_REQUEST_TEMPLATE.md"; do
+    if [ -f "$_f" ] && slurp "$_f"; then
+      case $TEXT in
+        *schalkje/Gimli/blob/main/*) LINKED="$LINKED ${_f#"$PL/"}" ;;
+      esac
+    fi
+  done
+}
+
 # exp <status> [<item> <status>]...: set EXP to the expected output lines.
 exp() {
   items "$1"
@@ -597,12 +617,17 @@ exp() {
   EXP=$ITEMS
 }
 
-# exp_update: every item unchanged, but the settings and the REFD workflows updated.
+# exp_update: every item unchanged, but the settings, the REFD workflows and
+# the LINKED templates updated.
 exp_update() {
   set -- unchanged .claude/settings.json updated
   refd
   for _w in $REFD; do
     set -- "$@" ".github/workflows/$_w" updated
+  done
+  linked
+  for _w in $LINKED; do
+    set -- "$@" "$_w" updated
   done
   exp "$@"
 }
@@ -795,6 +820,74 @@ log_in_order() {
   return 0
 }
 
+# holds <file> <text>, lacks <file> <text>: both fail if it cannot be read.
+holds() {
+  slurp "$1" || return 1
+  case $TEXT in
+    *"$2"*) return 0 ;;
+  esac
+  return 1
+}
+lacks() {
+  slurp "$1" || return 1
+  case $TEXT in
+    *"$2"*) return 1 ;;
+  esac
+  return 0
+}
+
+fails() { ! "$@"; }
+
+# no_local_path <written template>: no docs/ or scripts/ is left once every
+# link to Gimli at v0.1.0 is removed.
+no_local_path() {
+  ! sed 's|https://github\.com/schalkje/Gimli/blob/v0\.1\.0/[A-Za-z0-9._/#-]*||g' "$1" |
+    grep -qE 'docs/|scripts/'
+}
+
+# review_pinned <file>: the review workflow checks Gimli out at v0.1.0 into
+# .gimli, after the repository's own checkout, and takes that folder as its
+# one marketplace. The checkout action's pin is read from ci.yml.
+review_pinned() {
+  _co=''
+  while IFS= read -r _sl; do
+    case $_sl in
+      *'- uses: actions/checkout@'*)
+        _co=${_sl#*- uses: }
+        _co=${_co%"$CR"}
+        break ;;
+    esac
+  done < "$ROOT/templates/workflows/ci.yml"
+  [ -n "$_co" ] || return 1
+  _blk="    steps:
+      - uses: $_co
+        with:
+          fetch-depth: 1
+
+      - name: Check out Gimli at the pinned ref
+        uses: $_co
+        with:
+          repository: schalkje/Gimli
+          ref: \"v0.1.0\"
+          path: .gimli
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: anthropics/claude-code-action@"
+  _mp='          plugin_marketplaces: "${{ github.workspace }}/.gimli"'
+  holds "$1" "$_blk" || return 1
+  lacks "$1" schalkje/Gimli.git || return 1
+  _n=0
+  while IFS= read -r _sl || [ -n "$_sl" ]; do
+    case $_sl in
+      *plugin_marketplaces:*)
+        [ "$_sl" = "$_mp" ] || return 1
+        _n=$((_n + 1)) ;;
+    esac
+  done < "$1"
+  [ "$_n" -eq 1 ]
+}
+
 # --- Sanity of the sources ---
 
 V=v$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/.claude-plugin/plugin.json" | head -n 1)
@@ -898,7 +991,7 @@ t21e() {
   newrepo 21e
   printf '%s\n' stage:build lesson > "$STUB_LABELS"
   mkdir -p "$REPO/.github"
-  tr -d '\r' < "$ROOT/.github/PULL_REQUEST_TEMPLATE.md" > "$REPO/.github/PULL_REQUEST_TEMPLATE.md"
+  render "$ROOT/.github/PULL_REQUEST_TEMPLATE.md" v0.1.0 > "$REPO/.github/PULL_REQUEST_TEMPLATE.md"
   mark 21e
   run_setup "$SETUP" --ref v0.1.0
   chk 'status 0' test "$RC" -eq 0
@@ -1590,7 +1683,7 @@ t31c() {
   chk 'status 0' test "$RC" -eq 0
   chk 'standard error empty' err_empty
   exp_update
-  chk 'settings and REFD workflows updated, the rest unchanged' out_is_exp
+  chk 'settings, workflows and templates that name the ref updated, the rest unchanged' out_is_exp
   files_ok "$V"
   chk 'no label written' no_creates
   verdict INSTALL-3.1 c "no --ref means the default, not the pin already there"
@@ -1663,6 +1756,8 @@ upd_paths() {
   echo ./.claude/settings.json
   refd
   for _w in $REFD; do echo "./.github/workflows/$_w"; done
+  linked
+  for _w in $LINKED; do echo "./$_w"; done
 }
 
 # ref_change <ref> <old>: run with --ref <ref> on the repository, expecting an update.
@@ -1676,7 +1771,7 @@ ref_change() {
   chk "$_new: status 0" test "$RC" -eq 0
   chk "$_new: standard error empty" err_empty
   exp_update
-  chk "$_new: settings and REFD workflows updated" out_is_exp
+  chk "$_new: settings, workflows and templates that name the ref updated" out_is_exp
   files_ok "$_new"
   chk "$_new: no $_old left" no_old_left "$_old" "$_new"
   upd_paths > "$T/upd.paths"
@@ -1691,7 +1786,11 @@ ref_change() {
 t32abcd() {
   first_run 32a
   ref_change v0.2.0 v0.1.0
-  verdict INSTALL-3.2 a "a new ref updates the settings and the workflows that name it"
+  for _f in ISSUE_TEMPLATE/work-item.yml PULL_REQUEST_TEMPLATE.md; do
+    chk "${_f##*/} links v0.2.0" holds "$REPO/.github/$_f" schalkje/Gimli/blob/v0.2.0/docs/lifecycle.md
+    chk "${_f##*/} holds no v0.1.0" lacks "$REPO/.github/$_f" v0.1.0
+  done
+  verdict INSTALL-3.2 a "a new ref updates the settings, workflows and templates that name it"
 
   # b
   snap "$REPO" "$T/snap.before"
@@ -2235,6 +2334,54 @@ group t27n 'INSTALL-2.7 n'
 
 # o runs with c, above.
 later
+
+# =====================================================================
+# INSTALL-2.8: templates name only what the target has
+# INSTALL-3.4: the review plugin follows the ref
+# =====================================================================
+
+# Both read what one first run wrote, so they share a group.
+t28_34() {
+  first_run 28
+  _gh=https://github.com/schalkje/Gimli/blob/v0.1.0
+  _wi=$REPO/.github/ISSUE_TEMPLATE/work-item.yml
+  _pr=$REPO/.github/PULL_REQUEST_TEMPLATE.md
+
+  # INSTALL-2.8 a
+  for _f in "$ROOT"/.github/ISSUE_TEMPLATE/* "$ROOT/.github/PULL_REQUEST_TEMPLATE.md"; do
+    _w=$REPO/${_f#"$ROOT/"}
+    chk "${_f##*/} is written" test -f "$_w"
+    chk "${_f##*/} names no local path" no_local_path "$_w"
+    chk "${_f##*/} holds no blob/main/" lacks "$_w" blob/main/
+  done
+  for _d in docs/lifecycle.md docs/risk-assessment.md; do
+    chk "work-item.yml links $_d" holds "$_wi" "$_gh/$_d"
+    chk "PR template links $_d" holds "$_pr" "$_gh/$_d"
+  done
+  chk 'PR template links scripts/trace.sh' holds "$_pr" "$_gh/scripts/trace.sh"
+  verdict INSTALL-2.8 a "the written templates name no path of Gimli's except in a link at the ref"
+
+  # INSTALL-2.8 b: trial break
+  echo 'see docs/lifecycle.md' > "$T/bare"
+  echo 'https://github.com/schalkje/Gimli/blob/main/docs/lifecycle.md' > "$T/main"
+  echo "$_gh/docs/lifecycle.md" > "$T/pinned"
+  chk 'a bare path is found' fails no_local_path "$T/bare"
+  chk 'a link to main is found' fails no_local_path "$T/main"
+  chk 'a link at the ref passes' no_local_path "$T/pinned"
+  verdict INSTALL-2.8 b "trial break: a local path or a link to main is found"
+
+  # INSTALL-3.4 a
+  _rv=$REPO/.github/workflows/claude-code-review.yml
+  chk 'the review workflow takes the plugin from a checkout at the ref' review_pinned "$_rv"
+  verdict INSTALL-3.4 a "the review workflow loads its plugin from Gimli at the ref"
+
+  # INSTALL-3.4 b: trial break
+  sed 's|^\( *plugin_marketplaces:\).*|\1 "https://github.com/schalkje/Gimli.git"|' "$_rv" > "$T/unpinned.yml"
+  chk 'the copy takes the default branch' holds "$T/unpinned.yml" 'plugin_marketplaces: "https://github.com/schalkje/Gimli.git"'
+  chk 'the copy is refused' fails review_pinned "$T/unpinned.yml"
+  verdict INSTALL-3.4 b "trial break: a marketplace of the default branch is refused"
+}
+group t28_34 'INSTALL-2.8 a'
 
 # --- Run the groups and print their results ---
 
