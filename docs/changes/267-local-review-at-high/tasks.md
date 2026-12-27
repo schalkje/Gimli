@@ -67,7 +67,7 @@ and the scope of the local one. Low and medium stay as they are. Add the rows of
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `docs/ai-review.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In the lifecycle, Review: the tier table rows of `risk:high` and `risk:critical`
 and the activity say that the workflow's review is followed by a local review of

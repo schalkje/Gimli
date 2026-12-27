@@ -261,13 +261,13 @@ The change is reviewed by the path the risk tier requires.
 |---|---|
 | `risk:low` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
 | `risk:medium` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
-| `risk:high` | AI review plus human approval from the owner. The reviewer confirms evidence against acceptance criteria. |
-| `risk:critical` | As high, plus a second human approval. With one maintainer this cannot be met today. |
+| `risk:high` | AI review plus human approval from the owner. The workflow's review is followed by a local review of the whole diff, also when it found nothing ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk)). The reviewer confirms evidence against acceptance criteria. |
+| `risk:critical` | As high, the local review included, plus a second human approval. With one maintainer this cannot be met today. |
 
 | | |
 |---|---|
 | Entry | `stage:review`. |
-| Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. A finding about text that an earlier fix changed is marked as a gap in that fix, and its own fix restates the rule as a whole instead of adding an exception. CI proves the test commands it runs on such a fix after the push ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)), so a fix that then fails in CI returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
+| Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. At `risk:high` and `risk:critical` the workflow's review is followed by a local review of the whole diff, also when it found nothing ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk)). Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. A finding about text that an earlier fix changed is marked as a gap in that fix, and its own fix restates the rule as a whole instead of adding an exception. CI proves the test commands it runs on such a fix after the push ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)), so a fix that then fails in CI returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
 | Artifact | A `## AI review` comment resolving every AI review finding, the `Human approval:` comment where the tier requires one, and resolved review threads on the pull request. |
 | Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
 | Label | `stage:merge` |
@@ -354,7 +354,8 @@ resolve its findings in the `## AI review` comment as well.
 `/gimli:review <issue>` does this stage
 ([SKILL-7](specs/stage-skills/spec.md#requirement-skill-7-review)). It uses
 the workflow's review when it is present, complete and current, and the local
-review otherwise, and it never merges
+review otherwise; at `risk:high` and `risk:critical` always the local review too.
+It never merges
 ([Gimli's ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
 
 ### 9. Merge
