@@ -4,7 +4,8 @@
 #
 #   comments.sh newest <number> <first line>   the newest record with that first line
 #   comments.sh all <number> <first line>      every such record, oldest first
-#   comments.sh acknowledged <issue>           who acknowledged the newest plan
+#   comments.sh acknowledged <issue>           who acknowledged the newest plan,
+#                                              and the thumbs-downs on it
 #   comments.sh objections <issue> <pr>        possible objections and open threads
 #   comments.sh show <id>                      one comment, reply or review in full
 #
@@ -53,9 +54,12 @@ Q_PAGED='($owner:String! $repo:String! $n:Int! $endCursor:String) { repository(o
 
 QUERY_COMMENTS="query comments$Q_PAGED issueOrPullRequest(number:\$n) { ... on Issue { $Q_COMMENTS } ... on PullRequest { $Q_COMMENTS } } } }"
 QUERY_REVIEWS="query reviews$Q_PAGED pullRequest(number:\$n) { number reviews(first:100 after:\$endCursor) { $Q_PAGE nodes { $Q_TEXT state submittedAt } } } } }"
-QUERY_THREADS="query threads$Q_PAGED pullRequest(number:\$n) { number reviewThreads(first:100 after:\$endCursor) { $Q_PAGE nodes { id path line isResolved resolvedBy { login } comments(first:100) { pageInfo { hasNextPage } nodes { $Q_TEXT } } } } } } }"
+QUERY_THREADS="query threads$Q_PAGED pullRequest(number:\$n) { number reviewThreads(first:100 after:\$endCursor) { $Q_PAGE nodes { id path line isResolved resolvedBy { login } comments(first:100) { pageInfo { hasNextPage } nodes { $Q_TEXT publishedAt } } } } } } }"
 QUERY_REACTIONS="query reactions(\$id:ID! \$endCursor:String) { node(id:\$id) { ... on IssueComment { reactions(first:100 after:\$endCursor) { $Q_PAGE nodes { id content createdAt user { login } } } } } }"
-QUERY_ONE="query one(\$id:ID!) { node(id:\$id) { __typename ... on IssueComment { $Q_TEXT } ... on PullRequestReviewComment { $Q_TEXT } ... on PullRequestReview { $Q_TEXT state submittedAt } } }"
+QUERY_ONE="query one(\$id:ID!) { node(id:\$id) { __typename ... on IssueComment { $Q_TEXT } ... on PullRequestReviewComment { $Q_TEXT publishedAt } ... on PullRequestReview { $Q_TEXT state submittedAt } } }"
+
+# A review and its replies can wait as a draft: what counts is when they became
+# visible, submittedAt and publishedAt, not when they were written.
 
 # One row per text, thread or reaction: each field as JSON, a TAB between them.
 # JSON escapes a TAB or newline in someone's words, so no text can make a field
@@ -86,7 +90,7 @@ FILTER_THREADS="$JQ_ROWS"'
 .data.repository.pullRequest | .number as $n
 | (.reviewThreads.nodes[] | .id as $id
    | (["thread", $n, $id, .path, .line, .isResolved, .resolvedBy.login, .comments.pageInfo.hasNextPage] | row),
-     (.comments.nodes[] | text($n; "reply"; .createdAt; null; $id))),
+     (.comments.nodes[] | text($n; "reply"; .publishedAt // .createdAt; null; $id))),
   (["page", "threads", $n, .reviewThreads.pageInfo.hasNextPage] | row)'
 FILTER_REACTIONS="$JQ_ROWS"'
 .data.node.reactions
@@ -95,7 +99,7 @@ FILTER_REACTIONS="$JQ_ROWS"'
 FILTER_ONE="$JQ_ROWS"'
 (.data.node
  | if .__typename == "IssueComment" then text(null; "comment"; .createdAt; null; null)
-   elif .__typename == "PullRequestReviewComment" then text(null; "reply"; .createdAt; null; null)
+   elif .__typename == "PullRequestReviewComment" then text(null; "reply"; .publishedAt // .createdAt; null; null)
    elif .__typename == "PullRequestReview" then text(null; "review"; .submittedAt // .createdAt; .state; null)
    else empty end),
 (["page", "one", null, false] | row)'
@@ -150,8 +154,10 @@ function is_record(first,   s) {
 
 function bare(field) { return substr(field, 2, length(field) - 2) }
 function name(login) { return login == "null" ? "\"ghost\"" : login }
+# Was it edited since it was posted? An edit of a draft is none.
+function was_edited(i) { return edited[i] != "null" && edited[i] > created[i] }
 # Its last edit, or when it was posted.
-function changed(i) { return edited[i] == "null" ? created[i] : edited[i] }
+function changed(i) { return was_edited(i) ? edited[i] : created[i] }
 
 function wanted(i, line) {
   if (kind[i] != "record") return 0
@@ -199,12 +205,18 @@ function every(line,   i, k, n, order) {
   return 9
 }
 
-function acknowledged(   i, plan, since, r, found, lines) {
+function acknowledged(   i, plan, since, r, found, lines, against, no) {
   plan = newest("## Plan", "issue")
   if (!plan) return 10
   since = changed(plan)
   for (i = 1; i <= reactions; i++) {
-    if (mark[i] == "\"THUMBS_DOWN\"" || mark[i] == "\"CONFUSED\"" || marked[i] < since) continue
+    if (mark[i] == "\"THUMBS_DOWN\"") {
+      r = has_role(marker[i])
+      if (r < 0) ask(marker[i])
+      if (r > 0) no[++against] = "{\"on\":\"plan\",\"login\":" marker[i] ",\"created\":" marked[i] ",\"url\":" url[plan] "}"
+      continue
+    }
+    if (mark[i] == "\"CONFUSED\"" || marked[i] < since) continue
     r = has_role(marker[i])
     if (r < 0) ask(marker[i])
     if (r > 0) lines[++found] = "{\"by\":\"reaction\",\"login\":" marker[i] ",\"created\":" marked[i] ",\"content\":" mark[i] ",\"url\":" url[plan] ",\"body\":null}"
@@ -216,6 +228,7 @@ function acknowledged(   i, plan, since, r, found, lines) {
       print "acknowledged {\"by\":\"comment\",\"login\":" login[i] ",\"created\":" created[i] ",\"content\":null,\"url\":" url[i] ",\"body\":" body[i] "}"
       found++
     }
+  for (i = 1; i <= against; i++) print "thumbs-down " no[i]
   return found ? 9 : 10
 }
 
@@ -252,12 +265,12 @@ function settled(i,   t) {
   if (says_nothing(i)) return 1
   if (move != "" && changed(i) < move) return 1
   if (type[i] == "\"review\"") {
-    if (state[i] == "\"DISMISSED\"") return 1
+    if (state[i] == "\"DISMISSED\"" && !was_edited(i)) return 1
     if (login[i] in approved && approved[login[i]] > changed(i)) return 1
   }
   if (i in opens) {
     t = opens[i]
-    if (edited[i] == "null" && t_resolved[t] == "true" && t_by[t] != "null")
+    if (!was_edited(i) && t_resolved[t] == "true" && t_by[t] != "null")
       return t_by[t] == login[i] ? 1 : has_role(t_by[t])
   }
   return 0
@@ -267,7 +280,7 @@ function objections(plan,   i, s, t, objects, oldest) {
   move = ""
   for (i = 1; i <= texts; i++) {
     if (side[i] == "issue" && to_plan[i] && (move == "" || created[i] < move)) move = created[i]
-    if (type[i] == "\"review\"" && state[i] == "\"APPROVED\"" && login[i] != "null")
+    if (kind[i] == "person" && type[i] == "\"review\"" && state[i] == "\"APPROVED\"" && login[i] != "null")
       if (!(login[i] in approved) || created[i] > approved[login[i]]) approved[login[i]] = created[i]
   }
   oldest = ""
@@ -358,7 +371,8 @@ $1 == "\"text\"" {
   if ($7 == "true" && $5 != "null") known[$5] = 1
   kind[i] = "person"
   if ($6 == "true") kind[i] = "bot"
-  else if ($7 == "true" && is_record($13)) {
+  # The skills write no review, so none is a record, whatever its first line.
+  else if ($7 == "true" && $3 != "\"review\"" && is_record($13)) {
     kind[i] = "record"
     to_plan[i] = (moved_to == "plan")
   }

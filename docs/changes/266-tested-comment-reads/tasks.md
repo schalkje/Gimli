@@ -135,7 +135,7 @@ Write ADR 0014 and update the documents under "Where it lands".
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check script, skills, spec and lifecycle against each other: the same rule in
 the same words, and no rule left in a skill that the script decides otherwise.

@@ -33,14 +33,14 @@ fi
 
 # One line per fact, the comment's first line last since only it is free text.
 # gh's --jq cannot take the heading as a variable, so the shell compares it.
-QUERY='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){issueOrPullRequest(number:$n){... on Issue{createdAt lastEditedAt comments(last:1){nodes{body createdAt includesCreatedEdit url}}} ... on PullRequest{createdAt lastEditedAt comments(last:1){nodes{body createdAt includesCreatedEdit url}}}}}}'
-JQ='.data.repository.issueOrPullRequest | (.lastEditedAt // .createdAt) as $body | .comments.nodes[0] as $c | if $c == null then "none" else "comment", $c.url, $c.createdAt, $body, ($c.includesCreatedEdit | tostring), ($body > $c.createdAt | tostring), ($c.body | split("\n")[0] | sub("[ \t\r]+$"; "")) end'
+QUERY='query($owner:String!,$repo:String!,$n:Int!){repository(owner:$owner,name:$repo){issueOrPullRequest(number:$n){... on Issue{createdAt lastEditedAt comments(last:1){nodes{body createdAt includesCreatedEdit url authorAssociation}}} ... on PullRequest{createdAt lastEditedAt comments(last:1){nodes{body createdAt includesCreatedEdit url authorAssociation}}}}}}'
+JQ='.data.repository.issueOrPullRequest | (.lastEditedAt // .createdAt) as $body | .comments.nodes[0] as $c | if $c == null then "none" else "comment", $c.url, $c.createdAt, $body, ($c.includesCreatedEdit | tostring), ($body > $c.createdAt | tostring), ($c.authorAssociation | . == "OWNER" or . == "MEMBER" or . == "COLLABORATOR" | tostring), ($c.body | split("\n")[0] | sub("[ \t\r]+$"; "")) end'
 if ! FACTS=$(gh api graphql -F owner='{owner}' -F repo='{repo}' -F n="$ISSUE" -f query="$QUERY" --jq "$JQ"); then
   echo "$PROG: could not read issue or pull request #$ISSUE" >&2
   exit 3
 fi
 
-KIND=""; URL=""; POSTED=""; BODY_TIME=""; EDITED=""; BODY_LATER=""; FIRST=""
+KIND=""; URL=""; POSTED=""; BODY_TIME=""; EDITED=""; BODY_LATER=""; ROLE=""; FIRST=""
 {
   IFS= read -r KIND
   IFS= read -r URL
@@ -48,6 +48,7 @@ KIND=""; URL=""; POSTED=""; BODY_TIME=""; EDITED=""; BODY_LATER=""; FIRST=""
   IFS= read -r BODY_TIME
   IFS= read -r EDITED
   IFS= read -r BODY_LATER
+  IFS= read -r ROLE
   IFS= read -r FIRST
 } <<FACTS_EOF
 $FACTS
@@ -61,6 +62,10 @@ esac
 
 if [ "$FIRST" != "$HEADING" ]; then
   echo "post: latest comment $URL is not headed '$HEADING'"
+  exit 0
+fi
+if [ "$ROLE" != "true" ]; then
+  echo "post: latest comment $URL is headed '$HEADING' but its author has no role in the repository"
   exit 0
 fi
 if [ "$EDITED" = "true" ]; then

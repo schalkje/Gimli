@@ -1018,7 +1018,8 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   move to Plan, or a person's thumbs-down on the plan, the issue or the pull
   request
 - **WHEN** `comments.sh objections <issue> <pr>` runs
-- **THEN** it prints it with its author, link and full text
+- **THEN** it prints it with its author, link and full text, unless a rule in
+  `scripts/README.md` settles it, such as a later approval by the same person
 - **AND** a person's text whose first line only resembles a record is listed too
 
 #### Scenario SKILL-14.4: Bots and records do not object
@@ -1057,6 +1058,9 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   thumbs-down or confused, or a later comment of their own, is printed as one
 - **AND** `/gimli:plan <issue>` does not count a printed comment that objects,
   asks for a change or asks a question
+- **AND** a thumbs-down on the plan by one of them is printed too, and the plan
+  is not acknowledged while it or such a comment stands, whoever else
+  acknowledged it
 
 ## Retired scenario IDs
 

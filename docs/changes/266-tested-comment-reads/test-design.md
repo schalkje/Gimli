@@ -32,7 +32,8 @@ took any `Standing approval: risk:medium merges ...` for a record. A line that
 just misses is a person's text and gets judged.
 
 **Kind**, first match: `bot` when GitHub's author type is `Bot`, also with a
-role and a record's first line; `record`; `person`.
+role and a record's first line; `record`, never a review, since the skills write
+none; `person`.
 
 ### Arguments
 
@@ -100,7 +101,8 @@ it came. No printed text starts a line, so none can forge `complete`.
 
 - `bot`, `role`, `cut`, `resolved` and `more` are `true` or `false`; `role` is
   the author association `OWNER`, `MEMBER` or `COLLABORATOR`.
-- `created` is `submittedAt`, or `createdAt` without one. `edited` is
+- `created` is `submittedAt` of a review and `publishedAt` of a reply, or
+  `createdAt` without one: a draft counts from when it became visible. `edited` is
   `lastEditedAt`. Hiding a comment is no edit; no other time is asked for.
 - `first` is the first line, trimmed; `head` the first 200 characters; `cut`
   says there are more. The filter makes them, so no `awk` cuts a character in two.
@@ -151,15 +153,16 @@ rules: an `awk` that crashes or is missing is 3,
 
 ### The rules of `objections`
 
-**At** is `edited`, or `created` without one. The **move to Plan** is the
+**At** is the later of `edited` and `created`; only an `edited` after `created`
+is an edit. The **move to Plan** is the
 `created` of the earliest record on the issue itself with `<new>` `plan`; a
 later one is a return. A person's text is an `objection` unless:
 
 1. its At is before the move to Plan (the same second is not before);
-2. it is a review with state `DISMISSED`;
+2. it is a review with state `DISMISSED`, not edited;
 3. it is a review, and the same login has a review with state `APPROVED` and
    `created` after its At (the same second is not after);
-4. it is a thread's first comment, `edited` is `null`, the thread is resolved,
+4. it is a thread's first comment, not edited, the thread is resolved,
    and the resolver is its author or has a role.
 
 **A review without a body** (empty or only white space) with state `COMMENTED`,
@@ -185,7 +188,11 @@ role, and `created` at or after the plan's At: an edited plan is another text.
 
 - A **reaction** on the plan with any content but `THUMBS_DOWN` and `CONFUSED`.
   Those say no or not understood, and the first is an objection at Merge; the
-  same mark cannot release the plan to Build.
+  same mark cannot release the plan to Build. After the acknowledgements, each
+  `THUMBS_DOWN`, whatever its time, prints
+  `thumbs-down {"on":"plan","login":"owen","created":"...","url":"<plan url>"}`,
+  and Plan does not take the plan as acknowledged while one is there. With no
+  acknowledgement the exit is 1 as before.
 - A **comment** on the issue of kind `person`, read after the plan.
 
 The script cannot tell "go ahead" from "wait, not like this". It prints the
@@ -327,6 +334,7 @@ Implemented by: T4. Each: exit 3, empty stdout, the message last on stderr.
 | e | failure | `objections`: `comments 8` fails; `reviews 8` fails; `threads 8` fails | `the comments of #8`, `the reviews of #8`, `the review threads of #8`; no call after it |
 | f | failure | `objections`: a resolved thread `th1` with more `true` | `all replies in review thread th1: more than 100` |
 | g | failure | `objections`: a `"more"` row for the newest plan `p2` | `all thumbs-downs on https://x/p2: more than 100` |
+| m | failure | `objections`: a thread without a first comment | `the review threads of #8` |
 | h | normal | As g, for a comment that is not the plan | No failure: `complete`, 0 |
 | i | failure | `acknowledged`: `reactions` fails | `the reactions on https://x/p2` |
 | j | failure | A role answered with 403; with no output | `whether mona has a role` |
@@ -395,6 +403,11 @@ rest are reviews in this order:
 | v12 | `null` | 20 | `CHANGES_REQUESTED` | `no` | objection: `null` is nobody |
 | v13 | `null` | 21 | `APPROVED` | empty | later |
 
+**f, edge**, no move to Plan: a review by owen, `CHANGES_REQUESTED`, first line
+`## Test`: objection. A review `DISMISSED` at 20 by mia, edited 21: objection. A
+review by max sent at 20, its draft edited at 19, `DISMISSED`: no. A reply by mia
+created 25, edited 24, opening a thread they resolved: later; then `complete`.
+
 **e, normal and edge**, thumbs-downs. On #7: `p1` owen 01, `p2` mona 02 and `p3`
 mia 03, each `## Plan`. `"down"` rows: on p1 by max; on p2 by mia and by
 `null`; on p3 by kim; on the issue by max, twice with one reaction id (two
@@ -461,6 +474,7 @@ Implemented by: T4. `p2` is owen's `## Plan` at 10 on #7.
 | d | edge | Comments by owen: `a` at 09; `b` at 10 read before p2; `c` at 10 read after it; `d` at 09, edited 12 | Only c |
 | e | edge | p2 edited at 13; `HEART` by owen at 12; `Go` by owen at 13 | Only the comment |
 | f | edge | An older `p1` by owen, and a newer `p3` by mia, both `## Plan` | `reactions p2` is asked, no other |
+| h | failure | `THUMBS_UP` by mona at 12, then `Wait` by owen at 13, `THUMBS_DOWN` by owen and by mia (404) | The reaction, the comment, one `thumbs-down` by owen |
 | g | failure | No `## Plan` by someone with a role | 1, `#7 has no "## Plan" by someone with a role`; log `comments 7` |
 
 ### Filters (with `jq`)

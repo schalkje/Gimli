@@ -228,7 +228,7 @@ that again: what the script leaves out is settled.
 or asks a question, or when its `state` is `CHANGES_REQUESTED`, also without a
 text. A line that only withdraws, answers or approves does not object. One that
 objects is open until another `objection` or `later` line settles it, `created`
-after the objection's `edited`, or its `created` when that is `null`:
+after both the objection's `created` and its `edited`:
 
 - a text that withdraws it, answers its question, or names the change that was
   made, when that change is in the pull request and does what was asked; look.

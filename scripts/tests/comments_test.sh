@@ -502,6 +502,11 @@ run newest 7 '## Plan'
 PATH=$_path
 check SKILL-14.2 "l: a failing awk is exit 3, never nothing found" 3 "comments.sh: unexpected answer from gh"
 
+reset
+{ thread th1 false null a.sh 3; page threads 8; } > "$D/threads_8"
+run objections 7 8
+unread SKILL-14.2 "m: a thread without its first comment" "the review threads of #8"
+
 # --- SKILL-14.3: what may object is listed in full --------------------------
 
 reset
@@ -628,6 +633,18 @@ pr_down > "$D/comments_8"
 run objections 7 8
 check SKILL-14.3 "e: without a plan by someone with a role" 0 "" \
   o:p3 "$(thumb issue max n7)" "$(thumb 'pull request' owen n8)" complete
+
+reset
+page comments 7 > "$D/comments_7"
+{
+  review w1 owen 20 CHANGES_REQUESTED '## Test' body='## Test\n\nDo not merge this'
+  review w2 mia 20 DISMISSED 'Still wrong' edited=21
+  review w3 max 20 DISMISSED 'no' edited=19
+  page reviews 8
+} > "$D/reviews_8"
+{ thread th1 true mia a.sh 3; reply th1 w4 mia 25 'Why?' edited=24; page threads 8; } > "$D/threads_8"
+run objections 7 8
+check SKILL-14.3 "f: a review is no record, and an edit after a dismissal counts" 0 "" o:w1 o:w2 l:w4:person complete
 
 # --- SKILL-14.4: bots and records do not object -----------------------------
 
@@ -855,6 +872,19 @@ row p3 mia 11 '## Plan' | of7
 run acknowledged 7
 LOG="comments 7"
 check SKILL-14.7 "g: no plan by someone with a role" 1 'comments.sh: #7 has no "## Plan" by someone with a role'
+
+reset
+{ plan_p2; row w owen 13 Wait; } | of7
+{
+  reaction h1 mona THUMBS_UP 12
+  reaction h2 owen THUMBS_DOWN 05
+  reaction h3 mia THUMBS_DOWN 05
+  page reactions null
+} > "$D/reactions_p2"
+has_role mona
+run acknowledged 7
+check SKILL-14.7 "h: a thumbs-down by someone with a role is printed too" 0 "" \
+  "$(ack_reaction mona 12 THUMBS_UP)" "$(ack_comment owen 13 w Wait)" "$(thumb plan owen p2)"
 
 # --- The filters: gh's answers to rows --------------------------------------
 

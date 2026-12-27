@@ -23,8 +23,8 @@ follow it with:
 - expected stage: `stage:refine`;
 - comment headings a non-interactive run may post: `## Refine: proposals`.
 
-A comment headed `## Refine: proposals` is a previous non-interactive run of
-this skill; start from it.
+A comment headed `## Refine: proposals` by an owner, member or collaborator is a
+previous non-interactive run of this skill; start from it.
 
 ## 0a. A lesson is a candidate
 

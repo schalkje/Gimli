@@ -61,10 +61,14 @@ Classify the most recent comments from this skill:
   ```
 
   It prints one `acknowledged` line per acknowledgement by someone with a
-  role, reactions first. Exit 1: there is none. Any other status but 0 is a
+  role, reactions first, then one `thumbs-down` line per thumbs-down by such a
+  person that stands on the plan. Exit 1: there is none. Any other status but 0 is a
   failed read: say so and stop. Judge the `body` of each comment: one that
   objects, asks for a change or asks a question is no acknowledgement. A line
-  with `"by":"reaction"` always is one. With no line left, there is none.
+  with `"by":"reaction"` always is one. The plan is not acknowledged while a
+  `thumbs-down` line is there, or while such a comment is not settled by a
+  later one, whoever else acknowledged it: name it, start nothing, and stop.
+  With no line left, there is none.
 
   **Acknowledged, interactive session:** do not draft a new plan. Take the
   first line left and run, with `<login>` its `login`, `<reaction or comment>`
@@ -238,8 +242,8 @@ Tier rules:
 - Never lower a tier that is already there. The floor is the highest of the
   preliminary tier, the issue's `risk:*` label and the tier of the newest
   `## Plan` comment. When the owner has lowered the tier, the floor is instead
-  the highest tier since the owner's last lowering, that one included, so a
-  later raise counts. Read the moves, oldest first, with
+  the higher of the label and the highest tier since the owner's last lowering,
+  that one included, so a later raise counts, also one without a comment. Read the moves, oldest first, with
   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Risk:"`
   (any exit status but 0: say so and stop). A move to a lower tier is the
   owner's lowering, and so is an override a plan records, at that plan's time.

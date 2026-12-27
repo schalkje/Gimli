@@ -142,7 +142,7 @@ Each text is then of one kind, the first that fits:
 | Kind | Rule |
 |---|---|
 | `bot` | GitHub marks the author as a bot. A bot's text is never a record and never objects. |
-| `record` | The author has a role, and the first line is one the skills and scripts write. |
+| `record` | The author has a role, the first line is one the skills and scripts write, and it is no review: the skills write none. |
 | `person` | Everything else, also an outsider's `## Plan`. |
 
 The first lines of a record are listed in `comments.sh`: the headings in
@@ -159,7 +159,7 @@ The whole line must match, with its case; only trailing whitespace is ignored.
 | `record` | `newest`, `all` | A record. `all` ends with `complete`, also when it found none. |
 | `acknowledged` | `acknowledged` | One acknowledgement: who, when, by a reaction or a comment, and the comment's text. |
 | `objection` | `objections` | A person's comment, reply or review that no rule settles, in full. |
-| `thumbs-down` | `objections` | A person's thumbs-down on the newest plan, the issue or the pull request. |
+| `thumbs-down` | `objections`, `acknowledged` | A person's thumbs-down on the newest plan, the issue or the pull request; from `acknowledged`, one on the plan by someone with a role. |
 | `later` | `objections` | A text newer than the oldest `objection`, which may settle one: its first 200 characters, with `"cut":true` when there is more. |
 | `thread` | `objections` | An unresolved review thread: its ID, path, line and who started it. |
 | `text` | `show` | The comment, reply or review, in full. |
@@ -173,7 +173,9 @@ the issue. By someone with a role, at or after the plan was posted or last
 edited, it prints each reaction on it other than thumbs-down and confused, and
 each comment of kind `person` on the issue. It cannot tell "go ahead" from
 "wait": [`/gimli:plan`](../skills/plan/SKILL.md) does not count a comment that
-objects, asks for a change or asks a question.
+objects, asks for a change or asks a question. After them it prints each
+thumbs-down by someone with a role; the plan is not acknowledged while one
+stands. Exit 1 means that nobody acknowledged it, thumbs-down or not.
 
 **What the script settles by itself.** A person's text is an `objection`
 unless one of these holds. Whether any other text objects or is settled is for
@@ -181,11 +183,11 @@ the skill to judge, and in doubt it is open.
 
 - It was last edited, or posted if never edited, before the issue's move to
   Plan: the first `Stage:` record on the issue that moves to `plan`.
-- It is a dismissed review.
+- It is a dismissed review, not edited since it was posted.
 - It is a review, and the same login approved after it was last edited.
 - It is a review without text that asks for no change (commented, approved or
   pending), such as GitHub makes for every reply in a thread.
-- It opened a review thread, was never edited, and its author or someone with
+- It opened a review thread, was not edited since, and its author or someone with
   a role resolved the thread. Later replies in the thread are judged on their
   own.
 

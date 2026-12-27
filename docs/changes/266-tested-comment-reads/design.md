@@ -32,7 +32,7 @@ other matches only the whole first line, so `## Plan` is not `## Plan: draft`.
 
 | Kind | Rule |
 |---|---|
-| `record` | The author has a role, and the first line is one the skills and scripts write. |
+| `record` | The author has a role, the first line is one the skills and scripts write, and it is no review. |
 | `bot` | GitHub marks the author as a bot. |
 | `person` | Everything else, also an outsider's `## Plan`. |
 
@@ -52,7 +52,8 @@ a login; the script then asks `repos/{owner}/{repo}/collaborators/<login>`:
 | `complete` | Always last. Without it, or with another exit status than 0, the read failed. |
 
 A rule settles only these: a text last edited before the issue's move to Plan;
-a review that was dismissed; a review by someone who approved later; a review
+a review that was dismissed
+and not edited since; a review by someone who approved later; a review
 without a text that asks for no change, which GitHub makes for every reply; and the
 comment that opened a thread, never edited, when its author or someone with a
 role resolved the thread. Whether anything else objects or is settled is for
@@ -79,12 +80,13 @@ arguments, 3 a read failed or was incomplete. On 3 it prints no result.
    Build what to do.
 5. **Only someone with a role acknowledges a plan.** Today anyone's reaction or
    comment on a public repository releases a high-risk plan to Build (AC11). A
-   thumbs-down or a comment that objects does not release it either.
+   thumbs-down or a comment that objects by one of them holds it back, whoever
+   else acknowledged it.
 6. **Review answers in the thread.** After it handled a person's request in one
    of Claude's threads, Review replies there with the first line
    `## Review: answered` and what it did, then resolves the thread. The reply
    is a `record`, and Merge judges it like any other text that may settle one.
-7. **The tier floor in Plan** is the highest tier since the owner's last
+7. **The tier floor in Plan** is the higher of the label and the highest tier since the owner's last
    lowering, that one included, not the tier they set (AC6).
 
 ## Where it lands
@@ -93,7 +95,9 @@ arguments, 3 a read failed or was incomplete. On 3 it prints no result.
   for a role if a second script needs it.
 - `scripts/tests/comments_test.sh` (new), `scripts/tests/skills_test.sh`.
 - `skills/merge/SKILL.md`: steps 2 and 5.
-- `skills/review/SKILL.md`: steps 0, 6 and 9.
+- `skills/review/SKILL.md`: steps 0, 2, 4, 6, 9, 10 and 11.
+- `skills/refine/SKILL.md`: whose `## Refine: proposals` counts.
+- `scripts/guard.sh`: only a comment by someone with a role holds a comment back.
 - `skills/plan/SKILL.md`: step 0 and the tier rules.
 - `skills/build/SKILL.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`,
   `skills/assess/SKILL.md`: where each looks up a record.
