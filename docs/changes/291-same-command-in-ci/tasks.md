@@ -68,7 +68,7 @@ of `test-design.md` to `stops_table`.
 - **Complexity:** low
 - **Owns:** `docs/installing.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Where the guide describes `## Testing`, say: write each command exactly as the CI
 step runs it, from the root of the repository, because Test skips a command only
