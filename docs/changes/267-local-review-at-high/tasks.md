@@ -48,7 +48,7 @@ Apply the delta to the stage skills spec. Keep the evidence of SKILL-7.1.
 - **Complexity:** medium
 - **Owns:** `skills/review/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-7.1, SKILL-7.14
-- **Status:** todo
+- **Status:** done
 
 In step 4 add a paragraph "High and critical": at `risk:high` and
 `risk:critical`, when round 1 is the workflow's review, the next round is the

@@ -1383,6 +1383,14 @@ restate|_shared/preamble.md|says|## 8. A second finding in the same text
 restate|_shared/preamble.md|says|Before the push, go through the list again and name for each finding
 restate|review/SKILL.md|says|On a second finding in the same text, do not add an exception: restate the rule as a whole
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
+SKILL-7.14|review/SKILL.md|says|At risk:high and risk:critical, when round 1 is the workflow's review and no finding needs Build, round 2 is the local review of the whole diff, whatever round 1 found
+SKILL-7.14|review/SKILL.md|says|it is not narrowed to the commits since the previous round, and the loop does not end before it. It counts towards the cap.
+SKILL-7.1|review/SKILL.md|says|At risk:low and risk:medium no round is added.
+SKILL-7.14|review/SKILL.md|never|dismiss the others with a reason. The loop ends.
+SKILL-7.14|review/SKILL.md|never|Round 1 reviews the whole diff.
+SKILL-7.14|review/SKILL.md|says|Round 1: the workflow's review,
+SKILL-7.14|review/SKILL.md|says|Round 2: local review, whole diff.
+SKILL-7.14|review/SKILL.md|says|workflow and local review
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]

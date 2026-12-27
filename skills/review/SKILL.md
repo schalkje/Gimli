@@ -190,11 +190,12 @@ review.
 **The local review.** Invoke the Skill tool with skill `code-review` and
 arguments `<effort> <pr>`, the effort `medium` for `risk:low` and `high` for
 `risk:medium` and above, for example `medium 42`. Do not ask it to post: its
-findings come back to this run. Round 1 reviews the whole diff. Before each
-later round, record `<previous>`, the head at the end of the previous round,
-and say its scope (`<previous>..<head sha>`); afterwards keep only the
-findings on lines `git diff <previous>..HEAD` changed. Findings on other
-lines were reviewed in an earlier round and are dropped.
+findings come back to this run. Round 1 and the round of "High and critical"
+below review the whole diff. Before each other later round, record
+`<previous>`, the head at the end of the previous round, and say its scope
+(`<previous>..<head sha>`); afterwards keep only the findings on lines
+`git diff <previous>..HEAD` changed. Findings on other lines were reviewed in
+an earlier round and are dropped.
 
 A local round **counts** only when its output ends with its findings or with
 its "No issues found" summary. Output saying it stopped without reviewing
@@ -202,6 +203,12 @@ its "No issues found" summary. Output saying it stopped without reviewing
 draft or closed) is not a review: post `## Review: blocked` (step 10) with
 `- AI review: the local review did not run: <its reason>`, and stop. Never
 record "No findings." for a review that did not run.
+
+**High and critical.** At `risk:high` and `risk:critical`, when round 1 is
+the workflow's review and no finding needs Build, round 2 is the local review
+of the whole diff, whatever round 1 found; it is not narrowed to the commits
+since the previous round, and the loop does not end before it. It counts
+towards the cap. At `risk:low` and `risk:medium` no round is added.
 
 **Each round's findings.** Read each against the code. One that is wrong is
 **dismissed** with the reason. The rest are **important** (a bug, a security
@@ -214,7 +221,8 @@ defines it, with the commit of that fix. Then, in this order:
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.
 2. **No important finding:** fix the nits that are cheap in place (step 5),
-   dismiss the others with a reason. The loop ends.
+   dismiss the others with a reason. The loop ends, unless the round of "High
+   and critical" above is still owed: then push any fix and start it.
 3. **This round is the cap:** the important findings are **moved** to the
    follow-up issue (step 7); nits as in 2. The loop ends.
 4. **Otherwise:** fix the important findings and the cheap nits in place
@@ -432,8 +440,11 @@ comment (step 11) first, so they are recorded. Either way the issue stays at
 Post on the pull request a comment whose first line is `## AI review`:
 
 - the head commit, and a line saying the AI review is present, complete and
-  current: the workflow's review (its comment's link) or the local review,
-  with the number of rounds and each later round's scope;
+  current: the workflow's review (its comment's link), the local review, or
+  both, with the number of rounds and each later round's scope;
+- when both ran because of "High and critical" in step 4, two lines of their
+  own: `Round 1: the workflow's review, <link>.` and
+  `Round 2: local review, whole diff.`;
 - the reason line of step 2 when the workflow's review did not count, and
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
@@ -450,7 +461,7 @@ Post on the pull request a comment whose first line is `## AI review`:
 Then move the stage:
 
 ```sh
-"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge "Review complete on PR #<pr>: <workflow or local> review, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
+"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge "Review complete on PR #<pr>: <workflow review, local review, or workflow and local review>, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
 ```
 
 If it posted the `Stage: review → merge` comment, hand on: invoke the Skill
