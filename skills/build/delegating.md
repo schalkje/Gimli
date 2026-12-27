@@ -245,13 +245,17 @@ For each task it names:
    - **0:** it printed the new commit and updated the record.
    - **1:** nothing was committed. For a ref or a stream worktree that
      differs, or a `tasks.md` with changes of its own, stop, as "Stopping" says.
-     A staged path beyond the task's is handled as step 5 says, and a path it
-     says did not change is corrected in the call; then run it again.
+     A staged or changed path beyond the task's is handled as step 5 says, or
+     added to the call when the task keeps it; a path it says did not change is
+     corrected in the call. Then run it again.
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
    - **4:** the commit was made, but a ref moved between the check and the
      commit: stop, as "Stopping" says, naming the change branch.
+   - **5:** origin could not be fetched in three tries, and nothing was
+     committed: run the same call again, once. On a second 5, stop, as
+     "Stopping" says, naming the error.
 
    Then remove the task's stream worktree, if it
    has one, with `git worktree remove --force <path>`, and drop it from the

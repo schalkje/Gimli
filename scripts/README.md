@@ -326,12 +326,14 @@ only the status, for one task or more (`--task T3,T4`). `--escalated-from` and
 | Exit | Meaning |
 |---|---|
 | 0 | Committed; the hash is on standard output |
-| 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a staged path is not the task's, a path did not change, or `tasks.md` has changes of its own or no such task to set |
+| 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a changed path is not the task's, a path did not change, or `tasks.md` has changes of its own, no such task, or the status already |
 | 2 | Usage error, or a message with the trigger text |
 | 3 | git failed, for example by a hook that rejected the commit; nothing committed |
-| 4 | Committed, but a ref moved between the check and the commit |
+| 4 | The branch moved between the check and the end of the commit; standard error says whether the commit was made |
+| 5 | Origin could not be fetched in three tries; nothing committed, and the same call can be run again |
 
-After a refusal the task's paths may be staged; `tasks.md` is as it was.
+After a refusal the task's paths may be staged; `tasks.md` is as it was. A signal
+during the commit does not stop the script: it reports what became of the commit.
 
 ## trace.sh
 

@@ -78,8 +78,9 @@ run() {
     > "$T/out" 2> "$T/err"
   RC=$?
 }
-# done_t1 <path>...: the usual call.
+# done_t1 <path>...: the usual call. both: with the two files setup changed.
 done_t1() { run --task T1 --status done --subject "Do the first" --routed "gimli:docs sonnet low" -- "$@"; }
+both() { done_t1 a.txt "docs/new file.md"; }
 
 report() { # <description> <status>
   if [ "$2" -eq 0 ]; then echo "ok task_commit: $1"; return; fi
@@ -118,8 +119,8 @@ case_commit() {
 }
 
 case_next() {
-  done_t1 a.txt
-  rm -f old.txt "docs/new file.md"
+  both
+  rm -f old.txt
   git rm -q --cached old.txt
   run --task T10 --status done --subject "Tenth" --routed "gimli:docs opus low" \
     --escalated-from "gimli:docs sonnet low" --fixed-by-build -- old.txt
@@ -141,7 +142,7 @@ case_crlf() {
   awk '{ printf "%s\r\n", $0 }' "$TOP/base.md" > "$TASKS"
   git add "$TASKS"; git commit -q -m crlf
   sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
-  done_t1 a.txt
+  both
   [ "$RC" -eq 0 ] && [ "$(tr -cd '\r' < "$TASKS" | wc -c)" -eq "$(grep -c '' "$TASKS")" ] &&
     [ "$(git show --format= --numstat HEAD -- "$TASKS" | cut -f 1,2 | tr '\t' ' ')" = "1 1" ]
   report "a tasks.md with CRLF keeps it" $?
@@ -150,36 +151,36 @@ case_crlf() {
 case_branch() {
   git commit -q --allow-empty -m moved
   HEADLINE=moved
-  done_t1 a.txt
+  both
   refused "the change branch moved" 1 'feature/x moved'
 }
 case_switched() {
   git switch -q -c other
-  done_t1 a.txt
+  both
   refused "the change's worktree is on another branch" 1 'is on other'
 }
 case_remote() {
   git -C "$T/seed" commit -q --allow-empty -m elsewhere
   git -C "$T/seed" push -q "$T/origin.git" main:feature/x
-  done_t1 a.txt
+  both
   refused "origin's copy moved" 1 'origin/feature/x moved'
 }
 case_unpushed() {
   git --git-dir="$T/origin.git" update-ref -d refs/heads/feature/x
   git update-ref -d refs/remotes/origin/feature/x
   sed 's/^remote .*/remote none/' "$T/record.was" > "$T/record"
-  done_t1 a.txt
+  both
   [ "$RC" -eq 0 ]
   report "a branch that is not on origin, recorded as none" $?
 }
 case_stream() {
   git -C "$T/stream b" commit -q --allow-empty -m stray
-  done_t1 a.txt
+  both
   refused "a stream worktree moved" 1 "$T/stream b moved"
 }
 case_onbranch() {
   git -C "$T/stream b" switch -q -c stray
-  done_t1 a.txt
+  both
   refused "a stream worktree on a branch, at the recorded commit" 1 'is on the branch stray'
 }
 case_staged() {
@@ -188,44 +189,44 @@ case_staged() {
   refused "a staged path outside the list" 1 'not a path of the task: docs/new file.md'
 }
 case_nothing() {
-  done_t1 a.txt old.txt
+  done_t1 a.txt "docs/new file.md" old.txt
   refused "a path the task did not change" 1 'nothing changed at old.txt'
 }
 case_folder() {
-  done_t1 docs
+  done_t1 a.txt docs
   refused "a folder instead of its files" 1 'is no single file'
 }
 case_tasks() {
   echo x >> "$TASKS"
   cat "$TASKS" > "$T/was"
   WAS=$T/was
-  done_t1 a.txt
+  both
   refused "a tasks.md with changes of its own" 1 'changes of its own'
 }
 case_already() {
-  run --task T2 --status done --subject S --routed r -- a.txt
-  refused "a task that has the status already" 1 'T2 has no Status line'
+  run --task T2 --status done --subject S --routed r -- a.txt "docs/new file.md"
+  refused "a task that has the status already" 1 'already done in'
 }
 case_unknown() {
-  run --task T3 --status done --subject S --routed r -- a.txt
+  run --task T3 --status done --subject S --routed r -- a.txt "docs/new file.md"
   refused "a task that is not there" 1 'T3 has no Status line'
 }
 case_elsewhere() {
   cd "$T/main" || exit 1
-  done_t1 a.txt
+  both
   refused "another worktree than the recorded one" 1 "not the change's worktree"
 }
 case_hook() {
   printf '#!/bin/sh\necho no >&2\nexit 1\n' > "$T/main/.git/hooks/pre-commit"
   chmod +x "$T/main/.git/hooks/pre-commit"
-  done_t1 a.txt
+  both
   refused "a hook that rejects the commit" 3 'git commit failed'
 }
 case_race() {
   # The hook stands in for someone who commits between the check and the commit.
   printf '#!/bin/sh\n[ -z "${INNER:-}" ] || exit 0\nINNER=1 git commit-tree -p HEAD -m race "HEAD^{tree}" > "%s"\ngit update-ref refs/heads/feature/x "$(cat "%s")"\n' "$T/race" "$T/race" > "$T/main/.git/hooks/prepare-commit-msg"
   chmod +x "$T/main/.git/hooks/prepare-commit-msg"
-  done_t1 a.txt
+  both
   # git may see the move itself and refuse; either way it is not reported as done.
   { [ "$RC" -eq 4 ] || [ "$RC" -eq 3 ]; } && [ ! -s "$T/out" ] && cmp -s "$T/record" "$T/record.was"
   report "a branch that moves during the commit is never reported as committed" $?
@@ -242,7 +243,85 @@ case_usage() {
   refused "a message with the trigger" 2 'at-sign'
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race usage"
+case_unlisted() {
+  done_t1 a.txt
+  refused "a changed file that is not in the list" 1 'changed, but not a path of the task: docs/new file.md'
+}
+case_pattern() {
+  # The name of the first file is a pattern that matches the second.
+  echo x > "[a].txt"
+  done_t1 "[a].txt" "docs/new file.md"
+  refused "a name that is a pattern stages no other file" 1 'changed, but not a path of the task: a.txt'
+}
+case_quoted() {
+  _q='we"ird\.txt'
+  # Windows has no such names.
+  { echo x > "$_q"; } 2> /dev/null && [ "$(git ls-files -o -z | tr -cd '"\\' | wc -c)" -ge 2 ] || return 0
+  done_t1 a.txt "docs/new file.md" "$_q"
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "a name that git quotes" $?
+}
+case_link() {
+  # Windows may refuse to make one.
+  { ln -s not-there link && [ -L link ]; } 2> /dev/null || return 0
+  done_t1 a.txt "docs/new file.md" link
+  [ "$RC" -eq 0 ] && [ "$(git ls-tree HEAD link | cut -d ' ' -f 1)" = 120000 ]
+  report "a link whose target is not there" $?
+}
+case_again() {
+  git checkout -q -- a.txt
+  rm "docs/new file.md"
+  run --task T1 --status deferred --subject "Defer one"
+  run --task T10,T1 --status deferred --subject "Defer the other"
+  [ "$RC" -eq 0 ] && [ "$(grep -c 'Status:.. deferred' "$TASKS")" -eq 2 ]
+  report "a deferral that names a task deferred before" $?
+}
+case_fence() {
+  awk '{ print } /^### T10: / { print "\n```\n### T9: Example\n~~~\n```" } /^### T2: / { print "\n## Notes\n" }' "$TOP/base.md" > "$TASKS"
+  git add "$TASKS"; git commit -q -m fence
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  run --task T10 --status done --subject Tenth --routed r -- a.txt "docs/new file.md"
+  [ "$RC" -eq 0 ]
+  report "a heading in a fence does not end the task" $?
+  cat "$T/record" > "$T/record.was"
+  cat "$TASKS" > "$T/was"
+  WAS=$T/was HEADLINE=Tenth
+  run --task T2 --status deferred --subject S
+  refused "a level-2 heading ends the task" 1 'T2 has no Status line'
+}
+case_lock() {
+  # The hook of the fetch stands in for another git process that takes the lock.
+  git config core.fsmonitor false
+  _lock=$(git rev-parse --git-path index.lock)
+  printf '#!/bin/sh\n: > "%s"\n' "$_lock" > "$T/main/.git/hooks/reference-transaction"
+  chmod +x "$T/main/.git/hooks/reference-transaction"
+  git -C "$T/seed" push -q "$T/origin.git" main:refs/heads/elsewhere
+  both
+  rm -f "$_lock"
+  refused "an index that is locked when tasks.md is staged" 3 'cannot stage docs/tasks.md'
+}
+case_fetch() {
+  mv "$T/origin.git" "$T/gone.git"
+  both
+  refused "an origin that cannot be fetched" 5 'git fetch failed three times'
+}
+case_signal() {
+  printf '#!/bin/sh\n: > "%s"\nsleep 3\n' "$T/started" > "$T/main/.git/hooks/pre-commit"
+  chmod +x "$T/main/.git/hooks/pre-commit"
+  sh "$SCRIPT" --record "$T/record" --tasks "$TASKS" --issue 7 --task T1 --status done \
+    --subject "Do the first" --routed r -- a.txt "docs/new file.md" > "$T/out" 2> "$T/err" &
+  _pid=$!
+  _i=0
+  while [ ! -f "$T/started" ] && [ "$_i" -lt 60 ]; do sleep 1; _i=$((_i + 1)); done
+  kill -TERM "$_pid"
+  wait "$_pid"
+  RC=$?
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ] &&
+    grep -qx "head $(git rev-parse HEAD)" "$T/record" && [ "$(git rev-parse HEAD^)" = "$START" ]
+  report "a signal during the commit: the commit is reported and recorded" $?
+}
+
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race usage unlisted pattern quoted link again fence lock fetch signal"
 _n=0
 for _c in $CASES; do
   (
