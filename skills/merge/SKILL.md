@@ -202,8 +202,10 @@ error (step 9) and stop.
 
 Only for a pull request that adds no ADR. Interactive or not, ask nothing.
 
-**Read.** Run this now, also when step 2 just did, so that nothing said since
-is missed. If it fails, the run ends as step 2 says:
+**Read again.** What step 2 printed is too old to judge by: a comment posted
+since is not in it. Always run this again, right before you judge, however
+short ago step 2 was, and judge only by this new output. If it fails, the run
+ends as step 2 says:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>
