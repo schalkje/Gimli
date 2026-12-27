@@ -79,7 +79,7 @@ that a row can fail.
 - **Complexity:** low
 - **Owns:** `docs/lifecycle.md`, `CLAUDE.md`, `templates/CLAUDE.gimli.md`, `README.md`, `docs/installing.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 State the one rule in the Review tier table, "Human approval" and Merge of the
 lifecycle, and in the shared block, with the same text in `CLAUDE.md` and the

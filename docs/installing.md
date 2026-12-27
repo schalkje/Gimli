@@ -68,7 +68,7 @@ claude plugin install gimli@gimli --scope project
 ## Unattended merges in auto mode
 
 `/gimli:merge` merges a `risk:low` or `risk:medium` pull request without asking when the
-[Review stage](lifecycle.md#8-review) allows it. Claude Code's
+[Review stage](lifecycle.md#8-review) allows it; this is for one that adds no ADR. Claude Code's
 [auto mode](https://code.claude.com/docs/en/permission-modes.md) blocks by
 default the merge of a pull request that no human approved. `/gimli:merge`
 then posts `## Merge: waiting` on the pull request, and the owner merges it.
