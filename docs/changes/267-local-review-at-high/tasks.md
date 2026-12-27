@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/267-local-review-at-high/test-design.md`
 - **Covers:** SKILL-7.1, SKILL-7.14
-- **Status:** todo
+- **Status:** done
 
 Write the text checks as exact rows for `stops_table` in
 `scripts/tests/skills_test.sh`, and the fixture run of the Test stage at
