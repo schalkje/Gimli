@@ -9,7 +9,7 @@ Part of the [change folder for #267](../../design.md). Changes the
 #### Scenario SKILL-7.14: A clean workflow review at high risk
 
 - **GIVEN** a pull request at `risk:high` or `risk:critical` whose workflow review
-  counts and has no findings
+  counts, with no finding or none that needs Build
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs the local `/code-review` on the whole diff as the next round,
   within the cap of SKILL-7.4, and treats its findings as in SKILL-7.3
@@ -31,6 +31,20 @@ Part of the [change folder for #267](../../design.md). Changes the
 - **THEN** it posts a `## AI review` comment saying the review is present,
   complete and current and has no findings
 - **AND** it moves the issue to `stage:merge` and does not merge
+
+#### Scenario SKILL-7.3: Findings fixed in rounds
+
+- **GIVEN** a review with findings whose fixes stay within the files the
+  change touches and change no spec, plan, acceptance criterion or test
+  expectation
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it fixes them in commits, pushes, and reviews again, each round
+  after the first looking only at the commits since the previous round, except
+  the one of SKILL-7.14
+- **AND** it stops when a round finds nothing important, at high and critical not
+  before the round of SKILL-7.14, without asking the owner between rounds
+- **AND** its `## AI review` comment lists every finding as fixed, with its
+  commit, or dismissed, with the reason
 
 ## REMOVED
 
