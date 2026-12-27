@@ -25,8 +25,9 @@ only the runs do.
 - **Paths:** from the repository root, also when run in a subfolder (`git
   merge-tree` and `git ls-tree` answer relative to the current folder). Run git
   with `-c core.quotePath=false`: spaces and non-ASCII names print as they are,
-  with no quotes. Names with `"`, `\` or control characters are as git prints
-  them; no test depends on it.
+  with no quotes. The skills put the line in a double-quoted shell argument and
+  file names come from the pull request, so in every printed name each of the
+  characters `"`, `\`, `$`, `@` and the backtick is printed as `?` (case C9).
 - **Order:** files in git's order (byte order), joined with `, `. Then one
   ADR sentence per added ADR, in number order. When the base has two other
   files with the number, name the first in byte order.
@@ -168,6 +169,7 @@ A conflict: exit 1.
 | C6 | edge | B: delete `b.txt`. M: change it | `P b.txt.` |
 | C7 | edge | B and M: change `docs/guide/x.md`; B adds `docs/adr/0002-mine.md`, M `docs/adr/0002-theirs.md`. Run from `work/docs/guide` | `P docs/guide/x.md. ADR number 0002 is taken on main by docs/adr/0002-theirs.md.` |
 | C8 | edge | After the clone `src` gets branch `release/1.x`, which changes `a.txt:5`; B changes `a.txt:5`; `remote.origin.fetch` of `work` set to `+refs/heads/main:refs/remotes/origin/main`. Argument `release/1.x` | `the pull request conflicts with release/1.x in a.txt.` |
+| C9 | edge | B and M: add `docs/$(id) @x.md` with different lines | `P docs/?(id) ?x.md.` |
 
 ADR numbers. "conflict" is C1's two commits; all ADR files are in `docs/adr/`.
 
