@@ -66,7 +66,7 @@ the last paragraph.
 - **Complexity:** low
 - **Owns:** `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-8.4, SKILL-8.5
-- **Status:** todo
+- **Status:** done
 
 Add the rows of `test-design.md` to `stops_table`, and show with its trial break
 that a row can fail.
