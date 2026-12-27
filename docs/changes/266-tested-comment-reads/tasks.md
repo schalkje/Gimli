@@ -65,7 +65,7 @@ and POSIX shell with `awk` only, no `set -e`, every exit explicit.
 - **Complexity:** high
 - **Owns:** `scripts/tests/comments_test.sh`, `scripts/tests/fixtures/comments`
 - **Covers:** SKILL-14.1, SKILL-14.2, SKILL-14.3, SKILL-14.4, SKILL-14.5, SKILL-14.6, SKILL-14.7
-- **Status:** todo
+- **Status:** done
 
 Test every case of `test-design.md` with a stub `gh` and recorded answers,
 without network. The rules run everywhere; the field filters run where `jq` is
