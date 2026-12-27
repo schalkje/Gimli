@@ -1687,14 +1687,15 @@ printf '%s\n' 'authorAssociation' 'author_association' 'lastEditedAt' '/reaction
   'commits,comments --jq' 'gh pr view <pr> --comments' > "$T/own.str"
 cat "$T/own.str" >> "$T/s-own/merge/SKILL.md"
 own_case 1 "$T/s-own" "$T/s-own.out" || _o=1
-stops_counts 6 10 || _o=1
+stops_counts 7 10 || _o=1
 {
   while IFS= read -r _str; do
     printf 'FAIL text SKILL-14.1: merge/SKILL.md reads with "%s"\n' "$_str"
   done < "$T/own.str"
   for _s in review plan build test evidence assess; do own_ok "$_s"; done
-} > "$T/own.want"
-cmp -s "$T/own.want" "$T/s-own.out" || _o=1
+  echo "$OWN_MORE"
+} | LC_ALL=C sort > "$T/own.want"
+LC_ALL=C sort "$T/s-own.out" | cmp -s "$T/own.want" - || _o=1
 verdict "text SKILL-14.1" "each of the ten own reads in a skill is rejected with its line" "$_o"
 
 # An own read in another file of the skill's folder.
@@ -1709,9 +1710,9 @@ verdict "text SKILL-14.1" "an own read in another file of a skill's folder is re
 # c: a missing file.
 _o=0
 own_case 1 "$T/s-nofile" "$T/s-own-nofile.out" || _o=1
-stops_counts 6 1 || _o=1
+stops_counts 7 1 || _o=1
 has_lines "$T/s-own-nofile.out" 'FAIL text SKILL-14.1: test/SKILL.md does not exist' || _o=1
-verdict "text SKILL-14.1" "a missing skill file is rejected, the other six pass" "$_o"
+verdict "text SKILL-14.1" "a missing skill file is rejected, the others pass" "$_o"
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
