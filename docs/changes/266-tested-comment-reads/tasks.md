@@ -110,7 +110,7 @@ floor of decisions 5 and 7.
 - **Complexity:** medium
 - **Owns:** `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.6
-- **Status:** todo
+- **Status:** done
 
 Add the strings `test-design.md` lists to the text checks, with a check that no
 skill looks up a record or an objection with a `gh` query of its own.
