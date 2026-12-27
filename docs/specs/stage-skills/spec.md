@@ -340,6 +340,29 @@ when the Test exit criteria hold.
 
 **Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
+#### Scenario SKILL-3.15: CI runs the command in another form
+
+- **GIVEN** a test command that CI does not cover, and a step of a CI job that
+  runs the same tests in another folder, with other arguments or in another
+  wording
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** it runs the command locally, as in SKILL-3.11
+- **AND** its `## Test` comment and its report have a line
+  `` Note: CI seems to run `<command>` in another form: `<the step's command>` in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>. ``
+- **AND** the note blocks nothing
+
+**Verified by:** not yet: a fixture run in the Test stage of #291.
+
+#### Scenario SKILL-3.16: No note without a similar step
+
+- **GIVEN** a project whose CI runs every listed test command literally, or runs
+  nothing like a command it does not cover
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** its `## Test` comment has no line starting
+  `Note: CI seems to run`
+
+**Verified by:** not yet: a fixture run in the Test stage of #291.
+
 ### Requirement SKILL-4: Evidence
 
 `/gimli:evidence` SHALL fill every section of the pull request template except

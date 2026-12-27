@@ -37,7 +37,7 @@ is in the delta.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-3.15, SKILL-3.16
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec.
 
