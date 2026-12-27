@@ -1504,6 +1504,14 @@ stops_counts() {
 }
 
 stops_table > "$T/stops.tbl"
+# The rows of the table: all, the says rows and the never rows. Counted here, so
+# a new row changes no number below; an empty kind fails every case.
+ROWS=$(grep -c '' "$T/stops.tbl")
+SAYS=$(cut -d '|' -f 3 "$T/stops.tbl" | grep -c '^says$')
+NEVER=$(cut -d '|' -f 3 "$T/stops.tbl" | grep -c '^never$')
+if [ "$SAYS" -eq 0 ] || [ "$NEVER" -eq 0 ] || [ $((SAYS + NEVER)) -ne "$ROWS" ]; then
+  ROWS=-1
+fi
 
 # The fixtures s-ok (each file holds its says strings), s-none (each file holds
 # only "# x") and s-stale (s-ok plus each never string), and the lines s-ok
@@ -1533,37 +1541,37 @@ stops_case 0 "$SKILLS_DIR" "$T/stops.real" || _o=1
 cat "$T/stops.real"
 PASS=$((PASS + N_OK))
 FAIL=$((FAIL + N_FAIL))
-stops_counts 100 0 || _o=1
-verdict "text SKILL-12.1" "the real skills folder gives 100 ok lines and no FAIL" "$_o"
+stops_counts "$ROWS" 0 || _o=1
+verdict "text SKILL-12.1" "the real skills folder gives an ok line per row and no FAIL" "$_o"
 
 # b
 _o=0
 stops_case 0 "$T/s-ok" "$T/s-ok.out" || _o=1
-stops_counts 100 0 || _o=1
+stops_counts "$ROWS" 0 || _o=1
 cmp -s "$T/stops.want" "$T/s-ok.out" || _o=1
-verdict "text SKILL-12.1" "a compliant folder gives exactly the 100 ok lines, in table order" "$_o"
+verdict "text SKILL-12.1" "a compliant folder gives exactly one ok line per row, in table order" "$_o"
 
 # c: trial break.
 _o=0
 cp -R "$T/s-ok" "$T/s-break"
 grep -v '^Standing approval: risk:medium' "$T/s-ok/merge/SKILL.md" > "$T/s-break/merge/SKILL.md"
 stops_case 1 "$T/s-break" "$T/s-break.out" || _o=1
-stops_counts 99 1 || _o=1
+stops_counts $((ROWS - 1)) 1 || _o=1
 has_lines "$T/s-break.out" "FAIL text SKILL-8.13: merge/SKILL.md does not say \"Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).\"" || _o=1
 verdict "text SKILL-8.13" "trial break: merge without the standing approval line is rejected" "$_o"
 
 # d
 _o=0
 stops_case 1 "$T/s-none" "$T/s-none.out" || _o=1
-stops_counts 22 78 || _o=1
-[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 78 ] || _o=1
+stops_counts "$NEVER" "$SAYS" || _o=1
+[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq "$SAYS" ] || _o=1
 verdict "text SKILL-12.1" "every says row fails on files that say nothing" "$_o"
 
 # e
 _o=0
 stops_case 1 "$T/s-stale" "$T/s-stale.out" || _o=1
-stops_counts 78 22 || _o=1
-[ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq 22 ] || _o=1
+stops_counts "$SAYS" "$NEVER" || _o=1
+[ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq "$NEVER" ] || _o=1
 verdict "text SKILL-12.1" "every never row fails on files that still say it" "$_o"
 
 # f: CRLF, a string over two lines, code marks and bold.
@@ -1582,7 +1590,7 @@ grep -q '^minutes' "$T/s-form/plan/SKILL.md" || _o=1
 grep -q -F '`risk:low` or `risk:medium`' "$T/s-form/build/SKILL.md" || _o=1
 grep -q -F '**High or Critical**' "$T/s-form/refine/SKILL.md" || _o=1
 stops_case 0 "$T/s-form" "$T/s-form.out" || _o=1
-stops_counts 100 0 || _o=1
+stops_counts "$ROWS" 0 || _o=1
 verdict "text SKILL-12.3" "CRLF, a split string, code marks and bold are accepted" "$_o"
 
 # g
@@ -1590,7 +1598,7 @@ _o=0
 cp -R "$T/s-ok" "$T/s-case"
 sed 's/^Decided without asking$/decided without asking/' "$T/s-ok/_shared/grilling.md" > "$T/s-case/_shared/grilling.md"
 stops_case 1 "$T/s-case" "$T/s-case.out" || _o=1
-stops_counts 99 1 || _o=1
+stops_counts $((ROWS - 1)) 1 || _o=1
 has_lines "$T/s-case.out" 'FAIL text SKILL-12.5: _shared/grilling.md does not say "Decided without asking"' || _o=1
 verdict "text SKILL-12.5" "the match is case-sensitive" "$_o"
 
@@ -1599,7 +1607,8 @@ _o=0
 cp -R "$T/s-ok" "$T/s-nofile"
 rm "$T/s-nofile/test/SKILL.md"
 stops_case 1 "$T/s-nofile" "$T/s-nofile.out" || _o=1
-stops_counts 94 6 || _o=1
+_n=$(grep -c '|test/SKILL.md|' "$T/stops.tbl")
+stops_counts $((ROWS - _n)) "$_n" || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 2 ] || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-14.1: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 4 ] || _o=1
 verdict "text SKILL-3.13" "a missing file gives one line per row" "$_o"
