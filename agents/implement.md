@@ -21,6 +21,9 @@ only when the task needs them; do not survey the repository.
 
 Follow the patterns already in the repository and the architecture principles. Run the checks that exist for what you change, such as a script's syntax check or its test, and report their output; do not write tests that belong to a separate `test-unit` task.
 
+When you write a POSIX shell script or a test in one, first read the section
+"Portability traps" of `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`.
+
 ## Rules
 
 - Change only the files in the task's Owns list. If the task needs another
