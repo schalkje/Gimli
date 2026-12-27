@@ -8,7 +8,7 @@ set -eu
 
 num=0
 for file in "$@"; do
-  if [ -f "$file" ]; then
+  if [ ! -f "$file" ]; then
     echo "fixture_lines.sh: no such file: $file" >&2
     exit 2
   fi
