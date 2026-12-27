@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/291-same-command-in-ci/test-design.md`
 - **Covers:** SKILL-3.15, SKILL-3.16
-- **Status:** todo
+- **Status:** done
 
 Write the text checks as exact rows for `stops_table` in
 `scripts/tests/skills_test.sh`, for the preamble and the Test skill, and the two
