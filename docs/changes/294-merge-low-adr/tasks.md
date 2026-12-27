@@ -22,7 +22,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/294-merge-low-adr/test-design.md`
 - **Covers:** SKILL-8.4, SKILL-8.5
-- **Status:** todo
+- **Status:** done
 
 Write the text checks as exact rows for `stops_table`, `says` and `never`, for
 the Merge and Assess skills, and the fixture runs of the Test stage: at
