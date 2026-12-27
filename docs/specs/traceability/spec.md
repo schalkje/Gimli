@@ -5,7 +5,7 @@ Part of the [Gimli specs](../README.md).
 - **Prefix:** `TRACE`
 - **Implemented by:** [`scripts/trace.sh`](../../../scripts/trace.sh), tested
   by [`scripts/tests/trace_test.sh`](../../../scripts/tests/trace_test.sh).
-- **Decisions:** [ADR 0005](../../adr/0005-traceability.md).
+- **Decisions:** [Gimli's ADR 0005](../../adr/0005-traceability.md).
 
 `scripts/trace.sh` lists every scenario of the [specs](../README.md) with
 whether something shows that it holds: a passing check, a linked piece of

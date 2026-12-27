@@ -28,9 +28,9 @@ flowchart LR
   the owner's, and for `risk:low` and `risk:medium` they do not ask anyone to
   confirm Gimli's own draft
   ([SKILL-12](specs/stage-skills/spec.md#requirement-skill-12-stop-only-for-the-owners-decisions),
-  [ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). The stage
+  [Gimli's ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). The stage
   skills hand on to the next stage's skill
-  ([ADR 0006](adr/0006-stage-skills-hand-on.md)), so the work runs through to
+  ([Gimli's ADR 0006](adr/0006-stage-skills-hand-on.md)), so the work runs through to
   Merge without the owner invoking each stage, and stops where the tier needs
   a human. The [Review stage](#8-review) says which pull requests merge
   without one.
@@ -58,7 +58,7 @@ or risk labels by hand.
 
 The scripts named `scripts/<name>.sh` in this document are the plugin's: a
 skill runs them from `${CLAUDE_PLUGIN_ROOT}/scripts/`, and in Gimli's own
-repository that is `scripts/` ([ADR 0010](adr/0010-gimli-as-a-plugin.md)).
+repository that is `scripts/` ([Gimli's ADR 0010](adr/0010-gimli-as-a-plugin.md)).
 
 ## Parent issues
 
@@ -77,7 +77,7 @@ issue**:
 ## Parallel sessions and worktrees
 
 Sessions on different issues run side by side, so no session may change what
-another session has checked out. The rules ([ADR
+another session has checked out. The rules ([Gimli's ADR
 0008](adr/0008-one-change-one-worktree.md)):
 
 - One issue has one worktree, under `.claude/worktrees/`, with the change's
@@ -87,7 +87,7 @@ another session has checked out. The rules ([ADR
 - While Build runs the streams of a change folder in parallel, the change
   also gets temporary stream worktrees beside its own. They are detached, so
   they hold no branch, and Build removes them when the task ends
-  ([ADR 0009](adr/0009-parallel-streams-in-build.md)).
+  ([Gimli's ADR 0009](adr/0009-parallel-streams-in-build.md)).
 - Never run `git checkout` or `git switch` in a checkout another session may
   use.
 - Branch from `origin/main` after `git fetch origin`, and compare with
@@ -208,7 +208,7 @@ Automated tests are run against the change.
 | | |
 |---|---|
 | Entry | Draft pull request exists with `stage:test`. |
-| Activity | Prove every test command: by CI where CI runs it, and by a local run otherwise ([SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test), [ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). The project's test commands are the ones listed under `## Testing` in its `CLAUDE.md`; CI means every check on the pull request's head commit except the AI review. `scripts/trace.sh`, in CI or locally, runs every test and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. Capture the output in a `## Test` comment on the pull request. Fix failures and return to Build if the fix is non-trivial. A fix is trivial, and made in place, when it touches only files the change already touches and changes no spec, plan, acceptance criterion or test expectation; it is recorded as a `## Build: deviation` comment. Any other fix returns to Build. Two failed attempts at the same check stop the stage. |
+| Activity | Prove every test command: by CI where CI runs it, and by a local run otherwise ([SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test), [Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). The project's test commands are the ones listed under `## Testing` in its `CLAUDE.md`; CI means every check on the pull request's head commit except the AI review. `scripts/trace.sh`, in CI or locally, runs every test and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. Capture the output in a `## Test` comment on the pull request. Fix failures and return to Build if the fix is non-trivial. A fix is trivial, and made in place, when it touches only files the change already touches and changes no spec, plan, acceptance criterion or test expectation; it is recorded as a `## Build: deviation` comment. Any other fix returns to Build. Two failed attempts at the same check stop the stage. |
 | Artifact | Green CI on the pull request, and the `## Test` comment. |
 | Exit | CI is green, or, for a project's setup change only, the project has no CI yet, the full local test output is in the `## Test` comment with a `Setup-change exception:` line, and an open issue to add CI is linked; the exception is used once per repository. Every test command passed, in CI or in a local run. `scripts/trace.sh` exits 0, in CI or locally: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
 | Label | `stage:evidence` |
@@ -267,7 +267,7 @@ The change is reviewed by the path the risk tier requires.
 | | |
 |---|---|
 | Entry | `stage:review`. |
-| Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. CI proves the test commands it runs on such a fix after the push ([ADR 0013](adr/0013-ci-proves-what-ci-runs.md)), so a fix that then fails in CI returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
+| Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. CI proves the test commands it runs on such a fix after the push ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)), so a fix that then fails in CI returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
 | Artifact | A `## AI review` comment resolving every AI review finding, the `Human approval:` comment where the tier requires one, and resolved review threads on the pull request. |
 | Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
 | Label | `stage:merge` |
@@ -288,7 +288,7 @@ that session.
 
 **Standing approval.** Any other `risk:medium` pull request merges on the
 project's rule, not on an instruction
-([ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). `/gimli:merge`
+([Gimli's ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). `/gimli:merge`
 records that in a pull request comment before merging, and never writes a
 `Human approval:` comment for it:
 
@@ -301,7 +301,7 @@ review, a stage note or an approval only when someone with a role in the
 repository wrote it: an owner, member or collaborator. The stages read
 comments with [`comments.sh`](../scripts/README.md#commentssh), which holds
 the exact rules, and judge only what the words mean
-([ADR 0014](adr/0014-scripts-decide-skills-judge.md)).
+([Gimli's ADR 0014](adr/0014-scripts-decide-skills-judge.md)).
 
 **Open objection.** A merge without the owner's instruction, at `risk:low` or
 `risk:medium`, waits while a person's objection is open. A comment or review
@@ -355,7 +355,7 @@ resolve its findings in the `## AI review` comment as well.
 ([SKILL-7](specs/stage-skills/spec.md#requirement-skill-7-review)). It uses
 the workflow's review when it is present, complete and current, and the local
 review otherwise, and it never merges
-([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
+([Gimli's ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
 
 ### 9. Merge
 
@@ -379,8 +379,8 @@ likewise, recording the `Standing approval:` comment first. It merges
 `risk:high`, and a pull request that adds an ADR, only on the owner's
 instruction in an interactive session, recording the `Human approval:`
 comment first, and never merges `risk:critical`
-([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md),
-[ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). When Claude
+([Gimli's ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md),
+[Gimli's ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). When Claude
 Code's permission mode refuses the merge, it waits for the owner
 ([unattended merges in auto mode](installing.md#unattended-merges-in-auto-mode)).
 It never changes the local checkout's branch. After a merge it
@@ -392,7 +392,7 @@ made, it hands on to `/gimli:retro`, which is not a stage (below).
 it. It is not a stage: it has no stage label, and it only checks that the
 issue is closed by a merged pull request. Its rules are in the
 [retro spec](specs/retro/spec.md) and
-[ADR 0011](adr/0011-retro-after-merge.md); the hand-on from Merge is in
+[Gimli's ADR 0011](adr/0011-retro-after-merge.md); the hand-on from Merge is in
 [SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge).
 
 - Unattended, it posts one `## Retro` comment and files nothing. Interactively,
@@ -425,7 +425,7 @@ This document describes the target process. Every stage has a skill, a
 workflow or, for Idea, an issue template; a person can still carry out any
 stage interactively with Claude Code, using `scripts/stage.sh` for
 transitions. The skills hand on to each other
-([ADR 0006](adr/0006-stage-skills-hand-on.md)).
+([Gimli's ADR 0006](adr/0006-stage-skills-hand-on.md)).
 
 | Stage | Implementation |
 |---|---|

@@ -119,7 +119,7 @@ Read the comments, reviews, review threads and reactions that decide what a
 stage may do, and say who wrote each. The stage skills read them with this
 script and judge what it prints
 ([SKILL-14](../docs/specs/stage-skills/spec.md#requirement-skill-14-whose-words-count),
-[ADR 0014](../docs/adr/0014-scripts-decide-skills-judge.md)). It never writes
+[Gimli's ADR 0014](../docs/adr/0014-scripts-decide-skills-judge.md)). It never writes
 to GitHub.
 
 ```sh
@@ -325,7 +325,7 @@ format is in the [spec format](../docs/specs/README.md).
 | 2 | Usage error: not zero or two arguments, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
-why they are so is [ADR 0005](../docs/adr/0005-traceability.md).
+why they are so is [Gimli's ADR 0005](../docs/adr/0005-traceability.md).
 
 ## Tests
 

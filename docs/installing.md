@@ -3,7 +3,7 @@
 Part of the [Gimli documentation](../README.md#documentation).
 
 Gimli is a Claude Code plugin named `gimli`, served by the marketplace `gimli`
-in this repository ([ADR 0010](adr/0010-gimli-as-a-plugin.md)). The plugin
+in this repository ([Gimli's ADR 0010](adr/0010-gimli-as-a-plugin.md)). The plugin
 carries the stage skills (`/gimli:refine` to `/gimli:merge`), the task agents
 and the scripts. A repository that uses Gimli pins a release of it, so
 everyone on the team runs the same version.
@@ -46,7 +46,7 @@ Then add the project's own sections to `CLAUDE.md`, outside the
 
 - `## Testing`: the project's test commands. `/gimli:test` takes CI's result
   for those CI runs and runs the others
-  ([ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). Without it, `/gimli:test`
+  ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). Without it, `/gimli:test`
   stops blocked.
 - `## Conventions`: branch names, commit messages and anything else Plan and
   Build should follow.
@@ -145,7 +145,7 @@ claude --plugin-dir .
 
 This installs nothing and leaves your marketplaces alone, so it works beside a
 repository that uses a release of Gimli
-([ADR 0015](adr/0015-gimli-loads-itself-with-plugin-dir.md)). The flag counts
+([Gimli's ADR 0015](adr/0015-gimli-loads-itself-with-plugin-dir.md)). The flag counts
 for one session: without it, the next session does not load the checkout.
 
 The flag loads the plugin from the folder it names, and an edit there takes
