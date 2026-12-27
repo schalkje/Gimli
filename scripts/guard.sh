@@ -25,7 +25,8 @@ case "$HEADING" in
   *"$NL"*) echo "$PROG: heading must be a single line" >&2; exit 2 ;;
 esac
 # Normalise the heading the way the comment's first line is normalised.
-HEADING=$(printf '%s' "$HEADING" | sed 's/[ \t\r]*$//')
+# Not [ \t\r]: macOS sed reads \t in a bracket as the letter t.
+HEADING=$(printf '%s' "$HEADING" | sed 's/[[:space:]]*$//')
 if [ -z "$HEADING" ]; then
   echo "$PROG: heading must not be empty" >&2
   exit 2

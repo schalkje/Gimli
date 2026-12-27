@@ -338,6 +338,7 @@ sh scripts/tests/tasks_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
+sh scripts/tests/guard_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
@@ -359,6 +360,9 @@ calls, so it needs no network. The stub is not the real `gh`.
 `comments_test.sh` checks `comments.sh` against SKILL-14 with a `gh` stub. Its
 cases for the `--jq` filters need `jq`: without it they are skipped, and they
 run in CI.
+`guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
+whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
+`jq` in the same way.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
 [installation spec](../docs/specs/installation/spec.md) in throwaway
 repositories, with a stub `gh`. It runs its cases side by side, by default
