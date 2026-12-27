@@ -154,3 +154,4 @@ ADDED, MODIFIED and REMOVED.
 | [`220-test-uses-ci`](220-test-uses-ci/design.md) | #220: Test and Review use CI's result for the commands CI runs |
 | [`225-fewer-stops`](225-fewer-stops/design.md) | #225: stop only for decisions that are the owner's |
 | [`266-tested-comment-reads`](266-tested-comment-reads/design.md) | #266: read objections and records with a tested script |
+| [`294-merge-low-adr`](294-merge-low-adr/design.md) | #294: Merge asks the owner about a low-risk pull request with an ADR |

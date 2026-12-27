@@ -85,8 +85,8 @@ The tier is scored on impact, reversibility, uncertainty, size and test coverage
 
 | Tier | Review before merge |
 |---|---|
-| `risk:low` | AI review, green checks and no open objection. A human may review but is not required. |
-| `risk:medium` | AI review, green checks and no open objection. A human may review but is not required. |
+| `risk:low` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
+| `risk:medium` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
 | `risk:high` | AI review plus the owner's explicit instruction to merge; the owner also acknowledges the plan before Build and confirms the evidence. |
 | `risk:critical` | As high, plus a second human approval, which one maintainer cannot give today. |
 
@@ -106,7 +106,7 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟦 | Evidence | `/gimli:evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
 | 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
 | 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
-| 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` and `risk:medium` with no human step, and `risk:high` on the owner's instruction; leaves `risk:critical` to the owner |
+| 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` and `risk:medium` with no human step, and `risk:high` and a pull request that adds an ADR on the owner's instruction; leaves `risk:critical` to the owner |
 | 🟦 | (not a stage) Retro | `/gimli:retro <issue>` skill, run after a merge `/gimli:merge` made: proposes lessons from the change |
 
 The symbols match the diagram colours above.

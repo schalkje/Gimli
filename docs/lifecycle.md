@@ -259,7 +259,7 @@ The change is reviewed by the path the risk tier requires.
 
 | Tier | Review path |
 |---|---|
-| `risk:low` | AI review, green checks and no open objection. A human may review but is not required. |
+| `risk:low` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
 | `risk:medium` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
 | `risk:high` | AI review plus human approval from the owner. The reviewer confirms evidence against acceptance criteria. |
 | `risk:critical` | As high, plus a second human approval. With one maintainer this cannot be met today. |
@@ -272,8 +272,8 @@ The change is reviewed by the path the risk tier requires.
 | Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
 | Label | `stage:merge` |
 
-**Human approval.** For `risk:high` and higher, and for a `risk:medium` pull
-request that adds an ADR, human approval is the
+**Human approval.** For `risk:high` and higher, and for a pull request that
+adds an ADR, human approval is the
 owner's instruction to merge. It is not a GitHub review approval: GitHub never
 counts the author's own approval, and the owner authors every pull request.
 Whoever merges records the instruction in a pull request comment before
@@ -364,7 +364,7 @@ The change is merged and the issue is closed.
 | | |
 |---|---|
 | Entry | `stage:merge`. |
-| Activity | First post the comment the tier needs, `Human approval:` (if Review has not) or `Standing approval:`, as [Review](#8-review) says. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/gimli:merge` merges `risk:low` and `risk:medium` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, so at `risk:low` it is merged by hand and at `risk:medium` on the owner's instruction. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically on GitHub; the change's worktree and local branch are removed as [Parallel sessions and worktrees](#parallel-sessions-and-worktrees) says. |
+| Activity | First post the comment the tier needs, `Human approval:` (if Review has not) or `Standing approval:`, as [Review](#8-review) says. If the pull request adds an ADR whose number `main` has taken since, renumber it as [`adr/README.md`](adr/README.md#numbering) says, which means a return to Build. Squash merge, the only method the repository allows. `/gimli:merge` merges `risk:low` and `risk:medium` pull requests with no human step, except one that adds an ADR: its number is checked against `main` at merge, and it is merged only on the owner's instruction. Then run `scripts/stage.sh <issue> close "Merged in #<pr>"`: it removes the stage label and records the transition whether or not GitHub already closed the issue through a closing keyword. The head branch is deleted automatically on GitHub; the change's worktree and local branch are removed as [Parallel sessions and worktrees](#parallel-sessions-and-worktrees) says. |
 | Artifact | Squash commit on `main`; closed issue. |
 | Exit | Change is on `main`. Issue is closed. |
 | Label | None; the issue is closed. |
@@ -376,9 +376,9 @@ newer than the head commit that names it, green CI and resolved threads. It retu
 request whose ADR number `main` has taken to Build. It merges `risk:low` with
 no question unless it adds an ADR or an objection is open, and `risk:medium`
 likewise, recording the `Standing approval:` comment first. It merges
-`risk:high`, and a `risk:medium` pull request that adds an ADR, only on the
-owner's instruction in an interactive session, recording the
-`Human approval:` comment first, and never merges `risk:critical`
+`risk:high`, and a pull request that adds an ADR, only on the owner's
+instruction in an interactive session, recording the `Human approval:`
+comment first, and never merges `risk:critical`
 ([ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md),
 [ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). When Claude
 Code's permission mode refuses the merge, it waits for the owner

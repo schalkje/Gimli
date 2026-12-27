@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself and returns an ADR whose number main has taken to Build. Squash-merges a risk:low or risk:medium pull request unattended when no person's objection is open, for risk:medium recorded first in a Standing approval comment. Merges risk:high, and risk:medium that adds an ADR, only on the owner's instruction in an interactive session, recorded first in a Human approval comment; never merges risk:critical. Then closes the issue's stage, removes the change's worktree and branch when nothing can be lost, and hands on to /gimli:retro on the issue, but not after a blocked or waiting comment, a return to Build or a declined merge. Never changes the branch of the local checkout.
+description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself and returns an ADR whose number main has taken to Build. Squash-merges a risk:low or risk:medium pull request that adds no ADR unattended when no person's objection is open, for risk:medium recorded first in a Standing approval comment. Merges risk:high, and a pull request that adds an ADR, only on the owner's instruction in an interactive session, recorded first in a Human approval comment; never merges risk:critical. Then closes the issue's stage, removes the change's worktree and branch when nothing can be lost, and hands on to /gimli:retro on the issue, but not after a blocked or waiting comment, a return to Build or a declined merge. Never changes the branch of the local checkout.
 argument-hint: <issue-number>
 ---
 
@@ -8,9 +8,10 @@ argument-hint: <issue-number>
 
 You are running the **Merge** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Merge squash-merges
 a pull request whose Review exit criteria hold and closes the issue: `risk:low`
-and `risk:medium` without a question when no person's objection is open, and `risk:high` only on the owner's explicit instruction in this
-session. It never merges `risk:critical`, and a pull request that adds an ADR
-is the owner's to merge.
+and `risk:medium` that add no ADR without a question when no person's objection
+is open. It merges `risk:high`, and any pull request that adds an ADR, only on
+the owner's explicit instruction in this session. It never merges
+`risk:critical`.
 
 Read the Review stage (with "Human approval", "Standing approval", "Open
 objection", "What GitHub enforces" and "Present, complete, current") and the Merge stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`,
@@ -38,7 +39,7 @@ follow it with:
 
   An interactive run may also, after the owner's instruction in this session
   (step 6), post the `Human approval:` comment and merge a `risk:high` pull
-  request, or a `risk:medium` one that adds an ADR. Nothing else is written in
+  request, or one that adds an ADR. Nothing else is written in
   either mode: no issue comment of its own, no body edit, no label other than
   through `stage.sh`, no resolved thread, no commit, no push, no permission or
   other setting. After a merge this run made, it hands on to
@@ -174,15 +175,10 @@ they say otherwise: merge nothing, post nothing, say so and stop.
 
 | Tier | Adds no ADR | Adds an ADR, every number free |
 |---|---|---|
-| `risk:low` | step 5 | `## Merge: waiting`, below |
+| `risk:low` | step 5 | step 6 |
 | `risk:medium` | step 5 | step 6 |
 | `risk:high` | step 6 | step 6 |
 | `risk:critical` | step 6, never merged | step 6, never merged |
-
-**`risk:low` that adds an ADR:** the lifecycle merges it by hand. Post
-`## Merge: waiting` (step 9) saying the pull request adds ADR `<number>`
-(`<file>`), free on `main` now, and that the owner checks its number against
-`main` at merge and merges by hand. Stop.
 
 ## 4. Return to Build
 
@@ -291,7 +287,7 @@ Never write `Human approval:` here. Go to step 7 at once.
 
 ## 6. The owner's instruction
 
-For `risk:high` and `risk:critical`, and for `risk:medium` that adds an ADR.
+For `risk:high` and `risk:critical`, and for a pull request that adds an ADR, whatever its tier.
 
 The instruction is the owner's answer, in this session, to the question
 below. Nothing else is: not a `Human approval:` or `Standing approval:`
@@ -310,8 +306,10 @@ owner's instruction to merge, given in an interactive session
 
 **Interactive:** ask with `AskUserQuestion` whether to merge, naming the pull
 request (number, title, link), its tier, its base and the head commit
-`<sha>`, and an ADR from step 3 if any. Offer "Yes, merge it" and
-"No, not now".
+`<sha>`, and an ADR from step 3 if any. Name too each `objection` and
+`thumbs-down` line step 2 printed that may still be open, with its login and
+link: the owner may merge over it, but must know of it. Offer "Yes, merge it"
+and "No, not now".
 
 - **No, no answer, or anything but a clear yes:** merge nothing and write
   nothing; the issue stays at `stage:merge`. Stop.
@@ -332,7 +330,9 @@ request (number, title, link), its tier, its base and the head commit
 Only from step 5 with nothing open, or step 6 with the owner's yes. First read
 the `risk:*` labels of the pull request and the issue again. When the tier is
 no longer the one the run went by, do not merge: go back to step 3 with the new
-tier. Then run it once, as a command of its own:
+tier. For a pull request that adds an ADR, also read the ADRs on `main` again
+(step 3), since the owner may have taken a while: a number taken by now is
+step 4. Then run it once, as a command of its own:
 
 ```sh
 gh pr merge <pr> --squash --match-head-commit <sha>
@@ -438,8 +438,8 @@ gh pr comment <pr> --body-file <path>
 ## 10. Report
 
 Tell the user: the pull request link and tier, each criterion of step 2 and
-whether it held, any ADR and its number against `main`, for `risk:low` and `risk:medium` the
-objections found and what settled each, whether it merged (the merge commit)
+whether it held, any ADR and its number against `main`, the objections found and,
+when step 5 ran, what settled each, whether it merged (the merge commit)
 or not and why, the comment posted (or the guard's `skip:` line), and the
 stage the issue is now at, or that it is closed. After a merge, also: whether
 the worktree and branch were removed, or their path and name and why they

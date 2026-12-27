@@ -606,15 +606,15 @@ merge.
 ### Requirement SKILL-8: Merge
 
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
-unattended for `risk:low` and `risk:medium` when no person's objection is
-open, recording the standing approval first for `risk:medium`, and only on the
-owner's explicit instruction in the session for `risk:high`, recording that
-instruction before it merges. It SHALL never merge `risk:critical`, and SHALL
-leave a pull request that adds an ADR to the owner. It SHALL close the issue's
-stage. After a merge it made, it SHALL remove the change's worktree and branch
-when nothing can be lost, and start `/gimli:retro <issue>`. It SHALL never
-change the branch of the local checkout. A user's instruction in the session
-not to merge SHALL hold at every tier.
+unattended for `risk:low` and `risk:medium` when it adds no ADR and no
+person's objection is open, recording the standing approval first for
+`risk:medium`, and only on the owner's explicit instruction in the session for
+`risk:high` and for a pull request that adds an ADR, recording that
+instruction before it merges. It SHALL never merge `risk:critical`. It SHALL
+close the issue's stage. After a merge it made, it SHALL remove the change's
+worktree and branch when nothing can be lost, and start `/gimli:retro <issue>`.
+It SHALL never change the branch of the local checkout. A user's instruction in
+the session not to merge SHALL hold at every tier.
 
 #### Scenario SKILL-8.1: Low risk merges unattended
 
@@ -627,16 +627,6 @@ not to merge SHALL hold at every tier.
 
 **Verified by:** [fixture PR #105](https://github.com/schalkje/Gimli/pull/105) and [PR #107](https://github.com/schalkje/Gimli/pull/107): `risk:low` merged into `fixture/base-76` with no question, pinned to the head, and the issue closed; [PR #260](https://github.com/schalkje/Gimli/pull/260): the same once its objections were settled, with no approval comment (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
-#### Scenario SKILL-8.2: An ADR waits for the owner
-
-- **GIVEN** a `risk:low` pull request that adds an ADR whose number `main`
-  has not taken
-- **WHEN** `/gimli:merge <issue>` runs
-- **THEN** it does not merge and posts `## Merge: waiting` saying the ADR's
-  number is checked against `main` at merge by the owner
-
-**Verified by:** [fixture PR #117](https://github.com/schalkje/Gimli/pull/117#issuecomment-7458756268): `## Merge: waiting` for ADR 0099, free on `main`.
-
 #### Scenario SKILL-8.3: An ADR number taken on main
 
 - **GIVEN** a pull request that adds an ADR whose number `main` has taken
@@ -648,29 +638,30 @@ not to merge SHALL hold at every tier.
 
 **Verified by:** [fixture #118](https://github.com/schalkje/Gimli/issues/118#issuecomment-7458754554): `Returned from Merge: ADR 0006 is taken on main; renumber it.` and a hand-on to `/build 118`.
 
-#### Scenario SKILL-8.4: High, or an ADR at medium, interactive
+#### Scenario SKILL-8.4: High, or an ADR at low or medium, interactive
 
 - **GIVEN** a pull request that meets the Review exit criteria and is labelled
-  `risk:high`, or is labelled `risk:medium` and adds an ADR, in an interactive
-  session
+  `risk:high`, or is labelled `risk:low` or `risk:medium` and adds an ADR
+  whose number `main` has not taken, in an interactive session
 - **WHEN** `/gimli:merge <issue>` runs
-- **THEN** it asks the owner whether to merge
+- **THEN** it asks the owner whether to merge, naming each comment and
+  thumbs-down of a person that may still object
 - **AND** on the owner's instruction it posts
   `Human approval: <owner> instructed the merge on <date>.`, then
   squash-merges and closes the stage
 - **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
-**Verified by:** not yet: needs the owner's answer; verify at the merge of #225, which adds ADR 0012.
+**Verified by:** interactive runs of #294 at `risk:low` with an ADR: on [fixture PR #298](https://github.com/schalkje/Gimli/pull/298#issuecomment-8129015596) the question named an open request, and on the owner's yes the `Human approval:` comment came before the merge; on [PR #299](https://github.com/schalkje/Gimli/pull/299) the owner answered no and nothing was merged or written (record in `docs/changes/294-merge-low-adr/fixtures.md`).
 
-#### Scenario SKILL-8.5: High, or an ADR at medium, non-interactive
+#### Scenario SKILL-8.5: High, or an ADR at low or medium, non-interactive
 
-- **GIVEN** a pull request labelled `risk:high`, or labelled `risk:medium`
-  that adds an ADR
+- **GIVEN** a pull request labelled `risk:high`, or labelled `risk:low` or
+  `risk:medium` that adds an ADR whose number `main` has not taken
 - **WHEN** `/gimli:merge <issue>` runs in `claude -p`
 - **THEN** it posts `## Merge: waiting` saying the owner's instruction is
   needed, merges nothing, and the issue stays at `stage:merge`
 
-**Verified by:** [fixture PR #243](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095451852) (`risk:high` on the issue, then [`risk:critical`](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095538423)) and [PR #247](https://github.com/schalkje/Gimli/pull/247#issuecomment-8095452492) (`risk:medium`, adds an ADR): `## Merge: waiting`, nothing merged, still `stage:merge` (record in `docs/changes/225-fewer-stops/fixtures.md`).
+**Verified by:** [fixture PR #243](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095451852) (`risk:high` on the issue, then [`risk:critical`](https://github.com/schalkje/Gimli/pull/243#issuecomment-8095538423)) and [PR #247](https://github.com/schalkje/Gimli/pull/247#issuecomment-8095452492) (`risk:medium`, adds an ADR): `## Merge: waiting`, nothing merged, still `stage:merge` (record in `docs/changes/225-fewer-stops/fixtures.md`). At `risk:low` with an ADR: the same on [PR #299](https://github.com/schalkje/Gimli/pull/299#issuecomment-8128886940) (record in `docs/changes/294-merge-low-adr/fixtures.md`).
 
 #### Scenario SKILL-8.6: Review not complete
 
@@ -710,11 +701,11 @@ not to merge SHALL hold at every tier.
 
 #### Scenario SKILL-8.10: An objection stops an unattended merge
 
-- **GIVEN** a `risk:low` or `risk:medium` pull request that meets the Review
-  exit criteria, and a person's comment on it or its issue, made since the move
-  to Plan, that objects, asks for a change or asks a question and that nothing
-  later settles, or a person's thumbs-down on the plan, the issue or the pull
-  request
+- **GIVEN** a `risk:low` or `risk:medium` pull request that adds no ADR and
+  meets the Review exit criteria, and a person's comment on it or its issue,
+  made since the move to Plan, that objects, asks for a change or asks a
+  question and that nothing later settles, or a person's thumbs-down on the
+  plan, the issue or the pull request
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it merges nothing and posts `## Merge: waiting` naming each
 
@@ -1068,4 +1059,5 @@ decide who wrote each and which a rule settles; the skill judges the rest.
 
 ## Retired scenario IDs
 
-None.
+- SKILL-8.2: a `risk:low` pull request that adds an ADR now follows SKILL-8.4
+  and SKILL-8.5, as one at `risk:medium` does.
