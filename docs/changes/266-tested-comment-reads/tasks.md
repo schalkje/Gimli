@@ -123,7 +123,7 @@ skill looks up a record or an objection with a `gh` query of its own.
 - **Complexity:** medium
 - **Owns:** `docs/adr/0014-scripts-decide-skills-judge.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/architecture/README.md`, `scripts/README.md`, `README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write ADR 0014 and update the documents under "Where it lands".
 

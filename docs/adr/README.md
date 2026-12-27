@@ -75,5 +75,6 @@ status line.
 | [0009](0009-parallel-streams-in-build.md) | Build runs streams in parallel in detached stream worktrees, and escalates failed tasks | Accepted |
 | [0010](0010-gimli-as-a-plugin.md) | Gimli as a Claude Code plugin: the repository root is the plugin, released as git tags | Accepted |
 | [0011](0011-retro-after-merge.md) | Retro after Merge: lessons proposed unattended, filed on confirmation, triaged upstream as candidates | Accepted; point 4 superseded by [0012](0012-stop-only-for-the-owners-decisions.md) for a lesson its own author filed |
-| [0012](0012-stop-only-for-the-owners-decisions.md) | Stop only for the owner's decisions: no confirmation of Gimli's own drafts for low and medium risk, and unattended merge for medium risk on a standing approval | Accepted |
+| [0012](0012-stop-only-for-the-owners-decisions.md) | Stop only for the owner's decisions: no confirmation of Gimli's own drafts for low and medium risk, and unattended merge for medium risk on a standing approval | Accepted; point 5 superseded by [0014](0014-scripts-decide-skills-judge.md) for a comment by someone without a role |
 | [0013](0013-ci-proves-what-ci-runs.md) | CI proves what CI runs: a test command CI clearly ran on the head commit is not run locally | Accepted |
+| [0014](0014-scripts-decide-skills-judge.md) | Scripts decide what a rule can decide about GitHub's records, skills judge the rest | Accepted |

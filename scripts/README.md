@@ -111,6 +111,97 @@ A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
 
+## comments.sh
+
+Read the comments, reviews, review threads and reactions that decide what a
+stage may do, and say who wrote each. The stage skills read them with this
+script and judge what it prints
+([SKILL-14](../docs/specs/stage-skills/spec.md#requirement-skill-14-whose-words-count),
+[ADR 0014](../docs/adr/0014-scripts-decide-skills-judge.md)). It never writes
+to GitHub.
+
+```sh
+scripts/comments.sh newest 5 "## Plan"    # the newest record with that first line
+scripts/comments.sh all 5 "Stage:"        # every such record, oldest first
+scripts/comments.sh acknowledged 5        # who acknowledged the newest plan
+scripts/comments.sh objections 5 6        # issue 5, pull request 6
+scripts/comments.sh show <id>             # one comment, reply or review in full
+```
+
+`newest` and `all` take an issue or a pull request and read its comments. A
+first line ending in `:` matches every first line that starts with it
+(`Stage:`, `Standing approval:`, `## Plan:`); any other matches only the whole
+first line, so `## Plan` is not `## Plan: draft`. `<id>` is the `id` the
+script prints.
+
+**Who counts.** An author has a **role** when GitHub calls them `OWNER`,
+`MEMBER` or `COLLABORATOR`. For someone who reacted or resolved a thread
+GitHub gives only a login, so the script asks whether it is a collaborator.
+Each text is then of one kind, the first that fits:
+
+| Kind | Rule |
+|---|---|
+| `bot` | GitHub marks the author as a bot. A bot's text is never a record and never objects. |
+| `record` | The author has a role, and the first line is one the skills and scripts write. |
+| `person` | Everything else, also an outsider's `## Plan`. |
+
+The first lines of a record are listed in `comments.sh`: the headings in
+`HEADINGS`, and the `Stage:`, `Risk:`, `Human approval:` and
+`Standing approval:` lines in `is_record()`. A skill or script that writes a
+new first line adds it there; until then its comment is read as a person's.
+The whole line must match, with its case; only trailing whitespace is ignored.
+
+**What it prints.** One line per item: a word and a JSON object, except
+`complete`.
+
+| Line | From | Means |
+|---|---|---|
+| `record` | `newest`, `all` | A record. `all` ends with `complete`, also when it found none. |
+| `acknowledged` | `acknowledged` | One acknowledgement: who, when, by a reaction or a comment, and the comment's text. |
+| `objection` | `objections` | A person's comment, reply or review that no rule settles, in full. |
+| `thumbs-down` | `objections` | A person's thumbs-down on the newest plan, the issue or the pull request. |
+| `later` | `objections` | A text newer than the oldest `objection`, which may settle one: its first 200 characters, with `"cut":true` when there is more. |
+| `thread` | `objections` | An unresolved review thread: its ID, path, line and who started it. |
+| `text` | `show` | The comment, reply or review, in full. |
+| `complete` | `all`, `objections` | Always last. |
+
+A `later` line with `cut` true is not the whole text: read it with `show`
+before judging it.
+
+**Acknowledgements.** `acknowledged` looks at the newest `## Plan` record on
+the issue. By someone with a role, at or after the plan was posted or last
+edited, it prints each reaction on it other than thumbs-down and confused, and
+each comment of kind `person` on the issue. It cannot tell "go ahead" from
+"wait": [`/gimli:plan`](../skills/plan/SKILL.md) does not count a comment that
+objects, asks for a change or asks a question.
+
+**What the script settles by itself.** A person's text is an `objection`
+unless one of these holds. Whether any other text objects or is settled is for
+the skill to judge, and in doubt it is open.
+
+- It was last edited, or posted if never edited, before the issue's move to
+  Plan: the first `Stage:` record on the issue that moves to `plan`.
+- It is a dismissed review.
+- It is a review, and the same login approved after it was last edited.
+- It is a review without text that asks for no change (commented, approved or
+  pending), such as GitHub makes for every reply in a thread.
+- It opened a review thread, was never edited, and its author or someone with
+  a role resolved the thread. Later replies in the thread are judged on their
+  own.
+
+**A failed read never looks like an empty list.** Every page is read before
+anything is printed. A failed call, an incomplete page, more than 100 replies
+in one thread, or more than 100 thumbs-downs on the newest plan, the issue or
+the pull request is exit 3, which names what could not be read. A caller
+takes a result only from exit status 0.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Done |
+| 1 | `newest` or `acknowledged` found nothing; nothing on standard output |
+| 2 | Usage error, among them a first line that no record can have; `gh` is not called |
+| 3 | A read failed or was incomplete, or `lib.sh` is not next to the script; nothing on standard output |
+
 ## route.sh
 
 Print the agent, model and effort for a task of a change folder, from its
@@ -237,6 +328,7 @@ sh scripts/tests/tasks_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
+sh scripts/tests/comments_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
 ```
@@ -254,6 +346,9 @@ under `skills/`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.
+`comments_test.sh` checks `comments.sh` against SKILL-14 with a `gh` stub. Its
+cases for the `--jq` filters need `jq`: without it they are skipped, and they
+run in CI.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
 [installation spec](../docs/specs/installation/spec.md) in throwaway
 repositories, with a stub `gh`. It runs its cases side by side, by default
@@ -356,7 +451,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `comments.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the
