@@ -126,6 +126,35 @@ A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
 
+## conflicts.sh
+
+Say whether the branch of this worktree conflicts with its base branch. What a
+stage does with the answer is in
+[`skills/_shared/preamble.md`](../skills/_shared/preamble.md), section 9.
+
+```sh
+scripts/conflicts.sh main   # a branch name on origin, without "origin/"
+```
+
+Run it in the change's worktree. It fetches `origin/<base>` and merges it with
+`HEAD` in memory with `git merge-tree`, so it changes no file, index entry or
+ref but `origin/<base>`. It calls no `gh`.
+
+With a conflict it prints one line:
+`the pull request conflicts with <base> in <file>, <file>.` For each ADR the
+branch adds whose number the base has with another file name, the same line goes
+on with `ADR number <nnnn> is taken on <base> by <path>.` A taken number
+without a conflict is not reported. So that the line can go into a
+double-quoted shell argument, the characters such an argument reads, the
+at-sign and control characters are printed as `?` in file names.
+
+| Exit | Meaning |
+|---|---|
+| 0 | No conflict; nothing printed |
+| 1 | A conflict; the line is on standard output |
+| 2 | Usage error: not exactly one argument, or one that is empty or starts with `-` |
+| 3 | git failed, for example the fetch, or git has no `merge-tree --write-tree` (2.38 or later), or `lib.sh` is not next to the script; the reason is on standard error |
+
 ## outdated.sh
 
 Say that this session's Gimli plugin is behind Gimli's `main`. The shared
@@ -372,6 +401,7 @@ sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/guard_test.sh
+sh scripts/tests/conflicts_test.sh
 sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/setup_test.sh
@@ -398,6 +428,8 @@ run in CI.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
 whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
+`conflicts_test.sh` checks [`conflicts.sh`](#conflictssh) on scratch
+repositories with a remote on disk.
 `outdated_test.sh` checks [`outdated.sh`](#outdatedsh) on scratch repositories
 with a remote on disk.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
@@ -506,7 +538,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `comments.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

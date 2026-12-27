@@ -116,7 +116,7 @@ deviation. Add the rows of `test-design.md` to `stops_table`.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `scripts/README.md`, `docs/architecture/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In the lifecycle, the entry of Test, Evidence and Review: a pull request that
 conflicts with its base goes back to Build first, with the files in the note. In
