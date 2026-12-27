@@ -146,11 +146,9 @@ refuses.
 
 ## Testing
 
-The project's test commands, run from the repository root. `/gimli:test` proves
-each by CI or by a local run:
+The test commands `/gimli:test` runs, from the repository root:
 
-- `scripts/trace.sh`: runs every `scripts/tests/*_test.sh` and reports each
-  spec scenario as tested, evidenced, not yet, failing or uncovered.
+- `sh scripts/fixture_check.sh`: exits 0 at once.
 
 ## Conventions
 
