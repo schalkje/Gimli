@@ -114,8 +114,8 @@ arguments, 3 a read failed or was incomplete. On 3 it prints no result.
 
 - **The script misses an objection.** It leaves out only what the rules
   above settle, and each has a test for the case just outside it.
-- **Recorded answers differ from GitHub's.** They are recorded from this
-  repository, and the fixture runs read live ones.
+- **Recorded answers differ from GitHub's.** They are written by hand in
+  the shape of the queries, and the fixture runs read live ones.
 - **An outsider's text is tested with recorded answers only,** unless a second
   account is available. The evidence says so.
 - **Two `jq` versions:** `gh` has its own, and the tests use the installed one.

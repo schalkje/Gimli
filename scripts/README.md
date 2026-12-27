@@ -90,11 +90,13 @@ The rule looks only at the most recent comment on the issue:
 1. No comments: post.
 2. Its first line, with trailing whitespace and carriage return removed, is
    not exactly the heading: post.
-3. It is headed by the heading but was edited after it was posted
+3. It is headed by the heading but its author is not an owner, member or
+   collaborator of the repository, so no skill wrote it: post.
+4. It is headed by the heading but was edited after it was posted
    (`includesCreatedEdit`), meaning someone answered in place: post.
-4. The issue body last changed (`lastEditedAt`, or `createdAt` if the body was
+5. The issue body last changed (`lastEditedAt`, or `createdAt` if the body was
    never edited) after that comment was posted: post.
-5. Otherwise: skip. Equal timestamps count as not after, so the guard errs
+6. Otherwise: skip. Equal timestamps count as not after, so the guard errs
    towards not posting a duplicate.
 
 Timestamps are compared as ISO 8601 UTC strings inside `gh`'s `--jq`, so no
