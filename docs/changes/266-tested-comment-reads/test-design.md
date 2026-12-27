@@ -191,8 +191,8 @@ role, and `created` at or after the plan's At: an edited plan is another text.
   same mark cannot release the plan to Build. After the acknowledgements, each
   `THUMBS_DOWN`, whatever its time, prints
   `thumbs-down {"on":"plan","login":"owen","created":"...","url":"<plan url>"}`,
-  and Plan does not take the plan as acknowledged while one is there. With no
-  acknowledgement the exit is 1 as before.
+  and Plan does not take the plan as acknowledged while one is there. With only
+  those the exit is 0 too.
 - A **comment** on the issue of kind `person`, read after the plan.
 
 The script cannot tell "go ahead" from "wait, not like this". It prints the
@@ -427,6 +427,7 @@ Implemented by: T4.
 | c | edge | Only bots and records | `complete` |
 | d | edge | `m0` mia 11; `m1` owen `## Build: deviation` created 10, edited 12; `m2` the same created 11 | Objections m0 and m1, the latter with `"kind":"record"` as in e; no `later`: an older answer edited since, and one of the same second, settle nothing |
 | e | edge | The move to Plan at 08; by someone with a role a `## Plan` edited at 20, a `## Merge: waiting` edited at 30, a `## Test` never edited, and a `## Refine: proposals` edited at 07 | The first two as `objection` with `"kind":"record"` |
+| f | normal | `show` of a `## Merge: waiting` edited at 30, whose history GitHub has | `text`, then `original {"id":"w2","body":"## Merge: waiting"}` |
 
 ### SKILL-14.5: Someone with a role resolves a thread
 
@@ -471,7 +472,7 @@ Implemented by: T4. `p2` is owen's `## Plan` at 10 on #7.
 |---|---|---|---|
 | a | failure | `THUMBS_UP` by mia (404) and by `null`; after it `ok` by mia, `Risk: none → high` by owen, a comment by claude | 1, `nobody with a role acknowledged https://x/p2`; log `comments 7`, `reactions p2`, `role mia` |
 | b | normal | `THUMBS_UP` by mona at 12 (204), `Go ahead` by owen at 11 | The reaction, then the comment with its body |
-| c | edge | By owen, with no lookup: `THUMBS_DOWN` and `CONFUSED`; and in a second run `HEART`, `HOORAY`, `ROCKET`, `LAUGH`, `EYES` | 1; then five lines |
+| c | edge | By owen, with no lookup: `THUMBS_DOWN` and `CONFUSED`; `CONFUSED` alone; and `HEART`, `HOORAY`, `ROCKET`, `LAUGH`, `EYES` | One `thumbs-down`, exit 0; 1; five lines |
 | d | edge | Comments by owen: `a` at 09; `b` at 10 read before p2; `c` at 10 read after it; `d` at 09, edited 12 | Only c |
 | e | edge | p2 edited at 13; `HEART` by owen at 12; `Go` by owen at 13 | Only the comment |
 | f | edge | An older `p1` by owen, and a newer `p3` by mia, both `## Plan` | `reactions p2` is asked, no other |
@@ -521,7 +522,7 @@ asks, withdraws, answers, or names a change that did what was asked.
 
 ## Text checks (T7)
 
-Rows 54 to 92 of the table in
+Rows 54 to 94 of the table in
 [#225's test design](../225-fewer-stops/test-design.md#the-strings-t3-to-t6-write-to-this-table),
 with its matching. T5 and T6 also keep rows 1 to 53. `C` stands for
 `scripts/comments.sh"`, with the quote that ends the path.
@@ -567,11 +568,13 @@ with its matching. T5 and T6 also keep rows 1 to 53. `C` stands for
 | 90 | SKILL-14.1 | assess | says | `C newest <pr> "## Test"` |
 | 91 | SKILL-14.7 | plan | says | `draft a superseding plan as above, which makes the change asked for` |
 | 92 | SKILL-14.4 | merge | says | `a skill's own comment that somebody edited later` |
+| 93 | SKILL-14.4 | merge | says | `Judge only what the edit added or changed` |
+| 94 | SKILL-14.4 | build | says | `take only what differs from its original line as a person's words` |
 
 Row 79 is Build's read of the pull request when an issue comes back.
 
-The table now has 75 `says` and 17 `never` rows. The cases of #225 change to
-(ok, FAIL): a, b and f 92, 0; c 91, 1; d 17, 75; e 75, 17; g 91, 1; h 86, 6 (two
+The table now has 77 `says` and 17 `never` rows. The cases of #225 change to
+(ok, FAIL): a, b and f 94, 0; c 93, 1; d 17, 77; e 77, 17; g 93, 1; h 88, 6 (two
 SKILL-3.13, four SKILL-14.1); i as it was. Case c removes only the line starting
 `Standing approval: risk:medium`, since row 56 holds those words too. The
 fixture folders need an `evidence` folder.

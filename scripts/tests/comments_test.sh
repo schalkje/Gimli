@@ -789,6 +789,14 @@ check "text SKILL-14.6" "b: show of a review prints its state" 0 "" s:r1:person
 { row o10 mia 11 'Do it differently' num=null type=reply; page one null; } > "$D/one_o10"
 run show o10
 check "text SKILL-14.6" "b: show of a reply" 0 "" s:o10:person
+{
+  row w2 owen 12 '## Merge: waiting' num=null edited=30 body='## Merge: waiting\n\nDo not merge this'
+  printf '"original"\t"w2"\t"## Merge: waiting"\n'
+  page one null
+} > "$D/one_w2"
+run show w2
+check SKILL-14.4 "f: show of an edited record prints its original text too" 0 "" s:w2:record \
+  'original {"id":"w2","body":"## Merge: waiting"}'
 
 reset
 BIG=abcdefghij
@@ -840,7 +848,14 @@ $(plan_p2)
 ROWS
 run acknowledged 7
 LOG="comments 7,reactions p2"
-check SKILL-14.7 "c: a thumbs-down and a confused face do not acknowledge" 1 "$NOBODY"
+check SKILL-14.7 "c: a thumbs-down alone is printed, and acknowledges nothing" 0 "" \
+  'thumbs-down {"on":"plan","login":"owen","created":"2026-12-20T10:11:00Z","url":"https://x/p2"}'
+
+ack reaction e2 owen CONFUSED 11 <<ROWS
+$(plan_p2)
+ROWS
+run acknowledged 7
+check SKILL-14.7 "c: a confused face alone is nothing" 1 "$NOBODY"
 
 r_c2() { for c in HEART HOORAY ROCKET LAUGH EYES; do reaction "e$c" owen "$c" 11; done; }
 ack r_c2 <<ROWS
@@ -1027,6 +1042,15 @@ filters() {
   run show e3
   rows SKILL-14.2 "filters f: a review" one_e3 < "$T/want.rows"
   output SKILL-14.2 "filters f: show of a review" s:e3:bot
+  pages one_e5 one-edited.json
+  {
+    row e5 owen 05 '## Test' num=null edited=07 body='## Test\n\nwait'
+    printf '"original"\t"e5"\t"## Test"\n'
+    page one null
+  } > "$T/want.rows"
+  run show e5
+  rows SKILL-14.4 "filters f: an edited comment and its first version" one_e5 < "$T/want.rows"
+  output SKILL-14.4 "filters f: show of an edited comment" s:e5:record 'original {"id":"e5","body":"## Test"}'
   reset
   pages one_e4 one-issue.json
   run show e4

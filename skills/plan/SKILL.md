@@ -50,9 +50,9 @@ Classify the most recent comments from this skill:
   supersedes, so `/gimli:build` still recognises the plan. If the plan's tier is
   low or medium, step 5's transition failed after the plan was posted: run
   that transition and hand on as step 5 says, without re-planning. Otherwise
-  look for the acknowledgement (below), and when there is none, do not
-  re-plan: say the plan is waiting for a human to acknowledge it, start
-  nothing, and stop.
+  read the acknowledgement (below). It has three outcomes: held back,
+  acknowledged, or neither. With neither, do not re-plan: say the plan is
+  waiting for a human to acknowledge it, start nothing, and stop.
 
   **The acknowledgement** of the newest plan is read with:
 
@@ -62,15 +62,14 @@ Classify the most recent comments from this skill:
 
   It prints one `acknowledged` line per acknowledgement by someone with a
   role, reactions first, then one `thumbs-down` line per thumbs-down by such a
-  person that stands on the plan. Exit 1: there is none. Any other status but 0 is a
+  person that stands on the plan. Exit 1: there are no lines, so neither. Any other status but 0 is a
   failed read: say so and stop. Judge the `body` of each comment: one that
   objects, asks for a change or asks a question is no acknowledgement. A line
-  with `"by":"reaction"` always is one. The plan is not acknowledged while a
-  `thumbs-down` line is there, or while such a comment is not settled by a
-  later one, whoever else acknowledged it.
-  With no line left, there is none.
+  with `"by":"reaction"` always is one.
 
-  **Held back by such a comment or thumbs-down.** Name it. Non-interactive:
+  **Held back,** which goes before acknowledged: a `thumbs-down` line is there,
+  or such a comment is not settled by a later one, whoever else acknowledged
+  the plan. Name it. Non-interactive:
   start nothing and stop. Interactive: draft a superseding plan as above, which
   makes the change asked for or answers the question, and go on with step 1.
   When nothing says what to change, as with only a thumbs-down, ask the user

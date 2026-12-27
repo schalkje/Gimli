@@ -1029,7 +1029,7 @@ decide who wrote each and which a rule settles; the skill judges the rest.
 - **WHEN** `comments.sh objections <issue> <pr>` runs
 - **THEN** neither is printed as an `objection`
 - **AND** such a comment edited after it was posted is printed as one, with the
-  kind `record`
+  kind `record`, and `comments.sh show <id>` prints its original text too
 
 #### Scenario SKILL-14.5: Someone with a role resolves a thread
 
@@ -1062,7 +1062,7 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   asks for a change or asks a question
 - **AND** a thumbs-down on the plan by one of them is printed too, and the plan
   is not acknowledged while it or such a comment stands, whoever else
-  acknowledged it
+  acknowledged it, also when nobody did
 - **AND** an interactive `/gimli:plan <issue>` then drafts a superseding plan
   that answers it
 

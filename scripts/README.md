@@ -165,6 +165,7 @@ The whole line must match, with its case; only trailing whitespace is ignored.
 | `later` | `objections` | A text newer than the oldest `objection`, which may settle one: its first 200 characters, with `"cut":true` when there is more. |
 | `thread` | `objections` | An unresolved review thread: its ID, path, line and who started it. |
 | `text` | `show` | The comment, reply or review, in full. |
+| `original` | `show` | After `text`, when it was edited and GitHub still has the history: its text as first posted. What differs was added or changed later. |
 | `complete` | `all`, `objections` | Always last. |
 
 A `later` line with `cut` true is not the whole text: read it with `show`
@@ -177,7 +178,8 @@ each comment of kind `person` on the issue. It cannot tell "go ahead" from
 "wait": [`/gimli:plan`](../skills/plan/SKILL.md) does not count a comment that
 objects, asks for a change or asks a question. After them it prints each
 thumbs-down by someone with a role; the plan is not acknowledged while one
-stands. Exit 1 means that nobody acknowledged it, thumbs-down or not.
+stands. With only thumbs-downs it prints those. Exit 1 means that there is
+neither.
 
 **What the script settles by itself.** A person's text, or an edited record, is
 an `objection` unless one of these holds. Whether any other text objects or is settled is for
@@ -206,7 +208,7 @@ takes a result only from exit status 0.
 | Exit | Meaning |
 |---|---|
 | 0 | Done |
-| 1 | `newest` or `acknowledged` found nothing; nothing on standard output |
+| 1 | `newest` or `acknowledged` found nothing, for the latter no thumbs-down either; nothing on standard output |
 | 2 | Usage error, among them a first line that no record can have; `gh` is not called |
 | 3 | A read failed or was incomplete, or `lib.sh` is not next to the script; nothing on standard output |
 

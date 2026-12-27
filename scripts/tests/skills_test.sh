@@ -1278,6 +1278,8 @@ SKILL-14.7|plan/SKILL.md|says|scripts/comments.sh" acknowledged <n>
 SKILL-14.7|plan/SKILL.md|says|objects, asks for a change or asks a question is no acknowledgement
 SKILL-14.7|plan/SKILL.md|says|draft a superseding plan as above, which makes the change asked for
 SKILL-14.4|merge/SKILL.md|says|a skill's own comment that somebody edited later
+SKILL-14.4|merge/SKILL.md|says|Judge only what the edit added or changed
+SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
@@ -1421,36 +1423,36 @@ stops_case 0 "$SKILLS_DIR" "$T/stops.real" || _o=1
 cat "$T/stops.real"
 PASS=$((PASS + N_OK))
 FAIL=$((FAIL + N_FAIL))
-stops_counts 92 0 || _o=1
-verdict "text SKILL-12.1" "the real skills folder gives 92 ok lines and no FAIL" "$_o"
+stops_counts 94 0 || _o=1
+verdict "text SKILL-12.1" "the real skills folder gives 94 ok lines and no FAIL" "$_o"
 
 # b
 _o=0
 stops_case 0 "$T/s-ok" "$T/s-ok.out" || _o=1
-stops_counts 92 0 || _o=1
+stops_counts 94 0 || _o=1
 cmp -s "$T/stops.want" "$T/s-ok.out" || _o=1
-verdict "text SKILL-12.1" "a compliant folder gives exactly the 92 ok lines, in table order" "$_o"
+verdict "text SKILL-12.1" "a compliant folder gives exactly the 94 ok lines, in table order" "$_o"
 
 # c: trial break.
 _o=0
 cp -R "$T/s-ok" "$T/s-break"
 grep -v '^Standing approval: risk:medium' "$T/s-ok/merge/SKILL.md" > "$T/s-break/merge/SKILL.md"
 stops_case 1 "$T/s-break" "$T/s-break.out" || _o=1
-stops_counts 91 1 || _o=1
+stops_counts 93 1 || _o=1
 has_lines "$T/s-break.out" "FAIL text SKILL-8.13: merge/SKILL.md does not say \"Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).\"" || _o=1
 verdict "text SKILL-8.13" "trial break: merge without the standing approval line is rejected" "$_o"
 
 # d
 _o=0
 stops_case 1 "$T/s-none" "$T/s-none.out" || _o=1
-stops_counts 17 75 || _o=1
-[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 75 ] || _o=1
+stops_counts 17 77 || _o=1
+[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 77 ] || _o=1
 verdict "text SKILL-12.1" "every says row fails on files that say nothing" "$_o"
 
 # e
 _o=0
 stops_case 1 "$T/s-stale" "$T/s-stale.out" || _o=1
-stops_counts 75 17 || _o=1
+stops_counts 77 17 || _o=1
 [ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq 17 ] || _o=1
 verdict "text SKILL-12.1" "every never row fails on files that still say it" "$_o"
 
@@ -1469,7 +1471,7 @@ grep -q '^minutes' "$T/s-form/plan/SKILL.md" || _o=1
 grep -q -F '`risk:low` or `risk:medium`' "$T/s-form/build/SKILL.md" || _o=1
 grep -q -F '**High or Critical**' "$T/s-form/refine/SKILL.md" || _o=1
 stops_case 0 "$T/s-form" "$T/s-form.out" || _o=1
-stops_counts 92 0 || _o=1
+stops_counts 94 0 || _o=1
 verdict "text SKILL-12.3" "CRLF, a split string, code marks and bold are accepted" "$_o"
 
 # g
@@ -1477,7 +1479,7 @@ _o=0
 cp -R "$T/s-ok" "$T/s-case"
 sed 's/^Decided without asking$/decided without asking/' "$T/s-ok/_shared/grilling.md" > "$T/s-case/_shared/grilling.md"
 stops_case 1 "$T/s-case" "$T/s-case.out" || _o=1
-stops_counts 91 1 || _o=1
+stops_counts 93 1 || _o=1
 has_lines "$T/s-case.out" 'FAIL text SKILL-12.5: _shared/grilling.md does not say "Decided without asking"' || _o=1
 verdict "text SKILL-12.5" "the match is case-sensitive" "$_o"
 
@@ -1486,7 +1488,7 @@ _o=0
 cp -R "$T/s-ok" "$T/s-nofile"
 rm "$T/s-nofile/test/SKILL.md"
 stops_case 1 "$T/s-nofile" "$T/s-nofile.out" || _o=1
-stops_counts 86 6 || _o=1
+stops_counts 88 6 || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 2 ] || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-14.1: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 4 ] || _o=1
 verdict "text SKILL-3.13" "a missing file gives one line per row" "$_o"

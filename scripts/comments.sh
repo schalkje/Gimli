@@ -56,7 +56,9 @@ QUERY_COMMENTS="query comments$Q_PAGED issueOrPullRequest(number:\$n) { ... on I
 QUERY_REVIEWS="query reviews$Q_PAGED pullRequest(number:\$n) { number reviews(first:100 after:\$endCursor) { $Q_PAGE nodes { $Q_TEXT state submittedAt } } } } }"
 QUERY_THREADS="query threads$Q_PAGED pullRequest(number:\$n) { number reviewThreads(first:100 after:\$endCursor) { $Q_PAGE nodes { id path line isResolved resolvedBy { login } comments(first:100) { pageInfo { hasNextPage } nodes { $Q_TEXT publishedAt } } } } } } }"
 QUERY_REACTIONS="query reactions(\$id:ID! \$endCursor:String) { node(id:\$id) { ... on IssueComment { reactions(first:100 after:\$endCursor) { $Q_PAGE nodes { id content createdAt user { login } } } } } }"
-QUERY_ONE="query one(\$id:ID!) { node(id:\$id) { __typename ... on IssueComment { $Q_TEXT } ... on PullRequestReviewComment { $Q_TEXT publishedAt } ... on PullRequestReview { $Q_TEXT state submittedAt } } }"
+# The oldest entry of the edit history holds the whole text as first posted.
+Q_FIRST='versions: userContentEdits(last:1) { nodes { diff } }'
+QUERY_ONE="query one(\$id:ID!) { node(id:\$id) { __typename ... on IssueComment { $Q_TEXT $Q_FIRST } ... on PullRequestReviewComment { $Q_TEXT publishedAt $Q_FIRST } ... on PullRequestReview { $Q_TEXT state submittedAt $Q_FIRST } } }"
 
 # A review and its replies can wait as a draft: what counts is when they became
 # visible, submittedAt and publishedAt, not when they were written.
@@ -102,6 +104,7 @@ FILTER_ONE="$JQ_ROWS"'
    elif .__typename == "PullRequestReviewComment" then text(null; "reply"; .publishedAt // .createdAt; null; null)
    elif .__typename == "PullRequestReview" then text(null; "review"; .submittedAt // .createdAt; .state; null)
    else empty end),
+(.data.node | select(.lastEditedAt != null) | .id as $id | .versions.nodes[0].diff // empty | ["original", $id, .] | row),
 (["page", "one", null, false] | row)'
 
 # --- The rules --------------------------------------------------------------
@@ -229,7 +232,7 @@ function acknowledged(   i, plan, since, r, found, lines, against, no) {
       found++
     }
   for (i = 1; i <= against; i++) print "thumbs-down " no[i]
-  return found ? 9 : 10
+  return found || against ? 9 : 10
 }
 
 # Is a list cut off that must be whole? Prints which.
@@ -320,6 +323,7 @@ function verdict(   i, plan) {
   if (mode == "show") {
     if (texts != 1) return 11
     put("text", 1, "null", "null", "false", body[1])
+    if (original != "") print "original {\"id\":" id[1] ",\"body\":" original "}"
     return 9
   }
   if (mode == "newest" || mode == "plan") {
@@ -345,6 +349,7 @@ BEGIN {
   fill("close|parent", stage_end)
   size["\"text\""] = 16; size["\"thread\""] = 8; size["\"down\""] = 7
   size["\"more\""] = 4; size["\"reaction\""] = 5; size["\"page\""] = 4
+  size["\"original\""] = 3
 }
 
 $1 == "want" { want = $2; next }
@@ -382,6 +387,7 @@ $1 == "\"text\"" {
     opens[i] = slot[$11]
   }
 }
+$1 == "\"original\"" { original = $3 }
 $1 == "\"thread\"" {
   t = ++threads
   slot[$3] = t; t_id[t] = $3; t_path[t] = $4; t_line[t] = $5
