@@ -28,8 +28,8 @@
 # nothing is committed; 2 usage; 3 git failed and nothing is committed; 4 the
 # branch moved during the commit, or the commit was made but its parent or branch
 # is not the recorded one or the record could not be written, as standard error
-# says; 5 origin could not be fetched in three tries and nothing is
-# committed, so the call can be run again. A signal during the commit does not
+# says; 5 origin could not be fetched, or the index was locked, in three tries,
+# and nothing is committed, so the call can be run again. A signal during the commit does not
 # stop the script: it reports what became of the commit.
 # See scripts/README.md; the rule is ROUTE-3.2 in
 # docs/specs/task-routing/spec.md.
@@ -154,6 +154,24 @@ fetch() {
   exit 5
 }
 
+# attempt <command>: up to three tries while another git process has the index
+# locked, as an editor does for a moment. Its errors are in $T/err.
+attempt() {
+  for _try in 1 2 3; do
+    if "$@" 2> "$T/err"; then return 0; fi
+    grep -qF index.lock "$T/err" || return 1
+    [ "$_try" -eq 3 ] || sleep 2
+  done
+  return 1
+}
+# failed <what>: end after a failed attempt; nothing is committed.
+failed() {
+  cat "$T/err" >&2
+  grep -qF index.lock "$T/err" || broken "$1"
+  say "$1: the index is locked; nothing committed"
+  exit 5
+}
+
 # undo: tasks.md and its index entry as they were, or, when the branch moved,
 # as its new commit has them.
 undo() {
@@ -185,7 +203,15 @@ check_refs() {
 
 # --- What goes in. ---
 
-git diff --quiet HEAD -- "$TASKS" || refuse "$TASKS has changes of its own already"
+_rc=0
+git diff --quiet HEAD -- "$TASKS" 2> "$T/err" || _rc=$?
+case $_rc in
+  0) ;;
+  1) refuse "$TASKS has changes of its own already" ;;
+  *) cat "$T/err" >&2; say "git cannot compare $TASKS; is it a file of this worktree?"; exit 2 ;;
+esac
+# An index entry that a call before this one could not take back.
+git diff --cached --quiet -- "$TASKS" || attempt git reset -q -- "$TASKS" || failed "cannot unstage $TASKS"
 : > "$T/want"
 for _p in "$@"; do
   [ "$_p" != "$TASKS" ] || { say "$TASKS is no path of the task; the script adds it"; exit 2; }
@@ -200,7 +226,7 @@ for _p in "$@"; do
   # A deletion that is staged already is in neither the tree nor the index.
   # A link counts also when its target is not there.
   if [ -e "$_p" ] || [ -L "$_p" ] || [ -n "$(git --literal-pathspecs ls-files -- "$_p")" ]; then
-    git --literal-pathspecs add -A -- "$_p" 2> "$T/err" || { cat "$T/err" >&2; broken "cannot stage $_p"; }
+    attempt git --literal-pathspecs add -A -- "$_p" || failed "cannot stage $_p"
   fi
 done
 staged > "$T/staged"
@@ -221,7 +247,7 @@ for _id in $IDS; do
     /^```/ { fence = !fence; print; next }
     fence { print; next }
     /^##[#]? / { in_task = (index($0, "### " id ":") == 1) }
-    in_task && /^- \*\*Status:\*\* / {
+    in_task && /^- \*\*Status:\*\*/ {
       cr = /\r$/ ? "\r" : ""
       n++
       $0 = "- **Status:** " status cr
@@ -245,16 +271,25 @@ if ! { cat "$T/tasks" > "$TASKS"; } 2> "$T/err"; then
   undo
   broken "cannot write $TASKS"
 fi
-if ! git --literal-pathspecs add -- "$TASKS" 2> "$T/err"; then
+if ! attempt git --literal-pathspecs add -- "$TASKS"; then
+  undo
+  failed "cannot stage $TASKS"
+fi
+if attempt git commit -q -F "$T/message" >&2; then
+  cat "$T/err" >&2
+elif [ "$(git rev-parse HEAD)" = "$HEAD" ]; then
+  undo
+  failed "git commit failed"
+elif [ "$(git rev-parse -q --verify HEAD^)" = "$HEAD" ] && [ "$(git log -1 --format=%s)" = "$SUBJECT" ]; then
+  # git fails also after it made the commit, for example when it cannot write
+  # the index or is stopped in a hook that runs afterwards.
+  cat "$T/err" >&2
+  say "git reported an error, but the commit was made"
+else
   cat "$T/err" >&2
   undo
-  broken "cannot stage $TASKS"
-fi
-if ! git commit -q -F "$T/message" >&2; then
-  undo
-  _c=$(git rev-parse HEAD)
-  [ "$_c" = "$HEAD" ] || { say "git commit failed, but $BRANCH moved to $_c during it"; exit 4; }
-  broken "git commit failed"
+  say "git commit failed, but $BRANCH moved to $(git rev-parse HEAD) during it"
+  exit 4
 fi
 
 NEW=$(git rev-parse HEAD)

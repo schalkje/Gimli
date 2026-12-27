@@ -314,7 +314,40 @@ case_lock() {
   git -C "$T/seed" push -q "$T/origin.git" main:refs/heads/elsewhere
   both
   rm -f "$_lock"
-  refused "an index that is locked when tasks.md is staged" 3 'cannot stage docs/tasks.md'
+  refused "an index that is locked when tasks.md is staged" 5 'cannot stage docs/tasks.md: the index is locked'
+}
+case_unlock() {
+  _lock=$(git rev-parse --git-path index.lock)
+  : > "$_lock"
+  { sleep 1; rm -f "$_lock"; } &
+  both
+  wait
+  [ "$RC" -eq 0 ]
+  report "an index that is locked for a moment" $?
+}
+case_late() {
+  # The commit is made, and then git is stopped in the hook that runs after it.
+  printf '#!/bin/sh\nkill -KILL "$PPID"\n' > "$T/main/.git/hooks/post-commit"
+  chmod +x "$T/main/.git/hooks/post-commit"
+  both
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ] && [ "$(git rev-parse HEAD^)" = "$START" ] &&
+    grep -qx "head $(git rev-parse HEAD)" "$T/record"
+  report "an error of git after the commit was made" $?
+}
+case_outside() {
+  cp "$TASKS" "$T/elsewhere.md"
+  sh "$SCRIPT" --record "$T/record" --tasks "$T/elsewhere.md" --issue 7 --task T1 --status done \
+    --subject S --routed r -- a.txt "docs/new file.md" > "$T/out" 2> "$T/err"
+  RC=$?
+  refused "a tasks.md outside the worktree" 2 'is it a file of this worktree'
+}
+case_tight() {
+  sed 's/^- \*\*Status:\*\* todo/- **Status:**todo/' "$TOP/base.md" > "$TASKS"
+  git add "$TASKS"; git commit -q -m tight
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  both
+  [ "$RC" -eq 0 ] && grep -qx -- '- \*\*Status:\*\* done' "$TASKS"
+  report "a Status line without a space, which tasks.sh accepts" $?
 }
 case_fetch() {
   mv "$T/origin.git" "$T/gone.git"
@@ -337,7 +370,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (
