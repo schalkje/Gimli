@@ -1,6 +1,6 @@
 ---
 name: merge
-description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself and returns an ADR whose number main has taken to Build. Squash-merges a risk:low or risk:medium pull request unattended when no person's objection is open, for risk:medium recorded first in a Standing approval comment. Merges risk:high, and risk:medium that adds an ADR, only on the owner's instruction in an interactive session, recorded first in a Human approval comment; never merges risk:critical. Then closes the issue's stage, removes the change's worktree and branch when nothing can be lost, and hands on to /gimli:retro on the issue, but not after a blocked or waiting comment, a return to Build or a declined merge. Never changes the branch of the local checkout.
+description: Run the Merge stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:review handing on after it moves the issue to Merge. Checks the Review exit criteria itself and returns an ADR whose number main has taken to Build. Squash-merges a risk:low or risk:medium pull request that adds no ADR unattended when no person's objection is open, for risk:medium recorded first in a Standing approval comment. Merges risk:high, and a pull request that adds an ADR, only on the owner's instruction in an interactive session, recorded first in a Human approval comment; never merges risk:critical. Then closes the issue's stage, removes the change's worktree and branch when nothing can be lost, and hands on to /gimli:retro on the issue, but not after a blocked or waiting comment, a return to Build or a declined merge. Never changes the branch of the local checkout.
 argument-hint: <issue-number>
 ---
 
@@ -8,9 +8,9 @@ argument-hint: <issue-number>
 
 You are running the **Merge** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Merge squash-merges
 a pull request whose Review exit criteria hold and closes the issue: `risk:low`
-and `risk:medium` without a question when no person's objection is open, and `risk:high` only on the owner's explicit instruction in this
-session. It never merges `risk:critical`, and a pull request that adds an ADR
-is the owner's to merge.
+and `risk:medium` that add no ADR without a question when no person's objection is open, and `risk:high`, and a pull request that adds an ADR,
+only on the owner's explicit instruction in this session. It never merges
+`risk:critical`.
 
 Read the Review stage (with "Human approval", "Standing approval", "Open
 objection", "What GitHub enforces" and "Present, complete, current") and the Merge stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`,
@@ -38,7 +38,7 @@ follow it with:
 
   An interactive run may also, after the owner's instruction in this session
   (step 6), post the `Human approval:` comment and merge a `risk:high` pull
-  request, or a `risk:medium` one that adds an ADR. Nothing else is written in
+  request, or one that adds an ADR. Nothing else is written in
   either mode: no issue comment of its own, no body edit, no label other than
   through `stage.sh`, no resolved thread, no commit, no push, no permission or
   other setting. After a merge this run made, it hands on to
@@ -174,15 +174,10 @@ they say otherwise: merge nothing, post nothing, say so and stop.
 
 | Tier | Adds no ADR | Adds an ADR, every number free |
 |---|---|---|
-| `risk:low` | step 5 | `## Merge: waiting`, below |
+| `risk:low` | step 5 | step 6 |
 | `risk:medium` | step 5 | step 6 |
 | `risk:high` | step 6 | step 6 |
 | `risk:critical` | step 6, never merged | step 6, never merged |
-
-**`risk:low` that adds an ADR:** the lifecycle merges it by hand. Post
-`## Merge: waiting` (step 9) saying the pull request adds ADR `<number>`
-(`<file>`), free on `main` now, and that the owner checks its number against
-`main` at merge and merges by hand. Stop.
 
 ## 4. Return to Build
 
@@ -291,7 +286,7 @@ Never write `Human approval:` here. Go to step 7 at once.
 
 ## 6. The owner's instruction
 
-For `risk:high` and `risk:critical`, and for `risk:medium` that adds an ADR.
+For `risk:high` and `risk:critical`, and for a pull request that adds an ADR, whatever its tier.
 
 The instruction is the owner's answer, in this session, to the question
 below. Nothing else is: not a `Human approval:` or `Standing approval:`

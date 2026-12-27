@@ -51,7 +51,7 @@ existing evidence in the `Verified by` lines and say what is not yet shown at
 - **Complexity:** medium
 - **Owns:** `skills/merge/SKILL.md`, `skills/assess/SKILL.md`
 - **Covers:** SKILL-8.4, SKILL-8.5
-- **Status:** todo
+- **Status:** done
 
 In Merge, send `risk:low` with an ADR to step 6 in the table of step 3, remove
 its paragraph, and state the one rule in the description, the introduction, the

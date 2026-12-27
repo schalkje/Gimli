@@ -204,7 +204,7 @@ required; for `risk:medium` none either, if every check is green and no
 objection is open, and Merge records a `Standing approval:` comment. For
 `risk:high`, `risk:critical` and a pull request that adds an ADR the owner is
 needed: the owner's instruction to merge, recorded as a `Human approval:`
-comment (a `risk:low` one with an ADR is merged by hand). For `risk:high` the
+comment. For `risk:high` the
 owner also confirms the evidence against the acceptance criteria, and
 `risk:critical` needs a second human approval, which one maintainer cannot
 give today.
