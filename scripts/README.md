@@ -6,6 +6,19 @@ Small, deterministic helpers for running the lifecycle in `docs/lifecycle.md`.
 They use the `gh` CLI and POSIX shell only, so they run from Claude Code's
 Bash tool on Windows (Git Bash), macOS, and Linux.
 
+## Portability traps
+
+What works on one machine and fails on another. Each of these made a script or
+test of Gimli fail; add one only when it has. They hold for any POSIX shell
+script.
+
+| Trap | Seen on | Instead |
+|---|---|---|
+| `mkdir` as a lock: it can succeed for two processes that make the same folder at the same moment | Ubuntu 26.04, whose `mkdir` is from uutils | Let the shell create a file that must not exist yet: `(set -C; : > "$lock") 2> /dev/null`, as `claim` in `setup_test.sh` does |
+| A `case` pattern without a leading `(` inside `$( )`: a syntax error | macOS, whose `sh` is bash 3.2 | Write `(pattern)` |
+| Comparing the output of `wc` or `od` as text: the numbers have other spaces around them | macOS | Compare as a number (`-eq`), or remove the spaces with `tr -d ' '` |
+| `\t` or `\r` in a `sed` bracket, such as `[ \t]`: it means the letter | macOS | `[[:space:]]`, or a variable that holds the character |
+
 ## stage.sh
 
 Move an issue between lifecycle stages. Keeps exactly one `stage:*` label on
