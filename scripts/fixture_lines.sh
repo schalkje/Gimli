@@ -14,6 +14,6 @@ for file in "$@"; do
   fi
   count=$(grep -c . "$file" || true)
   echo "$file: $count"
-  num=$count
+  num=$((num + count))
 done
 echo "total: $num"
