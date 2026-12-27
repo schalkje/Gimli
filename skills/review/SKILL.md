@@ -91,6 +91,8 @@ and go to the report (SKILL-1.8).
   is not empty): say what is uncommitted and stop.
 - In the worktree, `git rev-parse HEAD` must equal `headRefOid`; if not, say
   so and stop.
+- Follow section 9, "A pull request that conflicts", of `../_shared/preamble.md`
+  with `<base>`; the stage is `review`.
 
 ## 2. Does the workflow's review count?
 

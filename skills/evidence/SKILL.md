@@ -31,7 +31,8 @@ follow it with:
     duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Evidence: blocked"`,
     with the pull request's number;
   - `gh pr ready <pr>`;
-  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess`.
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess` and
+    `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build` (a conflict, section 1).
 
   Nothing else is written in either mode: no issue body edit, no issue
   comment, no label other than the stage move, no other comment heading.
@@ -64,6 +65,8 @@ and go to the report (SKILL-1.8).
   is not empty): say what is uncommitted and stop.
 - In the worktree, `git rev-parse HEAD` must equal the pull request's
   `headRefOid`; if not, say so and stop.
+- Follow section 9, "A pull request that conflicts", of `../_shared/preamble.md`
+  with `<base>`; the stage is `evidence`.
 
 ## 2. Inputs
 

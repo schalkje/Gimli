@@ -87,6 +87,8 @@ and go to the report (SKILL-1.8).
   `### Tests` table; step 6 counts attempts from the other three.
 - Every `AC<n>` needs a row in the Tests table. One without: post
   `## Test: blocked` naming each such `AC<n>` (step 8) and stop.
+- Follow section 9, "A pull request that conflicts", of `../_shared/preamble.md`
+  with `<base>`; the stage is `test`.
 
 ## 2. The test commands
 

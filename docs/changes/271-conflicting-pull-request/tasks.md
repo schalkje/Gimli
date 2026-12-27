@@ -90,7 +90,7 @@ the scenarios are about the skills.
 - **Complexity:** medium
 - **Owns:** `skills/_shared/preamble.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`, `skills/review/SKILL.md`, `skills/build/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-3.14, SKILL-4.5, SKILL-7.13
-- **Status:** todo
+- **Status:** done
 
 Add section 9, "A pull request that conflicts", to the preamble: run
 `"${CLAUDE_PLUGIN_ROOT}/scripts/conflicts.sh" <base>` in the worktree. Exit 0: go

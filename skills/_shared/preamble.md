@@ -15,7 +15,8 @@ specific to one repository.
 
 Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
 applies when the skill cites it, with the branch it needs. Section 7, "Test
-commands and CI", also applies only when the skill cites it.
+commands and CI", also applies only when the skill cites it, as does section 9,
+"A pull request that conflicts".
 
 ## 1. Arguments
 
@@ -275,3 +276,34 @@ for it usually opens the next gap. So its fix restates the rule as a whole:
 4. Search the skills, the documents and the scripts for other places where the
    same rule stands. Change them in the same push, or let them refer to one
    place.
+
+## 9. A pull request that conflicts
+
+A pull request that conflicts with its base goes back to Build before the stage
+does its own work. The skill gives the pull request's base branch, `<base>`,
+and its own stage, `<stage>`: `test`, `evidence` or `review`. Run in the
+change's worktree:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/conflicts.sh" <base>
+```
+
+- **Exit 0:** no conflict; go on. A pull request that is only behind its base
+  is not returned.
+- **Exit 1:** write nothing else, and return the issue to Build with the line
+  it printed as it is:
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Conflict: <the line it printed> Found in <stage>."
+  ```
+
+  If it posted the `Stage: <stage> → build` comment, hand on: invoke the Skill
+  tool with skill `gimli:build` and arguments `<n>`, the number alone. If
+  `stage.sh` fails, say so and stop, with no hand-on. Either way the skill does
+  nothing further but its report.
+- **Any other status:** say what it printed and go on, because `/gimli:merge`
+  checks again.
+
+The note starts with `Conflict:` because another change caused this: it is
+no attempt on a check and no return for a finding, so neither the bound of Test
+nor that of Review counts it.
