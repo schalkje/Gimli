@@ -207,7 +207,9 @@ record "No findings." for a review that did not run.
 **dismissed** with the reason. The rest are **important** (a bug, a security
 problem, a broken project rule or document, an acceptance criterion not met)
 or **nits** (wording, style or formatting with no effect on behaviour or on
-what a document says). Then, in this order:
+what a document says). Mark a finding that is a **gap in an earlier fix**, as
+section 8, "A second finding in the same text", of `../_shared/preamble.md`
+defines it, with the commit of that fix. Then, in this order:
 
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.
@@ -238,6 +240,10 @@ file (`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in
 place. A finding's fix is judged whole: if any part of it is not in place,
 none of it is, and nothing of it is committed. When unsure, it is not in
 place.
+
+On a second finding in the same text, do not add an exception: restate the
+rule as a whole, as section 8 of `../_shared/preamble.md` says. When that
+touches a file the change does not, the fix is not in place.
 
 Commit each fix with an imperative message, `Refs #<n>`, and the session's
 attribution lines.
@@ -308,7 +314,8 @@ Also from the review: <finding, file:line>; <finding, file:line>.
 Fixed in Review: <finding> in <sha>."
 ```
 
-`<finding>` names the file; `<why>` says in words why it is not in place,
+`<finding>` names the file and, for a gap in an earlier fix,
+`(gap in the fix <sha>)`; `<why>` says in words why it is not in place,
 for example that the fix changes a test's expectation, a workflow, a spec or
 an acceptance criterion, or touches a file the change does not. Leave out a
 line that would be empty. Post no `## AI review`.
@@ -431,7 +438,8 @@ Post on the pull request a comment whose first line is `## AI review`:
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
   digits), `dismissed: <reason>`, `moved to #<m>` or, for a person's question,
-  `answered: <answer>`; or the single line
+  `answered: <answer>`. A gap in an earlier fix ends with
+  `(gap in the fix <sha>)`. Or the single line
   `No findings.` In a review with no findings no other line uses the words
   fixed, dismissed or moved;
 - the Documentation check: the section matches the diff, and any bullet this

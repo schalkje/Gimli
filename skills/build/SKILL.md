@@ -163,6 +163,11 @@ deviation list.
 A change planned as a comment, without a change folder, is not routed: you
 implement its Steps yourself, as before (ROUTE-4).
 
+When the return note of Review names a second finding in the same text, or a
+finding is about text that the fix of an earlier review finding changed, do not
+add an exception: restate the rule as a whole, as section 8, "A second finding
+in the same text", of `../_shared/preamble.md` says.
+
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
 section "Processes" of `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.

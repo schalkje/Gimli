@@ -1379,6 +1379,11 @@ SKILL-14.7|plan/SKILL.md|says|objects, asks for a change or asks a question is n
 SKILL-14.7|plan/SKILL.md|says|draft a superseding plan as above, which makes the change asked for
 SKILL-14.4|merge/SKILL.md|says|a skill's own comment that somebody edited later
 SKILL-14.4|merge/SKILL.md|says|Judge only what the edit added or changed
+restate|_shared/preamble.md|says|## 8. A second finding in the same text
+restate|_shared/preamble.md|says|Before the push, go through the list again and name for each finding
+restate|review/SKILL.md|says|On a second finding in the same text, do not add an exception: restate the rule as a whole
+restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
+restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
