@@ -37,7 +37,7 @@ Give the exact expected comment lines, stage and merge state of each.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-8.4, SKILL-8.5
-- **Status:** todo
+- **Status:** done
 
 Apply the delta, and list SKILL-8.2 under Retired scenario IDs. Keep the
 existing evidence in the `Verified by` lines and say what is not yet shown at
