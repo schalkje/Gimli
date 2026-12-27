@@ -243,8 +243,10 @@ after both the objection's `created` and its `edited`:
   keeps the objection.
 
 For an `objection` line with `kind` `record`, run `show` (below) with its `id`:
-the `original` line is the text as the skill posted it. Judge only what the
-edit added or changed. Without an `original` line, judge all of it.
+the `original` line is the text as first posted, normally by the skill. Judge
+only what the edit added or changed. Judge all of it without an `original` line,
+or when the original itself holds a person's words, such as a request not to
+merge written by hand under that heading. In doubt whose they are, a person's.
 
 Two lines by `ghost`, a deleted account, are never the same person. A text
 with a `thread` settles only what was said in that thread. A `later` line with
