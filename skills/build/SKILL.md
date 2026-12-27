@@ -170,8 +170,9 @@ gap in the fix of an earlier review finding, do not add an exception:
 restate the rule as a whole, as section 8, "A second finding in the same text",
 of `../_shared/preamble.md` says. Make that fix yourself, also with a change
 folder, before you start a task: commit it on its own and record it as a
-deviation. A `todo` task that has no work left after it gets status `done` in that
-commit; every other task keeps its status.
+deviation. For this fix the rule on re-entry above does not hold: a task that is
+not `done` and has no work left after it gets status `done` in that commit, and
+every other task keeps its status.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
