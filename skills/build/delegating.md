@@ -243,7 +243,9 @@ For each task it names:
    record; if the removal fails, for
    example on a locked file, keep the path for the report (step 6 of `SKILL.md`); a later
    task of that stream gets a free path as step 1 says. Choose the tasks
-   again.
+   again. When an agent reported other places of a rule it restated (section 8 of
+   the preamble), first let the running tasks finish, change those places, commit
+   them and set the record's `head` line to that commit.
 
 **Retry, escalation and deferral (ROUTE-8).** Returning a task, here or in
 step 5, is a new Agent call as in step 4, in the background when other tasks

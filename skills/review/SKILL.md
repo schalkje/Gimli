@@ -209,10 +209,9 @@ problem, a broken project rule or document, an acceptance criterion not met)
 or **nits** (wording, style or formatting with no effect on behaviour or on
 what a document says). Mark a finding that is a **gap in an earlier fix**, as
 section 8, "A second finding in the same text", of `../_shared/preamble.md`
-defines it, with the commit of that fix; the earlier findings are in the
-`Stage:` notes and in what `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`
-prints, read before the first round's findings are judged, and for a follow-up
-issue also on the pull request it names. Then, in this order:
+defines it, with the commit of that fix; read the
+earlier findings, with the two commands of its step 2, before you judge the first
+round's. Then, in this order:
 
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.

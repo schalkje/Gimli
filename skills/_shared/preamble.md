@@ -274,14 +274,19 @@ rule as a whole:
    stands. Merged change folders, ADRs and vendored files are records: leave
    them out, and leave them as they are.
 2. List what the rule must do: every case that one of those places already has
-   right, and every finding on the rule so far that was not dismissed, from this
-   run, all `Returned from Review:` notes and all `## AI review` comments, those
-   of the pull request a follow-up issue came from included.
+   right, and every finding on the rule so far that was not dismissed. Those of
+   earlier runs are in what these print, for this change, and for a follow-up
+   issue also for the pull request it names and the issue that one closes:
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the notes that
+   start with `Returned from Review:`, and
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. Any exit
+   status but 0 is a failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the
    text in every place, by the new text or by a reference to the one place that
    has it.
 4. Before the push, go through the list again and name for each entry the
    words or the line that answer it. One without an answer: back to 3.
 
-A task's agent does this within the files it owns and reports the other places;
-Build changes those itself.
+A task's agent gets the list from Build, does this within the files it owns and
+reports the other places. Build changes those itself once no task is running,
+before it starts another, in a commit of its own that it records as a deviation.

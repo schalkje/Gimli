@@ -1403,7 +1403,8 @@ restate|_shared/preamble.md|says|Before the push, go through the list again and 
 restate|review/SKILL.md|says|For a gap in an earlier fix, do not add an exception: restate the rule as a whole
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
 restate|review/SKILL.md|says|The findings that a Returned from Review: note since the last ## AI review names are listed too
-restate|review/SKILL.md|says|scripts/comments.sh" all <pr> "## AI review"
+restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
+restate|review/SKILL.md|says|with the two commands of its step 2, before you judge the first round's
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
 restate|build/SKILL.md|says|its context packet also holds section 8 and every finding so far on that rule
 restate|build/delegating.md|says|the review findings the task has to fix
