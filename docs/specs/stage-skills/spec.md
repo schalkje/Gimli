@@ -354,7 +354,7 @@ when the Test exit criteria hold.
 - **AND** a pull request that is behind its base without a conflict is not
   returned
 
-**Verified by:** not yet: a fixture run in the Test stage of #271.
+**Verified by:** [fixture issue #330](https://github.com/schalkje/Gimli/issues/330#issuecomment-8132428952): a conflict in one file and a taken ADR number; `claude -p "/gimli:test 330"` ran no test, returned it to Build with both in the note and invoked `gimli:build`. On [fixture issue #331](https://github.com/schalkje/Gimli/pull/333#issuecomment-8132430433), only behind its base, nothing was returned.
 
 ### Requirement SKILL-4: Evidence
 
@@ -418,7 +418,7 @@ criteria hold.
 - **THEN** it returns the issue to Build as in SKILL-3.14, before it writes the
   pull request body
 
-**Verified by:** not yet: a fixture run in the Test stage of #271.
+**Verified by:** [fixture issue #329](https://github.com/schalkje/Gimli/issues/329#issuecomment-8132426567): `claude -p "/gimli:evidence 329"` returned it to Build with the file in the note, left the pull request a draft with its body unchanged and invoked `gimli:build`.
 
 ### Requirement SKILL-5: Assess
 
@@ -638,7 +638,7 @@ merge.
   the workflow's review
 - **AND** the return does not count towards the two of SKILL-7.8
 
-**Verified by:** not yet: a fixture run in the Test stage of #271.
+**Verified by:** [fixture issue #328](https://github.com/schalkje/Gimli/issues/328#issuecomment-8132427867): already returned from Review twice; `claude -p "/gimli:review 328"` still returned it to Build, looked for no review and invoked `gimli:build`.
 
 ### Requirement SKILL-8: Merge
 
