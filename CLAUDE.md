@@ -74,17 +74,16 @@ Gimli's own repository is the plugin's source, so the `${CLAUDE_PLUGIN_ROOT}`
 paths above are paths in this repository: `docs/`, `scripts/` and `skills/`.
 A session here loads the plugin from this repository, not from a release:
 
-- Once per machine, from the main checkout:
+- Recommended: start every session with `claude --plugin-dir .` in the root of
+  the checkout. It loads the plugin in place from that folder, so an edit takes
+  effect at the next session, and a session runs the scripts of the checkout it
+  started in.
+- Alternative, once per machine, from the main checkout:
   `claude plugin marketplace add <path of the main checkout> --scope local`,
-  then `claude plugin install gimli@gimli --scope local`. The plugin loads in
-  place, so an edit takes effect at the next session, and a session runs the
-  scripts of the checkout it started in.
-- For one session without installing: `claude --plugin-dir .`.
-
-One account holds one marketplace named `gimli`, whatever the scope, so the
-local marketplace collides with a target repository's `schalkje/Gimli` one.
-If you also work on such a repository, use `claude --plugin-dir <checkout>`
-here, or give one side its own `CLAUDE_CONFIG_DIR`.
+  then `claude plugin install gimli@gimli --scope local`. No flag is needed
+  then, but one account holds one marketplace named `gimli`, whatever the
+  scope, so it collides with the `schalkje/Gimli` one of a repository that uses
+  a release, unless one side has its own `CLAUDE_CONFIG_DIR`.
 
 See `docs/installing.md`. Never run `scripts/setup.sh` on this repository; it
 refuses.
