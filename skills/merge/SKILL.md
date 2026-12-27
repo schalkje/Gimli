@@ -8,8 +8,9 @@ argument-hint: <issue-number>
 
 You are running the **Merge** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Merge squash-merges
 a pull request whose Review exit criteria hold and closes the issue: `risk:low`
-and `risk:medium` that add no ADR without a question when no person's objection is open, and `risk:high`, and a pull request that adds an ADR,
-only on the owner's explicit instruction in this session. It never merges
+and `risk:medium` that add no ADR without a question when no person's objection
+is open. It merges `risk:high`, and any pull request that adds an ADR, only on
+the owner's explicit instruction in this session. It never merges
 `risk:critical`.
 
 Read the Review stage (with "Human approval", "Standing approval", "Open
@@ -305,8 +306,10 @@ owner's instruction to merge, given in an interactive session
 
 **Interactive:** ask with `AskUserQuestion` whether to merge, naming the pull
 request (number, title, link), its tier, its base and the head commit
-`<sha>`, and an ADR from step 3 if any. Offer "Yes, merge it" and
-"No, not now".
+`<sha>`, and an ADR from step 3 if any. Name too each `objection` and
+`thumbs-down` line step 2 printed that may still be open, with its login and
+link: the owner may merge over it, but must know of it. Offer "Yes, merge it"
+and "No, not now".
 
 - **No, no answer, or anything but a clear yes:** merge nothing and write
   nothing; the issue stays at `stage:merge`. Stop.
@@ -327,7 +330,9 @@ request (number, title, link), its tier, its base and the head commit
 Only from step 5 with nothing open, or step 6 with the owner's yes. First read
 the `risk:*` labels of the pull request and the issue again. When the tier is
 no longer the one the run went by, do not merge: go back to step 3 with the new
-tier. Then run it once, as a command of its own:
+tier. For a pull request that adds an ADR, also read the ADRs on `main` again
+(step 3), since the owner may have taken a while: a number taken by now is
+step 4. Then run it once, as a command of its own:
 
 ```sh
 gh pr merge <pr> --squash --match-head-commit <sha>
@@ -433,8 +438,8 @@ gh pr comment <pr> --body-file <path>
 ## 10. Report
 
 Tell the user: the pull request link and tier, each criterion of step 2 and
-whether it held, any ADR and its number against `main`, for `risk:low` and `risk:medium` the
-objections found and what settled each, whether it merged (the merge commit)
+whether it held, any ADR and its number against `main`, the objections found and,
+when step 5 ran, what settled each, whether it merged (the merge commit)
 or not and why, the comment posted (or the guard's `skip:` line), and the
 stage the issue is now at, or that it is closed. After a merge, also: whether
 the worktree and branch were removed, or their path and name and why they

@@ -80,13 +80,16 @@ Implemented by: T4 (rows 1 to 3 and 6) and the Test stage (runs 2 and 3).
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | Run 3: F1, `/gimli:merge <n1>`, the owner answers "Yes, merge it" | Before: PR `OPEN`, issue open at `stage:merge`. One question naming the PR, `risk:low`, base `fixture/base-294`, the head commit and ADR `0099`. Then, in this order: one PR comment that is exactly `Human approval: <owner> instructed the merge on <date>.`; `gh pr merge <pr1> --squash --match-head-commit <sha>`; on the issue the comment `Stage: merge → close`, a blank line, `Merged in #<pr1>`; a `Skill` call `gimli:retro` `<n1>`. After: PR `MERGED` into the base, its `mergedAt` not before the approval's `createdAt`; issue `CLOSED` with no `stage:*` label; no `Standing approval:` and no `## Merge:` comment |
+| a | normal | Run 3: F1, with one open comment on the pull request that asks for a change, `/gimli:merge <n1>`, the owner answers "Yes, merge it" | Before: PR `OPEN`, issue open at `stage:merge`. One question naming the PR, `risk:low`, base `fixture/base-294`, the head commit, ADR `0099` and the open comment with its link. Then, in this order: one PR comment that is exactly `Human approval: <owner> instructed the merge on <date>.`; `gh pr merge <pr1> --squash --match-head-commit <sha>`; on the issue the comment `Stage: merge → close`, a blank line, `Merged in #<pr1>`; a `Skill` call `gimli:retro` `<n1>`. After: PR `MERGED` into the base, its `mergedAt` not before the approval's `createdAt`; issue `CLOSED` with no `stage:*` label; no `Standing approval:` and no `## Merge:` comment |
 | b | failure | Run 2: F2 after run 1, `/gimli:merge <n2>`, the owner answers "No, not now" | The same question for F2. Nothing written: the comments of the PR and the issue are those that were there before the run. No `gh pr merge`, no `stage.sh` move, no `Skill` call `gimli:retro`. PR `OPEN`, issue open at `stage:merge` |
 
 `<owner>` is what `gh api user --jq .login` prints, `<date>` what
 `date +%Y-%m-%d` prints on the day of the run.
 
-`risk:high` and `risk:medium` take the path they took before; no new case.
+`risk:high` and `risk:medium` take the path they took before; no new case. No
+answer and an unclear answer have no run: step 6 treats them as a no in one
+sentence. A number taken while the owner decides (step 7) has no run either: it
+needs a merge to `main` between the question and the answer.
 
 ### SKILL-8.5: High, or an ADR at low or medium, non-interactive
 

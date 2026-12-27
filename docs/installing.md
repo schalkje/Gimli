@@ -67,8 +67,8 @@ claude plugin install gimli@gimli --scope project
 
 ## Unattended merges in auto mode
 
-`/gimli:merge` merges a `risk:low` or `risk:medium` pull request without asking when the
-[Review stage](lifecycle.md#8-review) allows it; this is for one that adds no ADR. Claude Code's
+`/gimli:merge` merges a `risk:low` or `risk:medium` pull request that adds no ADR without asking when the
+[Review stage](lifecycle.md#8-review) allows it. Claude Code's
 [auto mode](https://code.claude.com/docs/en/permission-modes.md) blocks by
 default the merge of a pull request that no human approved. `/gimli:merge`
 then posts `## Merge: waiting` on the pull request, and the owner merges it.
@@ -83,7 +83,7 @@ rules in natural language, in your own `~/.claude/settings.json`:
   "autoMode": {
     "allow": [
       "$defaults",
-      "In a repository that uses the Gimli plugin, /gimli:merge may merge a pull request labelled risk:low or risk:medium that no human approved, but only with a squash merge pinned to the head commit it reviewed: gh pr merge <pr> --squash --match-head-commit <sha>. This rule allows no other merge."
+      "In a repository that uses the Gimli plugin, /gimli:merge may merge a pull request labelled risk:low or risk:medium that adds no ADR and that no human approved, but only with a squash merge pinned to the head commit it reviewed: gh pr merge <pr> --squash --match-head-commit <sha>. This rule allows no other merge."
     ]
   }
 }

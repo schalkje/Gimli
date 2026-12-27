@@ -93,7 +93,7 @@ template. Name the exception for an ADR in the README and the installing guide.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Check that the spec, the lifecycle, both skills, `CLAUDE.md` and the template
 state the same rule, that no current text says such a pull request is merged by

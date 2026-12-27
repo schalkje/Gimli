@@ -26,7 +26,13 @@ Nothing changes in the question, the merge command or the checks before it.
    behaviour twice.
 3. **The number check stays where it is.** Step 3 reads the ADR numbers on
    `main` before step 6 asks, so the owner no longer checks them by hand.
-4. **No ADR.** [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md)
+4. **The owner is told of an open objection.** The owner may merge over one, as
+   the lifecycle says, but the question names it, so a yes is an informed one.
+   SKILL-8.10, the wait for an objection, is about a merge without the owner's
+   instruction, and now says that it is for a pull request that adds no ADR.
+5. **The number is read again before the merge.** The owner can take hours to
+   answer, and another pull request can take the number meanwhile.
+6. **No ADR.** [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md)
    and [ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md) leave
    such a pull request to the owner, and it still is the owner's.
 
@@ -43,7 +49,8 @@ This section is the plan's Documentation entry.
   an ADR yet.
 - `docs/changes/README.md`: the index row.
 - `skills/merge/SKILL.md`: the description, the introduction, the allowed
-  writes, the table of step 3 and the first line of step 6.
+  writes, the table of step 3, step 6, and the second look at the ADR numbers in
+  step 7.
 - `skills/assess/SKILL.md`: the last paragraph.
 - `scripts/tests/skills_test.sh`: text checks for the two skills.
 

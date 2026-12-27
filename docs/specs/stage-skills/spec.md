@@ -644,7 +644,8 @@ the session not to merge SHALL hold at every tier.
   `risk:high`, or is labelled `risk:low` or `risk:medium` and adds an ADR
   whose number `main` has not taken, in an interactive session
 - **WHEN** `/gimli:merge <issue>` runs
-- **THEN** it asks the owner whether to merge
+- **THEN** it asks the owner whether to merge, naming each comment and
+  thumbs-down of a person that may still object
 - **AND** on the owner's instruction it posts
   `Human approval: <owner> instructed the merge on <date>.`, then
   squash-merges and closes the stage
@@ -700,11 +701,11 @@ the session not to merge SHALL hold at every tier.
 
 #### Scenario SKILL-8.10: An objection stops an unattended merge
 
-- **GIVEN** a `risk:low` or `risk:medium` pull request that meets the Review
-  exit criteria, and a person's comment on it or its issue, made since the move
-  to Plan, that objects, asks for a change or asks a question and that nothing
-  later settles, or a person's thumbs-down on the plan, the issue or the pull
-  request
+- **GIVEN** a `risk:low` or `risk:medium` pull request that adds no ADR and
+  meets the Review exit criteria, and a person's comment on it or its issue,
+  made since the move to Plan, that objects, asks for a change or asks a
+  question and that nothing later settles, or a person's thumbs-down on the
+  plan, the issue or the pull request
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it merges nothing and posts `## Merge: waiting` naming each
 
