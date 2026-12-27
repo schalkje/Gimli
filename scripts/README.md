@@ -372,6 +372,7 @@ sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/guard_test.sh
+sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/pr_section_test.sh
@@ -400,6 +401,8 @@ whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
 `pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
 a `gh` stub that holds one body. Its cases run in groups side by side.
+`merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
+stub and a git remote on disk. Its cases for the `--jq` filters need `jq` too.
 `outdated_test.sh` checks [`outdated.sh`](#outdatedsh) on scratch repositories
 with a remote on disk.
 `setup_test.sh` checks `setup.sh` against INSTALL-2 and INSTALL-3 of the
@@ -461,6 +464,29 @@ scripts/pr-section.sh 6 "## Documentation" docs.md    # replace it
 | 2 | Usage error, a file that cannot be read or holds no text, or a text with the at-sign followed by claude. `gh` is not called |
 | 3 | `gh` failed, or `lib.sh` is not next to the script |
 | 4 | Something outside the section read back differently; the old body is restored, or in the file the message names |
+### Merge fixtures
+
+A change to `/gimli:merge` is proved by running the skill on an issue and pull
+request made for it. `scripts/tests/merge_fixture.sh` makes and removes them:
+
+```sh
+sh scripts/tests/merge_fixture.sh make adr-low --adr           # risk:low, adds an ADR
+sh scripts/tests/merge_fixture.sh make plain --tier medium
+claude -p --plugin-dir . "/gimli:merge <issue>"                # the issue make printed
+sh scripts/tests/merge_fixture.sh clean adr-low
+```
+
+- `make` prints the issue and the pull request. The issue is at `stage:merge`,
+  and every Review exit criterion holds. The `## AI review` comment is the
+  script's own.
+- The pull request targets `fixture/base-<name>`, or the `--base` you give, so
+  that fixtures can share one. A base must start with `fixture/base-`: `main` is
+  refused. The base has no workflows, so no AI review and no CI starts.
+- `clean` closes the issue and pull request and deletes the branches, also after
+  a merge. Everything `make` writes carries a marker line with the name;
+  something with the name but not the marker is left and named, and the exit
+  status is 1.
+- An objection, a second tier or a failing check is added by hand after `make`.
 
 ## protect-main.sh
 
