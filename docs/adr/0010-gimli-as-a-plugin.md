@@ -2,7 +2,7 @@
 
 Part of the [architecture decision records](README.md).
 
-- **Status:** Accepted
+- **Status:** Accepted; point 4 superseded by [0015](0015-gimli-loads-itself-with-plugin-dir.md) for how Gimli loads itself
 - **Date:** 2026-12-19
 - **Issue:** #183, from the roadmap in #46
 
