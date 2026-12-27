@@ -49,7 +49,7 @@ Apply the delta to the stage skills spec.
 - **Complexity:** medium
 - **Owns:** `skills/_shared/preamble.md`, `skills/test/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-3.15, SKILL-3.16
-- **Status:** todo
+- **Status:** done
 
 In section 7 of the preamble, after "What follows", add a paragraph "The same
 tests in another form": when a command lacks sign (a) only because a CI step runs

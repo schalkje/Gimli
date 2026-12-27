@@ -20,7 +20,8 @@
 # SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10 to
 # SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
 # of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
-# SKILL-14.5, SKILL-14.6 and SKILL-14.7: each skill states its rule, run on the
+# SKILL-14.5, SKILL-14.6 and SKILL-14.7, and of #291: SKILL-3.15 and SKILL-3.16:
+# each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.
 # First checks the real skills folder (SKILLS_DIR, default skills/ under the
@@ -1395,6 +1396,14 @@ SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
 SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
 SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"
+SKILL-3.15|_shared/preamble.md|says|The same tests in another form
+SKILL-3.15|_shared/preamble.md|says|in another folder, with other arguments or in another wording
+SKILL-3.15|_shared/preamble.md|says|Note: CI seems to run <command> in another form: <the step's command> in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>.
+SKILL-3.16|_shared/preamble.md|says|another suite or another script gives no note
+SKILL-3.16|_shared/preamble.md|says|for another reason, such as a hidden exit status
+SKILL-3.15|test/SKILL.md|says|Note: CI seems to run
+SKILL-3.15|test/SKILL.md|says|blocks nothing
+SKILL-3.15|test/SKILL.md|says|with each such note
 SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
 SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"

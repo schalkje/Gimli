@@ -259,6 +259,30 @@ A command without sign (a) does not wait for CI: it runs locally while CI
 runs, or before a push where the skill says so. A command with sign (a) waits
 for CI first, and runs locally only when sign (b) turns out to be missing.
 
+**The same tests in another form.** A command may lack sign (a) only because a
+step of a CI job runs the same tests in another folder, with other arguments or
+in another wording of the same test runner or script. It still runs locally,
+and `/gimli:test` notes it; the note blocks nothing:
+
+```text
+Note: CI seems to run `<command>` in another form: `<the step's command>` in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>.
+```
+
+- `<command>` is as `CLAUDE.md` writes it; `<the step's command>` is the one
+  line of the step's `run:` that runs the tests, without outer spaces.
+- `<workflow file>` is the path from the root, without backticks; `<job>` is
+  the name `gh pr checks` gives, or the job's key when it is not a check.
+- The difference names each that applies, in the order above, as in
+  `the folder and the arguments`.
+- At most one note per command, for the first such step in the first workflow
+  file by name; notes are in the order of the commands. Only the workflow files
+  are read, so a note does not wait for CI.
+
+A step that runs another suite or another script gives no note, and neither
+does a command that lacks sign (a) for another reason, such as a hidden exit
+status. A part of a suite (a path, a selection, a shard, an `env:` setting that
+skips tests) counts as another suite. A wrapper is not followed.
+
 ## 8. A second finding in the same text
 
 A finding is a **gap in an earlier fix** when it is about a paragraph, a table
