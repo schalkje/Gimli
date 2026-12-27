@@ -251,13 +251,19 @@ For each task it names:
    - **0:** it printed the new commit and updated the record.
    - **1:** nothing was committed. For a ref or a stream worktree that
      differs, or a `tasks.md` with changes of its own, stop, as "Stopping" says.
-     A staged path beyond the task's is handled as step 5 says, and a path it
-     says did not change is corrected in the call; then run it again.
+     A staged or changed path beyond the task's is handled as step 5 says, or
+     added to the call when the task keeps it; a path it says did not change is
+     corrected in the call, and so is a wrong task or worktree. Then run it
+     again.
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
-   - **4:** the commit was made, but a ref moved between the check and the
-     commit: stop, as "Stopping" says, naming the change branch.
+   - **4:** a ref moved during the commit, or the record could not be written.
+     Its message says whether the commit was made. Stop, as "Stopping" says,
+     naming the change branch and that commit, or that there is none.
+   - **5:** origin could not be fetched, or the index was locked, in three tries,
+     and nothing was committed: run the same call again, once. On a second 5, stop, as
+     "Stopping" says, naming the error.
 
    Then remove the task's stream worktree, if it
    has one, with `git worktree remove --force <path>`, and drop it from the
@@ -294,7 +300,8 @@ step 9.
 **Stopping (ROUTE-3.2).** When a ref moved or a stream worktree is on a
 branch (step 5, or before or after a commit of step 9 or a deferral), the change's worktree
 held a path no running task owns, in step 5 or before a patch, or a patch
-did not apply (step 8), a `git commit` of step 9 or a deferral failed, a
+did not apply (step 8), `task-commit.sh` ended in a way that step 9 says to stop
+for, in step 9 or a deferral, a
 stream worktree could not be added (step 1), or
 `tasks.sh` exited with status 2 while agents ran: start
 nothing more and return nothing to an agent; wait for the agents still
@@ -307,7 +314,7 @@ interactive or a non-interactive run. Post one `## Build: incomplete`
 comment naming the ref that moved (a stream worktree's `HEAD`, or a stream
 worktree on a branch, by the worktree's path; the change branch when a
 commit's parent was not the recorded `HEAD`), the paths found in the change's worktree, or the task
-whose patch did not apply, or the failed commit's task and its error, and the tasks whose work was discarded or left
+whose patch did not apply, or the task whose commit `task-commit.sh` did not make or record, with its message, and the tasks whose work was discarded or left
 uncommitted, which stay `todo`, and, when a commit's parent was not the
 recorded `HEAD`, the commit Build made and its task, for the user to resolve. Then report, as
 step 6 of `SKILL.md` says.

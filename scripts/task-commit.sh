@@ -17,8 +17,8 @@
 #   remote <commit of origin's copy, or none>
 #   stream <commit> <path of a stream worktree>     (any number)
 #
-# It stages the paths, and refuses any other staged path. Right before the
-# commit it fetches and compares every ref with the record, and checks that
+# It fetches, stages the paths, and refuses any other changed path. Right before
+# the commit it compares every ref with the record, and checks that
 # each stream worktree is detached. Then it sets the tasks' status, commits
 # with the lines "Routed:", "Fixed-by: build", "Escalated-from:" and "Refs" and
 # the attribution, and checks the parent and the branch of the new commit. It
@@ -26,7 +26,11 @@
 #
 # Exit status: 0 committed; 1 something differs, named on standard error, and
 # nothing is committed; 2 usage; 3 git failed and nothing is committed; 4 the
-# commit was made, but its parent or branch is not the recorded one.
+# branch moved during the commit, or the commit was made but its parent or branch
+# is not the recorded one or the record could not be written, as standard error
+# says; 5 origin could not be fetched, or the index was locked, in three tries,
+# and nothing is committed, so the call can be run again. A signal during the commit does not
+# stop the script: it reports what became of the commit.
 # See scripts/README.md; the rule is ROUTE-3.2 in
 # docs/specs/task-routing/spec.md.
 
@@ -99,6 +103,8 @@ fi
 TREE='' BRANCH='' HEAD='' REMOTE=''
 : > "$T/streams"
 CR=$(printf '\r')
+NL='
+'
 while read -r _key _rest || [ -n "$_key" ]; do
   _rest=${_rest%"$CR"}
   case $_key in
@@ -122,19 +128,63 @@ TOP=$(git rev-parse --show-toplevel) || broken "not in a git worktree"
 cd "$TOP"
 [ -f "$TASKS" ] || { say "no file $TASKS"; exit 2; }
 
-staged() { git -c core.quotepath=off diff --cached --name-only --no-renames; }
+# Names come NUL-ended from git, so that none is quoted. unstaged: what the
+# working tree has beyond the index, untracked files included.
+staged() { git diff --cached --name-only --no-renames -z | tr '\000' '\n'; }
+unstaged() {
+  { git diff --name-only --no-renames -z; git ls-files -o --exclude-standard -z; } | tr '\000' '\n'
+}
 
-# only_wanted: refuse a staged path that is no path of the task.
+# only_wanted <list> <what it holds>: refuse a path that is not the task's.
 only_wanted() {
   _other=$(awk -v want="$T/want" '
     BEGIN { while ((getline p < want) > 0) W[p] = 1 }
-    !($0 in W) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$T/staged")
-  [ -z "$_other" ] || refuse "staged, but not a path of the task: $_other"
+    !($0 in W) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$1")
+  [ -z "$_other" ] || refuse "$2, but not a path of the task: $_other"
+}
+
+# fetch: three tries, as another git process may hold a lock for a moment.
+fetch() {
+  for _try in 1 2 3; do
+    if git fetch -q origin 2> "$T/err"; then return 0; fi
+    [ "$_try" -eq 3 ] || sleep 2
+  done
+  cat "$T/err" >&2
+  say "git fetch failed three times; nothing committed"
+  exit 5
+}
+
+# attempt <command>: up to three tries while another git process has the index
+# locked, as an editor does for a moment. Its errors are in $T/err.
+attempt() {
+  for _try in 1 2 3; do
+    if "$@" 2> "$T/err"; then return 0; fi
+    grep -qF index.lock "$T/err" || return 1
+    [ "$_try" -eq 3 ] || sleep 2
+  done
+  return 1
+}
+# failed <what>: end after a failed attempt; nothing is committed.
+failed() {
+  cat "$T/err" >&2
+  grep -qF index.lock "$T/err" || broken "$1"
+  say "$1: the index is locked; nothing committed"
+  exit 5
+}
+
+# undo: tasks.md and its index entry as they were, or, when the branch moved,
+# as its new commit has them.
+undo() {
+  git reset -q -- "$TASKS" 2> /dev/null || :
+  if [ "$(git rev-parse HEAD)" = "$HEAD" ]; then
+    { cat "$T/tasks.was" > "$TASKS"; } 2> /dev/null || :
+  else
+    git checkout -q -- "$TASKS" || :
+  fi
 }
 
 # check_refs: compare every ref with the record; name the first that differs.
 check_refs() {
-  git fetch -q origin || broken "git fetch failed"
   _b=$(git symbolic-ref -q --short HEAD) || _b="no branch"
   [ "$_b" = "$BRANCH" ] || refuse "the change's worktree is on $_b, not on $BRANCH"
   _c=$(git rev-parse HEAD)
@@ -152,53 +202,96 @@ check_refs() {
 
 # --- What goes in. ---
 
-git diff --quiet HEAD -- "$TASKS" || refuse "$TASKS has changes of its own already"
+# First, as it can take long: nothing slow stands between the checks and the
+# commit.
+fetch
+_rc=0
+git diff --quiet HEAD -- "$TASKS" 2> "$T/err" || _rc=$?
+case $_rc in
+  0) ;;
+  1) refuse "$TASKS has changes of its own already" ;;
+  *) cat "$T/err" >&2; say "git cannot compare $TASKS; is it a file of this worktree?"; exit 2 ;;
+esac
+# An index entry that a call before this one could not take back.
+git diff --cached --quiet -- "$TASKS" || attempt git reset -q -- "$TASKS" || failed "cannot unstage $TASKS"
 : > "$T/want"
 for _p in "$@"; do
   [ "$_p" != "$TASKS" ] || { say "$TASKS is no path of the task; the script adds it"; exit 2; }
+  case $_p in
+    *"$NL"*) say "a path has a line break in its name"; exit 2 ;;
+  esac
   printf '%s\n' "$_p" >> "$T/want"
 done
 staged > "$T/staged"
-only_wanted
+only_wanted "$T/staged" staged
 for _p in "$@"; do
   # A deletion that is staged already is in neither the tree nor the index.
-  if [ -e "$_p" ] || [ -n "$(git ls-files -- "$_p")" ]; then
-    git add -A -- "$_p" 2> "$T/err" || { cat "$T/err" >&2; broken "cannot stage $_p"; }
+  # A link counts also when its target is not there.
+  if [ -e "$_p" ] || [ -L "$_p" ] || [ -n "$(git --literal-pathspecs ls-files -- "$_p")" ]; then
+    attempt git --literal-pathspecs add -A -- "$_p" || failed "cannot stage $_p"
   fi
 done
 staged > "$T/staged"
 while IFS= read -r _p; do
   grep -qxF -- "$_p" "$T/staged" || refuse "nothing changed at $_p, or it is no single file"
 done < "$T/want"
-only_wanted
+only_wanted "$T/staged" staged
+unstaged > "$T/unstaged"
+only_wanted "$T/unstaged" changed
 
-# The new tasks.md: each task's one Status line that is not yet the status.
+# The new tasks.md, read as tasks.sh reads it: each task's one Status line. A
+# task may have the status already, as a deferred one that depends on two or a
+# done one that a review sent back, but then something else must change.
 cp "$TASKS" "$T/tasks"
+cp "$TASKS" "$T/tasks.was"
 for _id in $IDS; do
   LC_ALL=C awk -v BINMODE=3 -v id="$_id" -v status="$STATUS" '
-    /^### / { in_task = (index($0, "### " id ":") == 1) }
-    /^(```|~~~)/ { fence = !fence }
-    in_task && !fence && /^- \*\*Status:\*\* / {
+    /^```/ { fence = !fence; print; next }
+    fence { print; next }
+    /^##[#]? / { in_task = (index($0, "### " id ":") == 1) }
+    in_task && /^- \*\*Status:\*\*/ {
       cr = /\r$/ ? "\r" : ""
       n++
-      if ($0 != "- **Status:** " status cr) changed++
       $0 = "- **Status:** " status cr
     }
     { print }
-    END { exit !(n == 1 && changed == 1) }
+    END { exit n != 1 }
   ' "$T/tasks" > "$T/tasks.new" || refuse "$_id has no Status line in $TASKS to set to $STATUS"
   mv "$T/tasks.new" "$T/tasks"
 done
+if [ $# -eq 0 ] && cmp -s "$T/tasks" "$T/tasks.was"; then refuse "already $STATUS in $TASKS: $IDS"; fi
 
 check_refs
 
 # --- The commit. ---
 
-cat "$T/tasks" > "$TASKS"
-git add -- "$TASKS" 2> /dev/null
-if ! git commit -q -F "$T/message" >&2; then
-  git reset -q -- "$TASKS" && git checkout -q -- "$TASKS" || :
-  broken "git commit failed"
+# From here on a signal is noted and no more: the shell handles it once git is
+# done, and the lines below then say what became of the commit.
+trap ':' HUP INT TERM
+if ! { cat "$T/tasks" > "$TASKS"; } 2> "$T/err"; then
+  cat "$T/err" >&2
+  undo
+  broken "cannot write $TASKS"
+fi
+if ! attempt git --literal-pathspecs add -- "$TASKS"; then
+  undo
+  failed "cannot stage $TASKS"
+fi
+if attempt git commit -q -F "$T/message" >&2; then
+  cat "$T/err" >&2
+elif [ "$(git rev-parse HEAD)" = "$HEAD" ]; then
+  undo
+  failed "git commit failed"
+elif [ "$(git rev-parse -q --verify HEAD^)" = "$HEAD" ] && [ "$(git log -1 --format=%s)" = "$SUBJECT" ]; then
+  # git fails also after it made the commit, for example when it cannot write
+  # the index or is stopped in a hook that runs afterwards.
+  cat "$T/err" >&2
+  say "git reported an error, but the commit was made"
+else
+  cat "$T/err" >&2
+  undo
+  say "git commit failed, but $BRANCH moved to $(git rev-parse HEAD) during it"
+  exit 4
 fi
 
 NEW=$(git rev-parse HEAD)
@@ -207,6 +300,10 @@ if [ "$(git rev-parse -q --verify HEAD^)" != "$HEAD" ] || [ "$_b" != "$BRANCH" ]
   say "committed $NEW, but on $_b with the parent $(git rev-parse HEAD^), not on $BRANCH at $HEAD: a ref moved during the commit"
   exit 4
 fi
-awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record"
-cat "$T/record" > "$RECORD"
 echo "$NEW"
+if ! { awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record" &&
+  cat "$T/record" > "$RECORD"; } 2> "$T/err"; then
+  cat "$T/err" >&2
+  say "committed $NEW, but the record $RECORD could not be written"
+  exit 4
+fi

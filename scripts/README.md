@@ -316,7 +316,7 @@ scripts/task-commit.sh --record <file> --tasks docs/changes/<n>-<slug>/tasks.md 
 The record holds the refs as Build last left them: a `worktree`, `branch`,
 `head` and `remote` line (`none` when the branch is not on origin), and a
 `stream <commit> <path>` line per stream worktree. Before the commit the script
-fetches, compares every ref with the record and checks that each stream
+fetches; right before it, it compares every ref with the record and checks that each stream
 worktree is detached. It stages the paths, sets the task's status, commits with
 the `Routed:` and `Refs` lines, checks the new commit's parent and branch,
 writes the new commit to the record and prints it. `--status deferred` commits
@@ -326,12 +326,14 @@ only the status, for one task or more (`--task T3,T4`). `--escalated-from` and
 | Exit | Meaning |
 |---|---|
 | 0 | Committed; the hash is on standard output |
-| 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a staged path is not the task's, a path did not change, or `tasks.md` has changes of its own or no such task to set |
+| 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a changed path is not the task's, a path did not change, or `tasks.md` has changes of its own, no such task, or the status already with no path to commit |
 | 2 | Usage error, or a message with the trigger text |
 | 3 | git failed, for example by a hook that rejected the commit; nothing committed |
-| 4 | Committed, but a ref moved between the check and the commit |
+| 4 | The branch moved between the check and the end of the commit, or the record could not be written; standard error says whether the commit was made |
+| 5 | Origin could not be fetched, or another git process had the index locked, in three tries; nothing committed, and the same call can be run again |
 
-After a refusal the task's paths may be staged; `tasks.md` is as it was.
+After a refusal the task's paths may be staged; `tasks.md` is as it was. A signal
+during the commit does not stop the script: it reports what became of the commit.
 
 ## trace.sh
 

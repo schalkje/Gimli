@@ -24,10 +24,8 @@ follow it with:
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
-  way, or a ref moves, a task's patch does not apply, the change's
-  worktree holds a path no running task owns, a stream worktree cannot be
-  added, or `tasks.sh` exits with status 2 while agents run (step 3,
-  "Stopping"), post one comment headed `## Build: incomplete`.
+  way or Build stops as "Stopping" in `delegating.md` (step 3) says, post one
+  comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
   thing again; it does not apply to these two headings, which report what
