@@ -115,6 +115,22 @@ tests and the code are decided from the same cases: its Owns list names
 directly or through other tasks
 ([context packet](../architecture/agents.md#context-packet)).
 
+### Final review and evidence
+
+Evidence that Build saves, such as the output of a full test run or
+screenshots, has to come from the final code. So the last tasks are, in this
+order:
+
+1. the final `review` task, which reads the whole change. It saves no
+   evidence, and does not run a slow suite only for its output;
+2. the task that gathers the evidence, which depends on the review task. Build
+   commits the fixes of the findings with the review task, so they are in the
+   code when this task runs.
+
+A change that saves no evidence in Build has no second task. How Build treats
+evidence that a later fix makes outdated is in step 7 of
+[`skills/build/delegating.md`](../../skills/build/delegating.md).
+
 ## Spec deltas
 
 A delta says what a change does to one capability spec. It has four sections,

@@ -172,6 +172,10 @@ plan's Tests table names. Do not invent a test runner the repository lacks;
 if the proof for a criterion is a manual check or a transcript, say so and
 leave it for the Test stage.
 
+Evidence saved in Build shows the final code. Evidence that was saved before a
+fix is renewed after it, or marked with the commit it covers, recorded as a
+deviation; this holds on re-entry too.
+
 The plan's **Documentation** entry is part of its Steps: update each
 document it names, as the documentation rule in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`
 describes. A named document left unchanged is a deferred step and goes in

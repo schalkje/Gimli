@@ -194,7 +194,13 @@ For each task it names:
    in the task's worktree.
    A `review` task's findings are part of its result: fix each one yourself
    in this task's commit, recorded as a deviation, or record it in the
-   deviation list as left open; none is dropped. The attempt failed
+   deviation list as left open; none is dropped.
+   A fix can make evidence outdated that an earlier task saved, such as a test
+   run's output or a screenshot. When it changes what that evidence shows, or
+   you cannot rule that out, renew the evidence after the last fix. When that
+   is not possible, or the run is too slow to repeat, mark it: write in the
+   file, or beside an image, the commit it covers and what changed since, and
+   record that as a deviation. The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
    step 5 found nothing changed, reverted a second stray change or found a
    path of the task in the change's worktree, or the
