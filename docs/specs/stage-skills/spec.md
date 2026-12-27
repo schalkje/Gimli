@@ -496,8 +496,9 @@ merge.
   expectation
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
-  after the first looking only at the commits since the previous round, except
-  the one of SKILL-7.14
+  after the first looking only at the commits since the previous round and at gaps
+  in an earlier fix, which it fixes by restating the rule as a whole, except the
+  round of SKILL-7.14
 - **AND** it stops when a round finds nothing important, at high and critical not
   before the round of SKILL-7.14, without asking the owner between rounds
 - **AND** its `## AI review` comment lists every finding as fixed, with its
