@@ -1401,13 +1401,13 @@ restate|_shared/preamble.md|says|every case that one of those places already has
 restate|_shared/preamble.md|says|Merged change folders, ADRs and vendored files are records
 restate|_shared/preamble.md|says|Before the push, go through the list again and name for each entry
 restate|review/SKILL.md|says|For a gap in an earlier fix, do not add an exception: restate the rule as a whole
+restate|review/SKILL.md|says|and a gap in an earlier fix wherever it stands
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
 restate|review/SKILL.md|says|The findings that a Returned from Review: note since the last ## AI review names are listed too
 restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
 restate|review/SKILL.md|says|with the two commands of its step 2, before you judge the first round's
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
-restate|build/SKILL.md|says|its context packet also holds section 8 and every finding so far on that rule
-restate|build/delegating.md|says|the review findings the task has to fix
+restate|build/SKILL.md|says|Make that fix yourself, also with a change folder, before you start a task
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
@@ -1695,15 +1695,14 @@ printf '%s\n' 'authorAssociation' 'author_association' 'lastEditedAt' '/reaction
   'commits,comments --jq' 'gh pr view <pr> --comments' > "$T/own.str"
 cat "$T/own.str" >> "$T/s-own/merge/SKILL.md"
 own_case 1 "$T/s-own" "$T/s-own.out" || _o=1
-stops_counts 7 10 || _o=1
+stops_counts 6 10 || _o=1
 {
   while IFS= read -r _str; do
     printf 'FAIL text SKILL-14.1: merge/SKILL.md reads with "%s"\n' "$_str"
   done < "$T/own.str"
   for _s in review plan build test evidence assess; do own_ok "$_s"; done
-  echo "$OWN_MORE"
-} | LC_ALL=C sort > "$T/own.want"
-LC_ALL=C sort "$T/s-own.out" | cmp -s "$T/own.want" - || _o=1
+} > "$T/own.want"
+cmp -s "$T/own.want" "$T/s-own.out" || _o=1
 verdict "text SKILL-14.1" "each of the ten own reads in a skill is rejected with its line" "$_o"
 
 # An own read in another file of the skill's folder.
@@ -1718,9 +1717,9 @@ verdict "text SKILL-14.1" "an own read in another file of a skill's folder is re
 # c: a missing file.
 _o=0
 own_case 1 "$T/s-nofile" "$T/s-own-nofile.out" || _o=1
-stops_counts 7 1 || _o=1
+stops_counts 6 1 || _o=1
 has_lines "$T/s-own-nofile.out" 'FAIL text SKILL-14.1: test/SKILL.md does not exist' || _o=1
-verdict "text SKILL-14.1" "a missing skill file is rejected, the others pass" "$_o"
+verdict "text SKILL-14.1" "a missing skill file is rejected, the other six pass" "$_o"
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

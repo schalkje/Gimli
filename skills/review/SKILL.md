@@ -193,8 +193,9 @@ arguments `<effort> <pr>`, the effort `medium` for `risk:low` and `high` for
 findings come back to this run. Round 1 reviews the whole diff. Before each
 later round, record `<previous>`, the head at the end of the previous round,
 and say its scope (`<previous>..<head sha>`); afterwards keep only the
-findings on lines `git diff <previous>..HEAD` changed. Findings on other
-lines were reviewed in an earlier round and are dropped.
+findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier
+fix wherever it stands. Findings on other lines were reviewed in an earlier round
+and are dropped.
 
 A local round **counts** only when its output ends with its findings or with
 its "No issues found" summary. Output saying it stopped without reviewing

@@ -286,7 +286,3 @@ rule as a whole:
    has it.
 4. Before the push, go through the list again and name for each entry the
    words or the line that answer it. One without an answer: back to 3.
-
-A task's agent gets the list from Build, does this within the files it owns and
-reports the other places. Build changes those itself once no task is running,
-before it starts another, in a commit of its own that it records as a deviation.
