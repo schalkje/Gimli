@@ -53,7 +53,7 @@ Apply the delta to the stage skills spec.
 - **Complexity:** medium
 - **Owns:** `scripts/conflicts.sh`
 - **Covers:** SKILL-3.14, SKILL-4.5, SKILL-7.13
-- **Status:** todo
+- **Status:** done
 
 `conflicts.sh <base>`, run in the change's worktree, following
 `scripts/outdated.sh` for its git calls and `scripts/comments.sh` for its header
