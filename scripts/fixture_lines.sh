@@ -6,7 +6,7 @@
 # Exit 2 when a file does not exist.
 set -eu
 
-num=0
+total=0
 for file in "$@"; do
   if [ ! -f "$file" ]; then
     echo "fixture_lines.sh: no such file: $file" >&2
@@ -14,6 +14,6 @@ for file in "$@"; do
   fi
   count=$(grep -c . "$file" || true)
   echo "$file: $count"
-  num=$((num + count))
+  total=$((total + count))
 done
-echo "total: $num"
+echo "total: $total"
