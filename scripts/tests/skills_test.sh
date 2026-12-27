@@ -18,9 +18,12 @@
 # the lesson label, and retro/reference.md exists; retro is exempt from SKILL-2.2
 # as setup is). Also the text checks of #225 (check_stops, lines "ok text <ID>:"):
 # SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10 to
-# SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3: each
-# skill states its rule, run on the real skills folder and on fixtures. First
-# checks the real skills folder (SKILLS_DIR, default skills/ under the
+# SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
+# of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
+# SKILL-14.5, SKILL-14.6 and SKILL-14.7: each skill states its rule, run on the
+# real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
+# skill that reads records or objections does so with a gh query of its own.
+# First checks the real skills folder (SKILLS_DIR, default skills/ under the
 # repository root; SKILL-2.2 applies to the stage skills, not to setup), then runs fixture folders built in a temporary directory
 # to show that the checker rejects what it must reject and accepts what it
 # must accept. Prints one line per check and a summary; exits 1 if any check
@@ -1253,6 +1256,47 @@ SKILL-12.4|refine/SKILL.md|says|the issue's risk: label
 SKILL-12.4|plan/SKILL.md|says|the issue's risk: label and the tier of the newest ## Plan comment
 SKILL-8.10|merge/SKILL.md|says|risk:low and risk:medium: open objections
 SKILL-8.12|merge/SKILL.md|says|no other entry of that list lies inside <path>
+SKILL-8.14|merge/SKILL.md|says|scripts/comments.sh" objections <n> <pr>
+SKILL-8.14|merge/SKILL.md|says|any exit status but 0
+SKILL-8.15|merge/SKILL.md|says|scripts/comments.sh" newest <pr> "Standing approval:"
+SKILL-8.15|merge/SKILL.md|never|has a comment starting Standing approval:
+SKILL-14.6|merge/SKILL.md|says|scripts/comments.sh" show <id>
+SKILL-14.6|merge/SKILL.md|says|in full before you judge
+SKILL-14.1|merge/SKILL.md|says|scripts/comments.sh" newest <pr> "## AI review"
+SKILL-14.5|merge/SKILL.md|never|resolvedBy is its author or <owner>
+SKILL-7.11|review/SKILL.md|says|## Review: answered
+SKILL-7.11|review/SKILL.md|says|addPullRequestReviewThreadReply
+SKILL-7.11|review/SKILL.md|never|settles it once a reply in the thread says so
+SKILL-7.12|review/SKILL.md|says|scripts/comments.sh" objections <n> <pr>
+SKILL-7.12|review/SKILL.md|says|a bot's reply is no objection
+SKILL-14.1|review/SKILL.md|says|scripts/comments.sh" newest <pr> "## AI review"
+SKILL-14.1|review/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
+SKILL-12.6|plan/SKILL.md|says|the highest tier since the owner's last lowering, that one included
+SKILL-12.6|plan/SKILL.md|never|the floor is the tier they set
+SKILL-12.6|plan/SKILL.md|says|scripts/comments.sh" all <n> "Risk:"
+SKILL-14.7|plan/SKILL.md|says|scripts/comments.sh" acknowledged <n>
+SKILL-14.7|plan/SKILL.md|says|objects, asks for a change or asks a question is no acknowledgement
+SKILL-14.7|plan/SKILL.md|says|draft a superseding plan as above, which makes the change asked for
+SKILL-14.4|merge/SKILL.md|says|a skill's own comment that somebody edited later
+SKILL-14.4|merge/SKILL.md|says|Judge only what the edit added or changed
+SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
+SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
+SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
+SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
+SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
+SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
+SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" objections <n> <pr>
+SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
+SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
+SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
+SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"
+SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
+SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
+SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"
+SKILL-14.1|assess/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
+SKILL-14.1|assess/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
+SKILL-14.1|assess/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
+SKILL-14.1|assess/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"
 EOF
 }
 
@@ -1300,6 +1344,39 @@ check_stops() {
   [ "$_sbad" -eq 0 ]
 }
 
+# check_own_reads <dir>: the SKILL-14.1 lines for the seven skills that read
+# records or objections: one FAIL line per own gh query found in a skill, or one
+# ok line. Matches as check_stops does. Returns 0 only when it printed no FAIL
+# line.
+check_own_reads() {
+  _dir=$1
+  _obad=0
+  for _s in merge review plan build test evidence assess; do
+    _file=$_s/SKILL.md
+    if [ ! -f "$_dir/$_file" ]; then
+      printf 'FAIL text SKILL-14.1: %s does not exist\n' "$_file"
+      _obad=$((_obad + 1))
+      continue
+    fi
+    _flat=$(join_text "$_dir/$_file")
+    _hit=0
+    for _str in 'authorAssociation' 'author_association' 'lastEditedAt' \
+      '/reactions' 'issueOrPullRequest' 'reviewThreads(' 'issues/<n>/comments' \
+      '--json comments' 'commits,comments --jq' 'gh pr view <pr> --comments'; do
+      case "$_flat" in
+        (*"$_str"*)
+          printf 'FAIL text SKILL-14.1: %s reads with "%s"\n' "$_file" "$_str"
+          _obad=$((_obad + 1))
+          _hit=1 ;;
+      esac
+    done
+    if [ "$_hit" -eq 0 ]; then
+      printf 'ok text SKILL-14.1: %s reads no record or objection with gh itself\n' "$_file"
+    fi
+  done
+  [ "$_obad" -eq 0 ]
+}
+
 # stops_case <want status> <dir> <output file>: runs check_stops and sets
 # N_OK, N_FAIL and N_ALL, the ok, FAIL and total lines of its output.
 stops_case() {
@@ -1322,7 +1399,8 @@ stops_table > "$T/stops.tbl"
 # only "# x") and s-stale (s-ok plus each never string), and the lines s-ok
 # must give.
 mkdir -p "$T/s-ok/_shared" "$T/s-ok/refine" "$T/s-ok/plan" "$T/s-ok/build" \
-  "$T/s-ok/merge" "$T/s-ok/test" "$T/s-ok/review" "$T/s-ok/assess"
+  "$T/s-ok/merge" "$T/s-ok/test" "$T/s-ok/review" "$T/s-ok/assess" \
+  "$T/s-ok/evidence"
 cp -R "$T/s-ok" "$T/s-none"
 while IFS='|' read -r _id _file _kind _str; do
   printf '# x\n' > "$T/s-none/$_file"
@@ -1345,37 +1423,37 @@ stops_case 0 "$SKILLS_DIR" "$T/stops.real" || _o=1
 cat "$T/stops.real"
 PASS=$((PASS + N_OK))
 FAIL=$((FAIL + N_FAIL))
-stops_counts 53 0 || _o=1
-verdict "text SKILL-12.1" "the real skills folder gives 53 ok lines and no FAIL" "$_o"
+stops_counts 94 0 || _o=1
+verdict "text SKILL-12.1" "the real skills folder gives 94 ok lines and no FAIL" "$_o"
 
 # b
 _o=0
 stops_case 0 "$T/s-ok" "$T/s-ok.out" || _o=1
-stops_counts 53 0 || _o=1
+stops_counts 94 0 || _o=1
 cmp -s "$T/stops.want" "$T/s-ok.out" || _o=1
-verdict "text SKILL-12.1" "a compliant folder gives exactly the 53 ok lines, in table order" "$_o"
+verdict "text SKILL-12.1" "a compliant folder gives exactly the 94 ok lines, in table order" "$_o"
 
 # c: trial break.
 _o=0
 cp -R "$T/s-ok" "$T/s-break"
-grep -v -F 'Standing approval:' "$T/s-ok/merge/SKILL.md" > "$T/s-break/merge/SKILL.md"
+grep -v '^Standing approval: risk:medium' "$T/s-ok/merge/SKILL.md" > "$T/s-break/merge/SKILL.md"
 stops_case 1 "$T/s-break" "$T/s-break.out" || _o=1
-stops_counts 52 1 || _o=1
+stops_counts 93 1 || _o=1
 has_lines "$T/s-break.out" "FAIL text SKILL-8.13: merge/SKILL.md does not say \"Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).\"" || _o=1
 verdict "text SKILL-8.13" "trial break: merge without the standing approval line is rejected" "$_o"
 
 # d
 _o=0
 stops_case 1 "$T/s-none" "$T/s-none.out" || _o=1
-stops_counts 12 41 || _o=1
-[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 41 ] || _o=1
+stops_counts 17 77 || _o=1
+[ "$(grep -c '^FAIL text .* does not say "' "$T/s-none.out")" -eq 77 ] || _o=1
 verdict "text SKILL-12.1" "every says row fails on files that say nothing" "$_o"
 
 # e
 _o=0
 stops_case 1 "$T/s-stale" "$T/s-stale.out" || _o=1
-stops_counts 41 12 || _o=1
-[ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq 12 ] || _o=1
+stops_counts 77 17 || _o=1
+[ "$(grep -c '^FAIL text .* still says "' "$T/s-stale.out")" -eq 17 ] || _o=1
 verdict "text SKILL-12.1" "every never row fails on files that still say it" "$_o"
 
 # f: CRLF, a string over two lines, code marks and bold.
@@ -1393,7 +1471,7 @@ grep -q '^minutes' "$T/s-form/plan/SKILL.md" || _o=1
 grep -q -F '`risk:low` or `risk:medium`' "$T/s-form/build/SKILL.md" || _o=1
 grep -q -F '**High or Critical**' "$T/s-form/refine/SKILL.md" || _o=1
 stops_case 0 "$T/s-form" "$T/s-form.out" || _o=1
-stops_counts 53 0 || _o=1
+stops_counts 94 0 || _o=1
 verdict "text SKILL-12.3" "CRLF, a split string, code marks and bold are accepted" "$_o"
 
 # g
@@ -1401,7 +1479,7 @@ _o=0
 cp -R "$T/s-ok" "$T/s-case"
 sed 's/^Decided without asking$/decided without asking/' "$T/s-ok/_shared/grilling.md" > "$T/s-case/_shared/grilling.md"
 stops_case 1 "$T/s-case" "$T/s-case.out" || _o=1
-stops_counts 52 1 || _o=1
+stops_counts 93 1 || _o=1
 has_lines "$T/s-case.out" 'FAIL text SKILL-12.5: _shared/grilling.md does not say "Decided without asking"' || _o=1
 verdict "text SKILL-12.5" "the match is case-sensitive" "$_o"
 
@@ -1410,8 +1488,9 @@ _o=0
 cp -R "$T/s-ok" "$T/s-nofile"
 rm "$T/s-nofile/test/SKILL.md"
 stops_case 1 "$T/s-nofile" "$T/s-nofile.out" || _o=1
-stops_counts 51 2 || _o=1
+stops_counts 88 6 || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 2 ] || _o=1
+[ "$(grep -c -F -x 'FAIL text SKILL-14.1: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 4 ] || _o=1
 verdict "text SKILL-3.13" "a missing file gives one line per row" "$_o"
 
 # i
@@ -1423,6 +1502,54 @@ for _d in "$T/s-empty" "$T/s-nope"; do
   has_lines "$T/s-i.out" "FAIL text SKILL-12.1: no skills found in $_d" || _o=1
 done
 verdict "text SKILL-12.1" "an empty or missing folder is rejected with one line" "$_o"
+
+# No own reads (SKILL-14.1). own_case <want status> <dir> <output file>: runs
+# check_own_reads and sets N_OK, N_FAIL and N_ALL as stops_case does.
+own_case() {
+  check_own_reads "$2" > "$3"
+  _ost=$?
+  N_OK=$(grep -c '^ok text ' "$3")
+  N_FAIL=$(grep -c '^FAIL text ' "$3")
+  N_ALL=$(grep -c '' "$3")
+  [ "$_ost" -eq "$1" ]
+}
+own_ok() { echo "ok text SKILL-14.1: $1/SKILL.md reads no record or objection with gh itself"; }
+
+# a: the real folder; its own lines are counted, then the whole result.
+_o=0
+own_case 0 "$SKILLS_DIR" "$T/own.real" || _o=1
+cat "$T/own.real"
+PASS=$((PASS + N_OK))
+FAIL=$((FAIL + N_FAIL))
+stops_counts 7 0 || _o=1
+for _s in merge review plan build test evidence assess; do own_ok "$_s"; done > "$T/own.want"
+cmp -s "$T/own.want" "$T/own.real" || _o=1
+verdict "text SKILL-14.1" "the real skills read no record or objection with gh themselves" "$_o"
+
+# b: every string is found, one line each.
+_o=0
+cp -R "$T/s-ok" "$T/s-own"
+printf '%s\n' 'authorAssociation' 'author_association' 'lastEditedAt' '/reactions' \
+  'issueOrPullRequest' 'reviewThreads(' 'issues/<n>/comments' '--json comments' \
+  'commits,comments --jq' 'gh pr view <pr> --comments' > "$T/own.str"
+cat "$T/own.str" >> "$T/s-own/merge/SKILL.md"
+own_case 1 "$T/s-own" "$T/s-own.out" || _o=1
+stops_counts 6 10 || _o=1
+{
+  while IFS= read -r _str; do
+    printf 'FAIL text SKILL-14.1: merge/SKILL.md reads with "%s"\n' "$_str"
+  done < "$T/own.str"
+  for _s in review plan build test evidence assess; do own_ok "$_s"; done
+} > "$T/own.want"
+cmp -s "$T/own.want" "$T/s-own.out" || _o=1
+verdict "text SKILL-14.1" "each of the ten own reads in a skill is rejected with its line" "$_o"
+
+# c: a missing file.
+_o=0
+own_case 1 "$T/s-nofile" "$T/s-own-nofile.out" || _o=1
+stops_counts 6 1 || _o=1
+has_lines "$T/s-own-nofile.out" 'FAIL text SKILL-14.1: test/SKILL.md does not exist' || _o=1
+verdict "text SKILL-14.1" "a missing skill file is rejected, the other six pass" "$_o"
 
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

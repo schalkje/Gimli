@@ -1,0 +1,5 @@
+{"data":{"repository":{"pullRequest":{"number":8,"reviews":{"pageInfo":{"hasNextPage":false,"endCursor":"c1"},"nodes":[
+{"id":"rv1","url":"https://x/rv1","body":"","createdAt":"2026-12-20T10:01:00Z","lastEditedAt":null,"authorAssociation":"OWNER","author":{"login":"owen","__typename":"User"},"state":"APPROVED","submittedAt":"2026-12-20T10:05:00Z"},
+{"id":"rv2","url":"https://x/rv2","body":"no","createdAt":"2026-12-20T10:02:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":{"login":"mia","__typename":"User"},"state":"CHANGES_REQUESTED","submittedAt":"2026-12-20T10:06:00Z"},
+{"id":"rv3","url":"https://x/rv3","body":"","createdAt":"2026-12-20T10:03:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":{"login":"mia","__typename":"User"},"state":"PENDING","submittedAt":null}
+]}}}}}

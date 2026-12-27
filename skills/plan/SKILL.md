@@ -21,6 +21,21 @@ follow it with:
   `## Plan: not ready`. A non-interactive run never posts a `## Plan`
   comment.
 
+Read what earlier runs and Refine left with `comments.sh`
+(`${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `comments.sh`), which
+counts only what someone with a role in the repository wrote. Run each as a
+command of its own; they can run side by side:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <n> "## Plan"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Plan:"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Refine: proposals"
+```
+
+`newest` exits 1 when there is no plan; `all` ends with `complete`. Any other
+exit status but 0 is a failed read: say so and stop, never treat it as none.
+
 Classify the most recent comments from this skill:
 
 - `## Plan: draft` from a previous non-interactive run: start from it.
@@ -35,32 +50,34 @@ Classify the most recent comments from this skill:
   supersedes, so `/gimli:build` still recognises the plan. If the plan's tier is
   low or medium, step 5's transition failed after the plan was posted: run
   that transition and hand on as step 5 says, without re-planning. Otherwise
-  look for the acknowledgement (below), and when there is none, do not
-  re-plan: say the plan is waiting for a human to acknowledge it, start
-  nothing, and stop.
+  read the acknowledgement (below). It has three outcomes: held back,
+  acknowledged, or neither. With neither, do not re-plan: say the plan is
+  waiting for a human to acknowledge it, start nothing, and stop.
 
-  **The acknowledgement** is a person's reaction on the newest `## Plan`
-  comment (a `## Plan: draft` comment is not a plan), or a person's comment
-  after it. A person is an account whose login does not end in `[bot]`.
-  Comments headed `Stage:` or `Risk:` are helper output, not
-  acknowledgement, even though they carry a person's login; the `Risk:`
-  comment from step 5 always follows the plan. Nor do comments headed
-  `## Plan…`, this skill's own, count. A comment before the plan does not count. Read them
-  with:
+  **The acknowledgement** of the newest plan is read with:
 
   ```sh
-  gh api repos/{owner}/{repo}/issues/comments/<plan-comment-id>/reactions --jq '.[] | {login: .user.login, type: .user.type, content, created_at}'
-  gh api repos/{owner}/{repo}/issues/<n>/comments --paginate --jq '.[] | {id, login: .user.login, type: .user.type, created_at, body}'
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" acknowledged <n>
   ```
 
-  The plan comment's id is the `id` of the newest comment whose first line is
-  exactly `## Plan`; take only comments with a later `created_at`. A skill
-  never adds a reaction itself, so a reaction is always a person's.
+  It prints one `acknowledged` line per acknowledgement by someone with a
+  role, reactions first, then one `thumbs-down` line per thumbs-down by such a
+  person that stands on the plan. Exit 1: there are no lines, so neither. Any other status but 0 is a
+  failed read: say so and stop. Judge the `body` of each comment: one that
+  objects, asks for a change or asks a question is no acknowledgement. A line
+  with `"by":"reaction"` always is one.
+
+  **Held back,** which goes before acknowledged: a `thumbs-down` line is there,
+  or such a comment is not settled by a later one, whoever else acknowledged
+  the plan. Name it. Non-interactive:
+  start nothing and stop. Interactive: draft a superseding plan as above, which
+  makes the change asked for or answers the question, and go on with step 1.
+  When nothing says what to change, as with only a thumbs-down, ask the user
+  first. The new plan needs its own acknowledgement.
 
   **Acknowledged, interactive session:** do not draft a new plan. Take the
-  first acknowledgement found, the reaction before a comment if both exist,
-  and run, with `<reaction or comment>` the word `reaction` or `comment` and
-  `<date>` its `YYYY-MM-DD`:
+  first line left and run, with `<login>` its `login`, `<reaction or comment>`
+  its `by` and `<date>` the `YYYY-MM-DD` of its `created`:
 
   ```sh
   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Plan acknowledged by <login> (<reaction or comment>, <date>)."
@@ -229,12 +246,15 @@ Tier rules:
 - Score the dimensions yourself; do not copy the preliminary tier.
 - Never lower a tier that is already there. The floor is the highest of the
   preliminary tier, the issue's `risk:*` label and the tier of the newest
-  `## Plan` comment. When the owner lowered it since, by an override that plan
-  records or a newer `Risk:` comment whose tier is the label now, the floor is
-  the tier they set. Only comments whose `author_association` is `OWNER`,
-  `MEMBER` or `COLLABORATOR` count here; anyone can write one. If your tier is
-  **lower**, keep the floor and record yours as a proposal in the
-  justification, without a question.
+  `## Plan` comment. When the owner has lowered the tier, the floor is instead
+  the higher of the label and the highest tier since the owner's last lowering,
+  that one included, so a later raise counts, also one without a comment. Read the moves, oldest first, with
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Risk:"`
+  (any exit status but 0: say so and stop). A move to a lower tier is the
+  owner's lowering, and so is an override a plan records, at that plan's time.
+  A comment that command does not print does not count. If your tier is
+  **lower** than the floor, keep the floor and record yours as a proposal in
+  the justification, without a question.
 - If your tier is **higher**, use yours and explain what raised it.
 
 Documentation entry (in the comment, or in `design.md` for a change folder):

@@ -1,0 +1,1 @@
+{"data":{"node":{"__typename":"PullRequestReview","id":"e3","url":"https://x/e3","body":"a review","createdAt":"2026-12-20T10:04:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":{"login":"claude","__typename":"Bot"},"state":"COMMENTED","submittedAt":"2026-12-20T10:05:00Z"}}}

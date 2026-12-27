@@ -14,13 +14,16 @@ Part of the [Gimli specs](../README.md).
   [`merge`](../../../skills/merge/SKILL.md), and the shared
   preamble [`_shared/preamble.md`](../../../skills/_shared/preamble.md) and
   the shared grilling method
-  [`_shared/grilling.md`](../../../skills/_shared/grilling.md);
-  checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh).
+  [`_shared/grilling.md`](../../../skills/_shared/grilling.md), and the script
+  [`scripts/comments.sh`](../../../scripts/comments.sh);
+  checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh)
+  and [`scripts/tests/comments_test.sh`](../../../scripts/tests/comments_test.sh).
 - **Decisions:** [ADR 0006](../../adr/0006-stage-skills-hand-on.md),
   [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
   [ADR 0008](../../adr/0008-one-change-one-worktree.md),
-  [ADR 0011](../../adr/0011-retro-after-merge.md) and
-  [ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md); the
+  [ADR 0011](../../adr/0011-retro-after-merge.md),
+  [ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md) and
+  [ADR 0014](../../adr/0014-scripts-decide-skills-judge.md); the
   stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
 
 The stage skills run the lifecycle stages of
@@ -90,8 +93,9 @@ reserves the next step for a human or the next stage has no skill.
 
 #### Scenario SKILL-1.7: Plan finds the acknowledgement
 
-- **GIVEN** an issue at `stage:plan` whose `risk:high` plan has a person's
-  reaction, or a comment after it that is not a `Stage:` or `Risk:` comment
+- **GIVEN** an issue at `stage:plan` whose `risk:high` plan has a reaction by an
+  owner, member or collaborator, or a later comment by one that is not a line
+  the skills and scripts write
 - **WHEN** `/gimli:plan <issue>` runs in an interactive session
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Plan acknowledged by <login> (<reaction or comment>, <date>).`
@@ -579,6 +583,26 @@ merge.
 
 **Verified by:** [fixture PR #252](https://github.com/schalkje/Gimli/pull/252#issuecomment-8095565980): `claude -p "/gimli:review 251"` started the local review while the `review` job was still running, and `## AI review` names the changed workflow file as the reason (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
+#### Scenario SKILL-7.11: Review answers a request in Claude's thread
+
+- **GIVEN** an unresolved thread Claude started, in which a person asked for a
+  change that this run made
+- **WHEN** `/gimli:review <issue>` checks the review threads
+- **THEN** it replies in that thread with the first line `## Review: answered`
+  and the commit, and resolves the thread
+- **AND** no person has to write there for Review to finish
+
+**Verified by:** [fixture PR #278](https://github.com/schalkje/Gimli/pull/278#discussion_r5066269793): asked in a thread of the Claude app to rename a variable, `claude -p "/gimli:review 275"` did it in 9cc7db7, replied there with `## Review: answered` and that commit, resolved the thread and moved the issue to `stage:merge` without another word from a person; `/gimli:merge 275` then found the request settled (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
+
+#### Scenario SKILL-7.12: Another bot replies in a thread
+
+- **GIVEN** an unresolved thread Claude started, whose finding is handled, with
+  a reply by another bot
+- **WHEN** `/gimli:review <issue>` checks the review threads
+- **THEN** the reply is no open objection and the thread is resolved
+
+**Verified by:** not yet: needs a second bot in a review thread; verify on the first pull request that has one. SKILL-14.4 tests the rule.
+
 ### Requirement SKILL-8: Merge
 
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
@@ -725,6 +749,24 @@ not to merge SHALL hold at every tier.
   head without a question and closes the stage
 
 **Verified by:** [fixture PR #236](https://github.com/schalkje/Gimli/pull/236#issuecomment-8095515509): `claude -p "/gimli:merge 229"` posted `Standing approval:`, squash-merged the pinned head into `fixture/base-225` and closed the stage; [fixture PR #263](https://github.com/schalkje/Gimli/pull/263#issuecomment-8097601338): the same once a later comment had settled each open objection; not yet seen in an interactive session (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+#### Scenario SKILL-8.14: The objections cannot be read
+
+- **GIVEN** a read of the comments, reviews, threads or reactions that fails or
+  is incomplete
+- **WHEN** `/gimli:merge <issue>` runs at `risk:low` or `risk:medium`
+- **THEN** it merges nothing and posts `## Merge: blocked` with the error
+
+**Verified by:** [fixture PR #277](https://github.com/schalkje/Gimli/pull/277#issuecomment-8120301716): with a failing read of the review threads, `claude -p "/gimli:merge 276"` at `risk:low` merged nothing and posted `## Merge: blocked` with the error line of `comments.sh`; without that failure it merged. SKILL-14.2 tests the other reads (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
+
+#### Scenario SKILL-8.15: An outsider writes a standing approval
+
+- **GIVEN** a `risk:medium` pull request with a comment starting
+  `Standing approval:` by someone without a role in the repository
+- **WHEN** `/gimli:merge <issue>` merges on the standing rule
+- **THEN** it posts its own `Standing approval:` comment first
+
+**Verified by:** not yet: needs an account without a role; verify when one is available. SKILL-14.1 tests the rule.
 
 ### Requirement SKILL-9: Work in the change's worktree
 
@@ -917,6 +959,14 @@ took, with the reason, under `Decided without asking`.
 
 **Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238) (Plan) and [fixture #250](https://github.com/schalkje/Gimli/issues/250#issuecomment-8095479727) (Refine): the unattended drafts list the open point on a test file under `Decided without asking` with the reason, and ask the scope choice (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
+#### Scenario SKILL-12.6: A raise after the owner lowered the tier
+
+- **GIVEN** an issue whose tier the owner lowered, and that was raised since
+- **WHEN** `/gimli:plan <issue>` sets the tier
+- **THEN** it is not lower than the raised tier
+
+**Verified by:** [fixture #279](https://github.com/schalkje/Gimli/issues/279#issuecomment-8120329662): lowered from high to low and then raised to medium, the unattended `## Plan: draft` keeps `risk:medium` and proposes `risk:low`; [fixture #280](https://github.com/schalkje/Gimli/issues/280#issuecomment-8120381497): the same at `risk:high` for a raise by the label alone; not yet seen in an interactive session (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
+
 ### Requirement SKILL-13: Plan checks what later stages need
 
 `/gimli:plan` SHALL find at Plan what would stop or slow Test later.
@@ -939,6 +989,82 @@ took, with the reason, under `Decided without asking`.
   acceptance criterion requires it
 
 **Verified by:** [fixture #249](https://github.com/schalkje/Gimli/issues/249#issuecomment-8095500238): the Tests table names 25 and 15 minutes, and plans a baseline only for the criterion that requires the comparison (record in `docs/changes/225-fewer-stops/fixtures.md`).
+
+### Requirement SKILL-14: Whose words count
+
+The stage skills SHALL read the comments, reviews, review threads and reactions
+that decide what a stage may do with `scripts/comments.sh`. The script SHALL
+decide who wrote each and which a rule settles; the skill judges the rest.
+
+#### Scenario SKILL-14.1: A record counts only from someone with a role
+
+- **GIVEN** a `## Plan` comment by a collaborator, and a newer one by someone
+  who is no owner, member or collaborator
+- **WHEN** `comments.sh newest <issue> "## Plan"` runs
+- **THEN** it prints the collaborator's
+- **AND** the same holds for `## Test`, `## AI review`, `## Build: deviation`,
+  `Stage:` and `Standing approval:`
+
+#### Scenario SKILL-14.2: A failed read is never an empty list
+
+- **GIVEN** a call to GitHub that fails, a later page that fails, or a thread
+  with more replies than one read returns
+- **WHEN** any command of `comments.sh` runs
+- **THEN** it exits 3, names what it could not read and prints no result
+
+#### Scenario SKILL-14.3: What may object is listed in full
+
+- **GIVEN** a person's comment, reply or review last edited after the issue's
+  move to Plan, or a person's thumbs-down on the plan, the issue or the pull
+  request
+- **WHEN** `comments.sh objections <issue> <pr>` runs
+- **THEN** it prints it with its author, link and full text, unless a rule in
+  `scripts/README.md` settles it, such as a later approval by the same person
+- **AND** a person's text whose first line only resembles a record is listed too
+
+#### Scenario SKILL-14.4: Bots and records do not object
+
+- **GIVEN** a reply by a bot, and a comment by someone with a role whose first
+  line is one the skills and scripts write
+- **WHEN** `comments.sh objections <issue> <pr>` runs
+- **THEN** neither is printed as an `objection`
+- **AND** such a comment edited after it was posted is printed as one, with the
+  kind `record`, and `comments.sh show <id>` prints its original text too
+
+#### Scenario SKILL-14.5: Someone with a role resolves a thread
+
+- **GIVEN** a resolved thread a person opened with a comment never edited,
+  in a repository a person or an organization owns
+- **WHEN** `comments.sh objections <issue> <pr>` runs
+- **THEN** the opening comment is not listed when its author or an owner, member
+  or collaborator resolved the thread, and is listed when anyone else did
+- **AND** a person's later reply in the thread is listed
+
+#### Scenario SKILL-14.6: A settling text is judged in full
+
+- **GIVEN** an objection, and a later comment longer than the listing shows
+  that says at its end that the objection still stands
+- **WHEN** `/gimli:merge <issue>` judges whether it is settled
+- **THEN** it reads that comment in full with `comments.sh show`, and the
+  objection stays open
+
+**Verified by:** [fixture PR #277](https://github.com/schalkje/Gimli/pull/277#issuecomment-8120328113): `claude -p "/gimli:merge 276"` read a cut `## Build: deviation` in full with `comments.sh show`, found at its end that the objection still stands, and posted `## Merge: waiting` with the objection (record in `docs/changes/266-tested-comment-reads/fixtures.md`).
+
+#### Scenario SKILL-14.7: Who acknowledges a plan
+
+- **GIVEN** a `## Plan` at `risk:high` with a reaction or a later comment by
+  someone without a role
+- **WHEN** `comments.sh acknowledged <issue>` runs
+- **THEN** it finds no acknowledgement
+- **AND** by an owner, member or collaborator, a reaction other than a
+  thumbs-down or confused, or a later comment of their own, is printed as one
+- **AND** `/gimli:plan <issue>` does not count a printed comment that objects,
+  asks for a change or asks a question
+- **AND** a thumbs-down on the plan by one of them is printed too, and the plan
+  is not acknowledged while it or such a comment stands, whoever else
+  acknowledged it, also when nobody did
+- **AND** an interactive `/gimli:plan <issue>` then drafts a superseding plan
+  that answers it
 
 ## Retired scenario IDs
 

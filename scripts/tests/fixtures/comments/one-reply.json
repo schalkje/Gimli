@@ -1,0 +1,1 @@
+{"data":{"node":{"__typename":"PullRequestReviewComment","id":"e2","url":"https://x/e2","body":"a reply","createdAt":"2026-12-20T10:02:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":{"login":"mia","__typename":"User"}}}}

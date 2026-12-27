@@ -1,0 +1,1 @@
+{"data":{"node":{"__typename":"IssueComment","id":"e1","url":"https://x/e1","body":"## Test","createdAt":"2026-12-20T10:01:00Z","lastEditedAt":null,"authorAssociation":"OWNER","author":{"login":"owen","__typename":"User"}}}}

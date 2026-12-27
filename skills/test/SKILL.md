@@ -70,10 +70,21 @@ and go to the report (SKILL-1.8).
   is not empty): say what is uncommitted and stop.
 - In the worktree, `git rev-parse HEAD` must equal the pull request's
   `headRefOid`; if not, say so and stop.
-- Read the acceptance criteria, the `AC<n>:` lines of the issue body, and the
-  `### Tests` table of the newest comment whose first line is exactly
-  `## Plan`. Read the issue's `## Build: deviation` comments and the notes of
-  its `Stage:` comments: step 6 counts attempts from them.
+- Read the acceptance criteria, the `AC<n>:` lines of the issue body. Read the
+  records with `comments.sh`
+  (`${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `comments.sh`), each a
+  command of its own; they can run side by side:
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <n> "## Plan"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## Test"
+  ```
+
+  `newest` exits 1 when there is none. Any other exit status but 0 is a failed
+  read: say so and stop, never treat it as none. The plan gives the
+  `### Tests` table; step 6 counts attempts from the other three.
 - Every `AC<n>` needs a row in the Tests table. One without: post
   `## Test: blocked` naming each such `AC<n>` (step 8) and stop.
 
@@ -215,11 +226,17 @@ and the exception is not spent. The exception is once per repository
 
    ```sh
    gh search prs "Setup-change exception" --repo <owner>/<repo> --merged --match comments --json number,url
-   gh pr view <hit> --json comments --jq '.comments[].body | select(test("^## Test\r?(\n|$)")) | select(test("(^|\n)Setup-change exception:"))'
    ```
 
-   A hit with output is a merged pull request whose `## Test` comment has the
-   line at column 1: the exception is used. Post `## Test: blocked` saying
+   Confirm each hit with a command of its own:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <hit> "## Test"
+   ```
+
+   Any exit status but 0 is a failed read: say so and stop. A record whose
+   `body` has a line starting `Setup-change exception:` means the exception is
+   used. Post `## Test: blocked` saying
    the project has no CI and the exception is used, linking that pull request
    as `https://github.com/<owner>/<repo>/pull/<number>`, and stop.
 2. **Is a CI issue linked?** The pull request body's Linked issue section has

@@ -68,8 +68,15 @@ says what is missing.
 ## 2. The Plan tier
 
 The tier set at Plan is the issue's `risk:*` label. It includes any raise
-made after Plan, each explained by a `Risk:` comment. Also read the tier in
-the newest issue comment whose first line is exactly `## Plan`
+made after Plan, each explained by a `Risk:` comment. Also read the newest
+plan (`${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `comments.sh`):
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <n> "## Plan"
+```
+
+Exit 1: there is no plan. Any other exit status but 0 is a failed read: say so
+and stop. Take its tier
 (`**Tier: `risk:<tier>`.**`) and its Risk assessment table; if it differs
 from the label, the label is the Plan tier and the justification says so.
 No label and no plan tier: Plan's artifact is missing. Say so and stop.
@@ -88,9 +95,18 @@ git diff origin/<base>...HEAD
 ```
 
 Read every changed file's hunks. For context, also read the issue's
-acceptance criteria, the plan's Tests table, the `## Build: deviation`
-comments and `Returned from Test:` notes on the issue, and the pull request's
-`## Test` comment and Acceptance criteria and evidence table.
+acceptance criteria, the plan's Tests table, the pull request's Acceptance
+criteria and evidence table, and these records, each a command of its own:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## Test"
+```
+
+The `Returned from Test:` notes are in the `Stage:` records. `newest` exits 1
+when there is no `## Test`; any other exit status but 0 is a failed read: say
+so and stop.
 
 Score each dimension of `${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md` with its tables:
 **Impact**, **Reversibility**, **Uncertainty** and **Size**, each with a

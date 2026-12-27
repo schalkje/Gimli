@@ -1,0 +1,4 @@
+{"data":{"node":{"reactions":{"pageInfo":{"hasNextPage":false,"endCursor":"c1"},"nodes":[
+{"id":"e1","content":"THUMBS_UP","createdAt":"2026-12-20T10:12:00Z","user":{"login":"mona"}},
+{"id":"e2","content":"HEART","createdAt":"2026-12-20T10:13:00Z","user":null}
+]}}}}

@@ -2,7 +2,7 @@
 
 Part of the [architecture decision records](README.md).
 
-- **Status:** Accepted
+- **Status:** Accepted; point 5 superseded by [0014](0014-scripts-decide-skills-judge.md) for a comment by someone without a role
 - **Date:** 2026-12-26
 - **Issue:** #225
 

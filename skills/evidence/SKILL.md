@@ -67,17 +67,27 @@ and go to the report (SKILL-1.8).
 
 ## 2. Inputs
 
-Read, and keep each comment's URL for linking:
+Read the records with `comments.sh`
+(`${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `comments.sh`), each a command
+of its own; they can run side by side:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <n> "## Plan"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## Test"
+```
+
+`newest` exits 1 when there is none. Any other exit status but 0 is a failed
+read: say so and stop, never treat it as none. Keep each record's `url` for
+linking. The inputs are:
 
 - the issue's acceptance criteria: its `AC<n>:` lines, in order;
-- the newest issue comment whose first line is exactly `## Plan`: its
+- the newest `## Plan`: its
   `### Tests` table and its Documentation entry. For a change folder
   (`docs/changes/<n>-<slug>/` on the branch, which the plan links to), the
   Documentation entry is the "Where it lands" section of its `design.md`;
-- every issue comment whose first line is `## Build: deviation`;
-- the newest pull request comment whose first line is exactly `## Test`
-  (`gh pr view <pr> --json comments`). A `## Test: blocked` comment is not
-  it;
+- every `## Build: deviation` record;
+- the newest `## Test` record on the pull request;
 - the files the change touches: `git diff --name-only origin/<base>...HEAD`.
 
 **No `## Test` comment:** Test has not passed. Go to step 6 with that as the

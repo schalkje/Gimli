@@ -1,0 +1,7 @@
+{"data":{"repository":{"issueOrPullRequest":{"number":7,"url":"https://x/n7","comments":{"pageInfo":{"hasNextPage":false,"endCursor":"c2"},"nodes":[
+{"id":"f6","url":"https://x/f6","body":"six","createdAt":"2026-12-20T10:06:00Z","lastEditedAt":null,"authorAssociation":"FIRST_TIMER","author":{"login":"bob","__typename":"User"},"down":{"pageInfo":{"hasNextPage":false},"nodes":[]}},
+{"id":"f7","url":"https://x/f7","body":"hidden","createdAt":"2026-12-20T10:08:00Z","lastEditedAt":null,"authorAssociation":"MANNEQUIN","author":{"login":"max","__typename":"User"},"isMinimized":true,"minimizedReason":"outdated","updatedAt":"2026-12-20T10:30:00Z","down":{"pageInfo":{"hasNextPage":false},"nodes":[]}},
+{"id":"f8","url":"https://x/f8","body":"","createdAt":"2026-12-20T10:09:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":{"login":"mia","__typename":"User"},"down":{"pageInfo":{"hasNextPage":false},"nodes":[]}},
+{"id":"f9","url":"https://x/f9","body":"nine","createdAt":"2026-12-20T10:10:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":null,"down":{"pageInfo":{"hasNextPage":false},"nodes":[]}},
+{"id":"f10","url":"https://x/f10","body":"ten","createdAt":"2026-12-20T10:11:00Z","lastEditedAt":null,"authorAssociation":"NONE","author":{"login":"lint","__typename":"Bot"},"down":{"pageInfo":{"hasNextPage":false},"nodes":[]}}
+]},"down":{"pageInfo":{"hasNextPage":false},"nodes":[{"id":"k2","createdAt":"2026-12-20T10:05:00Z","user":{"login":"max"}}]}}}}}
