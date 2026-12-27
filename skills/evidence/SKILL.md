@@ -23,7 +23,7 @@ follow it with:
 
 - expected stage: `stage:evidence`;
 - writes a non-interactive run may make, the same as an interactive run:
-  - the pull request body (`gh pr edit <pr> --body-file <path>`);
+  - the pull request body, one section at a time (`pr-section.sh`, step 5);
   - commits on the pull request's head branch that add image evidence under
     `docs/changes/<n>-<slug>/evidence/` or `docs/evidence/<n>/` (step 4),
     and a plain `git push` of that branch;
@@ -149,13 +149,20 @@ comment names (SKILL-4.4, design decision 9 of #74):
 
 ## 5. The body
 
-Take the current body (`gh pr view <pr> --json body`). Keep, byte for byte,
-everything before `## Summary` and everything from the `## Risk assessment`
-heading to the end, which holds the attribution lines. If the body has no
-`## Risk assessment` heading, end it with that section exactly as the
-template has it. Between them write these sections in the template's order,
-each with its heading and the template's HTML comment kept, content below
-the comment:
+Write the content of each section below to a file of its own in the
+scratchpad. Step 6 or 7 puts them in the body, in the template's order, with
+one call per section:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## <heading>" <path>
+```
+
+The script keeps the heading, the template's HTML comment under it and every
+other byte, so the Risk assessment section and the attribution lines stay as
+they are. Without a file it prints a section's content. When it says that the
+body has no such heading, first add the missing section to the body as the
+template has it, `## Risk assessment` included, and run it again. Any other
+exit status but 0: go to step 6 with what it printed.
 
 - **Summary:** keep Build's text if it has any; otherwise one or two
   sentences on what changed and why, with any design choices the plan left
@@ -199,19 +206,16 @@ In a non-interactive run, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "##
 **before any write of this run**: exit 1, write nothing at all, not the body
 and not an image, and quote its `skip:` line in the report; any other status
 but 0, write nothing and report the error. Exit 0, or an interactive run:
-commit the images that exist (step 4), write the body (`gh pr edit <pr>
---body-file <path>`) unless step 2 said not to, then post the comment, so it
-is newer than the body edit.
+commit the images that exist (step 4), write the sections (step 5) unless
+step 2 said not to or `pr-section.sh` is what failed, then post the comment, so
+it is newer than the body edit.
 
 Either way the pull request stays as it is (a draft is not marked ready),
 the issue stays at `stage:evidence`, and no skill is started.
 
 ## 7. Ready and hand on
 
-Commit and push the images (step 4), then write the body with
-`gh pr edit <pr> --body-file <path>`. Read the body back and check that the
-`## Risk assessment` section to the end is byte-identical to before; if not,
-restore the old body and go to step 6 with the difference.
+Commit and push the images (step 4), then write the sections (step 5).
 
 Then, in this order:
 

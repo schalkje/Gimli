@@ -1403,6 +1403,12 @@ SKILL-8.4|merge/SKILL.md|never|risk:medium one that adds an ADR
 SKILL-8.5|merge/SKILL.md|never|the lifecycle merges it by hand
 SKILL-8.5|merge/SKILL.md|never|## Merge: waiting, below
 SKILL-8.4|assess/SKILL.md|never|is merged by hand
+SKILL-4.1|evidence/SKILL.md|says|scripts/pr-section.sh" <pr> "## <heading>" <path>
+SKILL-4.1|evidence/SKILL.md|never|gh pr edit
+SKILL-5.1|assess/SKILL.md|says|scripts/pr-section.sh" <pr> "## Risk assessment" <path>
+SKILL-5.1|assess/SKILL.md|never|gh pr edit
+SKILL-7.6|review/SKILL.md|says|scripts/pr-section.sh" <pr> "## Documentation" <path>
+SKILL-7.6|review/SKILL.md|never|gh pr edit
 EOF
 }
 
