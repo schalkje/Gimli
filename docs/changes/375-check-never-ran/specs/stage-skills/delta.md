@@ -7,12 +7,13 @@ Part of the [change folder for #375](../../design.md). Changes to
 
 #### Scenario SKILL-3.18: A CI job that never ran, also after its re-run
 
-- **GIVEN** a check whose job was cancelled before any step ran, again after its one
-  re-run, no other check that failed or is pending, and at least one that passed
+- **GIVEN** a check that **never ran**: its job was cancelled before any step ran,
+  again after its one re-run, and, leaving out `review`, no other check failed, is
+  pending or was cancelled in another way, and at least one passed
 - **WHEN** `/gimli:test <issue>` reads CI
 - **THEN** it goes on, and its `## Test` comment names the check as never run
 - **AND** a test command that only such a job runs is run locally
-- **AND** when no check passed, it posts `## Test: blocked`
+- **AND** with no check passed instead, it posts `## Test: blocked`
 
 #### Scenario SKILL-7.16: Review with a check that never ran
 
@@ -47,6 +48,39 @@ Part of the [change folder for #375](../../design.md). Changes to
 - **AND** its `## Test` comment names the job and why it was re-run
 - **AND** after a second cancellation on the same head it goes on as SKILL-3.18 says
 - **AND** it never re-runs a job that failed, or was cancelled after a step ran
+
+#### Scenario SKILL-7.6: Another exit criterion is not met
+
+- **GIVEN** CI is not green other than by a check that never ran (SKILL-7.16),
+  a review thread is unresolved, or the Documentation section does not match the diff and the fix is not within
+  the change
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it posts `## Review: blocked` on the pull request naming the
+  criterion
+- **AND** the issue stays at `stage:review` and no skill is started
+
+#### Scenario SKILL-7.9: CI fails on a fix made in Review
+
+- **GIVEN** a fix `/gimli:review` committed and pushed, and a CI check that
+  fails because of it
+- **WHEN** the check has finished
+- **THEN** it runs `scripts/stage.sh <issue> build` with a note
+  `Returned from Review: <check> fails after <sha>, <why>.`
+- **AND** the commit stays on the branch, with no force push
+- **AND** the return counts towards the two of SKILL-7.8, which also blocks a
+  third return for a failed check
+- **AND** a check that fails for another reason, or is cancelled and may not be
+  re-run (SKILL-7.15) and is not one that never ran (SKILL-7.16), is an unmet
+  criterion as in SKILL-7.6
+
+#### Scenario SKILL-8.6: Review not complete
+
+- **GIVEN** a pull request without a `## AI review` comment that is newer than
+  its head commit and names that commit as the head it reviewed, with CI not
+  green other than by a check that never ran (SKILL-8.20), or with an unresolved review thread
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it posts `## Merge: blocked` naming what is missing, merges
+  nothing, and the issue stays at `stage:merge`
 
 ## REMOVED
 
