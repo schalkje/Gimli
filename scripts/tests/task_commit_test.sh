@@ -217,6 +217,23 @@ case_forms() {
   [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
   report "an error after the commit of a task that is done already" $?
 }
+# broken_git <words> <status>: a git that ends so for a call with those words.
+broken_git() {
+  mkdir "$T/bin"
+  printf '#!/bin/sh\ncase "$*" in *"%s"*) echo "fatal: x" >&2; exit %s ;; esac\nexec "%s" "$@"\n' "$1" "$2" "$(command -v git)" > "$T/bin/git"
+  chmod +x "$T/bin/git"
+}
+case_blind() {
+  broken_git "diff --cached --name-only" 128
+  PATH=$T/bin:$PATH both
+  refused "a git that cannot list what is staged" 3 'cannot list the changes'
+}
+case_lost() {
+  broken_git stripspace 1
+  PATH=$T/bin:$PATH both
+  [ "$RC" -eq 4 ] && grep -qF "look at $(git rev-parse HEAD) for the commit" "$T/err" && [ "$(git rev-parse HEAD^)" = "$START" ]
+  report "an unexpected error after the commit is not a refusal" $?
+}
 case_many() {
   # One git call for all: this ends in seconds, also where a process is slow.
   mkdir -p many/deep/er
@@ -505,7 +522,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

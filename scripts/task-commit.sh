@@ -81,7 +81,19 @@ done
 [ -z "$ATTR" ] || [ -r "$ATTR" ] || { say "cannot read $ATTR"; exit 2; }
 
 T=$(mktemp -d)
-trap 'rm -rf "$T"' EXIT
+# AFTER: set from the commit on, when an error that nothing below expects must
+# not end as "nothing committed".
+AFTER=''
+ended() {
+  _s=$?
+  rm -rf "$T"
+  case $AFTER$_s in
+    1[04]|[0-9]) exit "$_s" ;;
+  esac
+  say "an error after git commit; look at $(git rev-parse HEAD 2> /dev/null || echo HEAD) for the commit"
+  exit 4
+}
+trap ended EXIT
 trap 'exit 3' HUP INT TERM
 
 {
@@ -132,9 +144,18 @@ TASKS=$(git --literal-pathspecs ls-files --full-name -z -- "$TASKS" 2> /dev/null
 
 # Names come NUL-ended from git, so that none is quoted. unstaged: what the
 # working tree has beyond the index, untracked files included.
-staged() { git diff --cached --name-only --no-renames -z | tr '\000' '\n'; }
+# An error of git must not pass for an empty list.
+names() {
+  if ! "$@" > "$T/raw" 2> "$T/err"; then
+    cat "$T/err" >&2
+    broken "git cannot list the changes"
+  fi
+  tr '\000' '\n' < "$T/raw"
+}
+staged() { names git diff --cached --name-only --no-renames -z; }
 unstaged() {
-  { git diff --name-only --no-renames -z; git ls-files -o --exclude-standard -z; } | tr '\000' '\n'
+  names git diff --name-only --no-renames -z
+  names git ls-files -o --exclude-standard -z
 }
 
 # beyond <list> <known>: the lines of the list that the other one has not.
@@ -297,9 +318,10 @@ if ! git --literal-pathspecs add -- "$TASKS" 2> "$T/err"; then
   failed "cannot stage $TASKS"
 fi
 printf '%s\n' "$TASKS" >> "$T/want"
-staged > "$T/staged"
-if ! (only_wanted "$T/staged" staged; check_refs); then undo; exit 1; fi
 _rc=0
+(staged > "$T/staged"; only_wanted "$T/staged" staged; check_refs) || _rc=$?
+if [ "$_rc" -ne 0 ]; then undo; exit "$_rc"; fi
+AFTER=1
 git commit -q -F "$T/message" >&2 2> "$T/err" || _rc=$?
 cat "$T/err" >&2
 
@@ -322,6 +344,7 @@ done < "$T/new"
 _tip=$(git rev-parse HEAD)
 [ -n "$NEW" ] || [ "$_rc" -ne 0 ] || NEW=$_tip
 if [ -z "$NEW" ]; then
+  AFTER=''
   undo
   [ "$_tip" = "$HEAD" ] || { say "git commit failed, nothing committed, but $BRANCH moved to $_tip during it"; exit 4; }
   failed "git commit failed"
@@ -332,7 +355,8 @@ _b=$(git symbolic-ref -q HEAD) || _b="no branch"
 _c=$(git rev-parse -q --verify "$NEW^") || _c=none
 [ "$_c" = "$HEAD" ] || made "its parent is $_c, not $HEAD: $BRANCH moved before it"
 [ "$_tip" = "$NEW" ] || made "$BRANCH moved on to $_tip after it"
-git diff --name-only --no-renames -z "$HEAD" "$NEW" | tr '\000' '\n' > "$T/holds"
+git diff --name-only --no-renames -z "$HEAD" "$NEW" > "$T/raw" || made "git cannot say what it holds"
+tr '\000' '\n' < "$T/raw" > "$T/holds"
 _other=$(beyond "$T/staged" "$T/holds")
 [ -z "$_other" ] || made "without $_other, which a hook or another process took out"
 _other=$(beyond "$T/holds" "$T/want")
