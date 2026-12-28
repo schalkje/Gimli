@@ -216,7 +216,8 @@ command on the change's code, and nothing hides its exit status.
   with another `ref:` is not. A `pull_request_target` workflow never counts:
   GitHub runs the base branch's copy of it, not the one you read.
 - The listed text itself, started in the repository's root, is the same command,
-  also when it changes folder itself (`cd app && npm test`).
+  also when it changes folder itself (`cd app && npm test`), unless an `env:`
+  setting makes it skip tests.
 - From the root, an interpreter in front, or another path to the same script, is
   the same command: a step that runs `sh` on the copy of `trace.sh` under `.gimli/`
   runs a listed `trace.sh`, unless the change edits either, or a file either

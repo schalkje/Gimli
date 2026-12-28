@@ -46,11 +46,12 @@ Then add the project's own sections to `CLAUDE.md`, outside the
 
 - `## Testing`: the project's test commands. `/gimli:test` takes CI's result
   for those CI runs and runs the others
-  ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). Write each command
-  exactly as its CI step runs it, from the repository root, because `/gimli:test`
-  skips a command only when CI runs the same one. A CI step `npm run test:e2e`
-  in the folder `app` does not cover a listed `npm --prefix app run test:e2e`,
-  so the same tests would run twice. Without this section, `/gimli:test`
+  ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). Give each
+  command one text that runs from the repository root, and use it here and in its
+  CI step, because `/gimli:test` skips a command only when CI runs the same one:
+  for example `npm --prefix app run test:e2e` in both. A CI step
+  `npm run test:e2e` with `working-directory: app` does not cover it, so the same
+  tests would run twice. Without this section, `/gimli:test`
   stops blocked.
 - `## Conventions`: branch names, commit messages and anything else Plan and
   Build should follow.
