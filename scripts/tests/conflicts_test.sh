@@ -257,6 +257,10 @@ group_adr() {
   b; m
   conflict "G1 a merge driver that GitHub does not use" "$P a.txt."
 
+  new G5; clash; b; m
+  git -C "$C/work" config merge.default union
+  conflict "G5 a merge driver in the settings" "$P a.txt."
+
   new G3
   _i=10
   while [ "$_i" -lt 35 ]; do add work "many/$_i.txt" mine; add src "many/$_i.txt" theirs; _i=$((_i + 1)); done

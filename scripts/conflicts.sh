@@ -102,9 +102,11 @@ git check-ref-format "refs/heads/$BASE" \
 GIT_ATTR_SOURCE=$(git hash-object -t tree /dev/null) || fail "git hash-object failed."
 export GIT_ATTR_SOURCE
 
-# Git's own defaults, whatever the user's settings are.
+# Git's own defaults, whatever the user's settings are; only the attributes in
+# .git/info/attributes of this clone still count.
 merge_tree() {
-  git -c merge.renames=true -c diff.renames=true -c merge.directoryRenames=conflict merge-tree "$@"
+  git -c merge.renames=true -c diff.renames=true -c merge.directoryRenames=conflict \
+    -c merge.default=text -c core.attributesFile= merge-tree "$@"
 }
 
 # Output: the tree, then the conflicted files.
