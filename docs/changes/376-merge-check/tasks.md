@@ -87,11 +87,12 @@ merge. What it blocks on, and each line it posts, does not change. Update the ro
 - **Depends on:** T3
 - **Kind:** docs
 - **Complexity:** medium
-- **Owns:** `scripts/README.md`, `docs/architecture/README.md`, `CLAUDE.md`
+- **Owns:** `scripts/README.md`, `docs/architecture/README.md`, `CLAUDE.md`, `scripts/lib.sh`
 - **Covers:** none
 - **Status:** todo
 
-What "Where it lands" says for each.
+What "Where it lands" says for each, and the list of users in the header of
+`scripts/lib.sh`.
 
 ### T7: Final review
 
