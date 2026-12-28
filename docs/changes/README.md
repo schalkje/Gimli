@@ -132,8 +132,8 @@ agent cannot. When an earlier task is deferred, these two are deferred with it,
 and Build does their work itself on what was built.
 
 A change that saves no evidence in Build has no second task. How Build treats
-evidence that a later fix makes outdated is in step 7 of
-[`skills/build/delegating.md`](../../skills/build/delegating.md).
+evidence that a later fix makes outdated is in step 3 of
+[`skills/build/SKILL.md`](../../skills/build/SKILL.md).
 
 ## Spec deltas
 

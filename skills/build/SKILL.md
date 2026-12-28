@@ -198,11 +198,15 @@ leave it for the Test stage.
 
 When the final review or the evidence task is deferred only because another task
 is, do its work yourself on what was built, once no agent runs and no task can
-start, commit what it gives, and say so in its deviation entry.
+start. Commit what it gives with git, as an ordinary commit: `task-commit.sh` is
+for the tasks of agents. The task stays `deferred`, and its deviation entry says
+that Build did it.
 
-Evidence saved in Build shows the final code. Evidence that was saved before a
-fix is renewed after it, or marked with the commit it covers, recorded as a
-deviation; this holds on re-entry too.
+Evidence saved in Build shows the final code. When a fix changes what saved
+evidence shows, or you cannot rule that out, renew the evidence after the last
+fix. Only when that is not possible, or the run is too slow to repeat, mark it:
+write in the file, or beside an image, the commit it covers and what changed
+since, and record that as a deviation. This holds on re-entry too.
 
 The plan's **Documentation** entry is part of its Steps: update each
 document it names, as the documentation rule in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`
