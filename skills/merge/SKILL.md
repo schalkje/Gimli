@@ -304,8 +304,12 @@ Only from step 5 with nothing open, or step 6 with the owner's yes. Right before
 merge, run the script of step 2 again: what it printed then may have changed.
 
 - **Exit 0, with the same `head:`, `tier:` and `adr:` lines**, none of them
-  `taken by`, and no new `never ran:` line: merge, also when a `never ran:` line is
-  gone.
+  `taken by`, and no new `never ran:` line (one that is gone is fine): read the
+  objections again with the command of step 5, as the last read
+  before the merge; a failed read, or a `thread` line, blocks as it does there. With an
+  `objection`, `thumbs-down` or `later` line that this run has not judged yet, do not
+  merge: go back to the step you came from, 5 or 6, which judges or asks again.
+  Otherwise merge.
 - **Exit 0 with another one of these lines, or a `never ran:` line that the old output
   does not have:** do not merge; go back to step 3 with the new output. A yes for
   the old output does not count: step 6 asks again.
