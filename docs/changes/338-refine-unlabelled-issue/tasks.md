@@ -30,7 +30,7 @@ The text checks as rows for `stops_table` in `scripts/tests/skills_test.sh`, wit
 - **Complexity:** medium
 - **Owns:** `skills/refine/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-2.4, SKILL-2.5
-- **Status:** todo
+- **Status:** done
 
 Writes the exception into step 0 of Refine and adds the rows.
 

@@ -26,6 +26,32 @@ follow it with:
 A comment headed `## Refine: proposals` by an owner, member or collaborator is a
 previous non-interactive run of this skill; start from it.
 
+**An open issue without a stage label.** Only when the issue is open and has no
+`stage:*` label, this takes the place of the stop in the stage check. First
+find out whether it is a parent issue:
+
+```sh
+gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
+```
+
+If a command fails (any exit status but 0), name the failed read, change nothing
+and stop. A failed read never means "no parent issue". It is a parent issue when
+the first command prints more than 0, the last record of the second ends its
+first line with `→ parent`, or the body says that this issue is a parent issue
+(naming another issue as its parent does not count). Then say that it is a
+parent issue, change nothing and stop. If it is not one:
+
+- **Interactive:** run this, then go on at step 0a without a question about it.
+  If it fails, say so and stop.
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> refine "Started by /gimli:refine: the issue had no stage label."
+  ```
+
+- **Non-interactive:** change nothing. Say that the `stage:refine` label is
+  missing, and stop.
+
 ## 0a. A lesson is a candidate
 
 Only for an issue labelled `lesson`, a lesson filed by `/gimli:retro`, and
@@ -168,4 +194,5 @@ Tell the user: the issue link, the stage it is now at, the decisions recorded,
 what you decided without asking, and any new issues created by a split. For a
 declined lesson, say it was closed as not planned and why. Say that you
 handed on to `/gimli:plan <n>`, or, if the stage was not moved, that nothing
-was handed on.
+was handed on. If step 0 moved an issue without a stage label to
+`stage:refine`, say so.

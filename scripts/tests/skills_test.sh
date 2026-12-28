@@ -21,7 +21,8 @@
 # SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10 to
 # SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
 # of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
-# SKILL-14.5, SKILL-14.6 and SKILL-14.7, and of #291: SKILL-3.15 and SKILL-3.16:
+# SKILL-14.5, SKILL-14.6 and SKILL-14.7, of #291: SKILL-3.15 and SKILL-3.16, and
+# of #338: SKILL-2.4 and SKILL-2.5:
 # each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.
@@ -1332,6 +1333,18 @@ SKILL-12.4|refine/SKILL.md|says|until the user confirms
 SKILL-12.5|refine/SKILL.md|says|Decided without asking
 RETRO-6.3|refine/SKILL.md|says|gh api user --jq .login
 RETRO-6.3|refine/SKILL.md|says|Lesson accepted when it was filed.
+SKILL-2.4|refine/SKILL.md|says|Only when the issue is open and has no stage: label
+SKILL-2.4|refine/SKILL.md|says|scripts/stage.sh" <n> refine "Started by /gimli:refine: the issue had no stage label."
+SKILL-2.4|refine/SKILL.md|says|go on at step 0a without a question about it
+SKILL-2.4|refine/SKILL.md|says|Non-interactive: change nothing. Say that the stage:refine label is missing, and stop.
+SKILL-2.4|refine/SKILL.md|says|If step 0 moved an issue without a stage label to stage:refine, say so.
+SKILL-2.5|refine/SKILL.md|says|gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+SKILL-2.5|refine/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
+SKILL-2.5|refine/SKILL.md|says|ends its first line with → parent
+SKILL-2.5|refine/SKILL.md|says|the body says that this issue is a parent issue
+SKILL-2.5|refine/SKILL.md|says|say that it is a parent issue, change nothing and stop
+SKILL-2.5|refine/SKILL.md|says|name the failed read, change nothing and stop
+SKILL-2.5|refine/SKILL.md|says|A failed read never means "no parent issue"
 SKILL-12.2|plan/SKILL.md|says|without a question
 SKILL-12.2|plan/SKILL.md|never|only after confirmation
 SKILL-12.2|plan/SKILL.md|never|ask the confirming user
