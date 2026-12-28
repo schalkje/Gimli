@@ -135,12 +135,17 @@ An agent that runs a command that may take minutes, such as a test suite:
   after the command has ended and shows nobody any progress;
 - reports only after the command has ended, with its result.
 
+A non-interactive session (`claude -p`) is the one exception. It ends when every
+agent has stopped, which kills their background commands. Build says so in the
+prompt, and the agent runs the command in the foreground with the Bash tool's
+longest timeout: it still goes on as soon as the command ends.
+
 An agent that stops to wait gives Build a notice. That notice is not the
 report: the task still runs.
 
 Tasks that run together may need the same single thing, such as an end-to-end
 suite with a fixed port. Build then names one lock folder in their prompts, and
-each agent takes the lock inside its background command, so only the test runs
+each agent takes the lock inside the command that runs the tests, so only the test runs
 wait for each other. The command is in step 4 of
 [`delegating.md`](../../skills/build/delegating.md).
 

@@ -136,7 +136,10 @@ For each task it names:
    An agent that waits for its own background command can stop meanwhile, and
    you get a notice of it. A notice without the report the agent's file asks for
    is not its report: the task still runs, so do nothing with it and wait for the
-   next notice.
+   next notice. A non-interactive session ends when every agent has stopped, and
+   that kills their background commands. So in a non-interactive run, tell each
+   agent in its prompt that the session is non-interactive: it then runs a long
+   command in the foreground, with the Bash tool's longest timeout.
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
@@ -146,7 +149,7 @@ For each task it names:
    database; the project's `CLAUDE.md`, the tasks or the suite's configuration
    show it. Give those tasks one lock: a path in your scratchpad that does not
    exist yet, in a folder that does. Tell each agent to run every command that
-   uses that thing in the background, in this form, and nothing else inside the
+   uses that thing as a long command, in this form, and nothing else inside the
    lock:
 
    ```sh
@@ -154,7 +157,7 @@ For each task it names:
    ```
 
    The first to take the lock goes first; the others wait inside their own
-   background command and can go on with other work. When you handle a task's
+   command, and in the background they can go on with other work. When you handle a task's
    report and `<lock>/task` still names that task, its command was cut off: check
    the processes (step 6), then remove the lock.
 5. Fetch and read the refs of step 4 again, and run

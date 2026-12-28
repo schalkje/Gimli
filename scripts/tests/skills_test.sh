@@ -1446,6 +1446,7 @@ evidence-last|build/SKILL.md|says|renew the evidence after the last fix. Only wh
 evidence-last|build/SKILL.md|says|When the final review or the evidence task is deferred only because another task is, do its work yourself on what was built
 evidence-last|build/delegating.md|says|see "Evidence saved in Build" in step 3 of SKILL.md
 evidence-last|plan/SKILL.md|says|a separate task that gathers the evidence and depends on it
+long-runs|build/delegating.md|says|in a non-interactive run, tell each agent in its prompt that the session is non-interactive
 long-runs|build/delegating.md|says|Give those tasks one lock
 long-runs|build/delegating.md|says|until mkdir "<lock>" 2>/dev/null; do sleep 5; done; trap 'rm -r "<lock>"' EXIT; echo T<n> > "<lock>/task"; <command>
 long-runs|build/delegating.md|says|its command was cut off: check the processes (step 6), then remove the lock
@@ -1897,6 +1898,7 @@ long_runs() {
   _flat=$(join_text "$1")
   for _str in 'Start a command that may take minutes, such as a test suite, in the background (run_in_background) and go on when you are told that it has ended.' \
     'Never wait for it with a foreground sleep or a loop, and report only after it has ended' \
+    'Only when your prompt says that the session is non-interactive, run it in the foreground with the longest timeout instead.' \
     'the Long commands section of ${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md'; do
     case "$_flat" in
       (*"$_str"*) ;;
