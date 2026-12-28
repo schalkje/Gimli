@@ -89,7 +89,7 @@ merge. What it blocks on, and each line it posts, does not change. Update the ro
 - **Complexity:** medium
 - **Owns:** `scripts/README.md`, `docs/architecture/README.md`, `CLAUDE.md`, `scripts/lib.sh`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 What "Where it lands" says for each, and the list of users in the header of
 `scripts/lib.sh`.

@@ -287,7 +287,8 @@ takes a result only from exit status 0.
 ## ci.sh
 
 Say whether CI ran since a pull request was marked ready, and re-run a CI job
-that never started. Test, Review and Merge use it
+that never started. Test and Review use it, and Merge through
+[`merge-check.sh`](#merge-checksh)
 ([SKILL-3.13](../docs/specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started),
 [SKILL-7.15](../docs/specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts),
 [SKILL-8.17](../docs/specs/stage-skills/spec.md#scenario-skill-817-no-ci-run-since-the-pull-request-became-ready)).
@@ -344,6 +345,73 @@ prints `re-run: run <id>, job <id>, <name>` per job.
 | 3 | A read or a re-run failed, or an answer was incomplete, or `lib.sh` is not next to the script; standard error says which. A `rerun` that had re-run something before that has printed its lines |
 
 A failed read is never a yes: a caller takes a yes only from exit status 0.
+
+## merge-check.sh
+
+Say for each criterion of Merge whether a pull request meets it.
+[`/gimli:merge`](../skills/merge/SKILL.md) runs it, and runs it again right
+before the merge
+([SKILL-8.18](../docs/specs/stage-skills/spec.md#scenario-skill-818-one-script-reads-the-criteria-of-merge),
+[SKILL-8.19](../docs/specs/stage-skills/spec.md#scenario-skill-819-the-criteria-are-checked-again-right-before-the-merge)).
+It only reads.
+
+```sh
+scripts/merge-check.sh 5 7   # issue 5, pull request 7
+```
+
+It prints, for example:
+
+```text
+head: 1ad01ff0c3b94e6f8a2d5c7e9b1f3a5d7c9e0b2f
+tier: high
+adr: docs/adr/0016-example.md free
+met: Draft
+met: Risk
+- AI review: no local review of the whole diff, which risk:high needs
+- CI: no run on 1ad01ff0c3b94e6f8a2d5c7e9b1f3a5d7c9e0b2f since the pull request was marked ready
+  no: <the line of ci.sh>
+met: Review threads
+met: Mergeable
+complete
+```
+
+`head` is the head commit every line is about. `tier` is the highest of the
+four known `risk:*` labels on the issue and the pull request, or `none`. Each
+criterion has one `met:` line or its lines starting `- `, which go into
+`## Merge: blocked` as they are. A line with two spaces before it is a detail of
+the line above.
+
+| Criterion | Asks |
+|---|---|
+| Draft | The pull request is not a draft. |
+| Risk | The pull request has a `risk:*` label, and every `risk:*` label on it and the issue is one of `risk:low`, `risk:medium`, `risk:high` and `risk:critical`, in that case. |
+| AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
+| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`. The check named exactly `review` is the AI review and is left out. No check at all is green. |
+| Review threads | No review thread is unresolved. |
+| Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
+
+**The head line.** The `## AI review` comment names the head commit on a line
+that starts `Head: <sha>`, with the whole sha. Backticks, `*`, a `- ` before the
+line and spaces around it are ignored. No other wording counts.
+
+**ADRs.** An ADR the pull request adds is a file
+`docs/adr/<4 digits>-<name>.md` that is added, or renamed or copied from another
+path. Its number is taken when `docs/adr` on `main` has another file name that
+starts with the same four digits. A taken number is no criterion and does not
+change the exit status: Merge returns such a change to Build.
+
+In everything printed, an at-sign before `claude`, in any case, is printed as
+`?`, so that the lines can go into a comment.
+
+The comments for the skill to judge, the owner's instruction and the merge stay
+with the skill.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Every criterion is met |
+| 1 | At least one is not; each such has its lines |
+| 2 | Usage error: not two arguments, one that is no number, or the same number twice. `gh` is not called |
+| 3 | A read failed or was incomplete, the head moved meanwhile, or `lib.sh` is not next to the script. Nothing is on standard output, and the last line on standard error says which |
 
 ## route.sh
 
@@ -513,6 +581,7 @@ sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/ci_test.sh
+sh scripts/tests/merge-check_test.sh
 sh scripts/tests/pr_section_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
@@ -540,6 +609,9 @@ cases for the `--jq` filters need `jq`: without it they are skipped, and they
 run in CI.
 `ci_test.sh` checks `ci.sh` with a `gh` stub. Its cases for the `--jq` filters
 need `jq` in the same way.
+`merge-check_test.sh` checks [`merge-check.sh`](#merge-checksh) with a `gh`
+stub, mostly with stubs for `ci.sh` and `comments.sh` and in a few cases with
+the real two. Its cases for the `--jq` filters need `jq` in the same way.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
 whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
@@ -723,7 +795,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `merge-check.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the
