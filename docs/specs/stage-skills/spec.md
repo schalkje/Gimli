@@ -868,7 +868,7 @@ the session not to merge SHALL hold at every tier.
 - **AND** in a project whose CI does not listen for `ready_for_review` nothing
   changes
 
-**Verified by:** not yet: a fixture run in the Test stage of #268.
+**Verified by:** fixture runs of `/gimli:merge`: without a run since ready ([comment](https://github.com/schalkje/Gimli/pull/355#issuecomment-8150036571)) and when the runs could not be read ([comment](https://github.com/schalkje/Gimli/pull/354#issuecomment-8150041744)) it posted `## Merge: blocked`; with a CI that does not listen it merged ([PR #356](https://github.com/schalkje/Gimli/pull/356)) (record in `docs/changes/268-macos-when-ready/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
