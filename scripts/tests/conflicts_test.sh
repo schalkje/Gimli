@@ -244,6 +244,23 @@ group_adr() {
   b; m
   conflict "G1 a merge driver that GitHub does not use" "$P a.txt."
 
+  new G3
+  _i=10
+  while [ "$_i" -lt 35 ]; do add work "many/$_i.txt" mine; add src "many/$_i.txt" theirs; _i=$((_i + 1)); done
+  b; m
+  conflict "G3 many files" "$P many/10.txt, many/11.txt, many/12.txt, many/13.txt, many/14.txt, many/15.txt, many/16.txt, many/17.txt, many/18.txt, many/19.txt, many/20.txt, many/21.txt, many/22.txt, many/23.txt, many/24.txt, many/25.txt, many/26.txt, many/27.txt, many/28.txt, many/29.txt and 5 more."
+
+  new G4
+  for _i in 1 2 3 4; do add src "d/$_i.txt" "file $_i"; done; m
+  git -C "$C/work" pull -q origin main
+  add work d/new.txt new; b
+  mkdir "$C/src/x" "$C/src/y"
+  git -C "$C/src" mv d/1.txt d/2.txt x/; git -C "$C/src" mv d/3.txt d/4.txt y/; m
+  run "$C/work" main
+  _r=1
+  if [ "$RC" -eq 1 ] && grep -q '^the pull request conflicts with main in no single file: CONFLICT (directory rename split)' "$C/out"; then _r=0; fi
+  report "G4 a conflict of folders" $_r
+
   new G2; clash; b
   git -C "$C/src" switch -q -c 'rel$(id)'
   m

@@ -141,7 +141,9 @@ Run it in the change's worktree. It fetches `origin/<base>` and merges it with
 ref but `origin/<base>`. It calls no `gh`.
 
 With a conflict it prints one line:
-`the pull request conflicts with <base> in <file>, <file>.` For each ADR the
+`the pull request conflicts with <base> in <file>, <file>.` It names at most 20
+files and then how many more; for a conflict of folders, which has no file, it
+gives git's own description. For each ADR the
 branch adds whose number the base has with another file name, the same line goes
 on with `ADR number <nnnn> is taken on <base> by <path>.` A taken number
 without a conflict is not reported. So that the line can go into a

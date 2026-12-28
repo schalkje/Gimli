@@ -8,7 +8,7 @@
 # changes no file, index entry or ref but origin/<base>.
 #
 # Exit 0: no conflict, nothing printed. Exit 1: a conflict; one line names the
-# files, and each ADR the branch adds whose number the base has with another
+# files, the first 20 and how many more, or for a conflict of folders what git says, and each ADR the branch adds whose number the base has with another
 # file name. The characters that a double-quoted shell argument reads, the
 # at-sign and control characters are printed as "?" in names. Exit 2:
 # usage error. Exit 3: git failed, the fetch failed, or git has no
@@ -53,9 +53,16 @@ listed() {
 
 # The awk programs stand here, not inside $( ), which bash 3.2 misreads.
 
-# The file names, made safe for a double-quoted argument and joined.
+# The file names, made safe for a double-quoted argument and joined. At most 20,
+# as the line becomes one argument and part of a comment.
 JOIN='
-{ gsub(/["\\$@`]/, "?"); printf "%s%s", sep, $0; sep = ", " }'
+{ gsub(/["\\$@`]/, "?") }
+NR <= 20 { printf "%s%s", sep, $0; sep = ", " }
+END { if (NR > 20) printf " and %d more", NR - 20 }'
+
+# The first conflict git describes, as safe as the names.
+FIRST='
+/^CONFLICT/ && !seen { seen = 1; gsub(/["\\$@`]/, "?"); print substr($0, 1, 500) }'
 
 # Lines "D <path>" for the files the branch deleted or renamed, "B <path>" for
 # the files of the base, then "A <path>" for the new names on the branch, each in
@@ -101,6 +108,10 @@ case ${MERGE##*"$NL"} in
   *) fail "git merge-tree failed; --write-tree needs git 2.38 or later." ;;
 esac
 FILES=$(printf '%s\n' "$MERGE" | sed '1d;$d' | awk "$JOIN")
+if [ -z "$FILES" ]; then
+  # A conflict of folders has no file of its own.
+  FILES="no single file: $(git merge-tree --write-tree --messages HEAD "$REF" | tr '\001-\011\013-\037\177' '?' | awk "$FIRST")"
+fi
 
 MB=$(git merge-base HEAD "$REF") || fail "git merge-base failed."
 ADDED=$(listed git diff -z --no-renames --name-only --diff-filter=A "$MB" HEAD)
