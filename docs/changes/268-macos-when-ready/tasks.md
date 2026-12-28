@@ -112,7 +112,7 @@ treats exit 3 as a failed read. Add the rows of `test-design.md`.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `scripts/README.md`, `docs/architecture/README.md`, `docs/workflow-dependencies.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 What "Where it lands" says for each.
 
