@@ -50,7 +50,7 @@ Apply the delta.
 - **Complexity:** high
 - **Owns:** `scripts/merge-check.sh`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 As the design says. Follow `scripts/ci.sh` and `scripts/comments.sh`: POSIX sh,
 `lib.sh`, `gh` with its own `--jq` only, paged reads with a proof that they ended,
@@ -87,11 +87,12 @@ merge. What it blocks on, and each line it posts, does not change. Update the ro
 - **Depends on:** T3
 - **Kind:** docs
 - **Complexity:** medium
-- **Owns:** `scripts/README.md`, `docs/architecture/README.md`, `CLAUDE.md`
+- **Owns:** `scripts/README.md`, `docs/architecture/README.md`, `CLAUDE.md`, `scripts/lib.sh`
 - **Covers:** none
 - **Status:** todo
 
-What "Where it lands" says for each.
+What "Where it lands" says for each, and the list of users in the header of
+`scripts/lib.sh`.
 
 ### T7: Final review
 
