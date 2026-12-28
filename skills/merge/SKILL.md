@@ -113,7 +113,10 @@ Check each, and keep one line for every criterion that is not met:
   At `risk:high` and `risk:critical` the comment also says that a local review
   read the whole diff: as `Round 2: local review, whole diff.`, or with the local
   review as its first round. If not:
-  `- AI review: no local review of the whole diff, which <tier> needs`.
+  `- AI review: no local review of the whole diff, which <tier> needs`, and the
+  comment ends with the way out: move the issue back with
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review "Raised to <tier>."` and
+  run `/gimli:review <n>`, which runs that review.
 - **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
   check on the head commit except the job `review`, runs and statuses.
 
@@ -333,7 +336,7 @@ and "No, not now".
 
 Only from step 5 with nothing open, or step 6 with the owner's yes. First read
 the `risk:*` labels of the pull request and the issue again. When the tier is
-no longer the one the run went by, do not merge: go back to step 3 with the new
+no longer the one the run went by, do not merge: go back to step 2 with the new
 tier. For a pull request that adds an ADR, also read the ADRs on `main` again
 (step 3), since the owner may have taken a while: a number taken by now is
 step 4. Then run it once, as a command of its own:

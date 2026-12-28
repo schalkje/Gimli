@@ -138,7 +138,8 @@ _base=$(o rev-parse fixture/base-a)
 run make b --adr --tier high --base fixture/base-a
 [ "$RC" -eq 0 ] && [ "$(o rev-parse fixture/base-a)" = "$_base" ] &&
   [ "$(o diff --name-status fixture/base-a fixture/b)" = "$(printf 'A\tdocs/adr/0099-fixture-b.md')" ] &&
-  has log 'issue edit 41 --add-label risk:high' && has log 'issue edit 42 --add-label risk:high'
+  has log 'issue edit 41 --add-label risk:high' && has log 'issue edit 42 --add-label risk:high' &&
+  has pr.comment 'Round 2: local review, whole diff.'
 report "an ADR at risk:high on a base that is there" $?
 for _tier in medium critical; do
   run make "t-$_tier" --tier $_tier --base fixture/base-a
