@@ -14,8 +14,8 @@
 #
 # The CI job of ci.yml runs on the systems of --ci-systems, a comma-separated
 # list of linux, macos and windows. Without the option setup keeps the systems
-# of the os: line in the repository's ci.yml, or takes all three if it has
-# none; an os: line it cannot read makes ci.yml failed, and it is not written.
+# of the os: line in the ci.yml it wrote there before, or takes all three if
+# there is none; an os: line it cannot read makes ci.yml failed, and it is not written.
 #
 # The templates link to Gimli's files on main; setup pins those links to the
 # ref, so schalkje/Gimli/blob/main/ is written as schalkje/Gimli/blob/<ref>/.
@@ -63,6 +63,8 @@ ref_ok() {
 
 # The os: list of templates/workflows/ci.yml.
 ALL_OS='ubuntu-latest, macos-latest, windows-latest'
+# How a ci.yml that setup wrote says so, in every release.
+WRITTEN="# Written by Gimli's setup (/gimli:setup)"
 
 # os_list <list> <linux> <macos> <windows>: set OS_LIST to the labels of the
 # comma-separated <list>, whose names for the systems are the other arguments,
@@ -91,18 +93,20 @@ os_list() {
 }
 
 # read_os <file>: set OS_LIST to the systems of the file's os: line, or to all
-# three if it has none. A line counts when, without spaces, tabs and quotes, it
+# three if it has none or setup did not write the file. A line counts when, without spaces, tabs and quotes, it
 # is no comment and starts with os: or -os:, or holds {os: or ,os:. Status 1 if
 # the choice cannot be taken back: more than one line counts, or the one that
 # does is not os: [<labels>]; 2 if the file cannot be read.
 read_os() {
   OS_LIST=$ALL_OS
   _os=''
+  _ours=''
   _count=0
   _end=$NL
   while [ -n "$_end" ]; do
     IFS= read -r _line || _end=''
     case $_line in
+      "$WRITTEN"*) _ours=1 ;;
       *o*s*:*) ;;
       *) continue ;;
     esac
@@ -119,7 +123,7 @@ read_os() {
         _os=${_bare%%#*} ;;
     esac
   done < "$1" || return 2
-  [ "$_count" -ne 0 ] || return 0
+  [ -n "$_ours" ] && [ "$_count" -ne 0 ] || return 0
   [ "$_count" -eq 1 ] || return 1
   case $_os in
     'os:['*']') ;;

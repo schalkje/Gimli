@@ -2596,6 +2596,21 @@ t211c() {
 }
 group t211c 'INSTALL-2.11 c'
 
+t211d() {
+  for _v in ubuntu-latest self-hosted; do
+    newrepo "211d$_v"
+    mkdir -p "$REPO/.github/workflows"
+    printf '%s\n' 'name: Ours' "        os: [$_v]" > "$REPO/$CI"
+    CTX="$_v: "
+    ci_run --ref v0.1.0
+    exp created "$CI" updated
+    chk 'ci.yml updated' out_is_exp
+    chk 'the three systems' ci_is v0.1.0 "$UMW"
+  done
+  verdict INSTALL-2.11 d "a ci.yml that setup did not write is no choice"
+}
+group t211d 'INSTALL-2.11 d'
+
 t212a() {
   _n=0
   for _v in solaris '' , linux, ,linux linux,,windows windows,windows linux,solaris \
@@ -2695,7 +2710,8 @@ split t213a 4 INSTALL-2.13 a 'an os: line setup cannot read fails ci.yml and lea
 t213b() {
   newrepo 213b
   mkdir -p "$REPO/.github/workflows"
-  echo 'os: [self-hosted]' > "$REPO/$CI"
+  printf '%s\n' "# Written by Gimli's setup (/gimli:setup); a later run of setup overwrites" \
+    'os: [self-hosted]' > "$REPO/$CI"
   exp created "$CI" failed
   ci_refused v0.1.0
   verdict INSTALL-2.13 b "the other items are handled in a repository not yet set up"

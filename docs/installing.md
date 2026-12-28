@@ -41,12 +41,13 @@ header of [`scripts/setup.sh`](../scripts/setup.sh).
   `.github/ISSUE_TEMPLATE/config.yml`, and reports it `updated`. Read
   `git diff` before committing, and carry over what you want to keep. In
   `ci.yml` setup keeps your choice of systems, not your other edits. It does
-  not replace a `ci.yml` whose `os:` line it cannot read; it reports it
+  not replace a `ci.yml` of its own whose `os:` line it cannot read; it reports it
   `failed`, unless you give `--ci-systems`.
 - CI runs on Linux, macOS and Windows unless you choose with
   `--ci-systems <list>`, a comma-separated list of `linux`, `macos` and
   `windows`, such as `/gimli:setup --ci-systems windows`. Later runs, also for
-  another release, keep the choice: setup reads it back from your `ci.yml`. A
+  another release, keep the choice: setup reads it back from the `ci.yml` it
+  wrote. A
   required check named after a system you drop, such as `trace (macos-latest)`,
   must also be removed from your ruleset, or pull requests wait for it for
   ever; setup does not do that (`protect-main` requires no check).

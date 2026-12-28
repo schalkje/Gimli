@@ -148,7 +148,8 @@ already matches.
 
 #### Scenario INSTALL-2.11: No choice gives the three systems
 
-- **GIVEN** a repository without a `ci.yml`, or with one that has no `os:` line
+- **GIVEN** a repository without a `ci.yml`, or with one that setup did not write or
+  that has no `os:` line
 - **WHEN** setup runs without `--ci-systems`
 - **THEN** `ci.yml` runs on Linux, macOS and Windows
 
@@ -159,8 +160,8 @@ already matches.
 
 #### Scenario INSTALL-2.13: Systems setup cannot read back
 
-- **GIVEN** a `ci.yml` whose `os:` line is not a list of supported systems, or that
-  has more than one
+- **GIVEN** a `ci.yml` that setup wrote, whose `os:` line is not a list of supported
+  systems, or that has more than one
 - **WHEN** setup runs without `--ci-systems`
 - **THEN** it reports `ci.yml` as `failed`, leaves the file as it is and names the
   option

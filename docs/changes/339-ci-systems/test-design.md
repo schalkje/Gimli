@@ -37,6 +37,9 @@ back: whatever its `os:` line holds, it is replaced.
   counts if it does not start with `#`, and starts with `os:` or `-os:`, or
   holds `{os:` or `,os:`. So `runs-on:`, `matrix.os` and comments do not count;
   a list item, a quoted key and a flow mapping do.
+- **Not written by setup:** a file without a line that starts with
+  `# Written by Gimli's setup (/gimli:setup)`, which every release writes, is
+  the project's own. Its `os:` line is no choice: the three systems, as today.
 - **No counting line** (also: no file, an empty file): the three systems.
 - **Readable:** exactly one line counts and, without spaces and tabs and
   without everything from the first `#`, it is `os:[<labels>]`: one or more of
@@ -111,6 +114,7 @@ Implemented by: T2.
 | a | normal | new repository; no option; run twice | first `exp created`, `ci_is v0.1.0 'UMW'`; second `exp unchanged` |
 | b | edge: no line | CI holds `name: CI`, `on: push`, `jobs:`, a job with `runs-on: windows-latest` and `steps:`; no `os:` | `exp created`, CI `updated`; `ci_is v0.1.0 'UMW'` |
 | c | edge: comment, empty | a set up repository: `os_line '        # os: [windows-latest]'`; another: CI empty | each: CI `updated`; `ci_is v0.1.0 'UMW'` |
+| d | edge: not setup's | CI without setup's header, holding `os: [ubuntu-latest]`; another with `os: [self-hosted]` | `exp created`, CI `updated`; `ci_is v0.1.0 'UMW'` |
 
 ### INSTALL-2.12: A system that is not supported
 
@@ -132,7 +136,7 @@ starts a new line, indented as YAML needs.
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
 | a | failure | `os: [self-hosted]`; `os: [windows-latest, ubuntu-24.04]`; `os: []`; `os: [windows-latest,]`; `os: [windows-latest, windows-latest]`; `os: ['windows-latest']`; `os: windows-latest`; `os: ${{ fromJSON(vars.OS) }}`; `os:\n- windows-latest`; `os: [ubuntu-latest,\nwindows-latest]`; `"os": [windows-latest]`; `matrix: { os: [windows-latest] }`; `os: [windows-latest]\nos: [windows-latest]`; `os: [ubuntu-latest, windows-latest]\nexclude:\n- os: windows-latest` | status 1; `exp unchanged`, CI `failed`; standard error is the one unreadable line; CI byte for byte and not newer than the mark |
-| b | edge: others | new repository but for a CI holding `os: [self-hosted]` | status 1; `exp created`, CI `failed`; the line; CI byte for byte |
+| b | edge: others | new repository but for a CI holding setup's header line and `os: [self-hosted]` | status 1; `exp created`, CI `failed`; the line; CI byte for byte |
 | c | edge: CRLF | set up; `os_line '        os: [self-hosted]'`; `tocrlf` CI | as a, the CR bytes kept |
 | d | edge: other ref | set up; the line of c; `--ref v0.2.0` | status 1; CI `failed` and byte for byte, still at `v0.1.0`; the other items as `exp_update` |
 | e | normal: the way out | set up; the line of c; `--ci-systems linux` | status 0; standard error empty; CI `updated`; `ci_is v0.1.0 'U'` |

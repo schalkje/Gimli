@@ -54,6 +54,6 @@ Applies the delta and describes the option, that it is kept, and what to do with
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec and the design: that no run narrows or widens the systems without being asked.

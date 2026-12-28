@@ -636,9 +636,9 @@ ruleset through `protect-main.sh`; without it the ruleset is `skipped`.
 
 `--ci-systems <list>` sets the systems the CI job runs on, a comma-separated
 list of `linux`, `macos` and `windows`, written in that order. Without it,
-setup reads the choice back from the `os:` line of the repository's `ci.yml`,
-so later runs and releases keep it; with no `ci.yml` or no `os:` line, the
-three systems run. An `os:` line it cannot read makes `ci.yml` `failed`, and
+setup reads the choice back from the `os:` line of the `ci.yml` it wrote,
+so later runs and releases keep it; with no such `ci.yml` or no `os:` line,
+the three systems run. An `os:` line it cannot read makes `ci.yml` `failed`, and
 the file is left alone. A required check named after a dropped system is
 yours to remove, as [`docs/installing.md`](../docs/installing.md#install)
 says.

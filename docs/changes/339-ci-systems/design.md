@@ -21,7 +21,9 @@ repository's own `ci.yml`, so a later run, also for another release, keeps it.
    in the diff, and no way for two places to disagree.
 2. **Reading back is strict.** Setup takes the line back only when it is
    `os: [<labels>]` with one or more of `ubuntu-latest`, `macos-latest` and
-   `windows-latest`, each once. No file, or no `os:` line at all: the three systems.
+   `windows-latest`, each once. No file, a file without setup's
+   own header (the project's own workflow, which setup replaces as before), or no `os:`
+   line at all: the three systems.
    An `os:` line with anything else: `ci.yml` is reported `failed`, is not written,
    and the message names `--ci-systems`. Setup never widens a choice in silence.
 3. **Fixed order.** The labels are written as linux, macos, windows, whatever the
