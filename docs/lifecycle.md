@@ -153,7 +153,7 @@ template.
 | Entry | Someone has something they want changed. |
 | Artifact | A GitHub issue created from the work item template. |
 | Exit | The issue exists with at least a title and a goal statement. Fields may be incomplete. |
-| Label | `stage:refine` is applied on creation. |
+| Label | `stage:refine` is applied on creation. An older work item without it gets it when an interactive `/gimli:refine` starts on it. |
 
 ### 2. Refine
 

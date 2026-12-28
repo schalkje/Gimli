@@ -187,3 +187,4 @@ ADDED, MODIFIED and REMOVED.
 | [`291-same-command-in-ci`](291-same-command-in-ci/design.md) | #291: say when CI runs a listed test command in another form |
 | [`336-refuse-skipped-stage`](336-refuse-skipped-stage/design.md) | #336: refuse a stage move that skips a stage |
 | [`285-judge-current-text`](285-judge-current-text/design.md) | #285: judge an edited record by its current text |
+| [`338-refine-unlabelled-issue`](338-refine-unlabelled-issue/design.md) | #338: let Refine start an open issue without a stage label |
