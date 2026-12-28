@@ -469,12 +469,12 @@ Post on the pull request a comment whose first line is `## AI review`:
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
   digits), `dismissed: <reason>`, `moved to #<m>` or, for a person's question,
-  `answered: <answer>`. A gap in an earlier fix ends with
-  `(gap in the fix <sha>)`. The findings that a `Returned from Review:` note
-  since the last `## AI review` names are listed too, each once, with its gap
-  mark and what became of it since. Or, without any, the single line
-  `No findings.` In a review with no findings no other line uses the words
-  fixed, dismissed or moved;
+  `answered: <answer>`. A gap in an earlier fix ends with `(gap in the fix <sha>)`
+  and, fixed by Review, the record of step 5 of section 8 of the preamble. The
+  findings that a `Returned from Review:` note since the last `## AI review`
+  names are listed too, each once, with its gap mark and what became of it
+  since. Or, without any, the single line `No findings.` In a review with no
+  findings no other line uses the words fixed, dismissed or moved;
 - Documentation: the section matches the diff, and any bullet this run added;
 - the review threads this run resolved, and that none is open;
 - CI: each check but `review` with its state, or no CI, and each job re-run.
