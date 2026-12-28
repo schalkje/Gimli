@@ -66,18 +66,20 @@ FIRST='
 
 # Lines "D <path>" for the files the branch deleted or renamed, "B <path>" for
 # the files of the base, then "A <path>" for the new names on the branch, each in
-# byte order: a sentence for each added ADR whose number another file has.
+# byte order: a sentence for each added ADR whose number another file has. An ADR
+# that the branch renamed keeps its number.
 TAKEN='
 { tag = substr($0, 1, 1); path = substr($0, 3) }
 path !~ /^docs\/adr\/[0-9][0-9][0-9][0-9]-[^\/]*\.md$/ { next }
 { n = substr(path, 10, 4) }
-tag == "D" { gone[path] = 1; next }
+tag == "D" { gone[path] = 1; kept[n] = 1; next }
 tag == "B" {
   if (path in gone) next
   if (!(n in first)) first[n] = path
   else if (!(n in second)) second[n] = path
   next
 }
+n in kept { next }
 n in first {
   other = first[n]
   if (other == path) { if (!(n in second)) next; other = second[n] }
@@ -100,8 +102,13 @@ git check-ref-format "refs/heads/$BASE" \
 GIT_ATTR_SOURCE=$(git hash-object -t tree /dev/null) || fail "git hash-object failed."
 export GIT_ATTR_SOURCE
 
+# Git's own defaults, whatever the user's settings are.
+merge_tree() {
+  git -c merge.renames=true -c diff.renames=true -c merge.directoryRenames=conflict merge-tree "$@"
+}
+
 # Output: the tree, then the conflicted files.
-MERGE=$(listed git merge-tree --write-tree --name-only --no-messages -z HEAD "$REF")
+MERGE=$(listed merge_tree --write-tree --name-only --no-messages -z HEAD "$REF")
 case ${MERGE##*"$NL"} in
   0) exit 0 ;;
   1) ;;
@@ -110,7 +117,7 @@ esac
 FILES=$(printf '%s\n' "$MERGE" | sed '1d;$d' | awk "$JOIN")
 if [ -z "$FILES" ]; then
   # A conflict of folders has no file of its own.
-  FILES="no single file: $(git merge-tree --write-tree --messages HEAD "$REF" | tr '\001-\011\013-\037\177' '?' | awk "$FIRST")"
+  FILES="no single file: $(merge_tree --write-tree --messages HEAD "$REF" | tr '\001-\011\013-\037\177' '?' | awk "$FIRST")"
 fi
 
 MB=$(git merge-base HEAD "$REF") || fail "git merge-base failed."
