@@ -15,16 +15,18 @@ breaks are free.
 find out whether it is a parent issue:
 
 ```sh
-gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+gh api "repos/{owner}/{repo}/issues/<n>" --jq 'if .pull_request then "pull request" else .sub_issues_summary.total end'
 "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
 ```
 
-If a command fails (any exit status but 0), name the failed read, change nothing
-and stop. A failed read never means "no parent issue". It is a parent issue when
-the first command prints more than 0, the last record of the second ends its
-first line with `→ parent`, or the body says that this issue is a parent issue
-(naming another issue as its parent does not count). Then say that it is a
-parent issue, change nothing and stop. If it is not one:
+If the first command prints `pull request`, the number is not an issue: say so,
+change nothing and stop. If a command fails (any exit status but 0), or the first
+prints nothing, name the failed read, change nothing and stop. A failed read never
+means "no parent issue". It is a parent issue when the first command prints more
+than 0, the last record of the second ends its first line with `→ parent`, or the
+body says that this issue is a parent issue (naming another issue as its parent
+does not count). Then say that it is a parent issue, change nothing and stop. If it
+is not one:
 
 - **Interactive:** run this, then go on at step 0a without a question about it.
   If it fails, say so and stop.
@@ -51,12 +53,13 @@ SKILL-2.4|refine/SKILL.md|says|scripts/stage.sh" <n> refine "Started by /gimli:r
 SKILL-2.4|refine/SKILL.md|says|go on at step 0a without a question about it
 SKILL-2.4|refine/SKILL.md|says|Non-interactive: change nothing. Say that the stage:refine label is missing, and stop.
 SKILL-2.4|refine/SKILL.md|says|If step 0 moved an issue without a stage label to stage:refine, say so.
-SKILL-2.5|refine/SKILL.md|says|gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+SKILL-2.5|refine/SKILL.md|says|gh api "repos/{owner}/{repo}/issues/<n>" --jq 'if .pull_request then "pull request" else .sub_issues_summary.total end'
 SKILL-2.5|refine/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
 SKILL-2.5|refine/SKILL.md|says|ends its first line with → parent
 SKILL-2.5|refine/SKILL.md|says|the body says that this issue is a parent issue
 SKILL-2.5|refine/SKILL.md|says|say that it is a parent issue, change nothing and stop
-SKILL-2.5|refine/SKILL.md|says|name the failed read, change nothing and stop
+SKILL-2.5|refine/SKILL.md|says|If the first command prints pull request, the number is not an issue: say so, change nothing and stop.
+SKILL-2.5|refine/SKILL.md|says|or the first prints nothing, name the failed read, change nothing and stop
 SKILL-2.5|refine/SKILL.md|says|A failed read never means "no parent issue"
 ```
 
@@ -97,6 +100,7 @@ Implemented by: T2 (the rows); the runs are made in the Test stage.
 | 6 | edge | vague body, `--label stage:refine`, then `scripts/stage.sh <n> parent` | I | Unchanged: only the earlier `Stage: refine → parent` comment, no label. Says it is a parent issue. |
 | 7 | edge | body `This is a parent issue: a roadmap, with no sub-issues yet.` | I | Unchanged. Says it is a parent issue. |
 | 8 | failure | vague body; the run adds `"Bash(gh api:*)" "PowerShell(gh api:*)"` to `--disallowedTools` | I | Unchanged. Names the sub-issue read as failed and stops. |
+| 9 | edge | the number of an open pull request | I | Unchanged. Says it is a pull request, not an issue, and stops. |
 
 ### What the runs prove
 

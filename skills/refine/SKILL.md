@@ -31,16 +31,18 @@ previous non-interactive run of this skill; start from it.
 find out whether it is a parent issue:
 
 ```sh
-gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+gh api "repos/{owner}/{repo}/issues/<n>" --jq 'if .pull_request then "pull request" else .sub_issues_summary.total end'
 "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
 ```
 
-If a command fails (any exit status but 0), name the failed read, change nothing
-and stop. A failed read never means "no parent issue". It is a parent issue when
-the first command prints more than 0, the last record of the second ends its
-first line with `→ parent`, or the body says that this issue is a parent issue
-(naming another issue as its parent does not count). Then say that it is a
-parent issue, change nothing and stop. If it is not one:
+If the first command prints `pull request`, the number is not an issue: say so,
+change nothing and stop. If a command fails (any exit status but 0), or the first
+prints nothing, name the failed read, change nothing and stop. A failed read never
+means "no parent issue". It is a parent issue when the first command prints more
+than 0, the last record of the second ends its first line with `→ parent`, or the
+body says that this issue is a parent issue (naming another issue as its parent
+does not count). Then say that it is a parent issue, change nothing and stop. If it
+is not one:
 
 - **Interactive:** run this, then go on at step 0a without a question about it.
   If it fails, say so and stop.

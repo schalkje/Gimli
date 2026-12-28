@@ -24,11 +24,13 @@ what is missing and stops. In every other case the stage check stays as it is.
    judged from the text:
 
    ```sh
-   gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+   gh api "repos/{owner}/{repo}/issues/<n>" --jq 'if .pull_request then "pull request" else .sub_issues_summary.total end'
    "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
    ```
 
-   A failed read is never "no parent": Refine says so and stops.
+   A failed read, or a count that is missing, is never "no parent": Refine says so and
+   stops. It does the same on the number of a pull request, which has neither sign and
+   which `gh issue view` reads as an open issue.
 2. **A body that calls itself a parent issue** counts too, when neither command
    shows it: a roadmap without children yet has no other sign.
 3. **The note:** `Started by /gimli:refine: the issue had no stage label.`

@@ -1338,12 +1338,13 @@ SKILL-2.4|refine/SKILL.md|says|scripts/stage.sh" <n> refine "Started by /gimli:r
 SKILL-2.4|refine/SKILL.md|says|go on at step 0a without a question about it
 SKILL-2.4|refine/SKILL.md|says|Non-interactive: change nothing. Say that the stage:refine label is missing, and stop.
 SKILL-2.4|refine/SKILL.md|says|If step 0 moved an issue without a stage label to stage:refine, say so.
-SKILL-2.5|refine/SKILL.md|says|gh api "repos/{owner}/{repo}/issues/<n>" --jq '.sub_issues_summary.total // 0'
+SKILL-2.5|refine/SKILL.md|says|gh api "repos/{owner}/{repo}/issues/<n>" --jq 'if .pull_request then "pull request" else .sub_issues_summary.total end'
 SKILL-2.5|refine/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
 SKILL-2.5|refine/SKILL.md|says|ends its first line with → parent
 SKILL-2.5|refine/SKILL.md|says|the body says that this issue is a parent issue
 SKILL-2.5|refine/SKILL.md|says|say that it is a parent issue, change nothing and stop
-SKILL-2.5|refine/SKILL.md|says|name the failed read, change nothing and stop
+SKILL-2.5|refine/SKILL.md|says|If the first command prints pull request, the number is not an issue: say so, change nothing and stop.
+SKILL-2.5|refine/SKILL.md|says|or the first prints nothing, name the failed read, change nothing and stop
 SKILL-2.5|refine/SKILL.md|says|A failed read never means "no parent issue"
 SKILL-12.2|plan/SKILL.md|says|without a question
 SKILL-12.2|plan/SKILL.md|never|only after confirmation

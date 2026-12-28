@@ -54,6 +54,6 @@ Applies the delta. In section Idea of the lifecycle, says that an older issue wi
 - **Complexity:** low
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec and the design: that no parent issue, closed issue or issue at another stage is moved.

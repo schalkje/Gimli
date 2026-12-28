@@ -194,6 +194,7 @@ another stage.
 - **WHEN** `/gimli:refine <issue>` runs
 - **THEN** it says it is a parent issue and changes nothing
 - **AND** it does the same, naming the failed read, when it cannot read whether it is
+- **AND** it does the same on the number of a pull request, saying that it is one
 
 **Verified by:** not yet: a fixture run in the Test stage of #338.
 
