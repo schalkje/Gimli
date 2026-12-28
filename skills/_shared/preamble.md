@@ -356,10 +356,13 @@ nor that of Review counts it.
 
 An `objection` line of `comments.sh` with `"kind":"record"` is a comment under a
 skill's heading that was edited after it was posted. The skill may have written
-it, a person, or both. Its `body` is the text as it stands now. This prints that
-text and, when GitHub still has it, an `original` line, the text as first posted:
+it, a person, or both. Its `body` does not show what an edit changed, so always run
+this before you judge. It prints the text as it stands now and, when GitHub still
+has it, an `original` line, the text as first posted:
 
     "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" show <id>
+
+Any exit status but 0 is a failed read: say so and stop, as the skill does for one.
 
 Judge the text as it stands now. Words that are no longer in it do not count.
 What the skill wrote in it, its quotes and summaries of others included, is not a
