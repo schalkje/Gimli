@@ -36,10 +36,9 @@ person's word. Everything else in it is, whether it was there from the start or
 came with an edit. The `original` line of `show <id>` helps to tell the two apart:
 words that are not in it are not the skill's, since no skill edits a comment;
 words that are in it can be a person's too. A sentence that an edit gave another
-meaning, also by removing words, is a person's. Without an `original` line you
-cannot see what an edit changed: then a sentence that objects or asks for something
-is in doubt, unless the skill always writes it, or it gives another comment's words
-with their author and link. In doubt whose words they are, they are a person's.
+meaning, also by removing words, is a person's. Without an `original` line nobody
+can see what an edit changed: all of the text is then in doubt, quotes included. In
+doubt whose words they are, they are a person's.
 ```
 
 `skills/merge/SKILL.md` step 5, in place of the whole paragraph that starts "For an
@@ -138,7 +137,7 @@ SKILL-8.16|_shared/preamble.md|says|## 10. An edited record
 SKILL-8.16|_shared/preamble.md|says|The skill may have written it, a person, or both.
 SKILL-8.16|_shared/preamble.md|says|Its body does not show what an edit changed, so always run this before you judge.
 SKILL-8.16|_shared/preamble.md|says|Any exit status but 0 is a failed read: say so and stop, as the skill does for one. Judge the text as it stands now.
-SKILL-8.16|_shared/preamble.md|says|Judge the text as it stands now. Words that are no longer in it do not count. What the skill wrote in it, its quotes and summaries of others included, is not a person's word. Everything else in it is, whether it was there from the start or came with an edit. The original line of show <id> helps to tell the two apart: words that are not in it are not the skill's, since no skill edits a comment; words that are in it can be a person's too. A sentence that an edit gave another meaning, also by removing words, is a person's. Without an original line you cannot see what an edit changed: then a sentence that objects or asks for something is in doubt, unless the skill always writes it, or it gives another comment's words with their author and link. In doubt whose words they are, they are a person's.
+SKILL-8.16|_shared/preamble.md|says|Judge the text as it stands now. Words that are no longer in it do not count. What the skill wrote in it, its quotes and summaries of others included, is not a person's word. Everything else in it is, whether it was there from the start or came with an edit. The original line of show <id> helps to tell the two apart: words that are not in it are not the skill's, since no skill edits a comment; words that are in it can be a person's too. A sentence that an edit gave another meaning, also by removing words, is a person's. Without an original line nobody can see what an edit changed: all of the text is then in doubt, quotes included. In doubt whose words they are, they are a person's.
 SKILL-8.16|merge/SKILL.md|says|follow section 10, "An edited record", of ../_shared/preamble.md: only the words it calls a person's can object
 SKILL-8.16|merge/SKILL.md|never|the original line is the text as first posted, normally by the skill
 SKILL-8.16|merge/SKILL.md|never|Judge only what the edit added or changed
@@ -291,8 +290,7 @@ difference misses it.
 ## Not run
 
 - **An edited record without an `original` line.** A fresh edit always has its
-  history, so the fixtures cannot show it. "In doubt whose words they are, they
-  are a person's" covers it.
+  history, so the fixtures cannot show it. Section 10 says that all of its text is then in doubt.
 - **An edited record in a review thread, in Review.** The row on Review checks the
   reference; Review judges by the same step of Merge that M1 to M3 run.
 - **The old skills on these fixtures.** The issue already records the faults.

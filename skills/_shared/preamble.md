@@ -370,7 +370,6 @@ person's word. Everything else in it is, whether it was there from the start or
 came with an edit. The `original` line of `show <id>` helps to tell the two apart:
 words that are not in it are not the skill's, since no skill edits a comment;
 words that are in it can be a person's too. A sentence that an edit gave another
-meaning, also by removing words, is a person's. Without an `original` line you
-cannot see what an edit changed: then a sentence that objects or asks for something
-is in doubt, unless the skill always writes it, or it gives another comment's words
-with their author and link. In doubt whose words they are, they are a person's.
+meaning, also by removing words, is a person's. Without an `original` line nobody
+can see what an edit changed: all of the text is then in doubt, quotes included. In
+doubt whose words they are, they are a person's.

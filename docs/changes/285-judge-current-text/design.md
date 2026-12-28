@@ -41,7 +41,11 @@ cite:
 4. **In doubt, a person's.** The mistake then is a merge that waits, not one that
    should not have been made. Build does not act on doubt: it asks, or names the
    words in its report, so that it does no work that nobody asked for.
-5. **No ADR.** [ADR 0014](../../adr/0014-scripts-decide-skills-judge.md) already
+5. **Without the first text, all of it is in doubt.** GitHub loses that text only when
+   someone deletes it from the edit history. The review tried exceptions for the
+   skill's own sentences and quotes; each let a changed quote through or held Build
+   back in another way. A merge that waits once for a settled quote costs one comment.
+6. **No ADR.** [ADR 0014](../../adr/0014-scripts-decide-skills-judge.md) already
    leaves the meaning of words to the skill.
 
 ## Where it lands
