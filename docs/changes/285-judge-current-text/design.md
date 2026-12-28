@@ -20,8 +20,10 @@ cite:
 > Judge the text as it stands now. Words that are no longer in it do not count.
 > What the skill wrote in it, its quotes and summaries of others included, is not
 > a person's word. Everything else in it is, whether it was there from the start
-> or came with an edit. The `original` line of `show <id>` only helps to tell the
-> two apart. In doubt whose words they are, they are a person's.
+> or came with an edit. The `original` line of `show <id>` helps to tell the two
+> apart: words that are not in it are not the skill's, since no skill edits a
+> comment; words that are in it can be a person's too. In doubt whose words they
+> are, they are a person's.
 
 `comments.sh` stays as it is: it already prints the current text and the original.
 

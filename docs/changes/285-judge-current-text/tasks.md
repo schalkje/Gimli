@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/285-judge-current-text/test-design.md`
 - **Covers:** SKILL-8.16, SKILL-14.8
-- **Status:** todo
+- **Status:** done
 
 Write the text checks as exact rows for `stops_table`, `says` for the rule and
 `never` for each old wording in Merge and Build, and the fixture runs of the Test
