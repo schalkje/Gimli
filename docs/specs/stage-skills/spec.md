@@ -834,6 +834,18 @@ the session not to merge SHALL hold at every tier.
 
 **Verified by:** not yet: needs an account without a role; verify when one is available. SKILL-14.1 tests the rule.
 
+#### Scenario SKILL-8.16: An edited record is judged by its current text
+
+- **GIVEN** a pull request that `/gimli:merge` may merge unattended, and a skill's
+  own comment on it that was edited, which quotes a settled objection, or from
+  which a person removed their objection
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** neither the quote nor the removed words hold the merge
+- **AND** a person's words that object and are still in the comment do, whether
+  they were there from the start or came with an edit
+
+**Verified by:** not yet: fixture runs in the Test stage of #285.
+
 ### Requirement SKILL-9: Work in the change's worktree
 
 Every stage skill that works on a change branch locally SHALL do so in the
@@ -1132,6 +1144,16 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   acknowledged it, also when nobody did
 - **AND** an interactive `/gimli:plan <issue>` then drafts a superseding plan
   that answers it
+
+#### Scenario SKILL-14.8: One rule for an edited record
+
+- **GIVEN** a request that someone with a role wrote in a comment under a skill's
+  heading, still in its current text after an edit
+- **WHEN** `/gimli:build <issue>` runs again
+- **THEN** it does the request, by the same rule, in the shared preamble, that
+  Merge and Review use
+
+**Verified by:** not yet: a fixture run in the Test stage of #285.
 
 ## Retired scenario IDs
 

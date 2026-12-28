@@ -38,7 +38,7 @@ request written by hand in the first version of a record that was edited later.
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-8.16, SKILL-14.8
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec.
 
