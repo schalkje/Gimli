@@ -81,7 +81,7 @@ Every case of `test-design.md` with a `gh` stub, as `comments_test.sh` does.
 - **Complexity:** medium
 - **Owns:** `.github/workflows/ci.yml`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Add the types `opened`, `synchronize`, `reopened` and `ready_for_review` to the
 `pull_request` event. Leave macOS out of the matrix when the event is a pull
