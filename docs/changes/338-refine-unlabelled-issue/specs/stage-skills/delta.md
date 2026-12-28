@@ -15,7 +15,7 @@ Part of the [change folder for #338](../../design.md). Changes the
 - **AND** it goes on without a question about that
 - **AND** a non-interactive run moves no stage, says the label is missing and stops
 
-**Verified by:** not yet: a fixture run in the Test stage of #338.
+**Verified by:** fixture runs of `/gimli:refine`: it moved [#370](https://github.com/schalkje/Gimli/issues/370#issuecomment-8150510193) and went on to the gap report; a non-interactive run on [#362](https://github.com/schalkje/Gimli/issues/362) changed nothing (record in `docs/changes/338-refine-unlabelled-issue/fixtures.md`).
 
 #### Scenario SKILL-2.5: Refine leaves a parent issue alone
 
@@ -27,7 +27,7 @@ Part of the [change folder for #338](../../design.md). Changes the
 - **AND** it does the same, naming the failed read, when it cannot read whether it is
 - **AND** it does the same on the number of a pull request, saying that it is one
 
-**Verified by:** not yet: a fixture run in the Test stage of #338.
+**Verified by:** fixture runs of `/gimli:refine` that changed nothing: a sub-issue ([#371](https://github.com/schalkje/Gimli/issues/371)), a `→ parent` comment ([#365](https://github.com/schalkje/Gimli/issues/365)), a body that says so ([#369](https://github.com/schalkje/Gimli/issues/369)), a failed read ([#368](https://github.com/schalkje/Gimli/issues/368)) and a pull request (#358) (record in `docs/changes/338-refine-unlabelled-issue/fixtures.md`).
 
 ## MODIFIED
 
