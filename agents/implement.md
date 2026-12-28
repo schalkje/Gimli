@@ -35,8 +35,8 @@ When you write a POSIX shell script or a test in one, first read the section
 - Start a command that may take minutes, such as a test suite, in the
   background (`run_in_background`) and go on when you are told that it has
   ended. Never wait for it with a foreground `sleep` or a loop, and report only
-  after it has ended. Only when your prompt says that the session is
-  non-interactive, run it in the foreground with the longest timeout instead.
+  after it has ended. Only when your prompt says to run long commands in the
+  foreground, do that instead, with the longest timeout.
   The full rule is the Long commands section of
   `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 - Stop only processes you started, by PID or process tree, never by name or

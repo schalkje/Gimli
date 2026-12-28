@@ -1446,11 +1446,12 @@ evidence-last|build/SKILL.md|says|renew the evidence after the last fix. Only wh
 evidence-last|build/SKILL.md|says|When the final review or the evidence task is deferred only because another task is, do its work yourself on what was built
 evidence-last|build/delegating.md|says|see "Evidence saved in Build" in step 3 of SKILL.md
 evidence-last|plan/SKILL.md|says|a separate task that gathers the evidence and depends on it
-long-runs|build/delegating.md|says|in a non-interactive run, tell each agent in its prompt that the session is non-interactive
-long-runs|build/delegating.md|says|Give those tasks one lock
-long-runs|build/delegating.md|says|until mkdir "<lock>" 2>/dev/null; do sleep 5; done; trap 'rm -r "<lock>"' EXIT; echo T<n> > "<lock>/task"; <command>
-long-runs|build/delegating.md|says|its command was cut off: check the processes (step 6), then remove the lock
-long-runs|build/delegating.md|says|A notice without the report the agent's file asks for is not its report: the task still runs
+long-runs|build/delegating.md|says|before the first task, check that they all own one same path
+long-runs|build/delegating.md|says|Where one does not, add that path to its Owns in tasks.md, commit that, and record it as a deviation
+long-runs|build/delegating.md|says|Run a check of your own that uses the thing only when no running task owns that path
+long-runs|build/delegating.md|says|Start every agent in the background (run_in_background), also for a task that runs alone
+long-runs|build/delegating.md|says|In both cases tell the agent in its prompt to run long commands in the foreground
+long-runs|build/delegating.md|says|Ask an agent that stopped without its report and without such a wait for the report once
 bypass|plan/SKILL.md|says|when the change adds or changes a check that must block something
 bypass|plan/SKILL.md|says|the ways to make it pass without checking: settings, environment variables, config files, missing data and unusual input
 bypass|plan/SKILL.md|says|each with a named test or Accepted limit: <why>
@@ -1904,7 +1905,7 @@ long_runs() {
   _flat=$(join_text "$1")
   for _str in 'Start a command that may take minutes, such as a test suite, in the background (run_in_background) and go on when you are told that it has ended.' \
     'Never wait for it with a foreground sleep or a loop, and report only after it has ended' \
-    'Only when your prompt says that the session is non-interactive, run it in the foreground with the longest timeout instead.' \
+    'Only when your prompt says to run long commands in the foreground, do that instead, with the longest timeout.' \
     'the Long commands section of ${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md'; do
     case "$_flat" in
       (*"$_str"*) ;;
@@ -1913,7 +1914,7 @@ long_runs() {
   done
 }
 
-for _a in test-e2e test-unit implement; do
+for _a in test-e2e test-unit implement review; do
   _o=0
   long_runs "$ROOT/agents/$_a.md" || _o=1
   verdict "text long-runs" "agents/$_a.md starts long commands in the background" "$_o"

@@ -59,8 +59,8 @@ follow, the agent reads when it needs it.
    alone works in the change's worktree; tasks that run together each work
    in a stream worktree and come back as a patch Build applies
    ([ROUTE-6](../specs/task-routing/spec.md); [Gimli's ADR 0009](../adr/0009-parallel-streams-in-build.md)).
-   When they need something only one may use at a time, Build gives them one
-   lock ([Long commands](#long-commands)).
+   Tasks that need the same single thing, such as a suite with a fixed port, own
+   one same path, so they run one after the other ([Long commands](#long-commands)).
 3. The agent changes files and reports back. It never commits, pushes,
    changes a label or posts a comment.
 4. Build compares the changed files with the task's Owns list. A change to a
@@ -135,19 +135,20 @@ An agent that runs a command that may take minutes, such as a test suite:
   after the command has ended and shows nobody any progress;
 - reports only after the command has ended, with its result.
 
-A non-interactive session (`claude -p`) is the one exception. It ends when every
-agent has stopped, which kills their background commands. Build says so in the
+The one exception is an agent that nothing can wake: one that Build called in the
+foreground, or one in a non-interactive session (`claude -p`), which ends when
+every agent has stopped and kills their background commands. Build says so in the
 prompt, and the agent runs the command in the foreground with the Bash tool's
 longest timeout: it still goes on as soon as the command ends.
 
-An agent that stops to wait gives Build a notice. That notice is not the
-report: the task still runs.
+An agent that stops to wait gives Build a notice that says so. That notice is not
+the report: the task still runs.
 
-Tasks that run together may need the same single thing, such as an end-to-end
-suite with a fixed port. Build then names one lock folder in their prompts, and
-each agent takes the lock inside the command that runs the tests, so only the test runs
-wait for each other. The command is in step 4 of
-[`delegating.md`](../../skills/build/delegating.md).
+Tasks of different streams may need the same single thing, such as an end-to-end
+suite with a fixed port. They all have one same path in their Owns list, the
+suite's configuration or script, so `scripts/tasks.sh` runs them one after the
+other ([ROUTE-5.4](../specs/task-routing/spec.md#scenario-route-54-owns-overlap)).
+Build adds the path where the plan left it out.
 
 Why: in Shifu ([schalkje/shifu#58](https://github.com/schalkje/shifu/issues/58))
 agents waited three to nine minutes in loops of fixed sleeps, and two agents
