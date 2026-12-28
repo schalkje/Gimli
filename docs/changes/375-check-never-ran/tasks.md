@@ -22,7 +22,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/375-check-never-ran/test-design.md`
 - **Covers:** SKILL-3.13, SKILL-3.18, SKILL-7.16, SKILL-8.20, SKILL-8.21
-- **Status:** todo
+- **Status:** done
 
 The cases of `ci.sh never-ran` and of the CI criterion of `merge-check.sh`, with the
 `gh` answers, the exact output and the exit status; and the rows of
