@@ -133,7 +133,8 @@ An agent that runs a command that may take minutes, such as a test suite:
   with other work, or stops, until it is told that the command has ended;
 - never waits for it with a foreground `sleep` or a blocking loop, which goes on
   after the command has ended and shows nobody any progress;
-- reports only after the command has ended, with its result.
+- reports only after the command has ended, with its result. A command that ended
+  by itself is no entry under `Processes started:`; a process it left behind is.
 
 The one exception is an agent that nothing can wake: one that Build called in the
 foreground, or one in a non-interactive session (`claude -p`), which ends when
