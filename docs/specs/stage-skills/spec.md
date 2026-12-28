@@ -356,6 +356,29 @@ when the Test exit criteria hold.
 
 **Verified by:** [fixture issue #330](https://github.com/schalkje/Gimli/issues/330#issuecomment-8132428952): a conflict in one file and a taken ADR number; `claude -p "/gimli:test 330"` ran no test, returned it to Build with both in the note and invoked `gimli:build`. On [fixture issue #331](https://github.com/schalkje/Gimli/pull/333#issuecomment-8132430433), only behind its base, nothing was returned.
 
+#### Scenario SKILL-3.15: CI runs the command in another form
+
+- **GIVEN** a test command that CI does not cover, and a step of a CI job that
+  runs the same tests in another folder, with other arguments or in another
+  wording
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** it runs the command locally, as in SKILL-3.11
+- **AND** its `## Test` comment and its report have a line
+  `` Note: CI seems to run `<command>` in another form: `<the step's command>` in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>. ``
+- **AND** the note blocks nothing
+
+**Verified by:** [fixture PR #324](https://github.com/schalkje/Gimli/pull/324#issuecomment-8132399986): CI ran `sh check.sh` in the folder `fixture291` and `CLAUDE.md` lists `sh fixture291/check.sh`; `claude -p "/gimli:test 321"` ran it locally and wrote the note with "the difference is the folder" in the comment and the report.
+
+#### Scenario SKILL-3.16: No note without a similar step
+
+- **GIVEN** a project whose CI runs every listed test command literally, or runs
+  nothing like a command it does not cover
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** its `## Test` comment has no line starting
+  `Note: CI seems to run`
+
+**Verified by:** [fixture PR #323](https://github.com/schalkje/Gimli/pull/323#issuecomment-8132401378): one listed command runs literally in CI and CI runs nothing like the other, only another script; `claude -p "/gimli:test 322"` ran the second locally and wrote no note.
+
 ### Requirement SKILL-4: Evidence
 
 `/gimli:evidence` SHALL fill every section of the pull request template except
