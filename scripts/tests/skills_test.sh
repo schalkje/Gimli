@@ -1441,6 +1441,25 @@ SKILL-8.4|merge/SKILL.md|never|risk:medium one that adds an ADR
 SKILL-8.5|merge/SKILL.md|never|the lifecycle merges it by hand
 SKILL-8.5|merge/SKILL.md|never|## Merge: waiting, below
 SKILL-8.4|assess/SKILL.md|never|is merged by hand
+SKILL-3.14|_shared/preamble.md|says|## 9. A pull request that conflicts
+SKILL-3.14|_shared/preamble.md|says|scripts/conflicts.sh" <base>
+SKILL-3.14|_shared/preamble.md|says|Exit 1: write nothing else
+SKILL-3.14|_shared/preamble.md|says|scripts/stage.sh" <n> build "Conflict: <the line it printed> Found in <stage>."
+SKILL-3.14|_shared/preamble.md|says|skill gimli:build and arguments <n>
+SKILL-3.14|_shared/preamble.md|says|If stage.sh fails, say so and stop
+SKILL-3.14|_shared/preamble.md|says|Any other status: say what it printed and go on
+SKILL-3.14|_shared/preamble.md|says|A pull request that is only behind its base is not returned
+SKILL-7.13|_shared/preamble.md|says|no attempt on a check and no return for a finding
+SKILL-3.14|test/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+SKILL-4.5|evidence/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+SKILL-4.5|evidence/SKILL.md|says|scripts/stage.sh" <n> build
+SKILL-7.13|review/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+SKILL-3.14|build/SKILL.md|says|whose note starts with Conflict:
+SKILL-3.14|build/SKILL.md|says|baseRefName
+SKILL-3.14|build/SKILL.md|says|merge origin/<base> into the change branch
+SKILL-3.14|build/SKILL.md|says|never a rebase or a force push
+SKILL-3.14|build/SKILL.md|says|renumber an ADR it names
+SKILL-3.14|build/SKILL.md|says|record what was resolved as a deviation
 SKILL-4.1|evidence/SKILL.md|says|scripts/pr-section.sh" <pr> "## <heading>" <path>
 SKILL-4.1|evidence/SKILL.md|never|gh pr edit
 SKILL-5.1|assess/SKILL.md|says|scripts/pr-section.sh" <pr> "## Risk assessment" <path>
