@@ -247,10 +247,28 @@ case_endings() {
   [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && grep -qF 'only the line endings changed' "$T/err" &&
     [ -z "$(git diff HEAD^ HEAD -- old.txt)" ]
   report "a file of which only the line endings changed" $?
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record" > "$T/record.was"
+  rm old.txt; git checkout -q -- old.txt
+  echo old > old.txt
+  done_t1 old.txt
+  [ "$RC" -eq 1 ] && grep -qF 'already done' "$T/err" && cmp -s "$T/record" "$T/record.was"
+  report "nothing but line endings for a task that is done already" $?
+}
+case_empty() {
+  run --task , --status done --subject S --routed r -- a.txt "docs/new file.md"
+  refused "a list without a task" 2 'no task in --task'
+}
+case_hidden() {
+  echo docs/ > .gitignore
+  git add .gitignore; git commit -q -m ignored
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  done_t1 a.txt
+  [ "$RC" -eq 0 ] && git show HEAD:docs/tasks.md | grep -q 'Status:.. done'
+  report "a tasks.md in an ignored folder" $?
 }
 case_early() {
   mkdir "$T/bin"
-  printf '#!/bin/sh\nexit 9\n' > "$T/bin/cp"
+  printf '#!/bin/sh\nexit 1\n' > "$T/bin/cp"
   chmod +x "$T/bin/cp"
   PATH=$T/bin:$PATH both
   refused "an unexpected error before the commit" 3 'nothing committed'
@@ -284,7 +302,7 @@ case_foreign() {
   git checkout -q -- a.txt; rm "docs/new file.md"
   hook pre-commit '[ -z "${INNER:-}" ] || exit 0; c=$(printf "other\n\nRefs #7\n" | git commit-tree -p HEAD "HEAD^{tree}"); git update-ref refs/heads/feature/x "$c"'
   run --task T1 --status deferred --subject "Defer one"
-  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'nothing committed, but' "$T/err" &&
+  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'git commit failed, and feature/x moved to' "$T/err" &&
     cmp -s "$T/record" "$T/record.was" && [ -z "$(git status --porcelain)" ]
   report "someone else's commit for the issue is not taken for a deferral" $?
 }
@@ -463,7 +481,7 @@ case_same() {
   # Someone commits what the script staged; its own commit then has nothing.
   hook pre-commit '[ -z "${INNER:-}" ] || exit 0; INNER=1 git commit -q -m foreign'
   both
-  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'nothing committed, but' "$T/err" && cmp -s "$T/record" "$T/record.was"
+  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'git commit failed, and feature/x moved to' "$T/err" && cmp -s "$T/record" "$T/record.was"
   report "someone else's commit of the same content is not taken for the task's" $?
 }
 case_swap() {
@@ -549,7 +567,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind ignored endings early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind ignored endings empty hidden early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

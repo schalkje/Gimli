@@ -37,9 +37,12 @@ set -eu
 
 . "$(dirname "$0")/lib.sh"
 
+# end <status>: an end this script chose; any other one is an unexpected error.
+OWN=''
+end() { OWN=1; exit "$1"; }
 say() { echo "$PROG: $1" >&2; }
-refuse() { say "$1; nothing committed"; exit 1; }
-broken() { say "$1; nothing committed"; exit 3; }
+refuse() { say "$1; nothing committed"; end 1; }
+broken() { say "$1; nothing committed"; end 3; }
 
 RECORD='' TASKS='' IDS='' STATUS='' SUBJECT='' ISSUE='' ROUTED='' FROM='' FIXED='' ATTR=''
 while [ $# -gt 0 ]; do
@@ -72,6 +75,7 @@ case $STATUS in
   deferred) [ $# -eq 0 ] || { say "a deferred task keeps no path"; exit 2; } ;;
   *) say "the status is done or deferred, got '$STATUS'"; exit 2 ;;
 esac
+case $IDS in *[!\ ]*) ;; *) say "no task in --task"; exit 2 ;; esac
 for _id in $IDS; do
   case ${_id#T} in
     "$_id"|''|*[!0-9]*) say "a task is T<n>, got '$_id'"; exit 2 ;;
@@ -92,7 +96,7 @@ ended() {
   esac
   if [ -z "$AFTER" ]; then
     # A status of a command that failed unexpectedly is none of this script's.
-    case $_s in 1|2|3|5) exit "$_s" ;; esac
+    [ -z "$OWN" ] || exit "$_s"
     say "an unexpected error; nothing committed"
     exit 3
   fi
@@ -100,7 +104,7 @@ ended() {
   exit 4
 }
 trap ended EXIT
-trap 'exit 3' HUP INT TERM
+trap 'end 3' HUP INT TERM
 
 {
   printf '%s\n\n' "$SUBJECT"
@@ -113,7 +117,7 @@ trap 'exit 3' HUP INT TERM
 _at='@'
 if grep -qi "${_at}claude" "$T/message"; then
   say "the message contains the at-sign followed by claude, which starts the claude.yml workflow; reword it"
-  exit 2
+  end 2
 fi
 
 # The record. A path may hold spaces, so it is the rest of its line.
@@ -131,22 +135,22 @@ while read -r _key _rest || [ -n "$_key" ]; do
     remote) REMOTE=$_rest ;;
     stream) printf '%s\n' "$_rest" >> "$T/streams" ;;
     ''|"$CR") ;;
-    *) say "unknown line in the record: $_key $_rest"; exit 2 ;;
+    *) say "unknown line in the record: $_key $_rest"; end 2 ;;
   esac
 done < "$RECORD"
 if [ -z "$TREE" ] || [ -z "$BRANCH" ] || [ -z "$HEAD" ] || [ -z "$REMOTE" ]; then
   say "the record needs a worktree, branch, head and remote line"
-  exit 2
+  end 2
 fi
 RECORD=$(cd "$(dirname "$RECORD")" && pwd)/$(basename "$RECORD")
 
 TOP=$(git rev-parse --show-toplevel) || broken "not in a git worktree"
 [ "$TOP" -ef "$TREE" ] || refuse "this is $TOP, not the change's worktree $TREE"
 cd "$TOP"
-[ -f "$TASKS" ] || { say "no file $TASKS"; exit 2; }
+[ -f "$TASKS" ] || { say "no file $TASKS"; end 2; }
 # As git names it, whatever form was given.
 TASKS=$(git --literal-pathspecs ls-files --full-name -z -- "$TASKS" 2> /dev/null | tr -d '\000')
-[ -n "$TASKS" ] || { say "the tasks file is not a tracked file of this worktree"; exit 2; }
+[ -n "$TASKS" ] || { say "the tasks file is not a tracked file of this worktree"; end 2; }
 
 # Names come NUL-ended from git, so that none is quoted. unstaged: what the
 # working tree has beyond the index, untracked files included.
@@ -185,7 +189,7 @@ fetch() {
   done
   cat "$T/err" >&2
   say "git fetch failed three times; nothing committed"
-  exit 5
+  end 5
 }
 
 # attempt <command>: up to three tries while another git process has the index
@@ -203,7 +207,7 @@ failed() {
   cat "$T/err" >&2
   grep -qF index.lock "$T/err" || broken "$1"
   say "$1: the index is locked; nothing committed"
-  exit 5
+  end 5
 }
 
 # undo: tasks.md and its index entry as they were, or, when the branch moved,
@@ -244,16 +248,16 @@ git diff --quiet HEAD -- "$TASKS" 2> "$T/err" || _rc=$?
 case $_rc in
   0) ;;
   1) refuse "$TASKS has changes of its own already" ;;
-  *) cat "$T/err" >&2; say "git cannot compare $TASKS; is it a file of this worktree?"; exit 2 ;;
+  *) cat "$T/err" >&2; say "git cannot compare $TASKS; is it a file of this worktree?"; end 2 ;;
 esac
 # An index entry that a call before this one could not take back.
 git diff --cached --quiet -- "$TASKS" || attempt git reset -q -- "$TASKS" || failed "cannot unstage $TASKS"
 : > "$T/want"
 for _p in "$@"; do
-  [ "$_p" != "$TASKS" ] || { say "$TASKS is no path of the task; the script adds it"; exit 2; }
+  [ "$_p" != "$TASKS" ] || { say "$TASKS is no path of the task; the script adds it"; end 2; }
   case $_p in
-    *"$NL"*) say "a path has a line break in its name"; exit 2 ;;
-    /*|[A-Za-z]:[/\\]*) say "a path is relative to the worktree, got '$_p'"; exit 2 ;;
+    *"$NL"*) say "a path has a line break in its name"; end 2 ;;
+    /*|[A-Za-z]:[/\\]*) say "a path is relative to the worktree, got '$_p'"; end 2 ;;
   esac
   printf '%s\n' "$_p" >> "$T/want"
 done
@@ -324,7 +328,7 @@ for _id in $IDS; do
   ' "$T/tasks" > "$T/tasks.new" || refuse "$_id has no Status line in $TASKS to set to $STATUS"
   mv "$T/tasks.new" "$T/tasks"
 done
-if [ $# -eq 0 ] && cmp -s "$T/tasks" "$T/tasks.was"; then refuse "already $STATUS in $TASKS: $IDS"; fi
+if [ ! -s "$T/want" ] && cmp -s "$T/tasks" "$T/tasks.was"; then refuse "already $STATUS in $TASKS: $IDS"; fi
 
 # --- The commit. ---
 
@@ -338,14 +342,14 @@ if ! { cat "$T/tasks" > "$TASKS"; } 2> "$T/err"; then
 fi
 # No waiting from here to the commit, so that nothing slips in between: a locked
 # index ends the call, which can be run again.
-if ! git --literal-pathspecs add -- "$TASKS" 2> "$T/err"; then
+if ! git --literal-pathspecs add -f -- "$TASKS" 2> "$T/err"; then
   undo
   failed "cannot stage $TASKS"
 fi
 printf '%s\n' "$TASKS" >> "$T/want"
 _rc=0
 (staged > "$T/staged"; only_wanted "$T/staged" staged; check_refs) || _rc=$?
-if [ "$_rc" -ne 0 ]; then undo; exit "$_rc"; fi
+if [ "$_rc" -ne 0 ]; then undo; end "$_rc"; fi
 AFTER=1
 git commit -q -F "$T/message" >&2 2> "$T/err" || _rc=$?
 cat "$T/err" >&2
@@ -371,10 +375,10 @@ _tip=$(git rev-parse HEAD)
 if [ -z "$NEW" ]; then
   AFTER=''
   undo
-  [ "$_tip" = "$HEAD" ] || { say "git commit failed, nothing committed, but $BRANCH moved to $_tip during it"; exit 4; }
+  [ "$_tip" = "$HEAD" ] || { say "git commit failed, and $BRANCH moved to $_tip during it; that is another commit, or this one with a message that a hook changed"; end 4; }
   failed "git commit failed"
 fi
-made() { say "committed $NEW, but $1"; exit 4; }
+made() { say "committed $NEW, but $1"; end 4; }
 _b=$(git symbolic-ref -q HEAD) || _b="no branch"
 [ "$_b" = "refs/heads/$BRANCH" ] || made "on ${_b#refs/heads/}, not on $BRANCH"
 _c=$(git rev-parse -q --verify "$NEW^") || _c=none
@@ -391,5 +395,5 @@ if ! { awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$
   cat "$T/record" > "$RECORD"; } 2> "$T/err"; then
   cat "$T/err" >&2
   say "committed $NEW, but the record $RECORD could not be written"
-  exit 4
+  end 4
 fi
