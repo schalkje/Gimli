@@ -111,8 +111,7 @@ Check each, and keep one line for every criterion that is not met:
   Exit 1 of the first means there is none. None, or not both:
   `- AI review: no ## AI review comment newer than and naming the head commit <sha>`.
   At `risk:high` and `risk:critical` the comment also says that a local review
-  read the whole diff: as `Round 2: local review, whole diff.`, or with the local
-  review as its first round. If not:
+  read the whole diff: a line `Round <r>: local review, whole diff.` If not:
   `- AI review: no local review of the whole diff, which <tier> needs`, and the
   comment ends with the way out, without a path of this machine: move the issue
   back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`, which

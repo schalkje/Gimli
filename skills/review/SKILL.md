@@ -289,8 +289,8 @@ when blocked, in the `## AI review` comment as open, never as `fixed in <sha>`.
 
 After the last push of the run, the workflow may review the new head: wait
 for its run on that head as in step 2, and treat a review it posts as one
-more round, within the cap; at `risk:high` and `risk:critical` only after round 2,
-the local review, is done. Not for a pull request that edits the review
+more round, within the cap; when the round of "High and
+critical" is owed, only after that round. Not for a pull request that edits the review
 workflow (step 2).
 
 ## 6. Return to Build
@@ -455,9 +455,10 @@ Post on the pull request a comment whose first line is `## AI review`:
 - the head commit, and a line saying the AI review is present, complete and
   current: the workflow's review (its comment's link), the local review, or
   both, with the number of rounds and each later round's scope;
-- when both ran because of "High and critical" in step 4, two lines of their
-  own: `Round 1: the workflow's review, <link>.` and
-  `Round 2: local review, whole diff.`;
+- at `risk:high` and `risk:critical`, a line of its own per round, for example
+  `Round 1: the workflow's review, <link>.` and
+  `Round 2: local review, whole diff.`, or `Round 1: local review, whole diff.`
+  when the workflow's review did not count;
 - the reason line of step 2 when the workflow's review did not count, and
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
