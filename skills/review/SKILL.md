@@ -456,9 +456,10 @@ comment (step 11) first, so they are recorded. Either way the issue stays at
 
 Post on the pull request a comment whose first line is `## AI review`:
 
-- the head commit, and a line saying the AI review is present, complete and
-  current: the workflow's review (its comment's link), the local review, or
-  both, with the number of rounds and each later round's scope;
+- first `Head: <sha>`, the whole sha of the head commit, on a line of its own;
+- a line saying the AI review is present, complete and current: the workflow's
+  review (its comment's link), the local review, or both, with the number of
+  rounds and each later round's scope;
 - at `risk:high` and `risk:critical`, a line of its own per round, in these words
   and with nothing added, as Merge looks for them:
   `Round 1: the workflow's review, <link>.` and
@@ -474,8 +475,7 @@ Post on the pull request a comment whose first line is `## AI review`:
   mark and what became of it since. Or, without any, the single line
   `No findings.` In a review with no findings no other line uses the words
   fixed, dismissed or moved;
-- the Documentation check: the section matches the diff, and any bullet this
-  run added;
+- Documentation: the section matches the diff, and any bullet this run added;
 - the review threads this run resolved, and that none is open;
 - CI: each check but `review` with its state, or no CI, and each job re-run.
 
