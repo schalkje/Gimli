@@ -42,7 +42,7 @@ Writes the exception into step 0 of Refine and adds the rows.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`, `docs/lifecycle.md`
 - **Covers:** SKILL-2.4, SKILL-2.5
-- **Status:** todo
+- **Status:** done
 
 Applies the delta. In section Idea of the lifecycle, says that an older issue without the label gets it when `/gimli:refine` starts on it.
 

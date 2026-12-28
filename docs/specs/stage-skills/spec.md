@@ -175,6 +175,28 @@ another stage.
 
 **Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87): `/test 87` at `stage:build` said so and wrote nothing (transcript quoted in the Test comment of PR #79).
 
+#### Scenario SKILL-2.4: Refine starts an open issue without a stage label
+
+- **GIVEN** an open issue that has no `stage:*` label and is not a parent issue
+- **WHEN** `/gimli:refine <issue>` runs in an interactive session
+- **THEN** it moves the issue to `stage:refine` with `stage.sh` and a note that says
+  the issue had no stage label
+- **AND** it goes on without a question about that
+- **AND** a non-interactive run moves no stage, says the label is missing and stops
+
+**Verified by:** not yet: a fixture run in the Test stage of #338.
+
+#### Scenario SKILL-2.5: Refine leaves a parent issue alone
+
+- **GIVEN** an open issue without a `stage:*` label that has sub-issues, whose newest
+  `Stage:` comment by someone with a role moves it to `parent`, or whose body says it
+  is a parent issue
+- **WHEN** `/gimli:refine <issue>` runs
+- **THEN** it says it is a parent issue and changes nothing
+- **AND** it does the same, naming the failed read, when it cannot read whether it is
+
+**Verified by:** not yet: a fixture run in the Test stage of #338.
+
 ### Requirement SKILL-3: Test
 
 `/gimli:test` SHALL prove every test command of the project, by CI's result
