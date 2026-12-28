@@ -69,7 +69,7 @@ paged, `--jq` only, and a read that fails is never an empty answer.
 - **Complexity:** high
 - **Owns:** `scripts/tests/ci_test.sh`
 - **Covers:** SKILL-3.13, SKILL-3.17, SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Every case of `test-design.md` with a `gh` stub, as `comments_test.sh` does.
 
