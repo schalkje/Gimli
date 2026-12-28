@@ -523,7 +523,11 @@ three_never() {
     page 6
   } > "$D/jobs_201"
   echo 3 > "$D/run_202"
-  { j 18 success 5 build; j 19 cancelled 0 lint 1 "${P}01:00Z"; j 20 cancelled 0 lint; j 21 cancelled 0 lint; page 4; } > "$D/jobs_202"
+  {
+    j 19 cancelled 0 lint 1 "${P}01:00Z"; j 20 cancelled 0 lint
+    j 21 cancelled 0 lint 3 "${P}40:00Z"; j 22 success 5 build 3 "${P}02:00Z"
+    page 4
+  } > "$D/jobs_202"
 }
 
 as_a() { # <case>
@@ -654,10 +658,23 @@ base_never
 never_no "s: only the review job of the run passed" "no: no job of run 201 passed" "$READS201"
 base_never
 { j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 3 skipped 0 e2e; j 13 skipped 0 e2e; page 6; } > "$D/jobs_201"
-never_no "s: a job that needs it was skipped" "no: e2e of run 201 was skipped" "$READS201"
+never_no "s: a job that needs it was skipped" "no: e2e of run 201 did not pass" "$READS201"
 base_never
 { j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 13 skipped 0 review; page 5; } > "$D/jobs_201"
 as_a "s: a skipped review job does not count"
+rest() { # <conclusion of e2e in attempt 1> <in attempt 2>
+  base_never
+  { j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 3 "$1" 5 e2e; j 13 "$2" 5 e2e; page 6; } > "$D/jobs_201"
+}
+rest skipped success
+as_a "s: a job skipped in the first attempt passed in the latest"
+for _c in failure cancelled timed_out ''; do
+  rest success "$_c"
+  never_no "s: a job that ended as '$_c', whatever the checks show" "no: e2e of run 201 did not pass" "$READS201"
+done
+base_never
+{ j 1 success 5 "$L"; two_w; page 3; } > "$D/jobs_201"
+never_no "s: a pass of the first attempt only" "no: no job of run 201 passed" "$READS201"
 
 never_unread() { # <case> <what> <call...>
   _case=$1

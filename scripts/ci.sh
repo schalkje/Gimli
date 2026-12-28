@@ -218,15 +218,19 @@ function never_in_any_attempt(id,   k, part) {
   return first_start != ""
 }
 
-# A job that never ran says nothing about the rest of its run. So another job of
-# that run must have passed, and none may be skipped: GitHub skips a job that
-# needs a cancelled one, and a skipped check is not red.
-function rest_of_run(   i, id, passed) {
+# In the latest attempt, which has every job of the run, each job but the judged
+# ones must have passed, and at least one did. The checks do not show this: a
+# skipped one is not red, and one of another run can hide a failed one.
+function rest_of_run(   i, id, latest, judged, passed) {
+  for (i = 1; i <= checks; i++) if (bucket[i] == "cancel" && of_run[i] == which) judged[of_job[i]] = 1
+  for (i = 1; i <= jobs; i++)
+    if (job_run[i] == which && attempt_of[which, job_id[i]] > latest) latest = attempt_of[which, job_id[i]]
   for (i = 1; i <= jobs; i++) {
     id = job_id[i]
-    if (job_run[i] != which || job_name[which, id] == "review") continue
-    if (conclusion[which, id] == "skipped") return job_name[which, id] " of run " which " was skipped"
-    if (conclusion[which, id] == "success") passed = 1
+    if (job_run[i] != which || attempt_of[which, id] != latest) continue
+    if (id in judged || job_name[which, id] == "review") continue
+    if (conclusion[which, id] != "success") return job_name[which, id] " of run " which " did not pass"
+    passed = 1
   }
   return passed ? "" : "no job of run " which " passed"
 }

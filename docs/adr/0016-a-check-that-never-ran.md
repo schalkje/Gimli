@@ -21,9 +21,9 @@ A check **never ran** when all of this holds:
   on this head commit;
 - no other check but `review` failed, is pending, or was cancelled in another
   way;
-- in its run another job but `review` passed, and none was skipped: a job that
-  needs the cancelled one is skipped, and a pass elsewhere says nothing about
-  this run.
+- every other job of its run but `review` passed, and there is at least one: a
+  job that needs the cancelled one is skipped, and a pass elsewhere says nothing
+  about this run.
 
 [`scripts/ci.sh never-ran <pr>`](../../scripts/README.md#cish) decides it.
 Anything else is a no, and a failed read is never a yes.

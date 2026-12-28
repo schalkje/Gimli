@@ -16,8 +16,8 @@ holds:
 - its job was cancelled before any step ran, and its run was already re-run once on
   this head commit;
 - no other check but `review` failed, is pending, or was cancelled in another way;
-- in its run another job but `review` passed, and none was skipped: a job that needs
-  the cancelled one is skipped, and a pass elsewhere says nothing about this run.
+- every other job of its run but `review` passed, and there is at least one: a job that
+  needs the cancelled one is skipped, and a pass elsewhere says nothing about this run.
 
 `scripts/ci.sh never-ran <pr>` decides it, and prints `never ran: run <id>, job
 <id>, <name>` per check. Anything else is a no, with the reason. A failed read is

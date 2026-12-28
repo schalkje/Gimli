@@ -9,12 +9,12 @@ Part of the [change folder for #375](../../design.md). Changes to
 
 - **GIVEN** a check that **never ran**: its job was cancelled before any step ran,
   again after its one re-run, and, leaving out `review`, no other check failed, is
-  pending or was cancelled in another way, and in its run another job passed and
-  none was skipped
+  pending or was cancelled in another way, and every other job of its run
+  passed, at least one
 - **WHEN** `/gimli:test <issue>` reads CI
 - **THEN** it goes on, and its `## Test` comment names the check as never run
 - **AND** a test command that only such a job runs is run locally
-- **AND** with no job passed, or one skipped, in that run instead, it posts `## Test: blocked`
+- **AND** with no other job in that run, or one that did not pass, instead, it posts `## Test: blocked`
 
 #### Scenario SKILL-7.16: Review with a check that never ran
 

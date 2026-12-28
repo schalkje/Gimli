@@ -43,8 +43,8 @@ printed, and nothing is read after it:
    2. `a step of <name> ran`
    3. `<name> was not cancelled before any step ran in each attempt of run <id>`
    4. `<name> was not re-run in run <id>`
-8. then, for that run, `review` left out: `<job> of run <id> was skipped`, else
-   `no job of run <id> passed`
+8. then, for the latest attempt of that run, `review` left out: `<job> of run <id> did
+   not pass` for a job that is not judged, else `no job of run <id> passed`
 
 **Each attempt (reason 7.3).** A job that failed, then was re-run by hand and
 cancelled before it started, did run: it is no check that never ran. So the run must
@@ -60,7 +60,8 @@ is not re-run. Cases r: a copy, a job without a start, and two copied jobs of on
 
 **The rest of the run (reason 8).** Found by Review. GitHub skips a job that needs the
 cancelled one, and a pass of another workflow, or of a check that is no job, says nothing
-about this run. Cases s.
+about this run. The checks show one per name, so another run on the same head can hide a
+failed job. So the jobs of the latest attempt decide, and only a pass is a pass. Cases s.
 
 **Runs of both kinds.** Found by Review. `rerun` leaves out a run that was re-run before and
 re-runs the others; before, one such run stopped it, and `never-ran` said no for the other.
