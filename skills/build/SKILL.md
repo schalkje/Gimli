@@ -24,7 +24,7 @@ follow it with:
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
-  way, or a ref moves, a task's patch does not apply, the change's
+  way, a conflict with the base cannot be resolved, or a ref moves, a task's patch does not apply, the change's
   worktree holds a path no running task owns, a stream worktree cannot be
   added, or `tasks.sh` exits with status 2 while agents run (step 3,
   "Stopping"), post one comment headed `## Build: incomplete`.
@@ -81,7 +81,7 @@ Existing work for the issue is identified by an open pull request whose body
 contains `Closes #<n>`:
 
 ```sh
-gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,body
+gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,baseRefName,body
 ```
 
 Confirm the match by checking the body for `Closes #<n>` followed by a
@@ -140,6 +140,16 @@ is, whatever branch it is on.
 Then refuse to start on a dirty working tree in the worktree
 (`git status --porcelain` there is not empty). Say what is uncommitted and
 stop.
+
+On a re-entry whose note starts with `Conflict:`, first merge `origin/<base>`
+into the change branch in the worktree, where `<base>` is the pull request's
+`baseRefName`: `git merge origin/<base>`, never a rebase or a force push.
+Resolve the files the note names, and any other the merge reports, and renumber
+an ADR it names as `${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md` says. The merge
+commit is an ordinary commit of the change branch, with the message rules of
+step 3. In the deviation list, record what was resolved as a deviation. When you
+cannot tell how a file must be resolved, run `git merge --abort`, post one comment
+headed `## Build: incomplete` that names the file and both sides, and stop. Otherwise go on as on any re-entry.
 
 ## 3. Implement
 

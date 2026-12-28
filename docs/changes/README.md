@@ -158,4 +158,5 @@ ADDED, MODIFIED and REMOVED.
 | [`294-merge-low-adr`](294-merge-low-adr/design.md) | #294: Merge asks the owner about a low-risk pull request with an ADR |
 | [`215-pin-review-and-templates`](215-pin-review-and-templates/design.md) | #215: pin the review plugin and the template links in a target repository |
 | [`267-local-review-at-high`](267-local-review-at-high/design.md) | #267: always add a local review at high risk |
+| [`271-conflicting-pull-request`](271-conflicting-pull-request/design.md) | #271: return a pull request that conflicts with its base |
 | [`291-same-command-in-ci`](291-same-command-in-ci/design.md) | #291: say when CI runs a listed test command in another form |
