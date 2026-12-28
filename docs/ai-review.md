@@ -99,6 +99,13 @@ review itself, and it does so in every round after the first. See SKILL-7 of
 the stage skills spec
 ([`specs/stage-skills/spec.md`](specs/stage-skills/spec.md#requirement-skill-7-review)).
 
+A workflow review that counts is not always enough. At `risk:high` and
+`risk:critical` the workflow's review is followed by a local review of the whole
+diff, also when it found nothing
+([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk)).
+The reason: on #226 the workflow found nothing in 2,470 added lines, and the
+local review of the same commit found seven important problems.
+
 ### A failed run
 
 When the review run fails, `/gimli:review` reads the failing log lines with

@@ -1404,6 +1404,16 @@ restate|_shared/preamble.md|says|Before the push, go through the list again and 
 restate|review/SKILL.md|says|For a gap in an earlier fix, do not add an exception: restate the rule as a whole
 restate|review/SKILL.md|says|and a gap in an earlier fix wherever it stands
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
+SKILL-7.14|review/SKILL.md|says|At risk:high and risk:critical, when round 1 is the workflow's review and no important finding needs Build, round 2 is the local review of the whole diff, whatever round 1 found
+SKILL-7.14|review/SKILL.md|says|it is not narrowed to the commits since the previous round, and the loop does not end before it. It counts towards the cap.
+SKILL-7.1|review/SKILL.md|says|At risk:low and risk:medium no round is added.
+SKILL-7.14|review/SKILL.md|never|dismiss the others with a reason. The loop ends.
+SKILL-7.14|review/SKILL.md|never|Round 1 reviews the whole diff.
+SKILL-7.14|review/SKILL.md|says|Round 1: the workflow's review,
+SKILL-7.14|review/SKILL.md|says|Round 2: local review, whole diff.
+SKILL-7.14|review/SKILL.md|says|label of the pull request and the issue, as a raise on the issue after Assess counts too
+SKILL-7.14|merge/SKILL.md|says|no local review of the whole diff, which <tier> needs
+SKILL-7.14|review/SKILL.md|says|workflow and local review
 restate|review/SKILL.md|says|The findings that a Returned from Review: note since the last ## AI review names are listed too
 restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
 restate|review/SKILL.md|says|with the commands of its step 2, before you judge the first round's

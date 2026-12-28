@@ -110,6 +110,12 @@ Check each, and keep one line for every criterion that is not met:
 
   Exit 1 of the first means there is none. None, or not both:
   `- AI review: no ## AI review comment newer than and naming the head commit <sha>`.
+  At `risk:high` and `risk:critical` the comment also says that a local review
+  read the whole diff: a line `Round <r>: local review, whole diff.` If not:
+  `- AI review: no local review of the whole diff, which <tier> needs`, and the
+  comment ends with the way out, without a path of this machine: move the issue
+  back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`, which
+  runs that review.
 - **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
   check on the head commit except the job `review`, runs and statuses.
 
@@ -329,7 +335,7 @@ and "No, not now".
 
 Only from step 5 with nothing open, or step 6 with the owner's yes. First read
 the `risk:*` labels of the pull request and the issue again. When the tier is
-no longer the one the run went by, do not merge: go back to step 3 with the new
+no longer the one the run went by, do not merge: go back to step 2 with the new
 tier. For a pull request that adds an ADR, also read the ADRs on `main` again
 (step 3), since the owner may have taken a while: a number taken by now is
 step 4. Then run it once, as a command of its own:

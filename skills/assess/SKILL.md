@@ -126,7 +126,8 @@ is the scored tier.
   diff scores lower and has a line of its own, after a blank line, starting
   `Proposal for the owner:` that names the scored tier as `risk:<tier>` and
   the reason (SKILL-5.3). The owner lowers it later, with
-  `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier>`, if they agree.
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier>` and the same for `<n>`, if
+  they agree: Review and Merge go by the highest of both labels.
 
 Only the pull request is labelled; the issue keeps its Plan label in every
 case.
