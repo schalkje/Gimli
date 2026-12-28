@@ -30,6 +30,13 @@ You change no files. Run the checks the task names, read the result, and report 
   checking links or formatting: run them if you have Bash and interpret the
   results; if you have no Bash, name in your report the checks Build should
   run. Remove files your checks generate unless the task owns them.
+- Start a command that may take minutes, such as a test suite, in the
+  background (`run_in_background`) and go on when you are told that it has
+  ended. Never wait for it with a foreground `sleep` or a loop, and report only
+  after it has ended. Only when your prompt says to run long commands in the
+  foreground, do that instead, with the longest timeout.
+  The full rule is the Long commands section of
+  `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 - Stop only processes you started, by PID or process tree, never by name or
   a blanket kill, and leave none running; the full rule is the Processes
   section of `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.

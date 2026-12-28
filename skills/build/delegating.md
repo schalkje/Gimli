@@ -27,6 +27,18 @@ missing, the plugin predates parallel Build: start nothing and tell the user
 to update the gimli plugin. In a non-interactive run change nothing and
 report it.
 
+**Something only one may use at a time.** Two tasks of different streams may
+need the same single thing, such as an end-to-end suite with a fixed port or one
+database; the project's `CLAUDE.md`, the tasks or the suite's configuration show
+it. Such tasks run one after the other, because `tasks.sh` holds back a task that
+owns a path of a running one. So before the first task, check that they all own
+one same path, the suite's configuration or script. Where one does not, add that
+path to its Owns in `tasks.md`, with the line "Owns `<path>` only to take its
+turn; do not change it." in the task's text, commit that, and record it as a
+deviation. A path with such a line counts for `tasks.sh` and for nothing else: in
+step 5 it is not in the task's Owns list. Run a
+check of your own that uses the thing only when no other running task owns that path.
+
 **Choose the tasks.** In the change's worktree run
 `"${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh" ready <folder>/tasks.md [<running ID>...]` with the IDs of
 the tasks still running (none at first). It prints `start T<n>` for each
@@ -129,13 +141,28 @@ For each task it names:
    them, and that must not stop Build. Then call the Agent tool with
    `subagent_type` set to the agent, `model` set to the model, and `effort`
    set to the effort `route.sh` printed. This skill asks for that effort
-   explicitly. A task that runs alone: wait for its report. Tasks that run
-   together: start them all in one message in the background
-   (`run_in_background`), and handle each report as its completion arrives,
+   explicitly. Start every agent in the background (`run_in_background`), also
+   for a task that runs alone, and tasks that run together all in one message.
+   Handle each report as its completion arrives,
    one at a time, with steps 5 to 9. Never wait with a foreground `sleep`.
+   An agent that waits for its own background command can stop meanwhile, and
+   you get a notice in which it says so. That is not its report: the task still
+   runs, and the next notice follows when the command has ended. Ask an agent that
+   stopped without its report and without such a wait for the report once; still
+   none is a call that returns no report (step 2): before you defer that task, stop
+   the agent and the process tree of the command it left running, so that the next
+   task does not meet it. A hung command gives no notice
+   at all. So while agents run, keep one background `sleep 1800` going; when it ends
+   and a task gave no notice since it started, ask its agent to look at its command,
+   and to stop it and report when it hangs. Then start the `sleep` again. Stop the
+   `sleep` when no agent runs any more, also when Build stops.
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
+   Nothing wakes an agent that you called in the foreground, and a
+   non-interactive session ends when every agent has stopped, which kills their
+   background commands. In both cases tell the agent in its prompt to run long
+   commands in the foreground.
 5. Fetch and read the refs of step 4 again, and run
    `git -C <path> symbolic-ref -q HEAD` in each stream worktree of the
    record. Compare them with the record; do not record what you read. If
@@ -271,8 +298,8 @@ For each task it names:
    again.
 
 **Retry, escalation and deferral (ROUTE-8).** Returning a task, here or in
-step 5, is a new Agent call as in step 4, in the background when other tasks
-run, in the same worktree, with the context packet and the failure (the
+step 5, is a new Agent call as in step 4, in the background,
+in the same worktree, with the context packet and the failure (the
 check and its output, the reverted paths, or what the report left undone).
 Its report goes through steps 5 to 9 in full; the task keeps running
 meanwhile.

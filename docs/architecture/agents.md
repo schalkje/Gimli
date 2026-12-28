@@ -59,6 +59,8 @@ follow, the agent reads when it needs it.
    alone works in the change's worktree; tasks that run together each work
    in a stream worktree and come back as a patch Build applies
    ([ROUTE-6](../specs/task-routing/spec.md); [Gimli's ADR 0009](../adr/0009-parallel-streams-in-build.md)).
+   Tasks that need the same single thing, such as a suite with a fixed port, own
+   one same path, so they run one after the other ([Long commands](#long-commands)).
 3. The agent changes files and reports back. It never commits, pushes,
    changes a label or posts a comment.
 4. Build compares the changed files with the task's Owns list. A change to a
@@ -122,6 +124,40 @@ formatting, checking links, changing labels or merging. An agent with Bash
 runs the tool, reads the result, and fixes what the result shows; one without
 Bash names in its report the checks Build should run. Files a check
 generates are removed again unless the task owns them.
+
+## Long commands
+
+An agent that runs a command that may take minutes, such as a test suite:
+
+- starts it in the background (the Bash tool's `run_in_background`) and goes on
+  with other work, or stops, until it is told that the command has ended. It
+  changes no file that the running command reads, or runs the command again after
+  its last change;
+- never waits for it with a foreground `sleep` or a blocking loop, which goes on
+  after the command has ended and shows nobody any progress;
+- reports only after the command has ended, with its result. A command that ended
+  by itself is no entry under `Processes started:`; a process it left behind is.
+
+The one exception is an agent that nothing can wake: one that Build called in the
+foreground, or one in a non-interactive session (`claude -p`), which ends when
+every agent has stopped and kills their background commands. Build says so in the
+prompt, and the agent runs the command in the foreground with the Bash tool's
+longest timeout: it still goes on as soon as the command ends.
+
+An agent that stops to wait gives Build a notice that says so. That notice is not
+the report: the task still runs.
+
+Tasks of different streams may need the same single thing, such as an end-to-end
+suite with a fixed port. They all have one same path in their Owns list, the
+suite's configuration or script, so `scripts/tasks.sh` runs them one after the
+other ([ROUTE-5.4](../specs/task-routing/spec.md#scenario-route-54-owns-overlap)).
+Build adds the path where the plan left it out. A path that a task owns only to
+take its turn is no file that its agent may change.
+
+Why: in Shifu ([schalkje/shifu#58](https://github.com/schalkje/shifu/issues/58))
+agents waited three to nine minutes in loops of fixed sleeps, and two agents
+waited for each other's browsers
+([issue #405](https://github.com/schalkje/Gimli/issues/405)).
 
 ## Processes
 
