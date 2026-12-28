@@ -41,7 +41,7 @@ this change's own pull request must show for AC1 to AC3.
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-3.13, SKILL-3.17, SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Apply the delta. Keep the evidence of SKILL-3.13.
 

@@ -14,9 +14,11 @@ Part of the [Gimli specs](../README.md).
   [`merge`](../../../skills/merge/SKILL.md), and the shared
   preamble [`_shared/preamble.md`](../../../skills/_shared/preamble.md) and
   the shared grilling method
-  [`_shared/grilling.md`](../../../skills/_shared/grilling.md), and the script
+  [`_shared/grilling.md`](../../../skills/_shared/grilling.md), and the scripts
+  [`scripts/ci.sh`](../../../scripts/ci.sh) and
   [`scripts/comments.sh`](../../../scripts/comments.sh);
-  checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh)
+  checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh),
+  [`scripts/tests/ci_test.sh`](../../../scripts/tests/ci_test.sh)
   and [`scripts/tests/comments_test.sh`](../../../scripts/tests/comments_test.sh).
 - **Decisions:** [Gimli's ADR 0006](../../adr/0006-stage-skills-hand-on.md),
   [Gimli's ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
@@ -379,6 +381,15 @@ when the Test exit criteria hold.
 
 **Verified by:** [fixture PR #323](https://github.com/schalkje/Gimli/pull/323#issuecomment-8132401378): one listed command runs literally in CI and CI runs nothing like the other, only another script; `claude -p "/gimli:test 322"` ran the second locally and wrote no note.
 
+#### Scenario SKILL-3.17: Test passes on a draft without every system
+
+- **GIVEN** a project whose CI leaves a job out while the pull request is a draft
+- **WHEN** `/gimli:test <issue>` runs and every check on the head commit passes
+- **THEN** it does not wait for the job that is left out
+- **AND** it moves the issue to `stage:evidence`
+
+**Verified by:** not yet: this change's own Test stage.
+
 ### Requirement SKILL-4: Evidence
 
 `/gimli:evidence` SHALL fill every section of the pull request template except
@@ -620,8 +631,8 @@ merge.
 - **AND** the commit stays on the branch, with no force push
 - **AND** the return counts towards the two of SKILL-7.8, which also blocks a
   third return for a failed check
-- **AND** a check that fails for another reason, or is cancelled, is an unmet
-  criterion as in SKILL-7.6
+- **AND** a check that fails for another reason, or is cancelled and may not be
+  re-run (SKILL-7.15), is an unmet criterion as in SKILL-7.6
 
 **Verified by:** not yet: no Review run has pushed a fix that then failed in CI; verify on the first real occurrence.
 
@@ -677,6 +688,18 @@ merge.
   one covered the whole diff
 
 **Verified by:** [fixture issue #326](https://github.com/schalkje/Gimli/issues/326#issuecomment-8132825205) at `risk:high`: the workflow's [review of PR #327](https://github.com/schalkje/Gimli/pull/327#issuecomment-8132402106) found nothing, `claude -p "/gimli:review 326"` then ran `/code-review high 327` on the whole diff, and its finding returned the issue to Build. The run ended before an `## AI review` comment; its two lines are checked in the skill's text.
+
+#### Scenario SKILL-7.15: Review waits for the run that marking ready starts
+
+- **GIVEN** a ready pull request in a project whose CI listens for
+  `ready_for_review`
+- **WHEN** `/gimli:review <issue>` checks CI
+- **THEN** it waits until CI has started on the head commit since the pull request
+  was marked ready, and then for that run's checks
+- **AND** it re-runs a job that never started, once per head commit, as in
+  SKILL-3.13
+
+**Verified by:** not yet: this change's own Review stage.
 
 ### Requirement SKILL-8: Merge
 
@@ -833,6 +856,19 @@ the session not to merge SHALL hold at every tier.
 - **THEN** it posts its own `Standing approval:` comment first
 
 **Verified by:** not yet: needs an account without a role; verify when one is available. SKILL-14.1 tests the rule.
+
+#### Scenario SKILL-8.17: No CI run since the pull request became ready
+
+- **GIVEN** a pull request whose checks are green, in a project whose CI listens
+  for `ready_for_review`, and no CI run started on its head commit since it was
+  last marked ready
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it posts `## Merge: blocked` naming that, and merges nothing
+- **AND** it does the same when it cannot read whether such a run exists
+- **AND** in a project whose CI does not listen for `ready_for_review` nothing
+  changes
+
+**Verified by:** not yet: a fixture run in the Test stage of #268.
 
 ### Requirement SKILL-9: Work in the change's worktree
 

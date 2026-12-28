@@ -42,7 +42,20 @@ Part of the [change folder for #268](../../design.md). Changes the
 
 ## MODIFIED
 
-None.
+#### Scenario SKILL-7.9: CI fails on a fix made in Review
+
+- **GIVEN** a fix `/gimli:review` committed and pushed, and a CI check that
+  fails because of it
+- **WHEN** the check has finished
+- **THEN** it runs `scripts/stage.sh <issue> build` with a note
+  `Returned from Review: <check> fails after <sha>, <why>.`
+- **AND** the commit stays on the branch, with no force push
+- **AND** the return counts towards the two of SKILL-7.8, which also blocks a
+  third return for a failed check
+- **AND** a check that fails for another reason, or is cancelled and may not be
+  re-run (SKILL-7.15), is an unmet criterion as in SKILL-7.6
+
+**Verified by:** not yet: no Review run has pushed a fix that then failed in CI; verify on the first real occurrence.
 
 ## REMOVED
 
