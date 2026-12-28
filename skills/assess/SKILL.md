@@ -202,7 +202,7 @@ After a stage move with no `/gimli:review` skill, say `Review is next` and what 
 needs for this tier, from the Review stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`: an AI
 review that is present, complete and current for every tier, with its
 findings resolved in a `## AI review` comment; for `risk:low` no human is
-required; for `risk:medium` none either, if every check is green and no
+required; for `risk:medium` none either, if every check is green or never ran and no
 objection is open, and Merge records a `Standing approval:` comment. For
 `risk:high`, `risk:critical` and a pull request that adds an ADR the owner is
 needed: the owner's instruction to merge, recorded as a `Human approval:`

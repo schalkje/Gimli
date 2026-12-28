@@ -1,11 +1,12 @@
 #!/usr/bin/env sh
-# Test ci.sh, which says whether CI ran since a pull request was marked ready
-# and re-runs a CI job that never started.
+# Test ci.sh, which says whether CI ran since a pull request was marked ready,
+# re-runs a CI job that never started and says whether it never ran after that.
 #
 #   sh scripts/tests/ci_test.sh
 #
 # Covers the script cases of SKILL-3.13, SKILL-7.15 and SKILL-8.17; they are in
-# docs/changes/268-macos-when-ready/test-design.md. SKILL-3.17 has two
+# docs/changes/268-macos-when-ready/test-design.md. Those of SKILL-3.18 are in
+# docs/changes/375-check-never-ran/test-design.md. SKILL-3.17 has two
 # cases on the text of ci.yml; its other rows are in skills_test.sh. The script runs against a stub named gh
 # in a temporary directory, so no network and no real gh is used. The stub
 # prints recorded rows; where jq is installed, the filter cases make it run the
@@ -82,7 +83,7 @@ case "$1 ${2-}" in
         [ "$filter" = .total_count ] || bad "$url $filter"
         id=${url%/jobs*}
         call="count ${id##*/}" ;;
-      "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=100")
+      "repos/{owner}/{repo}/actions/runs/"*"/jobs?filter=all&per_page=100")
         [ -n "$paged" ] || bad "jobs without --paginate"
         id=${url%/jobs*}
         call="jobs ${id##*/}" ;;
@@ -261,7 +262,14 @@ one_run() { { r "$1" "$CI" "$2"; page 1; } > "$D/runs_$H"; } # <id> <mm:ss>
 c() { # <bucket> <run>/<job> <name>
   printf 'check\t%s\thttps://github.com/o/r/actions/runs/%s/job/%s\t%s\n' "$1" "${2%/*}" "${2#*/}" "$3"
 }
-j() { printf 'job\t%s\t%s\t%s\n' "$1" "$2" "$3"; } # <id> <conclusion> <steps>
+# j <id> <conclusion> <steps> [name [attempt start]]: an ID below 10 is of the first
+# attempt, any other of the second and started later.
+j() {
+  if [ $# -ge 6 ]; then set -- "$1" "$2" "$3" "$4" "$5" "$6"
+  elif [ "$1" -lt 10 ]; then set -- "$1" "$2" "$3" "${4-job}" 1 "${P}01:00Z"
+  else set -- "$1" "$2" "$3" "${4-job}" 2 "${P}20:00Z"; fi
+  printf 'job\t%s\t%s\t%s\t%s\t%s\t%s\n' "$@"
+}
 
 W='trace (windows-latest)'
 M='trace (macos-latest)'
@@ -381,8 +389,21 @@ expect $K "j: the run was re-run before" 1 "nothing re-run: run 201 was re-run b
 two_cancelled
 echo 2 > "$D/run_202"
 run rerun 7
-expect $K "k: the second run was re-run before, so neither is" 1 "nothing re-run: run 202 was re-run before" "" \
-  "checks 7" "run 201" "jobs 201" "run 202"
+expect $K "k: the second run was re-run before, so only the first is" 0 "$LINE12" "" \
+  "checks 7" "run 201" "jobs 201" "run 202" "rerun 201"
+
+two_cancelled
+echo 2 > "$D/run_201"
+run rerun 7
+expect $K "k: the first run was re-run before, so only the second is" 0 "re-run: run 202, job 21, lint" "" \
+  "checks 7" "run 201" "run 202" "jobs 202" "rerun 202"
+
+two_cancelled
+echo 2 > "$D/run_201"
+echo 3 > "$D/run_202"
+run rerun 7
+expect $K "k: both were re-run before" 1 "nothing re-run: run 201 was re-run before" "" \
+  "checks 7" "run 201" "run 202"
 
 external() { printf 'check\tcancel\thttps://ci.example/7\text\n'; }
 base_rerun
@@ -470,6 +491,230 @@ expect $K "r: the first re-run fails, the second is not tried" 3 "" "ci.sh: coul
   "checks 7" "run 201" "jobs 201" "run 202" "jobs 202" "rerun 201"
 
 usage_cases $K s rerun
+
+# --- SKILL-3.18: a CI job that never ran, also after its re-run -------------
+
+K=SKILL-3.18
+NEVER12="never ran: run 201, job 12, $W"
+
+# Run 201 had two attempts; in each, the Linux job passed and the Windows job
+# was cancelled. jobs_w <conclusion> <steps> is job 2, the first attempt of W.
+attempts() { # <command...>: the jobs of run 201, what the command prints between
+  { j 1 success 5 "$L"; "$@"; j 11 success 5 "$L"; } > "$D/jobs_201"
+}
+two_w() { j 2 cancelled 0 "$W"; j 12 cancelled 0 "$W"; }
+job12() { # <conclusion> <steps>: the base jobs with this job 12
+  { j 1 success 5 "$L"; j 2 cancelled 0 "$W"; j 11 success 5 "$L"; j 12 "$1" "$2" "$W"; page 4; } > "$D/jobs_201"
+}
+# The base fixture for never-ran 7.
+base_never() {
+  reset
+  checks :
+  job12 cancelled 0
+  echo 2 > "$D/run_201"
+}
+# Case b: checks of two runs, not in the order of the runs.
+three_never() {
+  base_never
+  checks eval 'c cancel 202/21 lint; c cancel 201/13 "$M"'
+  {
+    j 1 success 5 "$L"; j 2 cancelled 0 "$W"; j 3 cancelled 0 "$M"
+    j 11 success 5 "$L"; j 12 cancelled 0 "$W"; j 13 cancelled 0 "$M"
+    page 6
+  } > "$D/jobs_201"
+  echo 3 > "$D/run_202"
+  {
+    j 19 cancelled 0 lint 1 "${P}01:00Z"; j 20 cancelled 0 lint
+    j 21 cancelled 0 lint 3 "${P}40:00Z"; j 22 success 5 build 3 "${P}02:00Z"
+    page 4
+  } > "$D/jobs_202"
+}
+
+as_a() { # <case>
+  run never-ran 7
+  expect $K "$1" 0 "$NEVER12" "" "checks 7" "run 201" "jobs 201"
+}
+base_never
+as_a "a: cancelled before a step in both attempts"
+
+three_never
+run never-ran 7
+expect $K "b: three checks of two runs, the runs as first listed" 0 \
+  "$NEVER12${NL}never ran: run 201, job 13, $M${NL}never ran: run 202, job 21, lint" "" \
+  "checks 7" "run 201" "jobs 201" "run 202" "jobs 202"
+
+base_never
+checks review_checks
+exits checks_7 8
+as_a "c: a failed and a pending review check are ignored"
+
+base_never
+checks c fail 201/13 "$M"
+run never-ran 7
+expect $K "d: a check failed" 1 "no: $M failed" "" "checks 7"
+
+base_never
+checks c pending 201/13 "$M"
+run never-ran 7
+expect $K "e: a check is pending" 1 "no: $M is pending" "" "checks 7"
+
+never_no() { # <case> <line> <call...>: exit 1
+  _case=$1
+  _line=$2
+  shift 2
+  run never-ran 7
+  expect $K "$_case" 1 "$_line" "" "$@"
+}
+
+reset
+{ c pass 201/11 "$L"; echo end; } > "$D/checks_7"
+never_no "f: only a passed check" "no: no check is cancelled" "checks 7"
+reset
+{ c cancel 300/1 review; echo end; } > "$D/checks_7"
+never_no "f: only a cancelled review check" "no: no check is cancelled" "checks 7"
+reset
+says checks_7 "no checks reported on the 'x' branch"
+exits checks_7 1
+never_no "f: gh says no checks reported" "no: no check is cancelled" "checks 7"
+
+base_never
+checks external
+never_no "g: a cancelled check that is no Actions job" "no: ext is not an Actions job" "checks 7"
+
+only_w() { # <case> <command...>: checks of W and what the command prints
+  _case=$1
+  shift
+  base_never
+  { c cancel 201/12 "$W"; "$@"; echo end; } > "$D/checks_7"
+  never_no "$_case" "no: no check passed" "checks 7"
+}
+only_w "h: only the cancelled check" :
+only_w "h: beside it only a passed review check" c pass 300/1 review
+only_w "h: beside it only a skipped check" c skipping 201/14 lint
+
+base_never
+echo 1 > "$D/run_201"
+never_no "i: the run was not re-run" "no: run 201 was not re-run yet" "checks 7" "run 201"
+
+base_never
+checks c cancel 202/21 lint
+echo 1 > "$D/run_202"
+never_no "j: the second run was not re-run, so no line at all" "no: run 202 was not re-run yet" \
+  "checks 7" "run 201" "jobs 201" "run 202"
+
+READS201="checks 7${NL}run 201${NL}jobs 201"
+base_never
+job12 cancelled 1
+never_no "k: a step of the job ran" "no: a step of $W ran" "$READS201"
+
+NOJOB="no: $W is no cancelled job of run 201"
+base_never
+job12 success 5
+never_no "l: the job did not end as cancelled" "$NOJOB" "$READS201"
+base_never
+{ j 1 success 5 "$L"; j 2 cancelled 0 "$W"; j 11 success 5 "$L"; page 3; } > "$D/jobs_201"
+never_no "l: the run does not have the job" "$NOJOB" "$READS201"
+
+EACH="no: $W was not cancelled before any step ran in each attempt of run 201"
+first_attempt() { # <case> <conclusion> <steps>: job 2 ended so
+  base_never
+  { j 1 success 5 "$L"; j 2 "$2" "$3" "$W"; j 11 success 5 "$L"; j 12 cancelled 0 "$W"; page 4; } > "$D/jobs_201"
+  never_no "$1" "$EACH" "$READS201"
+}
+first_attempt "m: the first attempt failed" failure 5
+first_attempt "m: a step ran in the first attempt" cancelled 1
+first_attempt "m: the first attempt was skipped" skipped 0
+base_never
+{ j 1 success 5 "$L"; j 11 success 5 "$L"; j 12 cancelled 0 "$W"; page 3; } > "$D/jobs_201"
+never_no "m: the first attempt has no such job" "$EACH" "$READS201"
+
+base_never
+echo 3 > "$D/run_201"
+{ j 1 success 5 "$L"; j 2 failure 5 "$W"; j 3 cancelled 0 "$W"; j 11 success 5 "$L"; j 12 cancelled 0 "$W"; page 5; } > "$D/jobs_201"
+never_no "n: the job failed in the first of three attempts" "$EACH" "$READS201"
+
+# Only another job was re-run: GitHub copies this one, with a new ID and its old start.
+copied() { # <case> <start of job 12>
+  base_never
+  { j 1 failure 5 "$L"; j 2 cancelled 0 "$W"; j 11 success 5 "$L"; j 12 cancelled 0 "$W" 2 "$2"; page 4; } > "$D/jobs_201"
+  never_no "$1" "no: $W was not re-run in run 201" "$READS201"
+}
+copied "r: the job is a copy, only another was re-run" "${P}01:00Z"
+copied "r: a job without a start" ""
+base_never
+{
+  j 1 failure 5 "$L"; j 2 cancelled 0 "$W"; j 3 cancelled 0 "$W" 1 "${P}02:00Z"
+  j 11 success 5 "$L"; j 12 cancelled 0 "$W" 2 "${P}02:00Z"; j 13 cancelled 0 "$W" 2 "${P}01:00Z"
+  page 6
+} > "$D/jobs_201"
+never_no "r: two copied jobs of one name with other starts" "no: $W was not re-run in run 201" "$READS201"
+
+# The rest of the run: a pass elsewhere proves nothing about it.
+base_never
+{ j 2 cancelled 0 "$W"; j 12 cancelled 0 "$W"; page 2; } > "$D/jobs_201"
+never_no "s: the passed check is of another run" "no: no job of run 201 passed" "$READS201"
+base_never
+{ j 1 success 5 review; j 2 cancelled 0 "$W"; j 11 success 5 review; j 12 cancelled 0 "$W"; page 4; } > "$D/jobs_201"
+never_no "s: only the review job of the run passed" "no: no job of run 201 passed" "$READS201"
+base_never
+{ j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 3 skipped 0 e2e; j 13 skipped 0 e2e; page 6; } > "$D/jobs_201"
+never_no "s: a job that needs it was skipped" "no: e2e of run 201 did not pass" "$READS201"
+base_never
+{ j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 13 skipped 0 review; page 5; } > "$D/jobs_201"
+as_a "s: a skipped review job does not count"
+rest() { # <conclusion of e2e in attempt 1> <in attempt 2>
+  base_never
+  { j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 3 "$1" 5 e2e; j 13 "$2" 5 e2e; page 6; } > "$D/jobs_201"
+}
+rest skipped success
+as_a "s: a job skipped in the first attempt passed in the latest"
+for _c in failure cancelled timed_out ''; do
+  rest success "$_c"
+  never_no "s: a job that ended as '$_c', whatever the checks show" "no: e2e of run 201 did not pass" "$READS201"
+done
+base_never
+{ j 1 success 5 "$L"; two_w; page 3; } > "$D/jobs_201"
+never_no "s: a pass of the first attempt only" "no: no job of run 201 passed" "$READS201"
+
+base_never
+echo 3 > "$D/run_201"
+never_no "t: a third attempt started, its jobs are not listed yet" \
+  "no: $W is not of the latest attempt of run 201" "$READS201"
+
+never_unread() { # <case> <what> <call...>
+  _case=$1
+  _what=$2
+  shift 2
+  run never-ran 7
+  expect $K "$_case" 3 "" "ci.sh: could not read $_what" "$@"
+}
+base_never
+{ c pass 201/11 "$L"; c cancel 201/12 "$W"; } > "$D/checks_7"
+never_unread "o: checks without end" "the checks of #7" "checks 7"
+base_never
+echo x > "$D/run_201"
+never_unread "o: the attempt is no number" "run 201" "checks 7" "run 201"
+base_never
+{ attempts two_w; page 5; } > "$D/jobs_201"
+never_unread "o: fewer jobs than the total" "the jobs of run 201" "$READS201"
+
+three_never
+exits jobs_202 1
+never_unread "p: the jobs of the second run are not read, so no line at all" "the jobs of run 202" \
+  "checks 7" "run 201" "jobs 201" "run 202" "jobs 202"
+
+usage_cases $K q never-ran
+
+# Trial break: with run 201 at its first attempt, case a must no longer hold.
+base_never
+echo 1 > "$D/run_201"
+run never-ran 7
+differs 0 "$NEVER12" "" "$READS201"
+if [ -n "$WHY" ]; then
+  report $K "trial break: case a does not hold at attempt 1" ""
+else
+  report $K "trial break: case a does not hold at attempt 1" "  it still holds"
+fi
 
 # --- SKILL-7.15: Review waits for the run that marking ready starts ---------
 
@@ -822,12 +1067,12 @@ filters() {
   reset
   printf '[{"name":"%s","bucket":"cancel","link":"https://github.com/o/r/actions/runs/201/job/12"},{"name":"ext","bucket":"pass","link":""}]\n' \
     "$W" > "$D/checks_7.json"
-  printf '{"total_count":3,"jobs":[{"id":11,"conclusion":"success","steps":[]},{"id":12,"conclusion":"cancelled","steps":null},{"id":13,"conclusion":null,"steps":[{}]}]}\n' \
-    > "$D/jobs_201.json"
+  printf '{"total_count":3,"jobs":[{"id":11,"conclusion":"success","steps":[],"name":"%s","run_attempt":2,"started_at":"%s"},{"id":12,"conclusion":"cancelled","steps":null,"name":"%s","run_attempt":2,"started_at":"%s"},{"id":13,"conclusion":null,"steps":[{}],"name":"%s","run_attempt":2,"started_at":"%s"}]}\n' \
+    "$L" "${P}20:00Z" "$W" "${P}20:00Z" "$M" "${P}20:00Z" > "$D/jobs_201.json"
   run rerun 7
   { c cancel 201/12 "$W"; printf 'check\tpass\t\text\nend\n'; } > "$T/want"
   rows $K "filter: checks, one with an empty link" checks_7
-  { j 11 success 0; j 12 cancelled 0; j 13 '' 1; page 3; } > "$T/want"
+  { j 11 success 0 "$L"; j 12 cancelled 0 "$W"; j 13 '' 1 "$M"; page 3; } > "$T/want"
   rows $K "filter: jobs without steps or conclusion" jobs_201
   expect $K "filter: those rows are read" 0 "$LINE12" ""
 }

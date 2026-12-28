@@ -286,16 +286,18 @@ takes a result only from exit status 0.
 
 ## ci.sh
 
-Say whether CI ran since a pull request was marked ready, and re-run a CI job
-that never started. Test and Review use it, and Merge through
-[`merge-check.sh`](#merge-checksh)
+Say whether CI ran since a pull request was marked ready, re-run a CI job that
+never started, and say whether it never ran after that either. Test and Review
+use it, and Merge through [`merge-check.sh`](#merge-checksh)
 ([SKILL-3.13](../docs/specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started),
+[SKILL-3.18](../docs/specs/stage-skills/spec.md#scenario-skill-318-a-ci-job-that-never-ran-also-after-its-re-run),
 [SKILL-7.15](../docs/specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts),
 [SKILL-8.17](../docs/specs/stage-skills/spec.md#scenario-skill-817-no-ci-run-since-the-pull-request-became-ready)).
 
 ```sh
 scripts/ci.sh since-ready 6   # did CI start on the head commit since PR 6 was marked ready?
 scripts/ci.sh rerun 6         # re-run the cancelled jobs that never started
+scripts/ci.sh never-ran 6     # did every cancelled check never run, also after its re-run?
 ```
 
 **`since-ready`** only reads, and prints one line. It says nothing about the
@@ -332,15 +334,37 @@ Merge block. No run is never a yes. The owner merges such a pull request by
 hand.
 
 **`rerun`** re-runs only when a check is cancelled, no check but `review` has
-failed or is pending, every cancelled check is an Actions job that ran no
-step, and no run of them was re-run before. So each run on a head commit is
-re-run at most once. It judges every run before it re-runs the first, and
+failed or is pending, and every cancelled check is an Actions job. It leaves
+alone a run that was re-run before, and in the others every cancelled job must
+have run no step. So each run on a head commit is re-run at most once, and only
+when all of them were re-run before it says so. It judges every run before it re-runs the first, and
 prints `re-run: run <id>, job <id>, <name>` per job.
+
+**`never-ran`** only reads. It says yes only when all of this holds, the check
+`review` left out:
+
+- a check is cancelled, and none has failed or is pending;
+- at least one check passed; a skipped one is no pass;
+- every cancelled check is an Actions job, of a run that was re-run (attempt 2 or
+  later);
+- every job of its name in that run, of all attempts, was cancelled without a
+  step;
+- the job itself was re-run: it started later than those of the first attempt.
+  GitHub copies a job that was not re-run into the next attempt with its old start;
+- it is of the latest attempt: a run that was just re-run once more can still
+  list its old jobs;
+- in the latest attempt of that run every other job passed, and there is at least
+  one. GitHub skips a job that needs the cancelled one, and the checks can hide a
+  failed job behind one of the same name in another run.
+
+A yes prints `never ran: run <id>, job <id>, <name>` per cancelled check. A no
+prints one line, `no: <reason>`. What a yes means for a stage is in
+[Gimli's ADR 0016](../docs/adr/0016-a-check-that-never-ran.md).
 
 | Exit | Meaning |
 |---|---|
-| 0 | `since-ready`: `yes: ...` or `not applicable: ...`. `rerun`: re-run |
-| 1 | `since-ready`: `no: ...` with the reason. `rerun`: nothing re-run, with the reason |
+| 0 | `since-ready`: `yes: ...` or `not applicable: ...`. `rerun`: re-run. `never-ran`: yes |
+| 1 | `since-ready`: `no: ...` with the reason. `rerun`: nothing re-run, with the reason. `never-ran`: `no: ...` with the reason |
 | 2 | Usage error |
 | 3 | A read or a re-run failed, or an answer was incomplete, or `lib.sh` is not next to the script; standard error says which. A `rerun` that had re-run something before that has printed its lines |
 
@@ -386,9 +410,24 @@ the line above.
 | Draft | The pull request is not a draft. |
 | Risk | The pull request has a `risk:*` label, and every `risk:*` label on it and the issue is one of `risk:low`, `risk:medium`, `risk:high` and `risk:critical`, in that case. |
 | AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
-| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`. The check named exactly `review` is the AI review and is left out. No check at all is green. |
+| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. The check named exactly `review` is the AI review and is left out. No check at all is green. |
 | Review threads | No review thread is unresolved. |
 | Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
+
+**A check that never ran.** When a check is cancelled, the script runs
+`ci.sh never-ran`. The cancelled checks are fine only when it says yes, its
+lines name exactly those checks, by name, run and job, and what the script read
+itself has a passed check and no failed or pending one. They then get no
+`- CI:` line. When the criterion is met, each `never ran:` line is a detail
+below `met: CI`:
+
+```text
+met: CI
+  never ran: run <id>, job <id>, <name>
+```
+
+Otherwise every cancelled check has its `- CI:` line. A failed or unexpected
+answer of `never-ran` ends the script with status 3.
 
 **The head line.** The `## AI review` comment names the head commit on a line
 that starts `Head: <sha>`, with the whole sha. Backticks, `*`, a `- ` before the

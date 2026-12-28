@@ -12,6 +12,8 @@
 #   - <what is missing>            start "- ", with two spaces before a detail
 #   complete
 # The criteria: Draft, Risk, AI review, CI, Review threads, Mergeable.
+# A cancelled check that "ci.sh never-ran" says never ran does not stop CI: its
+# line "never ran: ..." is a detail below "met: CI".
 #
 # Exit 0: every criterion is met. Exit 1: at least one is not. A taken ADR number
 # does not count for either. Exit 2: usage error. Exit 3: a read failed or was
@@ -74,7 +76,8 @@ FILTER_HEAD='.data.repository.pullRequest.headRefOid'
 # The exit status is the verdict. None is one that a failing awk gives, or one
 # that did nothing:
 #    9 go on; after "merge" the head commit is on stdout
-#   10 go on, the ADRs on main are needed too
+#   10 go on, one more read is needed first: after "checks" ci.sh never-ran,
+#      after "files" the ADRs on main
 #   11 the last read was not whole
 #   12 the answer is on stdout, every criterion is met
 #   13 the answer is on stdout, at least one is not
@@ -161,6 +164,14 @@ function taken_by(path,   i) {
   return ""
 }
 
+# Is there for each cancelled check one line of ci.sh, and no other line? What
+# this script read of the checks itself must allow it too.
+function never_ran(   line) {
+  if (!nevers || nevers != count["cancel"] || !count["pass"] || count["fail"] || count["pending"]) return 0
+  for (line in owed) if (owed[line] != 0) return 0
+  return 1
+}
+
 function answer(   i, by) {
   find_tier()
   say("head: " head)
@@ -187,8 +198,12 @@ function answer(   i, by) {
     missing("CI: no run on " head " since the pull request was marked ready")
     say("  " no_run)
   }
+  # Then every red check is a cancelled one.
+  if (never_ran()) reds = 0
   for (i = 1; i <= reds; i++) missing("CI: " red[i])
+  if (lines) nevers = 0
   criterion("CI")
+  for (i = 1; i <= nevers; i++) say("  " never[i])
 
   for (i = 1; i <= threads; i++) missing("Unresolved review thread: " thread[i])
   criterion("Review threads")
@@ -207,12 +222,14 @@ function answer(   i, by) {
 function verdict() {
   if (broken) return 11
   if (query == "newest") return status == 1 || rows == 1 ? 9 : 11
+  if (query == "never-ran") return rows == 1 || (rows && status == 0) ? 9 : 11
   if (query == "files") {
     if (rows != changed + 0) return 11
     return adrs ? 10 : answer()
   }
   if (!ended) return 11
   if (query == "merge") print head
+  if (query == "checks" && count["cancel"]) return 10
   return query == "adrs" ? answer() : 9
 }
 
@@ -263,7 +280,22 @@ query == "newest" && index($0, "record {") == 1 {
 }
 query == "checks" && $1 == "check" && NF == 5 && ($2 in buckets) && $3 != "" && $5 != "" {
   # The AI review has its own criterion.
-  if ($5 != "review" && $2 != "pass" && $2 != "skipping") red[++reds] = $5 " " $3 ($4 == "" ? "" : ", " $4)
+  if ($5 == "review") next
+  count[$2]++
+  if ($2 != "pass" && $2 != "skipping") red[++reds] = $5 " " $3 ($4 == "" ? "" : ", " $4)
+  if ($2 != "cancel") next
+  # The line ci.sh must give for it. No line is empty, so without the IDs none fits.
+  line = ""
+  if ($4 ~ /\/actions\/runs\/[0-9]+\/job\/[0-9]+$/) {
+    n = split($4, part, "/")
+    line = "never ran: run " part[n - 2] ", job " part[n] ", " $5
+  }
+  owed[line]++
+  next
+}
+query == "never-ran" && status == 1 && /^no: / { next }
+query == "never-ran" && status == 0 && /^never ran: run [0-9]+, job [0-9]+, ./ {
+  never[++nevers] = $0; owed[$0]--
   next
 }
 # These are for the skill to judge.
@@ -383,6 +415,10 @@ case "$_status$_rows" in
 esac
 
 fetch checks "the checks of #$PR" read_checks
+if [ "$VERDICT" -eq 10 ]; then
+  ask 1 ci.sh never-ran "$PR"
+  judge
+fi
 
 ask 0 comments.sh objections "$ISSUE" "$PR"
 judge

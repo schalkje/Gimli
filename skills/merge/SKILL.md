@@ -29,7 +29,8 @@ follow it with:
   - `gh pr merge <pr> --squash --match-head-commit <sha>` (step 7), only for
     `risk:low` and `risk:medium` that add no ADR;
   - the `Standing approval:` comment on a `risk:medium` pull request (step 5);
-  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> close "Merged in #<pr>"` (step 7) and
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> close "Merged in #<pr>"` (step 7),
+    or with the close note of step 7 for a check that never ran, and
     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build` (step 4);
   - one pull request comment headed `## Merge: blocked` or
     `## Merge: waiting`, only after the duplicate guard allows it:
@@ -95,8 +96,10 @@ What each criterion asks is in `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, sectio
   unreviewed.
 - `tier: <tier>` is the highest `risk:*` label of the pull request and the issue.
 - An `adr:` line is an ADR the pull request adds; see step 3.
-- `met: <criterion>` holds; a detail below it is for the report only. A line
-  starting `- ` is a criterion that does not hold.
+- `met: <criterion>` holds; any other detail below it than a `never ran:` line is
+  for the report only. A line starting `- ` is a criterion that does not hold.
+- A `  never ran:` line below `met: CI` is a check without a result: the criterion
+  is met. Steps 6 and 7 use the line.
 
 Then act on the exit status:
 
@@ -278,8 +281,9 @@ failed read, or a `thread` line, blocks as it does there. Then ask with
 `AskUserQuestion` whether to merge, naming the pull request (number, title,
 link), its tier, its base and the head commit `<sha>`, and an ADR from step 3 if
 any. Name too each `objection` and `thumbs-down` line that may still be open, with
-its login and link: the owner may merge over it, but must know of it. Offer "Yes,
-merge it" and "No, not now".
+its login and link: the owner may merge over it, but must know of it. Name too each
+check that never ran, from its `never ran:` line, and that it has no result. Offer
+"Yes, merge it" and "No, not now".
 
 - **No, no answer, or anything but a clear yes:** merge nothing and write
   nothing; the issue stays at `stage:merge`. Stop.
@@ -300,15 +304,17 @@ Only from step 5 with nothing open, or step 6 with the owner's yes. Right before
 merge, run the script of step 2 again: what it printed then may have changed.
 
 - **Exit 0, with the same `head:`, `tier:` and `adr:` lines**, none of them
-  `taken by`: read the objections again with the command of step 5, as the last read
+  `taken by`, and no new `never ran:` line (one that is gone is fine): read the
+  objections again with the command of step 5, as the last read
   before the merge; a failed read, or a `thread` line, blocks as it does there. Merge
   only when it is the same as the output you judged, or named to the owner, last,
   leaving out one line: a `later` line with `edited` null whose `url` is the link that
   `gh pr comment` printed for the approval comment of this run. When any other line is
   new, changed or gone, go back to the step you came from, 5 or 6, which judges or asks
   again with this output.
-- **Exit 0 with another one of these lines:** do not merge; go back to step 3 with the
-  new output. A yes for the old output does not count: step 6 asks again.
+- **Exit 0 with another one of these lines, or a `never ran:` line that the old output
+  does not have:** do not merge; go back to step 3 with the new output. A yes for
+  the old output does not count: step 6 asks again.
 - **Any other status, or no `complete`:** step 2 says what to do.
 
 Run the merge once, as a command of its own:
@@ -337,7 +343,8 @@ gh pr merge <pr> --squash --match-head-commit <sha>
   `## Merge: blocked` with the error (step 9) and stop. Do not retry with
   another method or flag, and change no setting.
 - **It succeeds:** `gh pr view <pr> --json state,mergedAt,mergeCommit` must
-  show `MERGED`; anything else is a failure as above. Close the stage:
+  show `MERGED`; anything else is a failure as above. Close the stage, with the
+  close note below when the last output of the script has a `never ran:` line:
 
   ```sh
   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> close "Merged in #<pr>"
@@ -346,6 +353,40 @@ gh pr merge <pr> --squash --match-head-commit <sha>
   It removes the stage label and records the move whether or not GitHub
   already closed the issue. If it fails, report the error and the merged pull
   request, do the cleanup of step 8, and start no skill.
+
+**The close note for a check that never ran (SKILL-8.21).** Its result is still
+open, so the note links CI's run on the merge commit, or says that there is none:
+
+```text
+Merged in #<pr>. Never ran: <check>; its run on <base>: <link>
+Merged in #<pr>. Never ran: <check>; no run on <base> was found
+```
+
+Each further check gets a line of its own below, from `Never ran:` on, inside the
+one quoted argument. `<check>` is the name in the `never ran:` line, with a `?` for
+every `"`, `$`, backquote and `\`: a pull request chooses its job names, and the
+note is an argument in a shell.
+
+`<link>` is the run of the same workflow on the merge commit. `<run>` is the run ID
+in the `never ran:` line, `<merge>` the `oid` of the `mergeCommit` read above, and
+`<owner>/<repo>` is `gh repo view --json nameWithOwner --jq .nameWithOwner`. Before
+you close the stage, run this once per `<run>`, in the background, and wait for it:
+
+```sh
+w=$(gh api "repos/<owner>/<repo>/actions/runs/<run>" --jq .workflow_id) || w=""
+start=$(date +%s)
+url=""
+while [ -n "$w" ] && [ $(( $(date +%s) - start )) -lt 120 ]; do
+  url=$(gh api "repos/<owner>/<repo>/actions/workflows/$w/runs?head_sha=<merge>&event=push&per_page=1" --jq '.workflow_runs[0].html_url // empty' 2>/dev/null) || url=""
+  [ -n "$url" ] && break
+  sleep 15
+done
+echo "$url"
+```
+
+It waits at most two minutes for the run to exist, never for its result. Without a
+link, also after a failed read, the note says `no run on <base> was found`. Close the
+stage either way: this never blocks a merge that was made.
 
 ## 8. Clean up and hand on
 
@@ -419,7 +460,8 @@ gh pr comment <pr> --body-file <path>
 Tell the user: the pull request link and tier, each criterion of step 2 and
 whether it held, any ADR and its number against `main`, the objections found and,
 when step 5 ran, what settled each, whether it merged (the merge commit)
-or not and why, the comment posted (or the guard's `skip:` line), and the
+or not and why, each check that never ran and the link of its run on `<base>`, or
+that none was found, the comment posted (or the guard's `skip:` line), and the
 stage the issue is now at, or that it is closed. After a merge, also: whether
 the worktree and branch were removed, or their path and name and why they
 stayed (the files or folders, a worktree inside it, the differing tip, the main worktree, this session's own

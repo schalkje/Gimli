@@ -270,8 +270,9 @@ the pushed head has finished; wait as in step 9, from its first line on. Then:
 - **A check fails because of the fix:** return to Build (step 6). The pushed
   commit stays on the branch, never a force push: Build repairs it, or reverts
   it with a new commit.
-- **CI did not start or cannot be read, or a check fails for another reason or
-  is still cancelled or pending after the waits of step 9:** blocked (step 10).
+- **CI did not start or cannot be read, or a check fails for another reason or,
+  after the waits of step 9, is still pending or is cancelled and not one that
+  never ran:** blocked (step 10).
 - **CI turns out not to cover a command** (sign (b) is missing): run it locally.
   If it fails, treat it as a failed check, named as `CLAUDE.md` writes it.
 
@@ -384,10 +385,10 @@ still different: say so and stop. Then:
   status: a failed read, unmet, with `- <the last line of its error output>`.
   After exit 0, wait for the checks with the loop of that step 4. Follow section
   11, "A CI job that never started", of `../_shared/preamble.md` for a cancelled
-  one. Green when no check is failing, cancelled, timed out or pending after the
-  wait; a head with no check but `review` is green. When this run pushed a fix,
-  "After the push" of step 5 applies first: a check that fails because of the fix
-  is a return to Build, not step 10.
+  one. A check that never ran, as section 11 says, does not make CI unmet. CI is
+  green when no other check is failing, cancelled, timed out or pending after the
+  wait, also with no check but `review`. When this run pushed a fix, "After the
+  push" of step 5 applies first: a check it breaks is a return to Build, not step 10.
 - **Review threads.** Read them:
 
   ```sh
@@ -435,8 +436,8 @@ All hold: step 11. Otherwise: step 10.
 
 A `## Review: blocked` comment goes on the pull request. Its first line is
 the heading alone. Each unmet criterion is one line starting `- `, and no
-other line starts so: `- CI: <check> <state>, <run link>` per check that is
-not green; `- Unresolved review thread: <path>:<line>, started by <login>`;
+other line starts so: `- CI: <check> <state>, <run link>` per check that
+makes CI unmet; `- Unresolved review thread: <path>:<line>, started by <login>`;
 `- Documentation: <document> is stale and outside the change, <what>`; or
 the error that stopped the run. A criterion that holds has no line. What section
 11 of the preamble adds has no `- `. End with what would unblock it; for no run
@@ -462,9 +463,8 @@ Post on the pull request a comment whose first line is `## AI review`:
   rounds and each later round's scope;
 - at `risk:high` and `risk:critical`, a line of its own per round, in these words
   and with nothing added, as Merge looks for them:
-  `Round 1: the workflow's review, <link>.` and
-  `Round 2: local review, whole diff.`, or `Round 1: local review, whole diff.`
-  when the workflow's review did not count;
+  `Round 1: the workflow's review, <link>.` and `Round 2: local review, whole diff.`,
+  or `Round 1: local review, whole diff.` when the workflow's review did not count;
 - the reason line of step 2 when the workflow's review did not count, and
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
@@ -477,7 +477,7 @@ Post on the pull request a comment whose first line is `## AI review`:
   findings no other line uses the words fixed, dismissed or moved;
 - Documentation: the section matches the diff, and any bullet this run added;
 - the review threads this run resolved, and that none is open;
-- CI: each check but `review` with its state, or no CI, and each job re-run.
+- CI: per check but `review` its state or its `Never ran:` line; no CI; jobs re-run.
 
 Then move the stage:
 

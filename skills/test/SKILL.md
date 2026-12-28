@@ -132,8 +132,9 @@ read (step 4), so all failures are handled together.
 ## 4. CI
 
 CI is every check on the pull request's head commit except the AI review job
-`review`. A skipped check is neither green nor red. A job that CI leaves out
-while the pull request is a draft is no check: do not wait for it. A pull
+`review`. A skipped check is neither green nor red, and neither is one that never
+ran, as section 11 of the preamble says. A job that CI leaves out while the pull
+request is a draft is no check: do not wait for it. A pull
 request with no check but `review`, or none at all, has no CI: run locally every
 command not yet run (step 3), then go to step 5.
 
@@ -167,11 +168,12 @@ Then, ignoring `review`:
   naming the pending checks, and stop.
 - **A check `cancel`:** not green and not the change's failure. Follow section
   11, "A CI job that never started", of `../_shared/preamble.md`. Where it says
-  blocked, post `## Test: blocked` naming each cancelled check, for a person to
-  re-run, and each failed one, and stop.
+  that the check never ran, go on. A command that only such a job runs is run
+  locally now, as in step 3. Where it says blocked, post `## Test: blocked` naming
+  each cancelled check, for a person to re-run, and each failed one, and stop.
 - **A check `fail`:** a failing check. Read its failing lines with
   `gh run view <run-id> --log-failed`.
-- **Otherwise** every check is `pass` or `skipping`.
+- **Otherwise** every check is `pass` or `skipping`, or never ran.
 
 For each command with sign (a) whose job did not fail, now look for sign (b)
 (section 7 of the preamble). One that CI turns out not to cover runs locally
@@ -275,19 +277,21 @@ the `Stage: test → build` comment, hand on: invoke the Skill tool with skill
 
 ## 7. Pass
 
-When every command passed, in CI or locally, and CI is green, or the exception
-applies (step 5), post on the pull request a comment whose first line is
-`## Test`:
+When every command passed, in CI or locally, and CI is green, also with a check
+beside it that never ran, or the exception applies (step 5), post on the pull
+request a comment whose first line is `## Test`:
 
 - the head commit it tested;
 - one line per command: `` `<command>`: passed in CI, job <job>, <run link> ``
   or `` `<command>`: exit 0, run locally: <why> ``, where `<why>` is `no CI`
-  on a project without it;
+  on a project without it, and `the CI job never ran` for a command that only such
+  a job runs;
 - after those lines, for each command that section 7 of the preamble, "The
   same tests in another form", gives a note: its `Note: CI seems to run` line,
   at column 1, as its own paragraph; it blocks nothing;
 - one line per CI check but `review`: its name, `pass` or `skipped`, and its
-  run link; or, for the exception, each command's full output in a fenced
+  run link, or, when it never ran, its `Never ran:` line in place of these; or, for
+  the exception, each command's full output in a fenced
   block and the `Setup-change exception:` line;
 - each job this run re-ran, as section 11 of the preamble says;
 - if one of the commands runs `trace.sh`, its lines, verbatim, for the

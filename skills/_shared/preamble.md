@@ -256,7 +256,7 @@ What follows:
 - **Anything else:** run it locally. That is when it is unclear whether a job
   runs the command, or the job was skipped or is not among the checks once
   they have finished, or it passed without proof in its log, or the log cannot
-  be read.
+  be read, or the job never ran (section 11).
 - **No CI** (no check but `review`): every command runs locally.
 - A failed, cancelled or pending check is handled as the skill says, whatever
   it runs. A local pass never replaces or outweighs it.
@@ -399,7 +399,8 @@ this, and re-run nothing in another way:
 ```
 
 The script judges every check, and re-runs only when each cancelled job never
-started and no other check failed or is pending.
+started and no other check failed or is pending. It leaves alone a run that was
+re-run before.
 
 - **Exit 0:** it printed `re-run: run <id>, job <job id>, <name>` per job. The
   old result can stay listed for a moment, so first wait, in the background, for
@@ -417,11 +418,34 @@ started and no other check failed or is pending.
   Then wait for CI again and read the checks as the skill says. A check whose
   `link` still ends in a `<job id>` it named is the old result: read the checks
   again, for up to a minute.
-- **Exit 1:** nothing was re-run. The skill is blocked, and its comment gives the
-  line the script printed, which says why.
+- **Exit 1:** nothing was re-run, and the line it printed says why. Ask whether the
+  cancelled checks never ran, as below.
 - **Any other status:** a read or a re-run failed. The skill is blocked, and its
   comment gives the last line of the error output.
 
 Whatever the exit status, the comment the skill then posts on the pull request
 names each job of a `re-run:` line, that it was cancelled before any step ran,
 and that it was re-run.
+
+**A check that never ran.** A cancelled check **never ran** when its job was
+cancelled before any step ran, again after its one re-run, while no other check but
+`review` failed, is pending or was cancelled in another way, and every other job
+of its run passed, at least one. After every exit 1 ask whether the cancelled checks never ran; the script
+decides it, not you:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" never-ran <pr>
+```
+
+- **Exit 0:** it printed `never ran: run <id>, job <job id>, <name>` per check. They
+  do not block the skill: it goes on as if CI did not have them, and its comment has
+  this line for each, where `<run link>` ends after the run ID:
+
+  ```text
+  Never ran: <name>: cancelled before any step ran, again after its re-run, <run link>.
+  ```
+
+- **Exit 1:** it printed `no: <reason>`. The skill is blocked, and its comment gives
+  both lines, that of `rerun` and the `no:` line.
+- **Any other status:** a read failed. The skill is blocked, and its comment gives
+  the last line of the error output.

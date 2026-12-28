@@ -22,8 +22,9 @@
 # SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
 # of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
 # SKILL-14.5, SKILL-14.6 and SKILL-14.7, of #291: SKILL-3.15 and SKILL-3.16, of
-# #338: SKILL-2.4 and SKILL-2.5, of #285: SKILL-8.16 and SKILL-14.8, and of #268:
-# SKILL-3.17, SKILL-7.15 and SKILL-8.17:
+# #338: SKILL-2.4 and SKILL-2.5, of #285: SKILL-8.16 and SKILL-14.8, of #268:
+# SKILL-3.17, SKILL-7.15 and SKILL-8.17, and of #375: SKILL-3.18, SKILL-7.16,
+# SKILL-8.20 and SKILL-8.21:
 # each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.
@@ -1562,6 +1563,26 @@ SKILL-8.10|merge/SKILL.md|says|When any other line is new, changed or gone, go b
 SKILL-8.19|merge/SKILL.md|says|A yes for the old output does not count
 SKILL-8.19|merge/SKILL.md|never|labels of the pull request and the issue again
 SKILL-8.19|merge/SKILL.md|never|read the ADRs on main again
+SKILL-3.13|_shared/preamble.md|says|After every exit 1 ask whether the cancelled checks never ran
+SKILL-3.18|_shared/preamble.md|says|scripts/ci.sh" never-ran <pr>
+SKILL-3.18|_shared/preamble.md|says|They do not block the skill
+SKILL-3.18|_shared/preamble.md|says|Never ran: <name>: cancelled before any step ran, again after its re-run, <run link>.
+SKILL-3.18|_shared/preamble.md|says|gives both lines, that of rerun and the no: line
+SKILL-3.18|_shared/preamble.md|says|or the job never ran (section 11)
+SKILL-3.18|test/SKILL.md|says|Where it says that the check never ran, go on
+SKILL-3.18|test/SKILL.md|says|A command that only such a job runs is run locally now
+SKILL-3.18|test/SKILL.md|says|its Never ran: line
+SKILL-3.18|evidence/SKILL.md|says|each Never ran: line of the ## Test comment
+SKILL-7.16|review/SKILL.md|says|A check that never ran, as section 11 says, does not make CI unmet
+SKILL-7.16|review/SKILL.md|says|its Never ran: line
+SKILL-8.20|merge/SKILL.md|says|A never ran: line below met: CI is a check without a result: the criterion is met
+SKILL-8.20|merge/SKILL.md|says|Name too each check that never ran
+SKILL-8.20|merge/SKILL.md|says|a never ran: line that the old output does not have
+SKILL-8.20|merge/SKILL.md|never|scripts/ci.sh" never-ran
+SKILL-8.21|merge/SKILL.md|says|Merged in #<pr>. Never ran: <check>; its run on <base>: <link>
+SKILL-8.21|merge/SKILL.md|says|; no run on <base> was found
+SKILL-8.21|merge/SKILL.md|says|head_sha=<merge>&event=push
+SKILL-8.21|merge/SKILL.md|says|never for its result
 EOF
 }
 
