@@ -303,9 +303,10 @@ merge, run the script of step 2 again: what it printed then may have changed.
   `taken by`: read the objections again with the command of step 5, as the last read
   before the merge; a failed read, or a `thread` line, blocks as it does there. Merge
   only when it is the same as the output you judged, or named to the owner, last,
-  leaving out the line of the approval comment this run posted (its `id` is at the end
-  of the link `gh pr comment` printed). When a line is new, changed or gone, go back to
-  the step you came from, 5 or 6, which judges or asks again with this output.
+  leaving out one line: a `later` line with `edited` null whose `url` is the link that
+  `gh pr comment` printed for the approval comment of this run. When any other line is
+  new, changed or gone, go back to the step you came from, 5 or 6, which judges or asks
+  again with this output.
 - **Exit 0 with another one of these lines:** do not merge; go back to step 3 with the
   new output. A yes for the old output does not count: step 6 asks again.
 - **Any other status, or no `complete`:** step 2 says what to do.
