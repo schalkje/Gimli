@@ -102,7 +102,7 @@ What "Where it lands" says for each, and the list of users in the header of
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec, the design and ADR 0014, and compares the
 script with steps 1 to 3 of the Merge skill on `main`: nothing that blocked there

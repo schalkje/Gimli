@@ -917,12 +917,16 @@ the session not to merge SHALL hold at every tier.
 - **AND** a read that fails is never "met": the script exits with another status
   and names it, and Merge blocks
 
+**Verified by:** fixture runs of `/gimli:merge`: with every criterion met it merged ([PR #383](https://github.com/schalkje/Gimli/pull/383)); with two not met it posted both lines as printed and merged nothing ([comment](https://github.com/schalkje/Gimli/pull/385#issuecomment-8156912935)) (record in `docs/changes/376-merge-check/fixtures.md`).
+
 #### Scenario SKILL-8.19: The criteria are checked again right before the merge
 
 - **GIVEN** every criterion was met when `/gimli:merge <issue>` started
 - **WHEN** it is about to merge, and the head, the tier, a criterion or a taken ADR
   number has changed since
 - **THEN** it acts on what holds now, and never merges on the strength of the first check
+
+**Verified by:** fixture run of `/gimli:merge` on a pull request whose tier went from low to high between the two checks: it merged nothing ([comment](https://github.com/schalkje/Gimli/pull/387#issuecomment-8156882047)) (record in `docs/changes/376-merge-check/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
