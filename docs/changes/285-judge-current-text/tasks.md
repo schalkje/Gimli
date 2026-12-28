@@ -50,7 +50,7 @@ Apply the delta to the stage skills spec.
 - **Complexity:** high
 - **Owns:** `skills/_shared/preamble.md`, `skills/merge/SKILL.md`, `skills/build/SKILL.md`, `skills/review/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-8.16, SKILL-14.8
-- **Status:** todo
+- **Status:** done
 
 Add section 10, "An edited record", to the preamble with the rule of the design.
 In Merge step 5, replace the paragraph on `record` by a reference to it, and in
