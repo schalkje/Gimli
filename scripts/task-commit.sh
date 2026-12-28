@@ -260,7 +260,17 @@ done
 staged > "$T/staged"
 only_wanted "$T/staged" staged
 unstaged > "$T/unstaged"
-cat "$T/staged" "$T/unstaged" > "$T/changed"
+# A file of which only the line endings changed, where git converts them, is no
+# change to commit, but git status lists it until it is staged again.
+git update-index -q --refresh > /dev/null 2>&1 || :
+names git diff-files --name-only -z > "$T/touched"
+awk -v want="$T/want" -v real="$T/unstaged" '
+  BEGIN {
+    while ((getline p < want) > 0) W[p] = 1
+    while ((getline p < real) > 0) R[p] = 1
+  }
+  ($0 in W) && !($0 in R)' "$T/touched" > "$T/endings"
+cat "$T/staged" "$T/unstaged" "$T/endings" > "$T/changed"
 unchanged() {
   _other=$(beyond "$T/want" "$1")
   [ -z "$_other" ] || refuse "nothing changed at $_other, or it is no single file"
@@ -275,12 +285,20 @@ cat "$T/raw" > "$T/deleted"
 tr '\000' '\n' < "$T/deleted" > "$T/deleted.lines"
 awk -v gone="$T/deleted.lines" '
   BEGIN { while ((getline p < gone) > 0) G[p] = 1 }
-  !($0 in G)' "$T/unstaged" | tr '\n' '\000' > "$T/present"
+  !($0 in G)' "$T/unstaged" "$T/endings" | tr '\n' '\000' > "$T/present"
+# Forced, as a tracked file can lie in an ignored folder; the paths are checked.
 stage_deleted() { git update-index -z --force-remove --stdin < "$T/deleted"; }
-stage_present() { git --literal-pathspecs add --pathspec-from-file=- --pathspec-file-nul < "$T/present"; }
+stage_present() { git --literal-pathspecs add -f --pathspec-from-file=- --pathspec-file-nul < "$T/present"; }
 [ ! -s "$T/deleted" ] || attempt stage_deleted || failed "cannot stage the deleted files"
 [ ! -s "$T/present" ] || attempt stage_present || failed "cannot stage the changed files"
 staged > "$T/staged"
+if [ -s "$T/endings" ]; then
+  say "only the line endings changed, so not in the commit: $(tr '\n' ' ' < "$T/endings")"
+  awk -v drop="$T/endings" '
+    BEGIN { while ((getline p < drop) > 0) D[p] = 1 }
+    !($0 in D)' "$T/want" > "$T/want.new"
+  mv "$T/want.new" "$T/want"
+fi
 unchanged "$T/staged"
 only_wanted "$T/staged" staged
 unstaged > "$T/unstaged"

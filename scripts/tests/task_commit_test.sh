@@ -228,6 +228,26 @@ case_blind() {
   PATH=$T/bin:$PATH both
   refused "a git that cannot list what is staged" 3 'cannot list the changes'
 }
+case_ignored() {
+  mkdir out
+  echo x > out/f; echo out/ > .gitignore
+  git add -f out/f .gitignore; git commit -q -m ignored
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  echo y >> out/f
+  done_t1 a.txt "docs/new file.md" out/f
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && [ "$(git show HEAD:out/f | tail -n 1)" = y ]
+  report "a tracked file in an ignored folder" $?
+}
+case_endings() {
+  git config core.autocrlf true
+  rm old.txt; git checkout -q -- old.txt
+  echo old > old.txt
+  [ -n "$(git status --porcelain -- old.txt)" ] || { report "the fixture: git status lists the file" 1; return; }
+  done_t1 a.txt "docs/new file.md" old.txt
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && grep -qF 'only the line endings changed' "$T/err" &&
+    [ -z "$(git diff HEAD^ HEAD -- old.txt)" ]
+  report "a file of which only the line endings changed" $?
+}
 case_early() {
   mkdir "$T/bin"
   printf '#!/bin/sh\nexit 9\n' > "$T/bin/cp"
@@ -529,7 +549,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind ignored endings early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (
