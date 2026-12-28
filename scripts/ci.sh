@@ -221,13 +221,11 @@ function never_in_any_attempt(id,   k, part) {
 # In the latest attempt, which has every job of the run, each job but the judged
 # ones must have passed, and at least one did. The checks do not show this: a
 # skipped one is not red, and one of another run can hide a failed one.
-function rest_of_run(   i, id, latest, judged, passed) {
+function rest_of_run(   i, id, judged, passed) {
   for (i = 1; i <= checks; i++) if (bucket[i] == "cancel" && of_run[i] == which) judged[of_job[i]] = 1
-  for (i = 1; i <= jobs; i++)
-    if (job_run[i] == which && attempt_of[which, job_id[i]] > latest) latest = attempt_of[which, job_id[i]]
   for (i = 1; i <= jobs; i++) {
     id = job_id[i]
-    if (job_run[i] != which || attempt_of[which, id] != latest) continue
+    if (job_run[i] != which || attempt_of[which, id] != attempt + 0) continue
     if (id in judged || job_name[which, id] == "review") continue
     if (conclusion[which, id] != "success") return job_name[which, id] " of run " which " did not pass"
     passed = 1
@@ -248,6 +246,9 @@ function never_started(   i, why) {
     # and the old start. So only a later start says that it was re-run.
     if (command == "never-ran" && started[which, of_job[i]] <= first_start)
       return refuse(check[i] " was not re-run in run " which)
+    # A run that was just re-run once more can still list its old checks and jobs.
+    if (command == "never-ran" && attempt_of[which, of_job[i]] != attempt + 0)
+      return refuse(check[i] " is not of the latest attempt of run " which)
   }
   why = command == "never-ran" ? rest_of_run() : ""
   if (why != "") return refuse(why)

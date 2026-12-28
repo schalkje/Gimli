@@ -676,6 +676,11 @@ base_never
 { j 1 success 5 "$L"; two_w; page 3; } > "$D/jobs_201"
 never_no "s: a pass of the first attempt only" "no: no job of run 201 passed" "$READS201"
 
+base_never
+echo 3 > "$D/run_201"
+never_no "t: a third attempt started, its jobs are not listed yet" \
+  "no: $W is not of the latest attempt of run 201" "$READS201"
+
 never_unread() { # <case> <what> <call...>
   _case=$1
   _what=$2

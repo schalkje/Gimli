@@ -43,6 +43,8 @@ printed, and nothing is read after it:
    2. `a step of <name> ran`
    3. `<name> was not cancelled before any step ran in each attempt of run <id>`
    4. `<name> was not re-run in run <id>`
+   5. `<name> is not of the latest attempt of run <id>`: its attempt is not the
+      `run_attempt` of the run, which was just re-run once more. Case t
 8. then, for the latest attempt of that run, `review` left out: `<job> of run <id> did
    not pass` for a job that is not judged, else `no job of run <id> passed`
 

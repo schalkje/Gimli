@@ -351,6 +351,8 @@ prints `re-run: run <id>, job <id>, <name>` per job.
   step;
 - the job itself was re-run: it started later than those of the first attempt.
   GitHub copies a job that was not re-run into the next attempt with its old start;
+- it is of the latest attempt: a run that was just re-run once more can still
+  list its old jobs;
 - in the latest attempt of that run every other job passed, and there is at least
   one. GitHub skips a job that needs the cancelled one, and the checks can hide a
   failed job behind one of the same name in another run.
