@@ -37,6 +37,7 @@ When you write a POSIX shell script or a test in one, first read the section
   ended. Never wait for it with a foreground `sleep` or a loop, and report only
   after it has ended. Only when your prompt says to run long commands in the
   foreground, do that instead, with the longest timeout.
+  Change no file that it reads while it runs, or run it again afterwards.
   The full rule is the Long commands section of
   `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 - Stop only processes you started, by PID or process tree, never by name or

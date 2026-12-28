@@ -130,7 +130,9 @@ generates are removed again unless the task owns them.
 An agent that runs a command that may take minutes, such as a test suite:
 
 - starts it in the background (the Bash tool's `run_in_background`) and goes on
-  with other work, or stops, until it is told that the command has ended;
+  with other work, or stops, until it is told that the command has ended. It
+  changes no file that the running command reads, or runs the command again after
+  its last change;
 - never waits for it with a foreground `sleep` or a blocking loop, which goes on
   after the command has ended and shows nobody any progress;
 - reports only after the command has ended, with its result. A command that ended
@@ -149,7 +151,8 @@ Tasks of different streams may need the same single thing, such as an end-to-end
 suite with a fixed port. They all have one same path in their Owns list, the
 suite's configuration or script, so `scripts/tasks.sh` runs them one after the
 other ([ROUTE-5.4](../specs/task-routing/spec.md#scenario-route-54-owns-overlap)).
-Build adds the path where the plan left it out.
+Build adds the path where the plan left it out. A path that a task owns only to
+take its turn is no file that its agent may change.
 
 Why: in Shifu ([schalkje/shifu#58](https://github.com/schalkje/shifu/issues/58))
 agents waited three to nine minutes in loops of fixed sleeps, and two agents

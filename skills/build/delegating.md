@@ -33,8 +33,10 @@ database; the project's `CLAUDE.md`, the tasks or the suite's configuration show
 it. Such tasks run one after the other, because `tasks.sh` holds back a task that
 owns a path of a running one. So before the first task, check that they all own
 one same path, the suite's configuration or script. Where one does not, add that
-path to its Owns in `tasks.md`, commit that, and record it as a deviation. Run a
-check of your own that uses the thing only when no running task owns that path.
+path to its Owns in `tasks.md`, commit that, and record it as a deviation. A path
+that a task owns only to take its turn counts for `tasks.sh` and for nothing else:
+leave it out of the Owns list in the agent's prompt and in step 5. Run a
+check of your own that uses the thing only when no other running task owns that path.
 
 **Choose the tasks.** In the change's worktree run
 `"${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh" ready <folder>/tasks.md [<running ID>...]` with the IDs of
@@ -146,7 +148,10 @@ For each task it names:
    you get a notice in which it says so. That is not its report: the task still
    runs, and the next notice follows when the command has ended. Ask an agent that
    stopped without its report and without such a wait for the report once; still
-   none is a call that returns no report (step 2).
+   none is a call that returns no report (step 2). A hung command gives no notice
+   at all. So while agents run, keep one background `sleep 1800` going; when it ends
+   and a task gave no notice since it started, ask its agent to look at its command,
+   and to stop it and report when it hangs. Then start the `sleep` again.
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
@@ -289,8 +294,8 @@ For each task it names:
    again.
 
 **Retry, escalation and deferral (ROUTE-8).** Returning a task, here or in
-step 5, is a new Agent call as in step 4, in the background when other tasks
-run, in the same worktree, with the context packet and the failure (the
+step 5, is a new Agent call as in step 4, in the background,
+in the same worktree, with the context packet and the failure (the
 check and its output, the reverted paths, or what the report left undone).
 Its report goes through steps 5 to 9 in full; the task keeps running
 meanwhile.
