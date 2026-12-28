@@ -239,7 +239,7 @@ SKILL-14.8|build/SKILL.md|never|take only what differs from its original line as
 SKILL-14.8|build/SKILL.md|never|or, without that line, what does not read as the skill's own
 SKILL-14.8|build/SKILL.md|never|In doubt, ask the user, or name it in the report of a non-interactive run
 SKILL-14.8|review/SKILL.md|says|for an edited record with section 10, "An edited record", of ../_shared/preamble.md
-SKILL-14.8|_shared/preamble.md|says|in an edited record only the words section 10 calls a person's
+SKILL-14.8|_shared/preamble.md|says|in an edited record only the words section 10 calls a person's, and not only because of doubt
 ```
 
 **B1.** `make b285-request`, with its default base. Then, so that Build sees a

@@ -311,10 +311,10 @@ rule as a whole:
    and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. A
    person's request counts as a finding when its line in
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>` has
-   `"role":true`, in an edited record only the words section 10 calls a person's;
-   a request that was met is a case the text has right. Leave out
-   those of a pull request that does not exist yet. Any exit status but 0 is a
-   failed read: stop, as the skill does for one.
+   `"role":true`, in an edited record only the words section 10 calls a person's,
+   and not only because of doubt; a request that was met is a case the text has
+   right. Leave out those of a pull request that does not exist yet. Any exit
+   status but 0 is a failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the
    text in every place, by the new text or by a reference to the one place that
    has it.
