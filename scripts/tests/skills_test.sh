@@ -1410,7 +1410,7 @@ SKILL-7.14|review/SKILL.md|never|dismiss the others with a reason. The loop ends
 SKILL-7.14|review/SKILL.md|never|Round 1 reviews the whole diff.
 SKILL-7.14|review/SKILL.md|says|Round 1: the workflow's review,
 SKILL-7.14|review/SKILL.md|says|Round 2: local review, whole diff.
-SKILL-7.14|review/SKILL.md|says|The tier is the highest risk:* label of the pull request and the issue
+SKILL-7.14|review/SKILL.md|says|label of the pull request and the issue, as a raise on the issue after Assess counts too
 SKILL-7.14|merge/SKILL.md|says|no local review of the whole diff, which <tier> needs
 SKILL-7.14|review/SKILL.md|says|workflow and local review
 restate|review/SKILL.md|says|The findings that a Returned from Review: note since the last ## AI review names are listed too

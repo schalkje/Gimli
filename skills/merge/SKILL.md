@@ -110,6 +110,10 @@ Check each, and keep one line for every criterion that is not met:
 
   Exit 1 of the first means there is none. None, or not both:
   `- AI review: no ## AI review comment newer than and naming the head commit <sha>`.
+  At `risk:high` and `risk:critical` the comment also says that a local review
+  read the whole diff: as `Round 2: local review, whole diff.`, or with the local
+  review as its first round. If not:
+  `- AI review: no local review of the whole diff, which <tier> needs`.
 - **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
   check on the head commit except the job `review`, runs and statuses.
 

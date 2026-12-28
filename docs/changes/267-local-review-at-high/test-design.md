@@ -14,7 +14,7 @@ shows that the skill states a rule, not that a run follows it.
 - At `risk:high` and `risk:critical` the local round is owed when round 1 is the
   workflow's counting review. It is round 2, at effort `high`, on the whole
   diff, and counts towards the cap of five.
-- A finding that needs Build still returns to Build at once, with no local
+- An important finding that needs Build still returns to Build at once, with no local
   round. The next Review run owes it anew.
 - Round 1 with only nits, or only dismissed findings: round 2 still runs. Cheap
   nit fixes are made and pushed first, so round 2 reads the fixed head.
@@ -31,7 +31,7 @@ lines are those `check_stops` has today. The row counts in `skills_test.sh` are
 computed, so no number changes.
 
 ```text
-SKILL-7.14|review/SKILL.md|says|At risk:high and risk:critical, when round 1 is the workflow's review and no finding needs Build, round 2 is the local review of the whole diff, whatever round 1 found
+SKILL-7.14|review/SKILL.md|says|At risk:high and risk:critical, when round 1 is the workflow's review and no important finding needs Build, round 2 is the local review of the whole diff, whatever round 1 found
 SKILL-7.14|review/SKILL.md|says|it is not narrowed to the commits since the previous round, and the loop does not end before it. It counts towards the cap.
 SKILL-7.1|review/SKILL.md|says|At risk:low and risk:medium no round is added.
 SKILL-7.14|review/SKILL.md|never|dismiss the others with a reason. The loop ends.
@@ -45,7 +45,7 @@ The phrases T3 writes (code marks and bold are free, matching removes them):
 
 - Step 4, one paragraph before "Each round's findings": ``**High and
   critical.** At `risk:high` and `risk:critical`, when round 1 is the workflow's
-  review and no finding needs Build, round 2 is the local review of the whole
+  review and no important finding needs Build, round 2 is the local review of the whole
   diff, whatever round 1 found; it is not narrowed to the commits since the
   previous round, and the loop does not end before it. It counts towards the
   cap. At `risk:low` and `risk:medium` no round is added.``
@@ -106,7 +106,7 @@ Implemented by: T3 (rows 1, 2 and 4 to 8) and the Test stage (case a).
 | a | normal | The fixture run above | As listed below |
 | b | edge | `risk:critical`, workflow review with nits only | Nits fixed or dismissed, any fix pushed, then round 2 on the whole diff |
 | c | edge | Workflow review with an important finding fixable in place | Fix, push, then round 2 on the whole diff, not `<previous>..<head>` |
-| d | edge | Workflow review with a finding that needs Build | Return to Build; no `code-review` call, no `## AI review` |
+| d | edge | Workflow review with an important finding that needs Build | Return to Build; no `code-review` call, no `## AI review` |
 | e | edge | Workflow review does not count | Round 1 is the local review; no second whole-diff round; no `Round 2: local review, whole diff.` line |
 | f | failure | Round 2's local review stops without reviewing | `## Review: blocked` with `- AI review: the local review did not run: <reason>`; no `## AI review` says `No findings.`; issue stays at `stage:review` |
 
