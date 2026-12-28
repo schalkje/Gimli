@@ -1,36 +1,9 @@
-# CI for the Test stage of docs/lifecycle.md: "CI is green".
-# Runs scripts/trace.sh on every pull request to main, drafts included,
-# because Build opens a draft and Test runs on it, and on every push to main.
-# trace.sh runs every scripts/tests/*_test.sh and reports each spec scenario
-# as tested, evidenced, not yet, failing or uncovered; it exits non-zero on a
-# failing test or an uncovered or failing scenario, which fails the check.
-#
-# The scripts promise to run on Windows, macOS and Linux
-# (docs/architecture/README.md, Principles), so the job runs on all three for a
-# pull request that is ready and on a push to main; a draft pull request runs
-# Linux and Windows only. GitHub's macOS machines are scarce and a draft needs
-# no macOS run. Marking a pull request ready starts a run on the same commit,
-# and scripts/ci.sh checks that it exists before a merge.
-# On Windows the steps run in Git Bash.
-#
-# The tests run offline and without gh, so the job needs no secrets and only
-# read access to the repository; checkout keeps no credentials.
-#
-# The check names are trace (ubuntu-latest), trace (macos-latest) and
-# trace (windows-latest); a draft has no trace (macos-latest). They are not
-# required by the protect-main ruleset (docs/repository-settings.md).
-#
-# The action is pinned to a commit SHA, the same one the other workflows use.
-# How to update the pin: docs/workflow-dependencies.md.
-
 name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [fixture/base-268]
     types: [opened, synchronize, reopened, ready_for_review]
-  push:
-    branches: [main]
 
 permissions:
   contents: read
@@ -45,19 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Both lists are non-empty strings, so && / || always yields one; on a
-        # push the first test is false and all three systems run.
         os: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.draft && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    defaults:
-      run:
-        shell: bash
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Run the tests and the traceability check
-        run: sh scripts/trace.sh
+      - run: echo "fixture"
