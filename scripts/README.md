@@ -611,13 +611,15 @@ INSTALL-2 of the [installation spec](../docs/specs/installation/spec.md).
 ```sh
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh"                       # ref v<version> of plugin.json
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" --ref v1.2.0          # pin another tag, branch or commit
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" --ci-systems windows  # the systems CI runs on
 sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" --ruleset             # also apply protect-main
 ```
 
 At the repository's top level it writes:
 
 - the issue and pull request templates;
-- the workflows of `templates/workflows/`, with the Gimli ref filled in;
+- the workflows of `templates/workflows/`, with the Gimli ref and the
+  project's CI systems filled in;
 - the `stage:*`, `risk:*` and `lesson` labels;
 - `.claude/settings.json`, pinning the `gimli` marketplace to the ref;
 - `templates/CLAUDE.gimli.md` in `CLAUDE.md`, between `<!-- gimli:begin -->`
@@ -632,6 +634,15 @@ At the repository's top level it writes:
 `.claude-plugin/plugin.json`. `--ruleset` also applies the `protect-main`
 ruleset through `protect-main.sh`; without it the ruleset is `skipped`.
 
+`--ci-systems <list>` sets the systems the CI job runs on, a comma-separated
+list of `linux`, `macos` and `windows`, written in that order. Without it,
+setup reads the choice back from the `os:` line of the repository's `ci.yml`,
+so later runs and releases keep it; with no `ci.yml` or no `os:` line, the
+three systems run. An `os:` line it cannot read makes `ci.yml` `failed`, and
+the file is left alone. A required check named after a dropped system is
+yours to remove, as [`docs/installing.md`](../docs/installing.md#install)
+says.
+
 It prints one line per item, `<item>: <status>`, the status being `created`,
 `updated`, `unchanged`, `skipped` or `failed`, and writes nothing for an item
 that already matches, so a second run changes nothing. An existing
@@ -642,7 +653,7 @@ the Gimli entries it is `failed` and standard error shows them.
 |---|---|
 | 0 | Every item is created, updated, unchanged or skipped |
 | 1 | An item failed; the other items were still done |
-| 2 | Usage error, an invalid ref, a working directory outside a git repository, or the Gimli repository itself (a linked worktree included), which setup refuses because Gimli's own workflows run its in-tree scripts. Nothing is written and `gh` is not called |
+| 2 | Usage error, an invalid ref, a `--ci-systems` list with an unknown, empty or repeated name (the message names the valid ones), a working directory outside a git repository, or the Gimli repository itself (a linked worktree included), which setup refuses because Gimli's own workflows run its in-tree scripts. Nothing is written and `gh` is not called |
 
 ## lib.sh
 

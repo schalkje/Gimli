@@ -42,7 +42,7 @@ Writes the option, the reading back and their tests, and corrects the header of 
 - **Complexity:** medium
 - **Owns:** `docs/specs/installation/spec.md`, `docs/installing.md`, `scripts/README.md`, `skills/setup/SKILL.md`
 - **Covers:** INSTALL-2.9, INSTALL-2.10, INSTALL-2.11, INSTALL-2.12, INSTALL-2.13
-- **Status:** todo
+- **Status:** done
 
 Applies the delta and describes the option, that it is kept, and what to do with a required check of a dropped system.
 
