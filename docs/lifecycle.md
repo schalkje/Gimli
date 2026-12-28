@@ -52,7 +52,8 @@ carries none. The risk tier is recorded with `risk:<tier>`.
 
 Change the stage with `scripts/stage.sh <issue> <stage> [note]`. It swaps the
 label and posts a `Stage: <old> → <new>` comment so the transition is in the
-audit trail. Change the tier with `scripts/risk.sh <issue> <tier> [note]`,
+audit trail. The script refuses a move that skips a stage unless `--skip`
+asks for it. Change the tier with `scripts/risk.sh <issue> <tier> [note]`,
 which does the same with a `Risk: <old> → <new>` comment. Do not edit stage
 or risk labels by hand.
 
