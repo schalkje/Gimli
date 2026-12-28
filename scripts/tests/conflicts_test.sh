@@ -241,9 +241,9 @@ group_adr() {
   if [ "$RC" -eq 1 ] && ! grep -q 'ADR number' "$C/out"; then _r=0; fi
   report "A9 one ADR renamed on both sides" $_r
 
-  new N6; line work a.txt 5 mine; b; git -C "$C/src" mv a.txt z.txt; m
+  new R1; line work a.txt 5 mine; b; git -C "$C/src" mv a.txt moved.txt; m
   git -C "$C/work" config diff.renames false
-  none "N6 a rename on the base, with renames off in the settings"
+  none "R1 a rename on the base, with renames off in the settings"
 
   new A8; clash
   mkdir -p "$C/work/docs/adr"
