@@ -22,8 +22,8 @@ Part of the [change folder for #268](../../design.md). Changes the
 - **WHEN** `/gimli:review <issue>` checks CI
 - **THEN** it waits until CI has started on the head commit since the pull request
   was marked ready, and then for that run's checks
-- **AND** it re-runs a job that never started, once per head commit, as in
-  SKILL-3.13
+- **AND** it re-runs a job that never started, once per run on a head commit, as
+  in SKILL-3.13
 
 **Verified by:** not yet: this change's own Review stage.
 
@@ -41,6 +41,18 @@ Part of the [change folder for #268](../../design.md). Changes the
 **Verified by:** not yet: a fixture run in the Test stage of #268.
 
 ## MODIFIED
+
+#### Scenario SKILL-3.13: A CI job that never started
+
+- **GIVEN** CI in which no check failed and every cancelled job ran no step
+- **WHEN** `/gimli:test <issue>` reads CI
+- **THEN** it re-runs the run, once per run on a head commit, and waits for it
+- **AND** its `## Test` comment names the job and why it was re-run
+- **AND** after a second cancellation on the same head it posts
+  `## Test: blocked` naming the check
+- **AND** it never re-runs a job that failed, or was cancelled after a step ran
+
+**Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-7.9: CI fails on a fix made in Review
 

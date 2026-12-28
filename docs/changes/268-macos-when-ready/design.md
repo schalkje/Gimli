@@ -19,9 +19,12 @@ A new script, `scripts/ci.sh`, answers the two questions the stages then have:
 
 - `ci.sh since-ready <pr>`: did CI start on the head commit since the pull request
   was last marked ready? It reads the pull request's timeline, the workflow files
-  at the head commit and the runs of that commit.
-- `ci.sh rerun <pr>`: re-run each cancelled job that never started, once per head
-  commit. This is the rule of SKILL-3.13, moved out of the Test skill.
+  at the head commit and at the base branch, and the runs of the head commit. Both,
+  because GitHub runs the files of the two merged: a pull request that is behind
+  its base runs the base's version.
+- `ci.sh rerun <pr>`: re-run each cancelled job that never started, once per run on
+  a head commit. This is the rule of SKILL-3.13, moved out of the Test skill. The
+  draft's run and the one that marking ready starts are two runs on one commit.
 
 Test uses `rerun` on the draft. Review waits for `since-ready`, then for the
 checks, and uses `rerun` as well. Merge blocks when `since-ready` says no.
@@ -60,6 +63,9 @@ This section is the plan's Documentation entry.
 
 ## Risks
 
+- **A project whose only listening CI workflow has a `paths` filter.** When it
+  starts no run for a pull request, the answer stays "no" and Merge blocks: no run
+  is never read as a yes. The owner merges it by hand.
 - **A change merges without macOS.** Merge asks `since-ready`, a green check list
   alone is not enough, and a failed read blocks. The script's test has a case for
   each answer.

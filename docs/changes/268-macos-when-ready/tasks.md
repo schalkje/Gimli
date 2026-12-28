@@ -23,7 +23,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/268-macos-when-ready/test-design.md`
 - **Covers:** SKILL-3.13, SKILL-3.17, SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Write the cases of `scripts/tests/ci_test.sh` with the `gh` answers each needs and
 the exact output and exit status, for both commands: never a draft, ready once,

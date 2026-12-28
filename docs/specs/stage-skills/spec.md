@@ -334,7 +334,7 @@ when the Test exit criteria hold.
 
 - **GIVEN** CI in which no check failed and every cancelled job ran no step
 - **WHEN** `/gimli:test <issue>` reads CI
-- **THEN** it re-runs the run once for that head commit and waits for it
+- **THEN** it re-runs the run, once per run on a head commit, and waits for it
 - **AND** its `## Test` comment names the job and why it was re-run
 - **AND** after a second cancellation on the same head it posts
   `## Test: blocked` naming the check
@@ -696,8 +696,8 @@ merge.
 - **WHEN** `/gimli:review <issue>` checks CI
 - **THEN** it waits until CI has started on the head commit since the pull request
   was marked ready, and then for that run's checks
-- **AND** it re-runs a job that never started, once per head commit, as in
-  SKILL-3.13
+- **AND** it re-runs a job that never started, once per run on a head commit, as
+  in SKILL-3.13
 
 **Verified by:** not yet: this change's own Review stage.
 
