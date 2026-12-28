@@ -285,11 +285,11 @@ meanwhile.
 To defer a task, first write the record of step 4 when there is none yet.
 Revert every change its agent made (remove its stream
 worktree with `git worktree remove --force` and drop it from the record, or
-in the change's worktree restore and delete what step 5 listed), set it and
-every task that depends on it to `deferred` with a deviation entry each, and
-commit only that status change in the change's worktree, so the next task
-starts from a clean tree: the call of step 9 with `--task T<n>,T<m>`,
-`--status deferred`, and no `--routed` and no path. Its exit status means what
+in the change's worktree restore and delete what step 5 listed), and write a
+deviation entry for it and for every task that depends on it. Then the call of
+step 9 with `--task T<n>,T<m>`, `--status deferred`, and no `--routed` and no path
+sets them all to `deferred` and commits that in the change's worktree, so the next
+task starts from a clean tree; do not edit `tasks.md` yourself. Its exit status means what
 step 9 says. Then choose the tasks again, as after
 step 9.
 

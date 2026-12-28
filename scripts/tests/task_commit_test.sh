@@ -198,6 +198,25 @@ case_absolute() {
   done_t1 C:/x/a.txt "docs/new file.md"
   refused "an absolute path with a drive" 2 'relative to the worktree'
 }
+case_forms() {
+  _t=$TASKS
+  TASKS=./$_t
+  both
+  TASKS=$_t
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "tasks.md given with ./" $?
+  echo c >> a.txt
+  TASKS=$(git rev-parse --show-toplevel)/$_t
+  done_t1 a.txt
+  TASKS=$_t
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "tasks.md given as an absolute path, and a task that is done already" $?
+  hook post-commit 'kill -KILL "$PPID"'
+  echo d >> a.txt
+  done_t1 a.txt
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
+  report "an error after the commit of a task that is done already" $?
+}
 case_many() {
   # One git call for all: this ends in seconds, also where a process is slow.
   mkdir -p many/deep/er
@@ -455,7 +474,7 @@ case_outside() {
   sh "$SCRIPT" --record "$T/record" --tasks "$T/elsewhere.md" --issue 7 --task T1 --status done \
     --subject S --routed r -- a.txt "docs/new file.md" > "$T/out" 2> "$T/err"
   RC=$?
-  refused "a tasks.md outside the worktree" 2 'is it a file of this worktree'
+  refused "a tasks.md outside the worktree" 2 'not a tracked file of this worktree'
 }
 case_tight() {
   sed 's/^- \*\*Status:\*\* todo/- **Status:**todo/' "$TOP/base.md" > "$TASKS"
@@ -486,7 +505,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

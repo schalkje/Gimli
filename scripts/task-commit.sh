@@ -126,6 +126,9 @@ TOP=$(git rev-parse --show-toplevel) || broken "not in a git worktree"
 [ "$TOP" -ef "$TREE" ] || refuse "this is $TOP, not the change's worktree $TREE"
 cd "$TOP"
 [ -f "$TASKS" ] || { say "no file $TASKS"; exit 2; }
+# As git names it, whatever form was given.
+TASKS=$(git --literal-pathspecs ls-files --full-name -z -- "$TASKS" 2> /dev/null | tr -d '\000')
+[ -n "$TASKS" ] || { say "the tasks file is not a tracked file of this worktree"; exit 2; }
 
 # Names come NUL-ended from git, so that none is quoted. unstaged: what the
 # working tree has beyond the index, untracked files included.
@@ -300,13 +303,13 @@ _rc=0
 git commit -q -F "$T/message" >&2 2> "$T/err" || _rc=$?
 cat "$T/err" >&2
 
-# The new commit: the first one after the recorded head that changes tasks.md
-# and has the subject and the lines of this message, as git fails also after it made one, for example when it cannot write
+# The new commit: the first one after the recorded head that
+# has the subject and the lines of this message, as git fails also after it made one, for example when it cannot write
 # the index or is stopped in a later hook. A hook may rewrite the message; then
 # git's success says that the tip is it.
 git stripspace < "$T/message" > "$T/clean"
 { sed -n 1p "$T/clean"; grep -E '^(Routed: |Refs #)' "$T/clean"; } > "$T/lines"
-git rev-list --reverse "$HEAD..HEAD" -- "$TASKS" > "$T/new"
+git rev-list --reverse "$HEAD..HEAD" > "$T/new"
 NEW=''
 while read -r _c; do
   git log -1 --format=%B "$_c" > "$T/theirs"
