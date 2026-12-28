@@ -1407,7 +1407,7 @@ restate|review/SKILL.md|says|The findings that a Returned from Review: note sinc
 restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
 restate|review/SKILL.md|says|with the commands of its step 2, before you judge the first round's
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
-restate|build/SKILL.md|says|write the list into its text and every place into its Owns, and commit that
+restate|build/SKILL.md|says|write the list and steps 3 and 4 of that section into its text and every place into its Owns, set it to todo, and commit that
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"

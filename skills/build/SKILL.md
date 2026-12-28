@@ -169,9 +169,10 @@ When a review finding in a return note, in a request of step 2 or in the follow-
 issue you build, is a gap in the fix of an earlier review finding, do not add an
 exception: restate the rule as a whole, as section 8, "A second finding in the
 same text", of `../_shared/preamble.md` says. With a change folder, do steps 1 and
-2 of that section yourself before you start the task that makes the fix: write the
-list into its text and every place into its Owns, and commit that. Its agent gets
-both with its section of `tasks.md`.
+2 of that section yourself first. Then take the task that makes the fix, or add a
+new one when none fits: write the list and steps 3 and 4 of that section into its
+text and every place into its Owns, set it to `todo`, and commit that. Its agent
+gets all of it with its section of `tasks.md`.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
