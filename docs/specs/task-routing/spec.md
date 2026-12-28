@@ -7,6 +7,8 @@ Part of the [Gimli specs](../README.md).
   by [`scripts/tests/route_test.sh`](../../../scripts/tests/route_test.sh);
   [`scripts/tasks.sh`](../../../scripts/tasks.sh), tested by
   [`scripts/tests/tasks_test.sh`](../../../scripts/tests/tasks_test.sh);
+  [`scripts/task-commit.sh`](../../../scripts/task-commit.sh), tested by
+  [`scripts/tests/task_commit_test.sh`](../../../scripts/tests/task_commit_test.sh);
   [`skills/build/SKILL.md`](../../../skills/build/SKILL.md) and
   [`delegating.md`](../../../skills/build/delegating.md)
   for delegation; the agents in `agents/`, described in

@@ -333,6 +333,40 @@ lines is in [`skills/build/delegating.md`](../skills/build/delegating.md).
 | 0 | Lines printed, or none when nothing can start |
 | 2 | Invalid input: a wrong command or argument count, or a `tasks.md` that cannot be read or is malformed. The message is on standard error |
 
+## task-commit.sh
+
+Commit one finished or deferred task of a change folder, for `/gimli:build`
+([ROUTE-3.2](../docs/specs/task-routing/spec.md)). Run it in the change's
+worktree. It calls no model and no `gh`.
+
+```sh
+scripts/task-commit.sh --record <file> --tasks docs/changes/<n>-<slug>/tasks.md --task T3 \
+  --status done --subject "Add the reader" --issue <n> --routed "gimli:implement opus medium" \
+  --attribution <file> -- src/reader.js src/reader.test.js
+```
+
+The record holds the refs as Build last left them: a `worktree`, `branch`,
+`head` and `remote` line (`none` when the branch is not on origin), and a
+`stream <commit> <path>` line per stream worktree. Before the commit the script
+fetches; right before it, it compares every ref with the record and checks that each stream
+worktree is detached. It stages the paths, sets the task's status, commits with
+the `Routed:` and `Refs` lines, checks the new commit's parent and branch,
+writes the new commit to the record and prints it. `--status deferred` commits
+only the status, for one task or more (`--task T3,T4`). `--escalated-from` and
+`--fixed-by-build` add the lines of the retry rules.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Committed; the hash is on standard output, and standard error names files a hook added |
+| 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a changed path is not the task's, a path did not change, or `tasks.md` has changes of its own, no such task, or the status already with no path to commit |
+| 2 | Usage error, a path that is not relative to the worktree, or a message with the trigger text |
+| 3 | git failed, for example by a hook that rejected the commit; nothing committed |
+| 4 | The branch moved between the check and the end of the commit, or the commit lacks a path of the task or could not be recorded; standard error says which, and names the commit when it was made |
+| 5 | Origin could not be fetched, or another git process had the index locked, in three tries; nothing committed, and the same call can be run again |
+
+After a refusal the task's paths may be staged; `tasks.md` is as it was. A signal
+during the commit does not stop the script: it reports what became of the commit.
+
 ## trace.sh
 
 Report, for every scenario of every capability spec, whether it is tested,
@@ -400,6 +434,7 @@ and run without network or `gh`:
 ```sh
 sh scripts/tests/route_test.sh
 sh scripts/tests/tasks_test.sh
+sh scripts/tests/task_commit_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
@@ -417,7 +452,8 @@ Each prints one line per check and a summary, and exits non-zero if any
 check fails. `route_test.sh` reads the routing table from the task routing
 spec and checks `route.sh` against every cell, then `--next` (ROUTE-7) and
 the invalid-input scenarios. `tasks_test.sh` checks `tasks.sh` against
-ROUTE-5 with fixture `tasks.md` files. `trace_test.sh` checks `trace.sh` against the traceability spec.
+ROUTE-5 with fixture `tasks.md` files. `task_commit_test.sh` checks
+`task-commit.sh` on small repositories in a temporary directory, one per case. `trace_test.sh` checks `trace.sh` against the traceability spec.
 `skills_test.sh` checks the stage skills in `skills/` against SKILL-2
 of the stage skills spec: none sets `disable-model-invocation`, and each cites
 the shared preamble and names its stage. It also checks SKILL-10.2: the

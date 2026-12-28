@@ -24,10 +24,8 @@ follow it with:
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
-  way, a conflict with the base cannot be resolved, or a ref moves, a task's patch does not apply, the change's
-  worktree holds a path no running task owns, a stream worktree cannot be
-  added, or `tasks.sh` exits with status 2 while agents run (step 3,
-  "Stopping"), post one comment headed `## Build: incomplete`.
+  way, a conflict with the base cannot be resolved, or Build stops as "Stopping" in `delegating.md` (step 3) says, post one
+  comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
   thing again; it does not apply to these two headings, which report what
@@ -159,8 +157,9 @@ start the tasks `${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh` names; have their agent
 `${CLAUDE_PLUGIN_ROOT}/skills/build/delegating.md` describes (read it in full
 before the first task, and only for a change folder, never the worktree's own copy;
 read it in full again before you go on whenever this conversation was summarised
-since); and set each task's
-status to `done` in the commit that completes it. A task you cannot
+since); and let
+`task-commit.sh` set each task's status to `done` in the commit that completes it,
+never yourself. A task you cannot
 complete gets status `deferred` and an
 entry in the deviation list. A task that depends on a `deferred` task is
 deferred too, with its own deviation entry naming that dependency, so no task
