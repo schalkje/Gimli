@@ -18,7 +18,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/338-refine-unlabelled-issue/test-design.md`
 - **Covers:** SKILL-2.4, SKILL-2.5
-- **Status:** todo
+- **Status:** done
 
 The text checks as rows for `stops_table` in `scripts/tests/skills_test.sh`, with the wording they look for, and the fixture runs of the Test stage: an issue without a label, a parent issue by each sign, an issue at another stage and a closed one.
 
