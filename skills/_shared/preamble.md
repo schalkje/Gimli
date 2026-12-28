@@ -399,7 +399,8 @@ this, and re-run nothing in another way:
 ```
 
 The script judges every check, and re-runs only when each cancelled job never
-started and no other check failed or is pending.
+started and no other check failed or is pending. It leaves alone a run that was
+re-run before.
 
 - **Exit 0:** it printed `re-run: run <id>, job <job id>, <name>` per job. The
   old result can stay listed for a moment, so first wait, in the background, for
@@ -428,8 +429,8 @@ and that it was re-run.
 
 **A check that never ran.** A cancelled check **never ran** when its job was
 cancelled before any step ran, again after its one re-run, while no other check but
-`review` failed, is pending or was cancelled in another way, and at least one
-passed. After every exit 1 ask whether the cancelled checks never ran; the script
+`review` failed, is pending or was cancelled in another way, and in its run another
+job passed and none was skipped. After every exit 1 ask whether the cancelled checks never ran; the script
 decides it, not you:
 
 ```sh

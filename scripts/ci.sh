@@ -5,9 +5,11 @@
 #   ci.sh since-ready <pr>   did CI start on the head commit since the pull
 #                            request was last marked ready? Only reads.
 #   ci.sh rerun <pr>         re-run the cancelled jobs that never started, once
-#                            per run on the head commit
+#                            per run on the head commit; a run that was re-run
+#                            before is left alone
 #   ci.sh never-ran <pr>     did every cancelled check never run, also after its
-#                            re-run, and is no other check red? Only reads.
+#                            re-run, is no other check red, and did the rest of
+#                            its run pass? Only reads.
 #
 # since-ready prints one line. Exit 0: "yes: ..." with the runs, or "not
 # applicable: ..." when no workflow of the project, besides the AI review,
@@ -216,9 +218,22 @@ function never_in_any_attempt(id,   k, part) {
   return first_start != ""
 }
 
+# A job that never ran says nothing about the rest of its run. So another job of
+# that run must have passed, and none may be skipped: GitHub skips a job that
+# needs a cancelled one, and a skipped check is not red.
+function rest_of_run(   i, id, passed) {
+  for (i = 1; i <= jobs; i++) {
+    id = job_id[i]
+    if (job_run[i] != which || job_name[which, id] == "review") continue
+    if (conclusion[which, id] == "skipped") return job_name[which, id] " of run " which " was skipped"
+    if (conclusion[which, id] == "success") passed = 1
+  }
+  return passed ? "" : "no job of run " which " passed"
+}
+
 # Did every cancelled job of this run never start? Then prints what to say, for
 # rerun once it is re-run.
-function never_started(   i) {
+function never_started(   i, why) {
   for (i = 1; i <= checks; i++) {
     if (bucket[i] != "cancel" || of_run[i] != which) continue
     if (conclusion[which, of_job[i]] != "cancelled") return refuse(check[i] " is no cancelled job of run " which)
@@ -230,6 +245,8 @@ function never_started(   i) {
     if (command == "never-ran" && started[which, of_job[i]] <= first_start)
       return refuse(check[i] " was not re-run in run " which)
   }
+  why = command == "never-ran" ? rest_of_run() : ""
+  if (why != "") return refuse(why)
   for (i = 1; i <= checks; i++)
     if (bucket[i] == "cancel" && of_run[i] == which)
       print (command == "rerun" ? "re-run" : "never ran") ": run " which ", job " of_job[i] ", " check[i]
@@ -246,7 +263,7 @@ function verdict() {
   if (query == "workflows") return which == "base" ? listening() : 9
   if (query == "runs") return since_ready()
   if (query == "count") return counted()
-  if (query == "run" && command == "rerun") return attempt == "1" ? 9 : refuse("run " which " was re-run before")
+  if (query == "run" && command == "rerun") return answer(attempt == "1" ? "first" : "again", 9)
   if (query == "run") return attempt + 0 >= 2 ? 9 : refuse("run " which " was not re-run yet")
   if (query == "jobs") return never_started()
   return 11
@@ -317,6 +334,7 @@ query == "jobs" && $1 == "job" && NF == 7 && is_number($2) && is_number($4) && $
   # As text: awk compares the names 3.1 and 3.10 as equal numbers.
   conclusion[which, $2] = $3; steps[which, $2] = $4; job_name[which, $2] = $5 ""
   attempt_of[which, $2] = $6 + 0; started[which, $2] = $7 ""
+  job_run[++jobs] = which; job_id[jobs] = $2
   next
 }
 # Also "unread": a workflow file of which GitHub did not give the whole text.
@@ -383,14 +401,22 @@ read_checks() {
 }
 
 # read_cancelled: judge the checks, then every run with a cancelled check. Sets
-# RUNS, and TOLD to a line per cancelled job.
+# TOLD to a line per cancelled job. A rerun leaves out the runs that were re-run
+# before: RUNS has the others, and AGAIN the first one left out.
 read_cancelled() {
   fetch "the checks of #$PR" checks "$PR" read_checks "$PR"
-  RUNS=$OUT
+  _runs=$OUT
+  RUNS=""
+  AGAIN=""
   TOLD=""
-  for _run in $RUNS; do
+  for _run in $_runs; do
     fetch "run $_run" run "$_run" \
       gh api "repos/{owner}/{repo}/actions/runs/$_run" --jq .run_attempt
+    if [ "$OUT" = again ]; then
+      AGAIN=${AGAIN:-$_run}
+      continue
+    fi
+    RUNS="$RUNS $_run"
     fetch "the jobs of run $_run" jobs "$_run" \
       gh api --paginate "repos/{owner}/{repo}/actions/runs/$_run/jobs?filter=all&per_page=100" --jq "$FILTER_JOBS"
     TOLD="$TOLD$OUT$NL"
@@ -429,6 +455,10 @@ case "$COMMAND" in
     require_number "$PR"
     # Every run is judged before the first is re-run.
     read_cancelled
+    if [ -z "$RUNS" ]; then
+      echo "nothing re-run: run $AGAIN was re-run before"
+      exit 1
+    fi
     for _run in $RUNS; do
       gh run rerun "$_run" --failed > /dev/null || {
         echo "$PROG: could not re-run run $_run" >&2

@@ -389,8 +389,21 @@ expect $K "j: the run was re-run before" 1 "nothing re-run: run 201 was re-run b
 two_cancelled
 echo 2 > "$D/run_202"
 run rerun 7
-expect $K "k: the second run was re-run before, so neither is" 1 "nothing re-run: run 202 was re-run before" "" \
-  "checks 7" "run 201" "jobs 201" "run 202"
+expect $K "k: the second run was re-run before, so only the first is" 0 "$LINE12" "" \
+  "checks 7" "run 201" "jobs 201" "run 202" "rerun 201"
+
+two_cancelled
+echo 2 > "$D/run_201"
+run rerun 7
+expect $K "k: the first run was re-run before, so only the second is" 0 "re-run: run 202, job 21, lint" "" \
+  "checks 7" "run 201" "run 202" "jobs 202" "rerun 202"
+
+two_cancelled
+echo 2 > "$D/run_201"
+echo 3 > "$D/run_202"
+run rerun 7
+expect $K "k: both were re-run before" 1 "nothing re-run: run 201 was re-run before" "" \
+  "checks 7" "run 201" "run 202"
 
 external() { printf 'check\tcancel\thttps://ci.example/7\text\n'; }
 base_rerun
@@ -510,7 +523,7 @@ three_never() {
     page 6
   } > "$D/jobs_201"
   echo 3 > "$D/run_202"
-  { j 19 cancelled 0 lint 1 "${P}01:00Z"; j 20 cancelled 0 lint; j 21 cancelled 0 lint; page 3; } > "$D/jobs_202"
+  { j 18 success 5 build; j 19 cancelled 0 lint 1 "${P}01:00Z"; j 20 cancelled 0 lint; j 21 cancelled 0 lint; page 4; } > "$D/jobs_202"
 }
 
 as_a() { # <case>
@@ -631,6 +644,20 @@ base_never
   page 6
 } > "$D/jobs_201"
 never_no "r: two copied jobs of one name with other starts" "no: $W was not re-run in run 201" "$READS201"
+
+# The rest of the run: a pass elsewhere proves nothing about it.
+base_never
+{ j 2 cancelled 0 "$W"; j 12 cancelled 0 "$W"; page 2; } > "$D/jobs_201"
+never_no "s: the passed check is of another run" "no: no job of run 201 passed" "$READS201"
+base_never
+{ j 1 success 5 review; j 2 cancelled 0 "$W"; j 11 success 5 review; j 12 cancelled 0 "$W"; page 4; } > "$D/jobs_201"
+never_no "s: only the review job of the run passed" "no: no job of run 201 passed" "$READS201"
+base_never
+{ j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 3 skipped 0 e2e; j 13 skipped 0 e2e; page 6; } > "$D/jobs_201"
+never_no "s: a job that needs it was skipped" "no: e2e of run 201 was skipped" "$READS201"
+base_never
+{ j 1 success 5 "$L"; two_w; j 11 success 5 "$L"; j 13 skipped 0 review; page 5; } > "$D/jobs_201"
+as_a "s: a skipped review job does not count"
 
 never_unread() { # <case> <what> <call...>
   _case=$1

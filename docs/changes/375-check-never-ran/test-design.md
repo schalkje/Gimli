@@ -43,6 +43,8 @@ printed, and nothing is read after it:
    2. `a step of <name> ran`
    3. `<name> was not cancelled before any step ran in each attempt of run <id>`
    4. `<name> was not re-run in run <id>`
+8. then, for that run, `review` left out: `<job> of run <id> was skipped`, else
+   `no job of run <id> passed`
 
 **Each attempt (reason 7.3).** A job that failed, then was re-run by hand and
 cancelled before it started, did run: it is no check that never ran. So the run must
@@ -55,6 +57,14 @@ can re-run one job of a run. GitHub copies the others into the new attempt, with
 and the old `started_at`, so a second job of the name proves nothing. The cancelled job must
 have started later than every job of its name in the first attempt. A job without a start
 is not re-run. Cases r: a copy, a job without a start, and two copied jobs of one name.
+
+**The rest of the run (reason 8).** Found by Review. GitHub skips a job that needs the
+cancelled one, and a pass of another workflow, or of a check that is no job, says nothing
+about this run. Cases s.
+
+**Runs of both kinds.** Found by Review. `rerun` leaves out a run that was re-run before and
+re-runs the others; before, one such run stopped it, and `never-ran` said no for the other.
+Cases k of SKILL-3.13.
 
 ### What it shares with `rerun`
 

@@ -21,7 +21,9 @@ A check **never ran** when all of this holds:
   on this head commit;
 - no other check but `review` failed, is pending, or was cancelled in another
   way;
-- at least one check but `review` passed.
+- in its run another job but `review` passed, and none was skipped: a job that
+  needs the cancelled one is skipped, and a pass elsewhere says nothing about
+  this run.
 
 [`scripts/ci.sh never-ran <pr>`](../../scripts/README.md#cish) decides it.
 Anything else is a no, and a failed read is never a yes.
@@ -57,6 +59,9 @@ The owner chose the tiers, low and medium, in Plan.
 
 ## Consequences
 
+- A project whose CI always skips a job in the same run still waits for the
+  owner. The rule is stricter than it needs to be there, and lets nothing
+  unseen through.
 - A missing machine no longer stops a change at `risk:low` or `risk:medium`.
 - A change can merge without a result that Gimli required until now. A fault
   that shows only on the missing system can reach the base branch, and is found

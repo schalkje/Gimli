@@ -334,9 +334,10 @@ Merge block. No run is never a yes. The owner merges such a pull request by
 hand.
 
 **`rerun`** re-runs only when a check is cancelled, no check but `review` has
-failed or is pending, every cancelled check is an Actions job that ran no
-step, and no run of them was re-run before. So each run on a head commit is
-re-run at most once. It judges every run before it re-runs the first, and
+failed or is pending, and every cancelled check is an Actions job. It leaves
+alone a run that was re-run before, and in the others every cancelled job must
+have run no step. So each run on a head commit is re-run at most once, and only
+when all of them were re-run before it says so. It judges every run before it re-runs the first, and
 prints `re-run: run <id>, job <id>, <name>` per job.
 
 **`never-ran`** only reads. It says yes only when all of this holds, the check
@@ -349,7 +350,9 @@ prints `re-run: run <id>, job <id>, <name>` per job.
 - every job of its name in that run, of all attempts, was cancelled without a
   step;
 - the job itself was re-run: it started later than those of the first attempt.
-  GitHub copies a job that was not re-run into the next attempt with its old start.
+  GitHub copies a job that was not re-run into the next attempt with its old start;
+- in that run another job passed, and none was skipped. GitHub skips a job that
+  needs the cancelled one.
 
 A yes prints `never ran: run <id>, job <id>, <name>` per cancelled check. A no
 prints one line, `no: <reason>`. What a yes means for a stage is in
