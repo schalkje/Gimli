@@ -15,7 +15,8 @@ specific to one repository.
 
 Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
 applies when the skill cites it, with the branch it needs. Section 7, "Test
-commands and CI", also applies only when the skill cites it.
+commands and CI", also applies only when the skill cites it, as does section 9,
+"A pull request that conflicts".
 
 ## 1. Arguments
 
@@ -215,13 +216,17 @@ command on the change's code, and nothing hides its exit status.
   the base, which a `pull_request` workflow checks out by default. A checkout
   with another `ref:` is not. A `pull_request_target` workflow never counts:
   GitHub runs the base branch's copy of it, not the one you read.
-- An interpreter in front, or another path to the same script, is the same
-  command: a step that runs `sh` on the copy of `trace.sh` under `.gimli/`
+- The listed text itself, started in the repository's root, is the same command,
+  also when it changes folder itself (`cd app && npm test`), unless an `env:`
+  setting makes it skip tests.
+- From the root, an interpreter in front, or another path to the same script, is
+  the same command: a step that runs `sh` on the copy of `trace.sh` under `.gimli/`
   runs a listed `trace.sh`, unless the change edits either, or a file either
   loads. Other or fewer arguments, a part of the suite (also when an `env:`
   setting skips tests), or another script that only has the same name is not.
-  Neither is the same text run in another folder than the repository's root
-  (`working-directory`, a `cd` before it), nor a wrapper you would have to
+  Neither is a run in another folder than the repository's root
+  (`working-directory`, a `cd` that the listed command does not have), whatever its
+  text, nor a wrapper you would have to
   follow, such as `make ci` or another action.
 - The exit status is hidden by `|| true` or another `||` that succeeds, by
   `continue-on-error` on the step or the job, by a pipe in a shell without
@@ -258,3 +263,90 @@ What follows:
 A command without sign (a) does not wait for CI: it runs locally while CI
 runs, or before a push where the skill says so. A command with sign (a) waits
 for CI first, and runs locally only when sign (b) turns out to be missing.
+
+**The same tests in another form.** A command may lack sign (a) only because a
+step of a CI job runs the same tests in another folder, with other arguments or
+in another wording of the same test runner or script. It still runs locally,
+and `/gimli:test` notes it; the note blocks nothing:
+
+```text
+Note: CI seems to run `<command>` in another form: `<the step's command>` in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>.
+```
+
+- `<command>` is as `CLAUDE.md` writes it; `<the step's command>` is the one
+  line of the step's `run:` that runs the tests, without outer spaces.
+- `<workflow file>` is the path from the root, without backticks; `<job>` is
+  the name `gh pr checks` gives, or the job's key when it is not a check.
+- The difference names each that applies, in the order above, as in
+  `the folder and the arguments`.
+- At most one note per command, for the first such step in the first workflow
+  file by name; notes are in the order of the commands. Only the workflow files
+  are read, so a note does not wait for CI.
+
+A step that runs another suite or another script gives no note, and neither
+does a command that lacks sign (a) for another reason, such as a hidden exit
+status. A part of a suite (a path, a selection, a shard, an `env:` setting that
+skips tests) counts as another suite. A wrapper is not followed.
+
+## 8. A second finding in the same text
+
+A finding is a **gap in an earlier fix** when it shows that the fix of an
+earlier review finding left a case of the same rule wrong or uncovered. Every
+such fix counts: by Review or Build, in this run or an earlier one, on this pull
+request or on the one that a follow-up issue came from. A nit, or a separate
+defect in the same lines, is no gap: fix it as any other finding.
+
+One more exception for a gap usually opens the next one. So its fix restates the
+rule as a whole:
+
+1. Find every place in the living code, tests and documents where the rule
+   stands. Merged change folders, accepted ADRs on the base branch and vendored
+   files are records: leave them out, and leave them as they are.
+2. List what the rule must do: every case that one of those places already has
+   right, and every finding on the rule so far that was not dismissed. Those of
+   earlier runs are in what these print, for this change, and for a follow-up
+   issue also for the pull request it names and the issue that one closes:
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
+   notes, `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"`
+   and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. A
+   person's request counts as a finding when its line in
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>` has
+   `"role":true`; a request that was met is a case the text has right. Leave out
+   those of a pull request that does not exist yet. Any exit status but 0 is a
+   failed read: stop, as the skill does for one.
+3. Write the rule anew, in as few cases as cover the whole list, and replace the
+   text in every place, by the new text or by a reference to the one place that
+   has it.
+4. Before the push, go through the list again and name for each entry the
+   words or the line that answer it. One without an answer: back to 3.
+
+## 9. A pull request that conflicts
+
+A pull request that conflicts with its base goes back to Build before the stage
+does its own work. The skill gives the pull request's base branch, `<base>`,
+and its own stage, `<stage>`: `test`, `evidence` or `review`. Run in the
+change's worktree:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/conflicts.sh" <base>
+```
+
+- **Exit 0:** no conflict; go on. A pull request that is only behind its base
+  is not returned.
+- **Exit 1:** write nothing else, and return the issue to Build with the line
+  it printed as it is:
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Conflict: <the line it printed> Found in <stage>."
+  ```
+
+  If it posted the `Stage: <stage> → build` comment, hand on: invoke the Skill
+  tool with skill `gimli:build` and arguments `<n>`, the number alone. If
+  `stage.sh` fails, say so and stop, with no hand-on. Either way the skill does
+  nothing further but its report.
+- **Any other status:** say what it printed and go on, because `/gimli:merge`
+  checks again.
+
+The note starts with `Conflict:` because another change caused this: it is
+no attempt on a check and no return for a finding, so neither the bound of Test
+nor that of Review counts it.

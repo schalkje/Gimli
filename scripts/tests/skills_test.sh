@@ -21,7 +21,8 @@
 # SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10 to
 # SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
 # of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
-# SKILL-14.5, SKILL-14.6 and SKILL-14.7: each skill states its rule, run on the
+# SKILL-14.5, SKILL-14.6 and SKILL-14.7, and of #291: SKILL-3.15 and SKILL-3.16:
+# each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.
 # First checks the real skills folder (SKILLS_DIR, default skills/ under the
@@ -1395,6 +1396,19 @@ SKILL-14.7|plan/SKILL.md|says|objects, asks for a change or asks a question is n
 SKILL-14.7|plan/SKILL.md|says|draft a superseding plan as above, which makes the change asked for
 SKILL-14.4|merge/SKILL.md|says|a skill's own comment that somebody edited later
 SKILL-14.4|merge/SKILL.md|says|Judge only what the edit added or changed
+restate|_shared/preamble.md|says|## 8. A second finding in the same text
+restate|_shared/preamble.md|says|left a case of the same rule wrong or uncovered
+restate|_shared/preamble.md|says|every case that one of those places already has right
+restate|_shared/preamble.md|says|Merged change folders, accepted ADRs on the base branch and vendored files are records
+restate|_shared/preamble.md|says|Before the push, go through the list again and name for each entry
+restate|review/SKILL.md|says|For a gap in an earlier fix, do not add an exception: restate the rule as a whole
+restate|review/SKILL.md|says|and a gap in an earlier fix wherever it stands
+restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
+restate|review/SKILL.md|says|The findings that a Returned from Review: note since the last ## AI review names are listed too
+restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
+restate|review/SKILL.md|says|with the commands of its step 2, before you judge the first round's
+restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
+restate|build/SKILL.md|says|write the list and steps 3 and 4 of that section into its text and every place into its Owns, set it to todo, and commit that
 SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
@@ -1408,6 +1422,14 @@ SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
 SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
 SKILL-14.1|test/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"
+SKILL-3.15|_shared/preamble.md|says|The same tests in another form
+SKILL-3.15|_shared/preamble.md|says|in another folder, with other arguments or in another wording
+SKILL-3.15|_shared/preamble.md|says|Note: CI seems to run <command> in another form: <the step's command> in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>.
+SKILL-3.16|_shared/preamble.md|says|another suite or another script gives no note
+SKILL-3.16|_shared/preamble.md|says|for another reason, such as a hidden exit status
+SKILL-3.15|test/SKILL.md|says|Note: CI seems to run
+SKILL-3.15|test/SKILL.md|says|blocks nothing
+SKILL-3.15|test/SKILL.md|says|with each such note
 SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
 SKILL-14.1|evidence/SKILL.md|says|scripts/comments.sh" newest <pr> "## Test"
@@ -1421,6 +1443,25 @@ SKILL-8.4|merge/SKILL.md|never|risk:medium one that adds an ADR
 SKILL-8.5|merge/SKILL.md|never|the lifecycle merges it by hand
 SKILL-8.5|merge/SKILL.md|never|## Merge: waiting, below
 SKILL-8.4|assess/SKILL.md|never|is merged by hand
+SKILL-3.14|_shared/preamble.md|says|## 9. A pull request that conflicts
+SKILL-3.14|_shared/preamble.md|says|scripts/conflicts.sh" <base>
+SKILL-3.14|_shared/preamble.md|says|Exit 1: write nothing else
+SKILL-3.14|_shared/preamble.md|says|scripts/stage.sh" <n> build "Conflict: <the line it printed> Found in <stage>."
+SKILL-3.14|_shared/preamble.md|says|skill gimli:build and arguments <n>
+SKILL-3.14|_shared/preamble.md|says|If stage.sh fails, say so and stop
+SKILL-3.14|_shared/preamble.md|says|Any other status: say what it printed and go on
+SKILL-3.14|_shared/preamble.md|says|A pull request that is only behind its base is not returned
+SKILL-7.13|_shared/preamble.md|says|no attempt on a check and no return for a finding
+SKILL-3.14|test/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+SKILL-4.5|evidence/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+SKILL-4.5|evidence/SKILL.md|says|scripts/stage.sh" <n> build
+SKILL-7.13|review/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+SKILL-3.14|build/SKILL.md|says|whose note starts with Conflict:
+SKILL-3.14|build/SKILL.md|says|baseRefName
+SKILL-3.14|build/SKILL.md|says|merge origin/<base> into the change branch
+SKILL-3.14|build/SKILL.md|says|never a rebase or a force push
+SKILL-3.14|build/SKILL.md|says|renumber an ADR it names
+SKILL-3.14|build/SKILL.md|says|record what was resolved as a deviation
 SKILL-4.1|evidence/SKILL.md|says|scripts/pr-section.sh" <pr> "## <heading>" <path>
 SKILL-4.1|evidence/SKILL.md|never|gh pr edit
 SKILL-5.1|assess/SKILL.md|says|scripts/pr-section.sh" <pr> "## Risk assessment" <path>

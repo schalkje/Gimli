@@ -24,7 +24,7 @@ follow it with:
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
-  way or Build stops as "Stopping" in `delegating.md` (step 3) says, post one
+  way, a conflict with the base cannot be resolved, or Build stops as "Stopping" in `delegating.md` (step 3) says, post one
   comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
@@ -79,7 +79,7 @@ Existing work for the issue is identified by an open pull request whose body
 contains `Closes #<n>`:
 
 ```sh
-gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,body
+gh pr list --state open --search "Closes #<n> in:body" --json number,headRefName,baseRefName,body
 ```
 
 Confirm the match by checking the body for `Closes #<n>` followed by a
@@ -139,6 +139,16 @@ Then refuse to start on a dirty working tree in the worktree
 (`git status --porcelain` there is not empty). Say what is uncommitted and
 stop.
 
+On a re-entry whose note starts with `Conflict:`, first merge `origin/<base>`
+into the change branch in the worktree, where `<base>` is the pull request's
+`baseRefName`: `git merge origin/<base>`, never a rebase or a force push.
+Resolve the files the note names, and any other the merge reports, and renumber
+an ADR it names as `${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md` says. The merge
+commit is an ordinary commit of the change branch, with the message rules of
+step 3. In the deviation list, record what was resolved as a deviation. When you
+cannot tell how a file must be resolved, run `git merge --abort`, post one comment
+headed `## Build: incomplete` that names the file and both sides, and stop. Otherwise go on as on any re-entry.
+
 ## 3. Implement
 
 Follow the plan's Steps in order. When the plan links to a change folder,
@@ -163,6 +173,19 @@ deviation list.
 
 A change planned as a comment, without a change folder, is not routed: you
 implement its Steps yourself, as before (ROUTE-4).
+
+When a review finding in a return note, in a request of step 2 or in the follow-up
+issue you build, is a gap in the fix of an earlier review finding, do not add an
+exception: restate the rule as a whole, as section 8, "A second finding in the
+same text", of `../_shared/preamble.md` says; read the earlier findings, with the
+commands of its step 2, before you judge that. With a change folder, do steps 1 and
+2 of that section yourself first. Then take the task that makes the fix, or add a
+new one when none fits: write the list and steps 3 and 4 of that section into its
+text and every place into its Owns, set it to `todo`, and commit that; when the places
+need more than one kind of task, each gets its own places with the list and both
+steps and is set to `todo`, and one writes the rule first: the others depend on it
+and take over its words. Add new tasks where a cycle would arise. The agent gets all of it with the task's
+section of `tasks.md`.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
