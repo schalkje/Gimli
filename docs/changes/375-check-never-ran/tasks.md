@@ -100,7 +100,7 @@ What "Where it lands" says for each.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec, the design and ADR 0014: no failed,
 pending or never re-run check passes, and the stages read the script the same way.

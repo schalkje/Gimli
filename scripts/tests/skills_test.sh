@@ -1557,7 +1557,9 @@ SKILL-8.19|merge/SKILL.md|says|Right before the merge, run the script of step 2 
 SKILL-8.19|merge/SKILL.md|says|the same head:, tier: and adr: lines
 SKILL-8.19|merge/SKILL.md|says|go back to step 3 with the new output
 SKILL-8.10|merge/SKILL.md|says|read the objections again with the command of step 5, as the last read before the merge
-SKILL-8.10|merge/SKILL.md|says|line that this run has not judged yet, do not merge
+SKILL-8.10|merge/SKILL.md|says|Merge only when it is the same as the output you judged, or named to the owner, last
+SKILL-8.10|merge/SKILL.md|says|leaving out one line: a later line with edited null whose url is the link that gh pr comment printed
+SKILL-8.10|merge/SKILL.md|says|When any other line is new, changed or gone, go back to the step you came from
 SKILL-8.19|merge/SKILL.md|says|A yes for the old output does not count
 SKILL-8.19|merge/SKILL.md|never|labels of the pull request and the issue again
 SKILL-8.19|merge/SKILL.md|never|read the ADRs on main again

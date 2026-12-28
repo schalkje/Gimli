@@ -423,7 +423,7 @@ when the Test exit criteria hold.
 - **AND** a test command that only such a job runs is run locally
 - **AND** with no check passed instead, it posts `## Test: blocked`
 
-**Verified by:** not yet: the fixture runs of #375 of `/gimli:test` will prove it, one with a check that never ran and a command only its job runs, and one with no check passed.
+**Verified by:** fixture runs of `/gimli:test`: with a check that never ran it ran the job's command locally, named the check in `## Test` and went on ([comment](https://github.com/schalkje/Gimli/pull/389#issuecomment-8157886709)); with no check passed it posted `## Test: blocked` ([comment](https://github.com/schalkje/Gimli/pull/391#issuecomment-8157928079)) (record in `docs/changes/375-check-never-ran/fixtures.md`).
 
 ### Requirement SKILL-4: Evidence
 
@@ -743,7 +743,7 @@ merge.
 - **WHEN** `/gimli:review <issue>` reads CI
 - **THEN** CI does not block it, and `## AI review` names the check as never run
 
-**Verified by:** not yet: the fixture run of #375 of `/gimli:review` on a pull request with a check that never ran will prove it.
+**Verified by:** fixture run of `/gimli:review`: the `## AI review` names the check that never ran, and the issue went to Merge ([comment](https://github.com/schalkje/Gimli/pull/393#issuecomment-8157995171)) (record in `docs/changes/375-check-never-ran/fixtures.md`).
 
 ### Requirement SKILL-8: Merge
 
@@ -959,7 +959,7 @@ the session not to merge SHALL hold at every tier.
 - **AND** a check that failed, is pending, was cancelled after a step ran, or was not
   re-run yet still blocks
 
-**Verified by:** not yet: the fixture runs of #375 of `/gimli:merge` will prove it, with a check that never ran at a tier that merges unattended and where it asks the owner, and with each kind of check that still blocks.
+**Verified by:** fixture runs of `/gimli:merge` at `risk:low`: with a check that never ran it merged without a question ([PR #395](https://github.com/schalkje/Gimli/pull/395)); with a check not re-run yet it blocked ([comment](https://github.com/schalkje/Gimli/pull/399#issuecomment-8157581162)). The question to the owner is checked as text only, since an unattended run asks nothing (record in `docs/changes/375-check-never-ran/fixtures.md`).
 
 #### Scenario SKILL-8.21: The missing result after the merge
 
@@ -968,7 +968,7 @@ the session not to merge SHALL hold at every tier.
 - **THEN** the note names the check and links CI's run on the merge commit, or says
   that the result is missing when there is no such run
 
-**Verified by:** not yet: the fixture runs of #375 of `/gimli:merge` will prove it, one with CI's run on the merge commit found and one without.
+**Verified by:** fixture runs of `/gimli:merge`: the close note links the run on the merge commit ([note](https://github.com/schalkje/Gimli/issues/394#issuecomment-8157845745)), or says that none was found ([note](https://github.com/schalkje/Gimli/issues/396#issuecomment-8157746737)) (record in `docs/changes/375-check-never-ran/fixtures.md`).
 
 ### Requirement SKILL-9: Work in the change's worktree
 
