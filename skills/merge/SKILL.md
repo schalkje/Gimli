@@ -48,8 +48,8 @@ follow it with:
 **The local checkout stays (SKILL-8.7).** Never check out or
 switch a branch (by any command, `gh pr` ones included), pull, merge, reset,
 or do anything else that changes the branch or the files of the checkout this
-session runs in. Read with `gh` (`gh pr view`, `gh pr diff`, `gh pr checks`,
-`gh api`) and merge on GitHub with `gh pr merge`, never with
+session runs in. Read with the plugin's scripts and `gh` (`gh pr view`,
+`gh pr diff`, `gh api`) and merge on GitHub with `gh pr merge`, never with
 `--delete-branch`: GitHub deletes the head branch, and that flag would also
 delete or switch the local branch. Nothing here needs local refs; if you
 ever do, `git fetch origin` is the only git command allowed, and say why.
@@ -69,124 +69,71 @@ and go to the report (SKILL-1.8).
 
 ## 1. Entry checks
 
-- Find the pull request as `/gimli:review` does:
+Find the pull request as `/gimli:review` does:
 
-  ```sh
-  gh pr list --state open --search "Closes #<n> in:body" --json number,title,headRefName,headRefOid,baseRefName,isDraft,body,labels,url
-  ```
+```sh
+gh pr list --state open --search "Closes #<n> in:body" --json number,title,headRefName,baseRefName,body,url
+```
 
-  Keep only a pull request whose body has `Closes #<n>` followed by a
-  non-digit or the end of the line. None: say so and stop. Below, `<pr>` is
-  its number, `<base>` its base branch, `<head>` its head branch, `<sha>` its
-  `headRefOid` as read now, and `<owner>/<repo>` is
-  `gh repo view --json nameWithOwner --jq .nameWithOwner`. Every check below
-  is about `<sha>`, and the merge pins it with `--match-head-commit <sha>`, so
-  a commit pushed after the checks is never merged unreviewed.
-- `isDraft` is true: Evidence has not marked it ready; say so and stop.
+Keep only a pull request whose body has `Closes #<n>` followed by a non-digit or
+the end of the line. None: say so and stop. Below, `<pr>` is its number, `<base>`
+its base branch and `<head>` its head branch.
 
 ## 2. The Review exit criteria
 
-Check each, and keep one line for every criterion that is not met:
+One script reads them all, and the tier and the ADRs of step 3:
 
-- **Risk tier.** The tier is the highest of every `risk:*` label on the pull
-  request and on the issue: anyone may raise a tier at any time
-  (`${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md`, Escalation), and a raise on the issue after
-  Assess still counts. No label on the pull request:
-  `- Risk: the pull request has no risk:* label`. A `risk:*` label that is not
-  one of the four tiers: `- Risk: unknown label <label>`.
-- **AI review.** The newest `## AI review` comment on the pull request was
-  `created` after the head commit's `committedDate`, and names the head commit,
-  by `<sha>` or at least its first seven characters, as the head it reviewed.
-  The date alone does not prove it: a commit can be made before the review and
-  pushed after it:
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/merge-check.sh" <n> <pr>
+```
 
-  ```sh
-  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"
-  ```
+What each criterion asks is in `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section
+`merge-check.sh`. Do not decide it again. Read all of the output:
 
-  ```sh
-  gh pr view <pr> --json commits --jq '.commits[-1].committedDate'
-  ```
+- `head: <sha>` is the head commit every line is about. The merge pins it with
+  `--match-head-commit <sha>`, so a commit pushed after the checks is never merged
+  unreviewed.
+- `tier: <tier>` is the highest `risk:*` label of the pull request and the issue.
+- An `adr:` line is an ADR the pull request adds; see step 3.
+- `met: <criterion>` holds; a detail below it is for the report only. A line
+  starting `- ` is a criterion that does not hold.
 
-  Exit 1 of the first means there is none. None, or not both:
-  `- AI review: no ## AI review comment newer than and naming the head commit <sha>`.
-  At `risk:high` and `risk:critical` the comment also says that a local review
-  read the whole diff: a line `Round <r>: local review, whole diff.` If not:
-  `- AI review: no local review of the whole diff, which <tier> needs`, and the
-  comment ends with the way out, without a path of this machine: move the issue
-  back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`, which
-  runs that review.
-- **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
-  check on the head commit except the job `review`, runs and statuses. Green
-  checks can be the draft's, so before you read the checks, ask once whether CI
-  started on the head commit since the pull request was marked ready:
+Then act on the exit status:
 
-  ```sh
-  "${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" since-ready <pr>
-  ```
+- **Exit 0: every criterion is met.** Go to step 3.
+- **Exit 1:** at least one is not. Whatever the tier, and also when an ADR number is
+  taken, post `## Merge: blocked` (step 9) and stop. It has each line starting `- `,
+  with the lines below it that start with two spaces, as printed.
+- **Exit 3 is a failed read**, as is any other status and output whose last line is
+  not `complete`. It proves nothing: post `## Merge: blocked` (step 9) with
+  `- <the last line of its error output>`, and stop.
 
-  Exit 0 is yes, or does not apply to this project. Exit 1 is no:
-  `- CI: no run on <sha> since the pull request was marked ready`, and below the
-  list, without a `- `, the line the script printed. The comment ends with the
-  way out: make the pull request a draft and ready again, or push; when CI starts
-  no run for it at all, the owner merges it by hand. Exit 3 is a failed read, as is any other status:
-  `- <the last line of its error output>`. After each of them, read the checks:
+Do not wait for a check, re-run no job and resolve no thread: that is Review's work.
+For these lines the comment ends with the way out:
 
-  ```sh
-  gh pr checks <pr> --json name,bucket,state,link
-  ```
+- `- Draft: the pull request is a draft`: Evidence marks it ready, then Review runs.
+- `- AI review: no ## AI review comment newer than and naming the head commit <sha>`
+  or `- AI review: no local review of the whole diff, which <tier> needs`: move the
+  issue back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`,
+  which runs that review. Name no path of this machine.
+- `- CI: no run on <sha> since the pull request was marked ready`: make the pull
+  request a draft and ready again, or push. When CI starts no run for it at all, the
+  owner merges it by hand.
 
-  Read the JSON whatever the exit status; `no checks reported` means no
-  check. Do not wait and re-run nothing: Review did both. Green when no check
-  but `review` has bucket `fail`, `cancel` or `pending`; no check at all is
-  green; a failed or cancelled `review` job is never red CI. Per check that is
-  not green: `- CI: <check> <state>, <link>` (the link when it has one).
-- **Review threads**, at every tier:
-
-  ```sh
-  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>
-  ```
-
-  Per `thread` line, whoever started it:
-  `- Unresolved review thread: <path>:<line>, started by <login>`. Never
-  resolve one. The other lines are for step 5.
-- **Mergeable.** `gh pr view <pr> --json mergeable --jq .mergeable` is
-  `CONFLICTING`: `- Mergeable: the pull request conflicts with <base>`.
-  `UNKNOWN` is not a line; a merge that then fails is step 7's error.
-
-Write each line with its criterion's words only, so no line names another
-criterion. All met: step 3. Otherwise post `## Merge: blocked` (step 9),
-whatever the tier, and stop.
-
-A read in steps 2 to 5 that fails proves nothing, least of all that there is
-no ADR or no objection: merge nothing, post `## Merge: blocked` (step 9) with
-the error as `- <line>`, and stop. For `comments.sh` a failed read is any exit
-status but 0, except 1 from `newest`, and `objections` output whose last line
-is not `complete`; `<line>` is the last line of its error output.
+**A read in step 5 or 6 that fails** proves nothing either, least of all that there
+is no objection: merge nothing, post `## Merge: blocked` (step 9) with the error as
+`- <line>`, and stop. For `comments.sh` a failed read is any exit status but 0,
+except 1 from `newest`, and `objections` output whose last line is not `complete`;
+`<line>` is the last line of its error output.
 
 ## 3. An ADR the pull request adds
 
-List the ADRs the diff adds:
+The script printed one `adr:` line per ADR the pull request adds: `free`, or
+`taken by` the file on `main` that has its number. No such line: it adds none.
 
-```sh
-gh api repos/<owner>/<repo>/pulls/<pr>/files --paginate --jq '.[] | select(.status == "added" or ((.status == "renamed" or .status == "copied") and .previous_filename != .filename)) | .filename | select(test("^docs/adr/[0-9]{4}-[^/]+[.]md$"))' && echo complete
-```
-
-Only a last line `complete` means the list was read. An edit of an existing
-ADR, `README.md` and `template.md` are not additions; a file renamed or copied
-to a new ADR name is. For each added ADR, its `<number>` is the four digits of
-its file name. Read the ADRs on `main`, not on the pull request's base:
-
-```sh
-gh api "repos/<owner>/<repo>/contents/docs/adr?ref=main" --jq '.[].name'
-```
-
-The number is **taken** when `main` has a different file starting with the
-same four digits. A 404 here means `main` has no ADRs.
-
-**A number is taken:** step 4, before anything else. Otherwise the tier of
-step 2 and the ADR decide the next step. No comment, argument or earlier
-approval lets a pull request skip its row.
+**An `adr:` line with `taken by`:** step 4, before anything else. Otherwise the tier
+and the ADR decide the next step. No comment, argument or earlier approval lets a
+pull request skip its row.
 
 **The user can always hold it.** When the user said in this session, also in
 the arguments, not to merge or to wait for them, that holds at every tier until
@@ -202,7 +149,7 @@ they say otherwise: merge nothing, post nothing, say so and stop.
 ## 4. Return to Build
 
 Renumbering is Build's work (`${CLAUDE_PLUGIN_ROOT}/docs/adr/README.md`, Numbering). One note line
-per taken number:
+per taken number, `<number>` being the four digits of the pull request's file:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Merge: ADR <number> is taken on main; renumber it."
@@ -217,10 +164,9 @@ error (step 9) and stop.
 
 Only for a pull request that adds no ADR. Interactive or not, ask nothing.
 
-**Read again.** What step 2 printed is too old to judge by: a comment posted
-since is not in it. Always run this again, right before you judge, however
-short ago step 2 was, and judge only by this new output. If it fails, the run
-ends as step 2 says:
+**Read.** Run this right before you judge, also when step 7 sent you back, and
+judge only by this output: an older one lacks a comment posted since. If it
+fails, the run ends as step 2 says:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>
@@ -236,7 +182,8 @@ line, `complete`, each line is a word and a JSON object:
   open as long as it is there.
 - `later`: the start of a newer text, which may settle an objection.
 - `thread`: an unresolved review thread, so a criterion of step 2 is not
-  met: post `## Merge: blocked` (step 9) and stop.
+  met: post `## Merge: blocked` (step 9) and stop, with per thread
+  `- Unresolved review thread: <path>:<line>, started by <login>`.
 
 Who counts as a person and what a rule settles is in
 `${CLAUDE_PLUGIN_ROOT}/scripts/README.md`, section `comments.sh`. Do not decide
@@ -290,10 +237,15 @@ removed, then `/gimli:merge <n>`.
 "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "Standing approval:"
 ```
 
-Exit 1 means there is none; 2 or 3 is a failed read. When it prints one
-`created` after the head commit's `committedDate` (step 2), post none.
-Otherwise post a comment that is exactly this line, with `date +%Y-%m-%d` as
-`<date>`:
+Exit 1 means there is none; 2 or 3 is a failed read. Read also when the head
+commit was made:
+
+```sh
+gh pr view <pr> --json commits --jq '.commits[-1].committedDate'
+```
+
+When the approval was `created` after that date, post none. Otherwise post a
+comment that is exactly this line, with `date +%Y-%m-%d` as `<date>`:
 
 ```text
 Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
@@ -321,12 +273,13 @@ request is `risk:<tier>`, which ADR it adds if any, and that it needs the
 owner's instruction to merge, given in an interactive session
 (`/gimli:merge <n>`). Stop.
 
-**Interactive:** ask with `AskUserQuestion` whether to merge, naming the pull
-request (number, title, link), its tier, its base and the head commit
-`<sha>`, and an ADR from step 3 if any. Name too each `objection` and
-`thumbs-down` line step 2 printed that may still be open, with its login and
-link: the owner may merge over it, but must know of it. Offer "Yes, merge it"
-and "No, not now".
+**Interactive:** Before you ask, read the objections with the command of step 5. A
+failed read, or a `thread` line, blocks as it does there. Then ask with
+`AskUserQuestion` whether to merge, naming the pull request (number, title,
+link), its tier, its base and the head commit `<sha>`, and an ADR from step 3 if
+any. Name too each `objection` and `thumbs-down` line that may still be open, with
+its login and link: the owner may merge over it, but must know of it. Offer "Yes,
+merge it" and "No, not now".
 
 - **No, no answer, or anything but a clear yes:** merge nothing and write
   nothing; the issue stays at `stage:merge`. Stop.
@@ -339,17 +292,26 @@ and "No, not now".
   ```
 
   If it cannot be posted, do not merge: report the error and stop. Then go to
-  step 7. A head that moved while the owner answered makes the merge fail, so
-  the next run checks and asks again about the new head.
+  step 7, which notices what changed while the owner answered.
 
 ## 7. Merge
 
-Only from step 5 with nothing open, or step 6 with the owner's yes. First read
-the `risk:*` labels of the pull request and the issue again. When the tier is
-no longer the one the run went by, do not merge: go back to step 2 with the new
-tier. For a pull request that adds an ADR, also read the ADRs on `main` again
-(step 3), since the owner may have taken a while: a number taken by now is
-step 4. Then run it once, as a command of its own:
+Only from step 5 with nothing open, or step 6 with the owner's yes. Right before the
+merge, run the script of step 2 again: what it printed then may have changed.
+
+- **Exit 0, with the same `head:`, `tier:` and `adr:` lines**, none of them
+  `taken by`: read the objections again with the command of step 5, as the last read
+  before the merge; a failed read, or a `thread` line, blocks as it does there. Merge
+  only when it is the same as the output you judged, or named to the owner, last,
+  leaving out one line: a `later` line with `edited` null whose `url` is the link that
+  `gh pr comment` printed for the approval comment of this run. When any other line is
+  new, changed or gone, go back to the step you came from, 5 or 6, which judges or asks
+  again with this output.
+- **Exit 0 with another one of these lines:** do not merge; go back to step 3 with the
+  new output. A yes for the old output does not count: step 6 asks again.
+- **Any other status, or no `complete`:** step 2 says what to do.
+
+Run the merge once, as a command of its own:
 
 ```sh
 gh pr merge <pr> --squash --match-head-commit <sha>
@@ -371,7 +333,7 @@ gh pr merge <pr> --squash --match-head-commit <sha>
 
   Do not retry, do not reach the merge through any other command, tool or
   shell, and change no setting.
-- **`gh pr merge` fails**, also because the head moved since step 1: post
+- **`gh pr merge` fails**, also because the head moved since the check: post
   `## Merge: blocked` with the error (step 9) and stop. Do not retry with
   another method or flag, and change no setting.
 - **It succeeds:** `gh pr view <pr> --json state,mergedAt,mergeCommit` must
@@ -437,10 +399,10 @@ merged (SKILL-8.9).
 ## 9. Blocked and waiting
 
 `## Merge: blocked` and `## Merge: waiting` go on the pull request, first
-line the heading alone. In `## Merge: blocked`, each unmet criterion of
-step 2, or the error that stopped the run, is one line starting `- `, and no
-other line starts so; a criterion that holds has no line. End either comment
-with what would let Merge finish.
+line the heading alone. In `## Merge: blocked`, only the lines starting `- ` that
+step 2 or 5 gives, or the one line `- <error>` that stopped the run, start so; a
+criterion that holds has no line. End either comment with what would let Merge
+finish.
 
 In a non-interactive run, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "<heading>"` before
 posting: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
