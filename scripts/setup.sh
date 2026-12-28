@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Set up the repository of the working directory for the Gimli lifecycle.
 #
-#   setup.sh [--ref <tag>] [--ruleset]
+#   setup.sh [--ref <tag>] [--ci-systems <list>] [--ruleset]
 #
 # Writes at the repository's top level the issue and pull request templates,
 # the workflows of templates/workflows/ with the Gimli ref filled in, the
@@ -12,6 +12,11 @@
 # in .gitignore, so that Build's worktrees are not committed. Applies the
 # protect-main ruleset through protect-main.sh only with --ruleset.
 #
+# The CI job of ci.yml runs on the systems of --ci-systems, a comma-separated
+# list of linux, macos and windows. Without the option setup keeps the systems
+# of the os: line in the repository's ci.yml, or takes all three if it has
+# none; an os: line it cannot read makes ci.yml failed, and it is not written.
+#
 # The templates link to Gimli's files on main; setup pins those links to the
 # ref, so schalkje/Gimli/blob/main/ is written as schalkje/Gimli/blob/<ref>/.
 #
@@ -21,7 +26,8 @@
 # matches. An existing .claude/settings.json that setup did not write is
 # never changed: without the Gimli entries it fails and standard error shows
 # them. Exits 1 if an item failed, after every item; 2 before any write on a
-# usage error, outside a repository, or in the Gimli repository itself.
+# usage error, an invalid ref or list of systems, outside a repository, or in
+# the Gimli repository itself.
 # See docs/installing.md and requirement INSTALL-2 of
 # docs/specs/installation/spec.md.
 
@@ -42,6 +48,7 @@ PLUGIN=$(cd "$HERE/.." && pwd)
 NL='
 '
 CR=$(printf '\r')
+TAB=$(printf '\t')
 BEGIN_MARK='<!-- gimli:begin -->'
 END_MARK='<!-- gimli:end -->'
 LABELS="stage:refine stage:plan stage:build stage:test stage:evidence stage:assess stage:review stage:merge risk:low risk:medium risk:high risk:critical lesson"
@@ -52,6 +59,74 @@ ref_ok() {
     ''|-*|*[!A-Za-z0-9._/-]*) return 1 ;;
   esac
   return 0
+}
+
+# The os: list of templates/workflows/ci.yml.
+ALL_OS='ubuntu-latest, macos-latest, windows-latest'
+
+# os_list <list> <linux> <macos> <windows>: set OS_LIST to the labels of the
+# comma-separated <list>, whose names for the systems are the other arguments,
+# in the order linux, macos, windows. Fails on an unknown, empty or repeated
+# name. Not split with IFS, which would drop an empty last name.
+os_list() {
+  OS_LIST=''
+  _l=''
+  _m=''
+  _w=''
+  _names=$1
+  while :; do
+    case ${_names%%,*} in
+      "$2") [ -z "$_l" ] || return 1; _l=', ubuntu-latest' ;;
+      "$3") [ -z "$_m" ] || return 1; _m=', macos-latest' ;;
+      "$4") [ -z "$_w" ] || return 1; _w=', windows-latest' ;;
+      *) return 1 ;;
+    esac
+    case $_names in
+      *,*) _names=${_names#*,} ;;
+      *) break ;;
+    esac
+  done
+  OS_LIST=$_l$_m$_w
+  OS_LIST=${OS_LIST#, }
+}
+
+# read_os <file>: set OS_LIST to the systems of the file's os: line, or to all
+# three if it has none. A line counts when, without spaces, tabs and quotes, it
+# is no comment and starts with os: or -os:, or holds {os: or ,os:. Status 1 if
+# the choice cannot be taken back: more than one line counts, or the one that
+# does is not os: [<labels>]; 2 if the file cannot be read.
+read_os() {
+  OS_LIST=$ALL_OS
+  _os=''
+  _count=0
+  _end=$NL
+  while [ -n "$_end" ]; do
+    IFS= read -r _line || _end=''
+    case $_line in
+      *o*s*:*) ;;
+      *) continue ;;
+    esac
+    replace "$_line" "$CR" ''
+    replace "$REPLACED" ' ' ''
+    replace "$REPLACED" "$TAB" ''
+    _bare=$REPLACED
+    replace "$REPLACED" '"' ''
+    replace "$REPLACED" "'" ''
+    case $REPLACED in
+      '#'*) ;;
+      os:*|-os:*|*'{os:'*|*,os:*)
+        _count=$((_count + 1))
+        _os=${_bare%%#*} ;;
+    esac
+  done < "$1" || return 2
+  [ "$_count" -ne 0 ] || return 0
+  [ "$_count" -eq 1 ] || return 1
+  case $_os in
+    'os:['*']') ;;
+    *) return 1 ;;
+  esac
+  _os=${_os#'os:['}
+  os_list "${_os%']'}" ubuntu-latest macos-latest windows-latest
 }
 
 # json_version <file>: the top-level "version" of a JSON file, without jq.
@@ -92,6 +167,8 @@ is_gimli() (
 
 REF=''
 HAVE_REF=''
+CI_SYSTEMS=''
+HAVE_CI=''
 RULESET=''
 while [ $# -gt 0 ]; do
   case $1 in
@@ -101,6 +178,13 @@ while [ $# -gt 0 ]; do
       fi
       REF=$2
       HAVE_REF=1
+      shift 2 ;;
+    --ci-systems)
+      if [ -n "$HAVE_CI" ] || [ $# -lt 2 ]; then
+        usage >&2
+      fi
+      CI_SYSTEMS=$2
+      HAVE_CI=1
       shift 2 ;;
     --ruleset)
       if [ -n "$RULESET" ]; then
@@ -134,6 +218,11 @@ else
     exit 2
   fi
   REF=v$VERSION
+fi
+
+if [ -n "$HAVE_CI" ] && ! os_list "$CI_SYSTEMS" linux macos windows; then
+  printf '%s\n' "$PROG: invalid CI systems '$CI_SYSTEMS'; give one or more of linux, macos and windows, separated by commas, each once" >&2
+  exit 2
 fi
 
 TOP=$(git rev-parse --show-toplevel 2>/dev/null) || TOP=''
@@ -264,12 +353,37 @@ if source_ok .github/PULL_REQUEST_TEMPLATE.md "$PLUGIN/.github/PULL_REQUEST_TEMP
   put_template .github/PULL_REQUEST_TEMPLATE.md "$TEXT"
 fi
 
+# put_ci <item> <text>: put ci.yml with the chosen systems in its os: line:
+# those of --ci-systems, else those read back from the file that is there.
+put_ci() {
+  _f=$TOP/$1
+  if [ -z "$HAVE_CI" ]; then
+    OS_LIST=$ALL_OS
+    if [ -f "$_f" ]; then
+      _st=0
+      read_os "$_f" 2>/dev/null || _st=$?
+      if [ "$_st" -eq 2 ]; then
+        fail "$1" "cannot read $_f"
+        return 0
+      elif [ "$_st" -ne 0 ]; then
+        fail "$1" "cannot read the CI systems back from its os: line; run setup again with --ci-systems <list> (linux, macos, windows)"
+        return 0
+      fi
+    fi
+  fi
+  replace "$2" "os: [$ALL_OS]" "os: [$OS_LIST]"
+  put "$1" "$REPLACED"
+}
+
 # The workflows, with the ref filled in.
 set +f
 for _src in "$PLUGIN"/templates/workflows/*; do
   [ -f "$_src" ] || continue
   if load "$_src" "$REF" 2>/dev/null; then
-    put ".github/workflows/${_src##*/}" "$TEXT"
+    case ${_src##*/} in
+      ci.yml) put_ci .github/workflows/ci.yml "$TEXT" ;;
+      *) put ".github/workflows/${_src##*/}" "$TEXT" ;;
+    esac
   else
     fail ".github/workflows/${_src##*/}" "cannot read $_src"
   fi

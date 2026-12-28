@@ -30,7 +30,7 @@ The cases of `setup_test.sh` with exact `os:` lines, messages and statuses, a CR
 - **Complexity:** medium
 - **Owns:** `scripts/setup.sh`, `scripts/tests/setup_test.sh`, `templates/workflows/ci.yml`
 - **Covers:** INSTALL-2.9, INSTALL-2.10, INSTALL-2.11, INSTALL-2.12, INSTALL-2.13
-- **Status:** todo
+- **Status:** done
 
 Writes the option, the reading back and their tests, and corrects the header of the template.
 
