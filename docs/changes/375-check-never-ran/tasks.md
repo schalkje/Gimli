@@ -48,7 +48,7 @@ Apply the delta. Keep the evidence of SKILL-3.13 that still holds.
 - **Complexity:** high
 - **Owns:** `scripts/ci.sh`, `scripts/merge-check.sh`
 - **Covers:** SKILL-3.18, SKILL-8.20, SKILL-8.21
-- **Status:** todo
+- **Status:** done
 
 Add `never-ran` to `ci.sh`, on the reads `rerun` already does. `merge-check.sh` asks
 it when a check is cancelled: a yes meets the CI criterion, with one detail line per

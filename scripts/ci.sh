@@ -1,11 +1,13 @@
 #!/usr/bin/env sh
-# Say whether CI ran since a pull request was marked ready, and re-run a CI job
-# that never started.
+# Say whether CI ran since a pull request was marked ready, re-run a CI job that
+# never started, and say whether it never ran after that either.
 #
 #   ci.sh since-ready <pr>   did CI start on the head commit since the pull
 #                            request was last marked ready? Only reads.
 #   ci.sh rerun <pr>         re-run the cancelled jobs that never started, once
 #                            per run on the head commit
+#   ci.sh never-ran <pr>     did every cancelled check never run, also after its
+#                            re-run, and is no other check red? Only reads.
 #
 # since-ready prints one line. Exit 0: "yes: ..." with the runs, or "not
 # applicable: ..." when no workflow of the project, besides the AI review,
@@ -13,7 +15,9 @@
 # nothing about the results of the jobs: read the checks for that.
 # rerun, exit 0: re-run, one line "re-run: run <id>, job <id>, <name>" per job.
 # Exit 1: nothing was re-run, one line says why.
-# Both, exit 2: usage error. Exit 3: a read or a re-run failed, or an answer was
+# never-ran, exit 0: yes, one line "never ran: run <id>, job <id>, <name>" per
+# check. Exit 1: "no: ..." with the reason. The check "review" does not count.
+# All, exit 2: usage error. Exit 3: a read or a re-run failed, or an answer was
 # incomplete; the last line on standard error says which. Only a rerun that did
 # re-run something before that has printed its lines.
 # See scripts/README.md.
@@ -63,14 +67,14 @@ FILTER_WORKFLOWS='.data.repository
 FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event] | @tsv),
 (["page", .total_count] | @tsv)'
 FILTER_CHECKS='(.[] | ["check", .bucket, .link, .name] | @tsv), "end"'
-FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length)] | @tsv),
+FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length), .name] | @tsv),
 (["page", .total_count] | @tsv)'
 
 # --- The rules --------------------------------------------------------------
 
 # Input: the rows of every read so far, each read after a line "read <query>
-# <which>". They are judged after each read, so that nothing is asked after a
-# read that was not whole.
+# <which>"; the variable "command" is the command. They are judged after each
+# read, so that nothing is asked after a read that was not whole.
 #
 # The exit status is the verdict. None is one that a failing awk gives, or one
 # that did nothing:
@@ -170,9 +174,9 @@ function counted(   i, k, list) {
   return answer("yes: " list " on " head " since " since, 12)
 }
 
-# --- rerun ---
+# --- rerun and never-ran ---
 
-function no_rerun(why) { return answer("nothing re-run: " why, 10) }
+function refuse(why) { return answer((command == "rerun" ? "nothing re-run: " : "no: ") why, 10) }
 function first_with(state,   i) {
   for (i = 1; i <= checks; i++) if (bucket[i] == state) return i
   return 0
@@ -186,27 +190,43 @@ function cancelled(   i, listed) {
     return 11
   }
   i = first_with("fail")
-  if (i) return no_rerun(check[i] " failed")
+  if (i) return refuse(check[i] " failed")
   i = first_with("pending")
-  if (i) return no_rerun(check[i] " is pending")
-  if (!first_with("cancel")) return no_rerun("no check is cancelled")
+  if (i) return refuse(check[i] " is pending")
+  if (!first_with("cancel")) return refuse("no check is cancelled")
   for (i = 1; i <= checks; i++)
-    if (bucket[i] == "cancel" && !(i in of_run)) return no_rerun(check[i] " is not an Actions job")
+    if (bucket[i] == "cancel" && !(i in of_run)) return refuse(check[i] " is not an Actions job")
+  if (command == "never-ran" && !first_with("pass")) return refuse("no check passed")
   for (i = 1; i <= checks; i++)
     if (bucket[i] == "cancel" && !(of_run[i] in listed)) { listed[of_run[i]] = 1; print of_run[i] }
   return 9
 }
 
-# Did every cancelled job of this run never start? Then prints what to say once
-# it is re-run.
+# The jobs of a run are those of all its attempts. One that ran in an earlier
+# attempt did run, so every job of that name must be cancelled before a step.
+function never_in_any_attempt(id,   k, part, found) {
+  for (k in job_name) {
+    split(k, part, SUBSEP)
+    if (part[1] != which || job_name[k] != job_name[which, id]) continue
+    if (conclusion[k] != "cancelled" || steps[k] + 0 != 0) return 0
+    found++
+  }
+  return found >= 2
+}
+
+# Did every cancelled job of this run never start? Then prints what to say, for
+# rerun once it is re-run.
 function never_started(   i) {
   for (i = 1; i <= checks; i++) {
     if (bucket[i] != "cancel" || of_run[i] != which) continue
-    if (conclusion[which, of_job[i]] != "cancelled") return no_rerun(check[i] " is no cancelled job of run " which)
-    if (steps[which, of_job[i]] + 0 != 0) return no_rerun("a step of " check[i] " ran")
+    if (conclusion[which, of_job[i]] != "cancelled") return refuse(check[i] " is no cancelled job of run " which)
+    if (steps[which, of_job[i]] + 0 != 0) return refuse("a step of " check[i] " ran")
+    if (command == "never-ran" && !never_in_any_attempt(of_job[i]))
+      return refuse(check[i] " was not cancelled before any step ran in each attempt of run " which)
   }
   for (i = 1; i <= checks; i++)
-    if (bucket[i] == "cancel" && of_run[i] == which) print "re-run: run " which ", job " of_job[i] ", " check[i]
+    if (bucket[i] == "cancel" && of_run[i] == which)
+      print (command == "rerun" ? "re-run" : "never ran") ": run " which ", job " of_job[i] ", " check[i]
   return 9
 }
 
@@ -220,7 +240,8 @@ function verdict() {
   if (query == "workflows") return which == "base" ? listening() : 9
   if (query == "runs") return since_ready()
   if (query == "count") return counted()
-  if (query == "run") return attempt == "1" ? 9 : no_rerun("run " which " was re-run before")
+  if (query == "run" && command == "rerun") return attempt == "1" ? 9 : refuse("run " which " was re-run before")
+  if (query == "run") return attempt + 0 >= 2 ? 9 : refuse("run " which " was not re-run yet")
   if (query == "jobs") return never_started()
   return 11
 }
@@ -286,8 +307,9 @@ query == "checks" && $1 == "check" && NF == 4 && ($2 in known) {
   }
   next
 }
-query == "jobs" && $1 == "job" && NF == 4 && is_number($2) && is_number($4) {
-  conclusion[which, $2] = $3; steps[which, $2] = $4
+query == "jobs" && $1 == "job" && NF == 5 && is_number($2) && is_number($4) && $5 != "" {
+  # As text: awk compares the names 3.1 and 3.10 as equal numbers.
+  conclusion[which, $2] = $3; steps[which, $2] = $4; job_name[which, $2] = $5 ""
   next
 }
 # Also "unread": a workflow file of which GitHub did not give the whole text.
@@ -302,7 +324,7 @@ END { exit verdict() }
 # other verdict ends the script. WHAT is the last read. ROWS can be too long for
 # an argument, so it only goes through a pipe.
 judge() {
-  OUT=$(printf '%s' "$ROWS" 2>/dev/null | awk "$RULES")
+  OUT=$(printf '%s' "$ROWS" 2>/dev/null | awk -v command="$COMMAND" "$RULES")
   case $? in
     9) return 0 ;;
     10) printf '%s\n' "$OUT" || exit 3
@@ -353,12 +375,28 @@ read_checks() {
   } 4>&1
 }
 
+# read_cancelled: judge the checks, then every run with a cancelled check. Sets
+# RUNS, and TOLD to a line per cancelled job.
+read_cancelled() {
+  fetch "the checks of #$PR" checks "$PR" read_checks "$PR"
+  RUNS=$OUT
+  TOLD=""
+  for _run in $RUNS; do
+    fetch "run $_run" run "$_run" \
+      gh api "repos/{owner}/{repo}/actions/runs/$_run" --jq .run_attempt
+    fetch "the jobs of run $_run" jobs "$_run" \
+      gh api --paginate "repos/{owner}/{repo}/actions/runs/$_run/jobs?filter=all&per_page=100" --jq "$FILTER_JOBS"
+    TOLD="$TOLD$OUT$NL"
+  done
+}
+
 # --- Commands ---------------------------------------------------------------
 
 [ $# -eq 2 ] || usage >&2
+COMMAND=$1
 PR=$2
 
-case "$1" in
+case "$COMMAND" in
   since-ready)
     require_number "$PR"
     fetch "pull request #$PR" ready "$PR" \
@@ -382,17 +420,8 @@ case "$1" in
 
   rerun)
     require_number "$PR"
-    fetch "the checks of #$PR" checks "$PR" read_checks "$PR"
-    RUNS=$OUT
     # Every run is judged before the first is re-run.
-    TOLD=""
-    for _run in $RUNS; do
-      fetch "run $_run" run "$_run" \
-        gh api "repos/{owner}/{repo}/actions/runs/$_run" --jq .run_attempt
-      fetch "the jobs of run $_run" jobs "$_run" \
-        gh api --paginate "repos/{owner}/{repo}/actions/runs/$_run/jobs?per_page=100" --jq "$FILTER_JOBS"
-      TOLD="$TOLD$OUT$NL"
-    done
+    read_cancelled
     for _run in $RUNS; do
       gh run rerun "$_run" --failed > /dev/null || {
         echo "$PROG: could not re-run run $_run" >&2
@@ -404,6 +433,12 @@ case "$1" in
         esac
       done
     done
+    exit 0 ;;
+
+  never-ran)
+    require_number "$PR"
+    read_cancelled
+    printf '%s' "$TOLD" || exit 3
     exit 0 ;;
 
   *) usage >&2 ;;
