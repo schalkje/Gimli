@@ -39,7 +39,18 @@ header of [`scripts/setup.sh`](../scripts/setup.sh).
 - It replaces an existing file of the same name, such as `.github/workflows/ci.yml`,
   `claude.yml`, `claude-code-review.yml`, the pull request template or
   `.github/ISSUE_TEMPLATE/config.yml`, and reports it `updated`. Read
-  `git diff` before committing, and carry over what you want to keep.
+  `git diff` before committing, and carry over what you want to keep. In
+  `ci.yml` setup keeps your choice of systems, not your other edits. It does
+  not replace a `ci.yml` of its own whose `os:` line it cannot read; it reports it
+  `failed`, unless you give `--ci-systems`.
+- CI runs on Linux, macOS and Windows unless you choose with
+  `--ci-systems <list>`, a comma-separated list of `linux`, `macos` and
+  `windows`, such as `/gimli:setup --ci-systems windows`. Later runs, also for
+  another release, keep the choice: setup reads it back from the `ci.yml` it
+  wrote. A
+  required check named after a system you drop, such as `trace (macos-latest)`,
+  must also be removed from your ruleset, or pull requests wait for it for
+  ever; setup does not do that (`protect-main` requires no check).
 
 Then add the project's own sections to `CLAUDE.md`, outside the
 `<!-- gimli:begin -->` and `<!-- gimli:end -->` markers, which setup owns:

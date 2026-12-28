@@ -1,7 +1,7 @@
 ---
 name: setup
 description: Set up the current git repository for the Gimli lifecycle, or move it to another Gimli release. Runs Gimli's setup.sh, which writes the issue and pull request templates, the CI and AI review workflows pinned to a Gimli ref, the stage, risk and lesson labels, the plugin settings in .claude/settings.json and the Gimli block of CLAUDE.md, and explains each line it prints. Applies the protect-main ruleset only when the owner asks for it. Not a stage skill.
-argument-hint: "[--ref <tag>] [--ruleset]"
+argument-hint: "[--ref <tag>] [--ci-systems <list>] [--ruleset]"
 ---
 
 # /gimli:setup $ARGUMENTS
@@ -20,6 +20,11 @@ Do not write any of its files yourself.
   version of the installed plugin, `v<version>` from
   `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Moving to another
   release is a run with the new `--ref`.
+- **The CI systems.** Pass `--ci-systems <list>`, a comma-separated list of
+  `linux`, `macos` and `windows`, only when the user asked for it; do not ask
+  about it. Without it, setup keeps the systems `ci.yml` already has, or
+  writes all three. When the list drops a system, tell the user about required
+  checks, as `${CLAUDE_PLUGIN_ROOT}/docs/installing.md` says under "Install".
 - **The ruleset.** `--ruleset` applies the `protect-main` ruleset and the
   squash-only merge settings to the repository on GitHub, through
   `${CLAUDE_PLUGIN_ROOT}/scripts/protect-main.sh`. That changes the
@@ -35,13 +40,14 @@ Do not write any of its files yourself.
 From the repository's working directory (any folder inside it):
 
 ```sh
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" [--ref <tag>] [--ruleset]
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" [--ref <tag>] [--ci-systems <list>] [--ruleset]
 ```
 
 It refuses to run, with status 2 and nothing written, outside a git
-repository, in Gimli's own repository, with an argument it does not know, or
-with a ref that is not a plain tag, branch or commit name. Report the message
-and stop.
+repository, in Gimli's own repository, with an argument it does not know, with
+a ref that is not a plain tag, branch or commit name, or with a
+`--ci-systems` list that has an unknown, empty or repeated name. Report the
+message and stop.
 
 ## 3. Explain the output
 
@@ -52,7 +58,7 @@ standard output. Show the user the lines and explain them:
 |---|---|
 | `.github/ISSUE_TEMPLATE/<name>` | The work item template every change starts from |
 | `.github/PULL_REQUEST_TEMPLATE.md` | The pull request template that carries the evidence and the risk assessment |
-| `.github/workflows/ci.yml` | CI: checks out Gimli at the pinned ref and runs its `trace.sh` on this repository's `docs/specs/` and `scripts/tests/`; it passes with a notice while either folder is missing |
+| `.github/workflows/ci.yml` | CI: checks out Gimli at the pinned ref and runs its `trace.sh` on this repository's `docs/specs/` and `scripts/tests/`, on the chosen systems; it passes with a notice while either folder is missing |
 | `.github/workflows/claude-code-review.yml` | The AI review, run when a pull request is marked ready, with the `code-review` plugin from Gimli's marketplace |
 | `.github/workflows/claude.yml` | Answers a mention of Claude in an issue or pull request comment |
 | `label <name>` | The `stage:*`, `risk:*` and `lesson` labels the lifecycle uses |
@@ -65,13 +71,21 @@ The statuses:
 
 - `created`: the item was missing and is now there.
 - `updated`: it differed and was rewritten. For a workflow or template that
-  means edits made to it in this repository are gone; for the settings and
-  `ci.yml` after a new `--ref`, the pinned ref moved.
+  means edits made to it in this repository are gone, except the choice of
+  systems in `ci.yml`; for the settings and `ci.yml` after a new `--ref`, the
+  pinned ref moved; for `ci.yml` after `--ci-systems`, the systems may have
+  changed.
 - `unchanged`: it already matched; nothing was written.
 - `skipped`: the ruleset, without `--ruleset`.
 - `failed`: the item could not be brought into shape; the reason is on
-  standard error, and setup exits 1 after handling every other item. Two
+  standard error, and setup exits 1 after handling every other item. Three
   cases need the user:
+  - `.github/workflows/ci.yml: failed` with a message that names
+    `--ci-systems`: setup cannot read the file's `os:` line, and left the file
+    as it is. Show the user that line, ask which of `linux`, `macos` and
+    `windows` CI should run on, and run setup again as the message says, with the
+    same `--ref` and `--ci-systems`. That rewrites the file, so other edits to it
+    are gone.
   - `.claude/settings.json: failed`: the file exists and lacks the Gimli
     entries. Setup never overwrites a settings file it did not write. Show
     the entries it printed and offer to merge them into the file; then run

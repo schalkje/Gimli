@@ -3,13 +3,14 @@
 #
 #   sh scripts/tests/setup_test.sh
 #
-# Covers INSTALL-2.1 to INSTALL-2.8, INSTALL-3.1 to INSTALL-3.4 in
+# Covers INSTALL-2.1 to INSTALL-2.13, INSTALL-3.1 to INSTALL-3.4 in
 # docs/specs/installation/spec.md; the cases are in
 # docs/changes/183-gimli-plugin/test-design.md (INSTALL-2.1 to 2.5, 3.1 to 3.3)
 # and docs/changes/185-setup-worktrees-line-endings/test-design.md
 # (INSTALL-2.6, 2.7), and in
 # docs/changes/215-pin-review-and-templates/test-design.md (INSTALL-2.8, 3.2,
-# 3.4). setup.sh runs in throwaway git
+# 3.4), and in docs/changes/339-ci-systems/test-design.md (INSTALL-2.9 to
+# 2.13). setup.sh runs in throwaway git
 # repositories under a temporary folder, with a stub gh and a stub claude
 # first on PATH and an empty HOME, so no network, no real gh and no jq is
 # used. "No file changed" is measured twice: by cksum of every file outside
@@ -44,6 +45,7 @@ NL='
 '
 CR=$(printf '\r')
 LABELS="stage:refine stage:plan stage:build stage:test stage:evidence stage:assess stage:review stage:merge risk:low risk:medium risk:high risk:critical lesson"
+SYNOPSIS='setup.sh [--ref <tag>] [--ci-systems <list>] [--ruleset]'
 MSG='setup.sh: .claude/settings.json lacks the Gimli entries; add these, then run setup again:'
 
 JOBS=${SETUP_TEST_JOBS:-}
@@ -727,7 +729,8 @@ entry_count() { tr -d '\r' < "$1" | grep -cxF '.claude/worktrees/'; }
 no_ref_written() { ! grep -rq __GIMLI_REF__ --exclude-dir=.git "$REPO" 2> /dev/null; }
 
 # files_ok <ref> [<words>]: the files of REPO equal the rendered sources of PL;
-# the words (one quoted argument) skip settings, claude (CLAUDE.md), gitignore.
+# the words (one quoted argument) skip settings, claude (CLAUDE.md), gitignore,
+# ci (the content of ci.yml).
 files_ok() {
   _ref=$1
   _skip=" ${2:-} "
@@ -737,7 +740,10 @@ files_ok() {
   done
   chk 'PR template equals its source' same_as_render "$REPO/.github/PULL_REQUEST_TEMPLATE.md" "$PL/.github/PULL_REQUEST_TEMPLATE.md" "$_ref"
   for _f in "$PL"/templates/workflows/*; do
-    chk "workflow ${_f##*/} equals its source" same_as_render "$REPO/.github/workflows/${_f##*/}" "$_f" "$_ref"
+    case ${_f##*/}:$_skip in
+      ci.yml:*" ci "*) ;;
+      *) chk "workflow ${_f##*/} equals its source" same_as_render "$REPO/.github/workflows/${_f##*/}" "$_f" "$_ref" ;;
+    esac
     chk "workflow ${_f##*/} has no CR" has_no_cr "$REPO/.github/workflows/${_f##*/}"
   done
   case $_skip in
@@ -1045,7 +1051,7 @@ t21g() {
     run_setup "$SETUP" $_args
     chk 'status 2' test "$RC" -eq 2
     chk 'standard output empty' out_empty
-    chk 'the synopsis on standard error' grep -qF 'setup.sh [--ref <tag>] [--ruleset]' "$T/err"
+    chk 'the synopsis on standard error' grep -qF "$SYNOPSIS" "$T/err"
     chk 'nothing written' nothing_written
     chk 'no gh call' log_empty
   done
@@ -1063,7 +1069,7 @@ t21h() {
     run_setup "$SETUP" --ref "$_ref"
     chk 'status 2' test "$RC" -eq 2
     chk 'standard output empty' out_empty
-    if grep -qF 'setup.sh [--ref <tag>] [--ruleset]' "$T/err"; then
+    if grep -qF "$SYNOPSIS" "$T/err"; then
       chk 'a usage error is accepted for -x' test "$_ref" = '-x'
     else
       chk 'one line' lines_in "$T/err" 1
@@ -2382,6 +2388,371 @@ t28_34() {
   verdict INSTALL-3.4 b "trial break: a marketplace of the default branch is refused"
 }
 group t28_34 'INSTALL-2.8 a'
+
+# =====================================================================
+# INSTALL-2.9 to 2.13: the systems of the CI
+# =====================================================================
+
+U=ubuntu-latest
+M=macos-latest
+W=windows-latest
+UMW="$U, $M, $W"
+CI=.github/workflows/ci.yml
+
+# ci_want <ref> <labels>: set CI_WANT to a file holding the rendered template
+# of ci.yml with <labels> as its list of systems.
+ci_want() {
+  CI_WANT=$T/ci.want
+  render "$PL/templates/workflows/ci.yml" "$1" | sed "s/^\( *os: \[\)[^]]*\]/\1$2]/" > "$CI_WANT"
+}
+
+# ci_is <ref> <labels>: ci.yml is that, byte for byte.
+ci_is() {
+  ci_want "$1" "$2"
+  cmp -s "$CI_WANT" "$REPO/$CI"
+}
+
+# os_line <text>: <text> (printf %b) in place of the written os: line.
+os_line() {
+  printf '%b\n' "$1" > "$T/os.txt"
+  awk -v f="$T/os.txt" '/^        os: \[/ { while ((getline l < f) > 0) print l; close(f); next } { print }' \
+    "$REPO/$CI" > "$T/os.yml"
+  cp "$T/os.yml" "$REPO/$CI"
+}
+
+# ci_run <args>...: run setup; status 0 and nothing on standard error.
+ci_run() {
+  : > "$STUB_LOG"
+  run_setup "$SETUP" "$@"
+  chk 'status 0' test "$RC" -eq 0
+  chk 'standard error empty' err_empty
+}
+
+# ci_set <case> <list>: a fresh repository set up with --ci-systems <list>.
+ci_set() {
+  newrepo "$1"
+  ci_run --ref v0.1.0 --ci-systems "$2"
+}
+
+# ci_kept <mark>: nothing was written since the snapshot and the mark.
+ci_kept() {
+  chk 'the snapshots are equal' snap_eq "$T/snap.before"
+  chk 'nothing newer than the mark' newer_eq "$T/$1.mark"
+}
+
+# INSTALL-2.9 a and f, printed after e.
+t29af() {
+  ci_set 29a windows
+  exp created
+  chk 'every item created' out_is_exp
+  chk 'ci.yml runs on windows only' ci_is v0.1.0 "$W"
+  chk 'the os: line' grep -qxF "        os: [$W]" "$REPO/$CI"
+  files_ok v0.1.0 ci
+  verdict INSTALL-2.9 a "a first run writes the chosen system"
+  {
+    chk 'the three systems are not found' fails ci_is v0.1.0 "$UMW"
+    chk 'the chosen system is found' ci_is v0.1.0 "$W"
+    verdict INSTALL-2.9 f "trial break: the comparison tells the lists apart"
+  } > "$T/later"
+}
+group t29af 'INSTALL-2.9 a'
+LATER=$N
+
+t29b() {
+  ci_set 29b1 windows,linux
+  chk 'linux comes first' ci_is v0.1.0 "$U, $W"
+  newrepo 29b2
+  ci_run --ci-systems macos --ref v0.1.0
+  chk 'the option before --ref' ci_is v0.1.0 "$M"
+  verdict INSTALL-2.9 b "the systems are written in a fixed order"
+}
+group t29b 'INSTALL-2.9 b'
+
+t29c() {
+  ci_set 29c windows,macos,linux
+  chk 'ci.yml equals the rendered template' same_as_render "$REPO/$CI" "$ROOT/templates/workflows/ci.yml" v0.1.0
+  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  verdict INSTALL-2.9 c "all three give the template"
+}
+group t29c 'INSTALL-2.9 c'
+
+t29d() {
+  ci_set 29d windows
+  snap "$REPO" "$T/snap.before"
+  ci_run --ref v0.1.0 --ci-systems macos,linux
+  exp unchanged "$CI" updated
+  chk 'only ci.yml updated' out_is_exp
+  chk 'the new systems' ci_is v0.1.0 "$U, $M"
+  chk 'only ci.yml changed' changed_eq "$T/snap.before" "./$CI"
+  verdict INSTALL-2.9 d "another choice replaces the systems"
+}
+group t29d 'INSTALL-2.9 d'
+
+t29e() {
+  ci_set 29e windows
+  snap "$REPO" "$T/snap.before"
+  mark 29e
+  ci_run --ref v0.1.0 --ci-systems windows
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  ci_kept 29e
+  verdict INSTALL-2.9 e "the same choice again writes nothing"
+}
+group t29e 'INSTALL-2.9 e'
+later
+
+t210a() {
+  ci_set 210a windows
+  snap "$REPO" "$T/snap.before"
+  mark 210a
+  ci_run --ref v0.1.0
+  exp unchanged
+  chk 'every item unchanged' out_is_exp
+  ci_kept 210a
+  verdict INSTALL-2.10 a "a run without the option keeps the systems"
+}
+group t210a 'INSTALL-2.10 a'
+
+t210b() {
+  ci_set 210b windows
+  ci_run --ref v0.2.0
+  exp_update
+  chk 'ci.yml and the other items of a new ref updated' out_is_exp
+  chk 'the systems kept at the new ref' ci_is v0.2.0 "$W"
+  verdict INSTALL-2.10 b "another ref keeps the systems"
+}
+group t210b 'INSTALL-2.10 b'
+
+t210c() {
+  ci_set 210c macos,windows
+  tocrlf "$REPO/$CI"
+  cp "$REPO/$CI" "$T/ci.before"
+  ci_run --ref v0.1.0
+  exp unchanged
+  chk 'CRLF: every item unchanged' out_is_exp
+  chk 'CRLF: ci.yml kept byte for byte' cmp -s "$T/ci.before" "$REPO/$CI"
+  ci_run --ref v0.2.0
+  exp_update
+  chk 'new ref: updated' out_is_exp
+  chk 'new ref: the systems kept, in LF' ci_is v0.2.0 "$M, $W"
+  verdict INSTALL-2.10 c "a CRLF ci.yml keeps the systems"
+}
+group t210c 'INSTALL-2.10 c'
+
+t210d() {
+  ci_set 210d windows
+  os_line '          os:  [ windows-latest ,ubuntu-latest ]   # ours'
+  ci_run --ref v0.1.0
+  exp unchanged "$CI" updated
+  chk 'only ci.yml updated' out_is_exp
+  chk 'the systems of the edited line' ci_is v0.1.0 "$U, $W"
+  verdict INSTALL-2.10 d "a choice edited by hand is kept"
+}
+group t210d 'INSTALL-2.10 d'
+
+t211a() {
+  newrepo 211a
+  ci_run --ref v0.1.0
+  exp created
+  chk 'every item created' out_is_exp
+  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  ci_run --ref v0.1.0
+  exp unchanged
+  chk 'second run unchanged' out_is_exp
+  verdict INSTALL-2.11 a "without a choice the three systems run"
+}
+group t211a 'INSTALL-2.11 a'
+
+t211b() {
+  newrepo 211b
+  mkdir -p "$REPO/.github/workflows"
+  printf '%s\n' 'name: CI' 'on: push' 'jobs:' '  t:' '    runs-on: windows-latest' \
+    '    steps:' '      - run: true' > "$REPO/$CI"
+  ci_run --ref v0.1.0
+  exp created "$CI" updated
+  chk 'ci.yml updated' out_is_exp
+  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  verdict INSTALL-2.11 b "a ci.yml without an os: line gets the three systems"
+}
+group t211b 'INSTALL-2.11 b'
+
+t211c() {
+  first_run 211c1
+  os_line '        # os: [windows-latest]'
+  CTX='comment: '
+  ci_run --ref v0.1.0
+  exp unchanged "$CI" updated
+  chk 'ci.yml updated' out_is_exp
+  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  CTX=''
+  first_run 211c2
+  : > "$REPO/$CI"
+  CTX='empty: '
+  ci_run --ref v0.1.0
+  exp unchanged "$CI" updated
+  chk 'ci.yml updated' out_is_exp
+  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  verdict INSTALL-2.11 c "a comment or an empty file is no choice"
+}
+group t211c 'INSTALL-2.11 c'
+
+t211d() {
+  for _v in ubuntu-latest self-hosted; do
+    newrepo "211d$_v"
+    mkdir -p "$REPO/.github/workflows"
+    printf '%s\n' 'name: Ours' "        os: [$_v]" > "$REPO/$CI"
+    CTX="$_v: "
+    ci_run --ref v0.1.0
+    exp created "$CI" updated
+    chk 'ci.yml updated' out_is_exp
+    chk 'the three systems' ci_is v0.1.0 "$UMW"
+  done
+  verdict INSTALL-2.11 d "a ci.yml that setup did not write is no choice"
+}
+group t211d 'INSTALL-2.11 d'
+
+t212a() {
+  _n=0
+  for _v in solaris '' , linux, ,linux linux,,windows windows,windows linux,solaris \
+      Windows ubuntu-latest 'linux, windows' --ruleset; do
+    _n=$((_n + 1))
+    newrepo "212a$_n"
+    CTX="'$_v': "
+    run_setup "$SETUP" --ref v0.1.0 --ci-systems "$_v"
+    chk 'status 2' test "$RC" -eq 2
+    chk 'standard output empty' out_empty
+    printf '%s\n' "setup.sh: invalid CI systems '$_v'; give one or more of linux, macos and windows, separated by commas, each once" > "$T/want.err"
+    chk 'the message' cmp -s "$T/want.err" "$T/err"
+    chk 'nothing written' nothing_written
+    chk 'no gh call' log_empty
+  done
+  verdict INSTALL-2.12 a "a wrong name exits 2, names the valid ones and writes nothing"
+}
+group t212a 'INSTALL-2.12 a'
+
+t212b() {
+  _n=0
+  for _args in '--ci-systems' '--ci-systems linux --ci-systems windows' '--ci-systems=linux'; do
+    _n=$((_n + 1))
+    newrepo "212b$_n"
+    CTX="$_args: "
+    # shellcheck disable=SC2086
+    run_setup "$SETUP" --ref v0.1.0 $_args
+    chk 'status 2' test "$RC" -eq 2
+    chk 'standard output empty' out_empty
+    chk 'the synopsis on standard error' grep -qF "$SYNOPSIS" "$T/err"
+    chk 'nothing written' nothing_written
+    chk 'no gh call' log_empty
+  done
+  verdict INSTALL-2.12 b "a wrong use of the option is a usage error"
+}
+group t212b 'INSTALL-2.12 b'
+
+t212c() {
+  ci_set 212c windows
+  snap "$REPO" "$T/snap.before"
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref v0.1.0 --ci-systems linux,solaris
+  chk 'status 2' test "$RC" -eq 2
+  chk 'nothing written' snap_eq "$T/snap.before"
+  chk 'no gh call' log_empty
+  verdict INSTALL-2.12 c "a wrong name leaves a set up repository alone"
+}
+group t212c 'INSTALL-2.12 c'
+
+# ci_unreadable <ref>: the message for an os: line setup cannot read.
+ci_unreadable() {
+  printf '%s\n' "setup.sh: $CI: cannot read the CI systems back from its os: line; run setup again with --ref $1 --ci-systems <list> (linux, macos, windows)"
+}
+
+# ci_refused <ref>: run setup, which must fail ci.yml alone for its os: line,
+# leave it byte for byte and not write it. EXP holds the expected items.
+ci_refused() {
+  cp "$REPO/$CI" "$T/ci.before"
+  mark unreadable
+  : > "$STUB_LOG"
+  run_setup "$SETUP" --ref "$1"
+  chk 'status 1' test "$RC" -eq 1
+  chk 'ci.yml failed' out_is_exp
+  ci_unreadable "$1" > "$T/want.err"
+  chk 'standard error is the message' cmp -s "$T/want.err" "$T/err"
+  chk 'ci.yml byte for byte' cmp -s "$T/ci.before" "$REPO/$CI"
+  chk 'ci.yml not newer than the mark' test -z "$(cd "$REPO" && find "$CI" -newer "$T/unreadable.mark")"
+}
+
+# INSTALL-2.13 a, one repository per part.
+t213a() {
+  _n=0
+  for _v in \
+      '        os: [self-hosted]' \
+      '        os: [windows-latest, ubuntu-24.04]' \
+      '        os: []' \
+      '        os: [windows-latest,]' \
+      '        os: [windows-latest, windows-latest]' \
+      "        os: ['windows-latest']" \
+      '        os: windows-latest' \
+      '        os: ${{ fromJSON(vars.OS) }}' \
+      '        os:\n          - windows-latest' \
+      '        os: [ubuntu-latest,\n          windows-latest]' \
+      '        "os": [windows-latest]' \
+      '        matrix: { os: [windows-latest] }' \
+      '        os: [windows-latest]\n        os: [windows-latest]' \
+      '        os: [ubuntu-latest, windows-latest]\n        exclude:\n          - os: windows-latest'; do
+    _n=$((_n + 1))
+    in_part "$_n" 4 || continue
+    ci_set "213a$_n" windows
+    os_line "$_v"
+    CTX="$_v: "
+    exp unchanged "$CI" failed
+    ci_refused v0.1.0
+  done
+  part_verdict
+}
+split t213a 4 INSTALL-2.13 a 'an os: line setup cannot read fails ci.yml and leaves it'
+
+t213b() {
+  newrepo 213b
+  mkdir -p "$REPO/.github/workflows"
+  printf '%s\n' "# Written by Gimli's setup (/gimli:setup); a later run of setup overwrites" \
+    'os: [self-hosted]' > "$REPO/$CI"
+  exp created "$CI" failed
+  ci_refused v0.1.0
+  verdict INSTALL-2.13 b "the other items are handled in a repository not yet set up"
+}
+group t213b 'INSTALL-2.13 b'
+
+t213c() {
+  first_run 213c
+  os_line '        os: [self-hosted]'
+  tocrlf "$REPO/$CI"
+  exp unchanged "$CI" failed
+  ci_refused v0.1.0
+  verdict INSTALL-2.13 c "a CRLF ci.yml is left with its carriage returns"
+}
+group t213c 'INSTALL-2.13 c'
+
+t213d() {
+  first_run 213d
+  os_line '        os: [self-hosted]'
+  exp_update
+  _line="$CI: updated"
+  EXP=${EXP%%"$_line"*}"$CI: failed"${EXP#*"$_line"}
+  ci_refused v0.2.0
+  chk 'still at v0.1.0' holds "$REPO/$CI" 'ref: "v0.1.0"'
+  verdict INSTALL-2.13 d "with another ref the file stays at the old one"
+}
+group t213d 'INSTALL-2.13 d'
+
+t213e() {
+  first_run 213e
+  os_line '        os: [self-hosted]'
+  ci_run --ref v0.1.0 --ci-systems linux
+  exp unchanged "$CI" updated
+  chk 'ci.yml updated' out_is_exp
+  chk 'the chosen system' ci_is v0.1.0 "$U"
+  verdict INSTALL-2.13 e "the option replaces a line setup cannot read"
+}
+group t213e 'INSTALL-2.13 e'
 
 # --- Run the groups and print their results ---
 

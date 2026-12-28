@@ -55,14 +55,15 @@ use through `${CLAUDE_PLUGIN_ROOT}`, each path naming a file in the plugin.
 
 ### Requirement INSTALL-2: Setup a target repository
 
-`scripts/setup.sh [--ref <tag>] [--ruleset]` SHALL write into the repository
-of the working directory the issue and pull request templates, the workflows
-from `templates/workflows/` with the Gimli ref filled in, the `stage:*`,
-`risk:*` and `lesson` labels, the plugin settings, the `CLAUDE.md` block in
-the file's own line ending, and the `.claude/worktrees/` entry of
-`.gitignore`, and apply the `protect-main` ruleset only with `--ruleset`. It
-SHALL print one line per item, `created`, `updated` or `unchanged`, and write
-nothing for an item that already matches.
+`scripts/setup.sh [--ref <tag>] [--ci-systems <list>] [--ruleset]` SHALL write
+into the repository of the working directory the issue and pull request
+templates, the workflows from `templates/workflows/` with the Gimli ref and
+the project's CI systems filled in, the `stage:*`, `risk:*` and `lesson`
+labels, the plugin settings, the `CLAUDE.md` block in the file's own line
+ending, and the `.claude/worktrees/` entry of `.gitignore`, and apply the
+`protect-main` ruleset only with `--ruleset`. It SHALL print one line per
+item, `created`, `updated` or `unchanged`, and write nothing for an item that
+already matches.
 
 #### Scenario INSTALL-2.1: First run creates everything
 
@@ -131,6 +132,40 @@ nothing for an item that already matches.
 - **WHEN** `scripts/setup.sh --ref v0.1.0` runs
 - **THEN** the issue and pull request templates it writes name no path under
   `docs/` or `scripts/` except in a link to Gimli's repository at `v0.1.0`
+
+#### Scenario INSTALL-2.9: A project chooses the systems of its CI
+
+- **WHEN** `scripts/setup.sh --ci-systems windows` runs
+- **THEN** the `ci.yml` it writes runs its job on `windows-latest` only
+- **AND** with several systems it lists them in the order linux, macos, windows,
+  whatever the order given
+
+#### Scenario INSTALL-2.10: Setup keeps the chosen systems
+
+- **GIVEN** a repository where setup ran with `--ci-systems`
+- **WHEN** setup runs again without that option, with the same or another `--ref`
+- **THEN** `ci.yml` keeps the chosen systems
+
+#### Scenario INSTALL-2.11: No choice gives the three systems
+
+- **GIVEN** a repository without a `ci.yml`, or with one that setup did not write or
+  that has no `os:` line
+- **WHEN** setup runs without `--ci-systems`
+- **THEN** `ci.yml` runs on Linux, macOS and Windows
+
+#### Scenario INSTALL-2.12: A system that is not supported
+
+- **WHEN** `--ci-systems` has an unknown, empty or repeated name
+- **THEN** setup exits with status 2, writes nothing and names the valid systems
+
+#### Scenario INSTALL-2.13: Systems setup cannot read back
+
+- **GIVEN** a `ci.yml` that setup wrote, whose `os:` line is not a list of supported
+  systems, or that has more than one
+- **WHEN** setup runs without `--ci-systems`
+- **THEN** it reports `ci.yml` as `failed`, leaves the file as it is and names the
+  option
+- **AND** it handles every other item
 
 ### Requirement INSTALL-3: Pin and update a release
 
