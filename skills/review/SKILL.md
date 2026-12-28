@@ -314,14 +314,14 @@ the same bound, with the line
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Review: <finding> needs Build, <why>.
 Also from the review: <finding, file:line>; <finding, file:line>.
-Fixed in Review: <finding> in <sha>."
+Fixed in Review: <finding> in <sha>.
+Dismissed in Review: <finding>: <reason>."
 ```
 
 `<finding>` names the file and, for a gap in an earlier fix,
 `(gap in the fix <sha>)`; `<why>` says in words why it is not in place,
 for example that the fix changes a test's expectation, a workflow, a spec or
-an acceptance criterion, or touches a file the change does not. A finding this
-run dismissed ends with `(dismissed: <reason>)`. Leave out a
+an acceptance criterion, or touches a file the change does not. Leave out a
 line that would be empty. Post no `## AI review`.
 
 If it posted the `Stage: review → build` comment, hand on: invoke the Skill

@@ -173,8 +173,9 @@ commands of its step 2, before you judge that. With a change folder, do steps 1 
 2 of that section yourself first. Then take the task that makes the fix, or add a
 new one when none fits: write the list and steps 3 and 4 of that section into its
 text and every place into its Owns, set it to `todo`, and commit that; when the places
-need more than one kind of task, one of them writes the rule and the others depend
-on it and take over its words. The agent gets all of it with the task's
+need more than one kind of task, each gets its own places with the list and both
+steps and is set to `todo`, and one writes the rule first: the others depend on it
+and take over its words. Add new tasks where a cycle would arise. The agent gets all of it with the task's
 section of `tasks.md`.
 
 Stop a process you start yourself in this session before you report, by its
