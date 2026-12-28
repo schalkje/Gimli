@@ -1447,8 +1447,10 @@ evidence-last|build/SKILL.md|says|When the final review or the evidence task is 
 evidence-last|build/delegating.md|says|see "Evidence saved in Build" in step 3 of SKILL.md
 evidence-last|plan/SKILL.md|says|a separate task that gathers the evidence and depends on it
 long-runs|build/delegating.md|says|before the first task, check that they all own one same path
-long-runs|build/delegating.md|says|Where one does not, add that path to its Owns in tasks.md, commit that, and record it as a deviation
-long-runs|build/delegating.md|says|Run a check of your own that uses the thing only when no running task owns that path
+long-runs|build/delegating.md|says|Where one does not, add that path to its Owns in tasks.md, with the line "Owns <path> only to take its turn; do not change it." in the task's text, commit that, and record it as a deviation
+long-runs|build/delegating.md|says|Run a check of your own that uses the thing only when no other running task owns that path
+long-runs|build/delegating.md|says|A path with such a line counts for tasks.sh and for nothing else
+long-runs|build/delegating.md|says|Stop the sleep when no agent runs any more, also when Build stops
 long-runs|build/delegating.md|says|Start every agent in the background (run_in_background), also for a task that runs alone
 long-runs|build/delegating.md|says|In both cases tell the agent in its prompt to run long commands in the foreground
 long-runs|build/delegating.md|says|Ask an agent that stopped without its report and without such a wait for the report once

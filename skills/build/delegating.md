@@ -33,9 +33,10 @@ database; the project's `CLAUDE.md`, the tasks or the suite's configuration show
 it. Such tasks run one after the other, because `tasks.sh` holds back a task that
 owns a path of a running one. So before the first task, check that they all own
 one same path, the suite's configuration or script. Where one does not, add that
-path to its Owns in `tasks.md`, commit that, and record it as a deviation. A path
-that a task owns only to take its turn counts for `tasks.sh` and for nothing else:
-leave it out of the Owns list in the agent's prompt and in step 5. Run a
+path to its Owns in `tasks.md`, with the line "Owns `<path>` only to take its
+turn; do not change it." in the task's text, commit that, and record it as a
+deviation. A path with such a line counts for `tasks.sh` and for nothing else: in
+step 5 it is not in the task's Owns list. Run a
 check of your own that uses the thing only when no other running task owns that path.
 
 **Choose the tasks.** In the change's worktree run
@@ -148,10 +149,13 @@ For each task it names:
    you get a notice in which it says so. That is not its report: the task still
    runs, and the next notice follows when the command has ended. Ask an agent that
    stopped without its report and without such a wait for the report once; still
-   none is a call that returns no report (step 2). A hung command gives no notice
+   none is a call that returns no report (step 2): before you defer that task, stop
+   the agent and the process tree of the command it left running, so that the next
+   task does not meet it. A hung command gives no notice
    at all. So while agents run, keep one background `sleep 1800` going; when it ends
    and a task gave no notice since it started, ask its agent to look at its command,
-   and to stop it and report when it hangs. Then start the `sleep` again.
+   and to stop it and report when it hangs. Then start the `sleep` again. Stop the
+   `sleep` when no agent runs any more, also when Build stops.
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
