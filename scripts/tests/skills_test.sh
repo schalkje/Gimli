@@ -1392,7 +1392,6 @@ SKILL-8.15|merge/SKILL.md|says|scripts/comments.sh" newest <pr> "Standing approv
 SKILL-8.15|merge/SKILL.md|never|has a comment starting Standing approval:
 SKILL-14.6|merge/SKILL.md|says|scripts/comments.sh" show <id>
 SKILL-14.6|merge/SKILL.md|says|in full before you judge
-SKILL-14.1|merge/SKILL.md|says|scripts/comments.sh" newest <pr> "## AI review"
 SKILL-14.5|merge/SKILL.md|never|resolvedBy is its author or <owner>
 SKILL-7.11|review/SKILL.md|says|## Review: answered
 SKILL-7.11|review/SKILL.md|says|addPullRequestReviewThreadReply
@@ -1528,12 +1527,30 @@ SKILL-7.15|review/SKILL.md|says|- CI: no run on <sha> since the pull request was
 SKILL-7.15|review/SKILL.md|says|Follow section 11, "A CI job that never started", of ../_shared/preamble.md
 SKILL-7.15|review/SKILL.md|never|Review re-runs no job
 SKILL-7.15|review/SKILL.md|never|A check fails for another reason, is cancelled, or is still pending
-SKILL-8.17|merge/SKILL.md|says|scripts/ci.sh" since-ready <pr>
-SKILL-8.17|merge/SKILL.md|says|before you read the checks
 SKILL-8.17|merge/SKILL.md|says|- CI: no run on <sha> since the pull request was marked ready
-SKILL-8.17|merge/SKILL.md|says|below the list, without a - , the line the script printed
 SKILL-8.17|merge/SKILL.md|says|Exit 3 is a failed read
 SKILL-8.17|merge/SKILL.md|never|gh run rerun
+SKILL-8.18|merge/SKILL.md|says|scripts/merge-check.sh" <n> <pr>
+SKILL-8.18|merge/SKILL.md|says|Exit 0: every criterion is met
+SKILL-8.18|merge/SKILL.md|says|with the lines below it that start with two spaces, as printed
+SKILL-8.18|merge/SKILL.md|says|Exit 3 is a failed read, as is any other status and output whose last line is not complete
+SKILL-8.18|merge/SKILL.md|says|- <the last line of its error output>
+SKILL-8.18|merge/SKILL.md|never|isDraft
+SKILL-8.18|merge/SKILL.md|never|scripts/comments.sh" newest <pr> "## AI review"
+SKILL-8.18|merge/SKILL.md|never|scripts/ci.sh" since-ready <pr>
+SKILL-8.18|merge/SKILL.md|never|gh pr checks <pr>
+SKILL-8.18|merge/SKILL.md|never|--json mergeable
+SKILL-8.18|merge/SKILL.md|never|/pulls/<pr>/files
+SKILL-8.18|merge/SKILL.md|never|contents/docs/adr
+SKILL-8.18|review/SKILL.md|says|Head: <sha>, the whole sha of the head commit, on a line of its own
+SKILL-8.3|merge/SKILL.md|says|An adr: line with taken by: step 4, before anything else
+SKILL-8.4|merge/SKILL.md|says|Before you ask, read the objections with the command of step 5
+SKILL-8.19|merge/SKILL.md|says|Right before the merge, run the script of step 2 again
+SKILL-8.19|merge/SKILL.md|says|the same head:, tier: and adr: lines
+SKILL-8.19|merge/SKILL.md|says|go back to step 3 with the new output
+SKILL-8.19|merge/SKILL.md|says|A yes for the old output does not count
+SKILL-8.19|merge/SKILL.md|never|labels of the pull request and the issue again
+SKILL-8.19|merge/SKILL.md|never|read the ADRs on main again
 EOF
 }
 

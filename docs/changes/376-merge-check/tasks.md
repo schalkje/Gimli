@@ -22,7 +22,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/376-merge-check/test-design.md`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 The cases of `scripts/tests/merge-check_test.sh`: everything met at each tier; each
 criterion unmet alone, with its exact line; several unmet at once; each read failing
@@ -74,9 +74,9 @@ Every case of `test-design.md` with a `gh` stub, as `ci_test.sh` does.
 - **Depends on:** T1
 - **Kind:** implement
 - **Complexity:** high
-- **Owns:** `skills/merge/SKILL.md`, `scripts/tests/skills_test.sh`
+- **Owns:** `skills/merge/SKILL.md`, `skills/review/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 Steps 1 to 3 run the script and act on its lines; step 7 runs it again before the
 merge. What it blocks on, and each line it posts, does not change. Update the rows.
