@@ -38,7 +38,7 @@ taken; and how the skill's text checks change. Exact output and exit status for 
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 Apply the delta.
 
