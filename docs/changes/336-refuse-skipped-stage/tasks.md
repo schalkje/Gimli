@@ -65,6 +65,6 @@ Applies the delta and names `scripts/tests/stage_test.sh` as the check of STAGE-
 - **Complexity:** low
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec and the design, and checks that no skill makes a move that is now refused.

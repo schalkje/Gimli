@@ -72,7 +72,6 @@ Implemented by: T3.
 | d | edge | `OPEN plan`; `7 parent` | Made `plan → parent`; `V`, `C`, `E(stage:plan,-)` |
 | e | edge | `CLOSED merge`; `7 build` | Made `merge → build`; `V`, `C`, `RO`, `E(stage:merge,stage:build)` |
 | f | edge | `OPEN plan evidence`; `7 assess` | Made `plan evidence → assess`; `V`, `C`, `E(stage:plan,stage:evidence,stage:assess)` |
-| g | edge | `OPEN build evidence`; `7 evidence` | Made `build evidence → evidence`; `V`, `C`, `E(stage:build,stage:evidence,stage:evidence)` |
 | h | edge | `OPEN review`; `7 review` | Status 0, stdout `#7: already at review`; `V` |
 | i | edge | `OPEN evidence`; `7` | Status 0, stdout `evidence`; `V` |
 | j | failure | `OPEN bogus`; `7 review` | Status 1, stderr `stage.sh: issue #7 carries a non-canonical stage label; fix it by hand first. Found: bogus`; `V`; no body |

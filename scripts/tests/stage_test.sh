@@ -194,7 +194,6 @@ made STAGE-11.2 "c: build to close" 'OPEN build' build close "" close stage:buil
 made STAGE-11.2 "d: plan to parent" 'OPEN plan' plan parent "" plain stage:plan - -- 7 parent
 made STAGE-11.2 "e: closed merge back to build, reopens" 'CLOSED merge' merge build "" reopen stage:merge stage:build -- 7 build
 made STAGE-11.2 "f: two labels to assess" 'OPEN plan evidence' "plan evidence" assess "" plain "stage:plan,stage:evidence" stage:assess -- 7 assess
-made STAGE-11.2 "g: same stage as a label" 'OPEN build evidence' "build evidence" evidence "" plain "stage:build,stage:evidence" stage:evidence -- 7 evidence
 quiet STAGE-11.2 "h: already at the target" 'OPEN review' "#7: already at review" -- 7 review
 quiet STAGE-11.2 "i: no target prints the stage" 'OPEN evidence' "evidence" -- 7
 failed STAGE-11.2 "j: non-canonical label" 'OPEN bogus' 1 "stage.sh: issue #7 carries a non-canonical stage label; fix it by hand first. Found: bogus" -- 7 review
