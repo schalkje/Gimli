@@ -87,9 +87,15 @@ AFTER=''
 ended() {
   _s=$?
   rm -rf "$T"
-  case $AFTER$_s in
-    1[04]|[0-9]) exit "$_s" ;;
+  case $_s in
+    0|4) exit "$_s" ;;
   esac
+  if [ -z "$AFTER" ]; then
+    # A status of a command that failed unexpectedly is none of this script's.
+    case $_s in 1|2|3|5) exit "$_s" ;; esac
+    say "an unexpected error; nothing committed"
+    exit 3
+  fi
   say "an error after git commit; look at $(git rev-parse HEAD 2> /dev/null || echo HEAD) for the commit"
   exit 4
 }
@@ -264,7 +270,8 @@ only_wanted "$T/unstaged" changed
 # One call for all paths: a call per path takes minutes with many of them.
 # Deletions go first and do not look at the file, as its folder can be a link
 # by now, or its name a folder.
-git diff --name-only --no-renames --diff-filter=D -z > "$T/deleted"
+names git diff --name-only --no-renames --diff-filter=D -z > /dev/null
+cat "$T/raw" > "$T/deleted"
 tr '\000' '\n' < "$T/deleted" > "$T/deleted.lines"
 awk -v gone="$T/deleted.lines" '
   BEGIN { while ((getline p < gone) > 0) G[p] = 1 }

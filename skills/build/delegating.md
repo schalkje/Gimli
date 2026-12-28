@@ -225,7 +225,7 @@ For each task it names:
    "Stopping" says, rather than overwrite anything.
 9. In the change's worktree, commit the agent's changes and the task's status
    in `tasks.md` as one commit, with the script, not with git commands of your
-   own:
+   own. It sets the status itself and refuses a `tasks.md` you edited:
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/scripts/task-commit.sh" --record <record> --tasks <folder>/tasks.md --task T<n> --status done --subject "<what the task did>" --issue <issue> --routed "<agent> <model> <effort>" --attribution <file> -- <path>...

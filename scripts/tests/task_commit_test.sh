@@ -228,6 +228,13 @@ case_blind() {
   PATH=$T/bin:$PATH both
   refused "a git that cannot list what is staged" 3 'cannot list the changes'
 }
+case_early() {
+  mkdir "$T/bin"
+  printf '#!/bin/sh\nexit 9\n' > "$T/bin/cp"
+  chmod +x "$T/bin/cp"
+  PATH=$T/bin:$PATH both
+  refused "an unexpected error before the commit" 3 'nothing committed'
+}
 case_lost() {
   broken_git stripspace 1
   PATH=$T/bin:$PATH both
@@ -522,7 +529,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

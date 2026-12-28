@@ -147,8 +147,9 @@ start the tasks `${CLAUDE_PLUGIN_ROOT}/scripts/tasks.sh` names; have their agent
 `${CLAUDE_PLUGIN_ROOT}/skills/build/delegating.md` describes (read it in full
 before the first task, and only for a change folder, never the worktree's own copy;
 read it in full again before you go on whenever this conversation was summarised
-since); and set each task's
-status to `done` in the commit that completes it. A task you cannot
+since); and let
+`task-commit.sh` set each task's status to `done` in the commit that completes it,
+never yourself. A task you cannot
 complete gets status `deferred` and an
 entry in the deviation list. A task that depends on a `deferred` task is
 deferred too, with its own deviation entry naming that dependency, so no task
