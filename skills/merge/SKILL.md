@@ -117,17 +117,30 @@ Check each, and keep one line for every criterion that is not met:
   back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`, which
   runs that review.
 - **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
-  check on the head commit except the job `review`, runs and statuses.
+  check on the head commit except the job `review`, runs and statuses. Green
+  checks can be the draft's, so before you read the checks, ask once whether CI
+  started on the head commit since the pull request was marked ready:
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" since-ready <pr>
+  ```
+
+  Exit 0 is yes, or does not apply to this project. Exit 1 is no:
+  `- CI: no run on <sha> since the pull request was marked ready`, and below the
+  list, without a `- `, the line the script printed. The comment ends with the
+  way out: make the pull request a draft and ready again, or push; when CI starts
+  no run for it at all, the owner merges it by hand. Exit 3 is a failed read, as is any other status:
+  `- <the last line of its error output>`. After each of them, read the checks:
 
   ```sh
   gh pr checks <pr> --json name,bucket,state,link
   ```
 
   Read the JSON whatever the exit status; `no checks reported` means no
-  check. Do not wait: Review waited for CI. Green when no check but `review`
-  has bucket `fail`, `cancel` or `pending`; no check at all is green; a
-  failed or cancelled `review` job is never red CI. Per check that is not
-  green: `- CI: <check> <state>, <link>` (the link when it has one).
+  check. Do not wait and re-run nothing: Review did both. Green when no check
+  but `review` has bucket `fail`, `cancel` or `pending`; no check at all is
+  green; a failed or cancelled `review` job is never red CI. Per check that is
+  not green: `- CI: <check> <state>, <link>` (the link when it has one).
 - **Review threads**, at every tier:
 
   ```sh

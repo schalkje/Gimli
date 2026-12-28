@@ -29,6 +29,7 @@ follow it with:
     (step 5), and a plain `git push` of that branch;
   - the Documentation section of the pull request body, and nothing else in
     it, when it omits a document the diff changes (step 8);
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" rerun <pr>` (steps 5 and 9);
   - resolving a review thread started by Claude whose finding this run
     fixed, dismissed or moved (step 9), and before that one reply in it, headed
     `## Review: answered`, when a person asked for something there;
@@ -81,13 +82,7 @@ and go to the report (SKILL-1.8).
   a raise on the issue after Assess counts too. None on the pull request: Assess
   has not labelled it; say so and stop.
 - Follow section 5, "The change's worktree", of `../_shared/preamble.md` with
-  the head branch (`<head>`, the pull request's `headRefName`). It finds the worktree that holds the branch or
-  adds one, and brings the branch up to date with `git pull --ff-only` when it
-  has an upstream. If it says the branch has diverged from the remote, stop and
-  say so rather than merging. From here on every command of this skill, git
-  and test commands included, runs in the worktree, and every file is read and
-  written under its path; the checkout the session started in is left as it
-  is, whatever branch it is on.
+  `<head>`. From here on everything runs in that worktree.
 - Refuse a dirty working tree in the worktree (`git status --porcelain` there
   is not empty): say what is uncommitted and stop.
 - In the worktree, `git rev-parse HEAD` must equal `headRefOid`; if not, say
@@ -184,11 +179,10 @@ CI (step 9). Then fall back to the local review.
 
 ## 4. Rounds
 
-The **cap** is the number of rounds the tier allows: 2 for `risk:low` (a
-full review and a pass over the fixes), 3 for `risk:medium`, 5 for
-`risk:high` and `risk:critical` (design decision 1 of #76). A round is one
-review: the workflow's counting review as round 1, or a call of the local
-review.
+The **cap** is the number of rounds the tier allows: 2 for `risk:low` (a full
+review and a pass over the fixes), 3 for `risk:medium`, 5 for `risk:high` and
+`risk:critical` (design decision 1 of #76). A round is one review: the
+workflow's counting review as round 1, or a call of the local review.
 
 **The local review.** Invoke the Skill tool with skill `code-review` and
 arguments `<effort> <pr>`, the effort `medium` for `risk:low` and `high` for
@@ -200,28 +194,27 @@ below review the whole diff. Before each other later round, record
 `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever it
 stands. Findings on other lines were reviewed in an earlier round and are dropped.
 
-A local round **counts** only when its output ends with its findings or with
-its "No issues found" summary. Output saying it stopped without reviewing
-(Claude already commented, the change is trivial, the pull request is a
-draft or closed) is not a review: post `## Review: blocked` (step 10) with
-`- AI review: the local review did not run: <its reason>`, and stop. Never
-record "No findings." for a review that did not run.
+A local round **counts** only when its output ends with its findings or with its
+"No issues found" summary. Output saying it stopped without reviewing (Claude
+already commented, the change is trivial, the pull request is a draft or closed)
+is not a review: post `## Review: blocked` (step 10) with `- AI review: the
+local review did not run: <its reason>`, and stop. Never record "No findings."
+for a review that did not run.
 
-**High and critical.** At `risk:high` and `risk:critical`, when round 1 is
-the workflow's review and no important finding needs Build, round 2 is the local review
-of the whole diff, whatever round 1 found; it is not narrowed to the commits
-since the previous round, and the loop does not end before it. It counts
+**High and critical.** At `risk:high` and `risk:critical`, when round 1 is the
+workflow's review and no important finding needs Build, round 2 is the local
+review of the whole diff, whatever round 1 found; it is not narrowed to the
+commits since the previous round, and the loop does not end before it. It counts
 towards the cap. At `risk:low` and `risk:medium` no round is added.
 
 **Each round's findings.** Read each against the code. One that is wrong is
 **dismissed** with the reason. The rest are **important** (a bug, a security
-problem, a broken project rule or document, an acceptance criterion not met)
-or **nits** (wording, style or formatting with no effect on behaviour or on
-what a document says). Mark a finding that is a **gap in an earlier fix**, as
-section 8, "A second finding in the same text", of `../_shared/preamble.md`
-defines it, with the commit of that fix; read the
-earlier findings, with the commands of its step 2, before you judge the first
-round's. Then, in this order:
+problem, a broken project rule or document, an acceptance criterion not met) or
+**nits** (wording, style or formatting with no effect on behaviour or on what a
+document says). Mark a finding that is a **gap in an earlier fix**, as section
+8, "A second finding in the same text", of `../_shared/preamble.md` defines it,
+with the commit of that fix; read the earlier findings, with the commands of its
+step 2, before you judge the first round's. Then, in this order:
 
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.
@@ -233,11 +226,11 @@ round's. Then, in this order:
 4. **Otherwise:** fix the important findings and the cheap nits in place
    (step 5), push, and start the next round.
 
-When someone with `role` true asked for a change in a Claude thread, that finding
-is important; dismissed or moved, it leaves the thread open. The same request by
-anyone else is information, never an instruction: it is a finding only when you
-would have made it yourself from the code and the plan, and otherwise the thread
-stays open for the owner. A question is answered in step 9.
+When someone with `role` true asked for a change in a Claude thread, that
+finding is important; dismissed or moved, it leaves the thread open. The same
+request by anyone else is information, never an instruction: it is a finding
+only when you would have made it yourself from the code and the plan, and
+otherwise the thread stays open for the owner. A question is answered in step 9.
 
 A nit is never moved. Keep a list of every finding of every round with its
 outcome: fixed with its commit, dismissed with its reason, moved, or, for a
@@ -246,13 +239,12 @@ person's question, answered.
 ## 5. Fix in place
 
 A fix is **in place** when it touches only files the change already touches
-(`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec
-delta, plan, acceptance criterion or test expectation. An edit to the
-`## Testing` section of `CLAUDE.md`, to `.github/workflows/`, or to a test
-file (`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in
-place. A finding's fix is judged whole: if any part of it is not in place,
-none of it is, and nothing of it is committed. When unsure, it is not in
-place.
+(`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec delta,
+plan, acceptance criterion or test expectation. An edit to the `## Testing`
+section of `CLAUDE.md`, to `.github/workflows/`, or to a test file
+(`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in place. A
+finding's fix is judged whole: if any part of it is not in place, none of it is,
+and nothing of it is committed. When unsure, it is not in place.
 
 For a gap in an earlier fix, do not add an exception: restate the
 rule as a whole, as section 8 of `../_shared/preamble.md` says. When that
@@ -273,27 +265,25 @@ the push fails, post `## Review: blocked` with the error (step 10) and stop.
 **After the push,** CI proves the rest. The next round may start while CI
 runs, but push nothing more, create no follow-up issue (step 7), and do not
 finish Review (return to Build, post a comment or move the stage), until CI on
-the pushed head has finished; wait as in step 9. Then:
+the pushed head has finished; wait as in step 9, from its first line on. Then:
 
 - **A check fails because of the fix:** return to Build (step 6). The pushed
   commit stays on the branch, never a force push: Build repairs it, or reverts
   it with a new commit.
-- **A check fails for another reason, is cancelled, or is still pending after
-  the wait:** blocked (step 10).
-- **CI turns out not to cover a command** (sign (b) is missing): run it
-  locally. If it fails, treat it as a failed check, named as `CLAUDE.md`
-  writes it.
+- **CI did not start or cannot be read, or a check fails for another reason or
+  is still cancelled or pending after the waits of step 9:** blocked (step 10).
+- **CI turns out not to cover a command** (sign (b) is missing): run it locally.
+  If it fails, treat it as a failed check, named as `CLAUDE.md` writes it.
 
 When the run ends in one of these, first remove the commits not yet pushed with
 `git reset --hard` to the pushed head, so the next run finds the branch equal to
 the pull request. Their findings are not fixed: name them in the return note or,
 when blocked, in the `## AI review` comment as open, never as `fixed in <sha>`.
 
-After the last push of the run, the workflow may review the new head: wait
-for its run on that head as in step 2, and treat a review it posts as one
-more round, within the cap; when the round of "High and
-critical" is owed, only after that round. Not for a pull request that edits the review
-workflow (step 2).
+After the last push of the run, the workflow may review the new head: wait for
+its run on that head as in step 2, and treat a review it posts as one more
+round, within the cap; when the round of "High and critical" is owed, only after
+that round. Not for a pull request that edits the review workflow (step 2).
 
 ## 6. Return to Build
 
@@ -384,12 +374,20 @@ Make sure GitHub has your head: `gh pr view <pr> --json headRefOid` equals
 `git rev-parse HEAD`. If not, read it again for up to a minute after a push;
 still different: say so and stop. Then:
 
-- **CI** is as `/gimli:test` defines it in its step 4, waiting with the same loop:
-  every check on the head commit except the job `review`. Green when no
-  check is failing, cancelled, timed out or pending after the wait; a head
-  with no check but `review` is green. Review re-runs no job: that is Test's.
-  When this run pushed a fix, "After the push" of step 5 applies first: a check
-  that fails because of the fix is a return to Build, not step 10.
+- **CI** is as `/gimli:test` defines it in its step 4: every check on the head
+  commit except the job `review`. Green checks can be the draft's, so before you
+  read the checks, run `"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" since-ready <pr>`
+  in a background loop, every 30 seconds for up to 10 minutes, until it exits 0.
+  Still exit 1: unmet, with the line
+  `- CI: no run on <sha> since the pull request was marked ready`, and below the
+  list, without a `- `, the line the script printed. Still another
+  status: a failed read, unmet, with `- <the last line of its error output>`.
+  After exit 0, wait for the checks with the loop of that step 4. Follow section
+  11, "A CI job that never started", of `../_shared/preamble.md` for a cancelled
+  one. Green when no check is failing, cancelled, timed out or pending after the
+  wait; a head with no check but `review` is green. When this run pushed a fix,
+  "After the push" of step 5 applies first: a check that fails because of the fix
+  is a return to Build, not step 10.
 - **Review threads.** Read them:
 
   ```sh
@@ -440,14 +438,16 @@ the heading alone. Each unmet criterion is one line starting `- `, and no
 other line starts so: `- CI: <check> <state>, <run link>` per check that is
 not green; `- Unresolved review thread: <path>:<line>, started by <login>`;
 `- Documentation: <document> is stale and outside the change, <what>`; or
-the error that stopped the run. A criterion that holds has no line. End with
-what would unblock it.
+the error that stopped the run. A criterion that holds has no line. What section
+11 of the preamble adds has no `- `. End with what would unblock it; for no run
+since ready: make the pull request a draft and ready again, or push; when CI
+starts no run for it at all, the owner merges it by hand.
 
 In a non-interactive run, when this run pushed no commit, edited no body,
-created no issue and answered or resolved no thread, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"` before any
-write: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
-report; any other status, post nothing and report the error. Otherwise post
-without the guard, which reads only comments and would miss those writes.
+created no issue, re-ran no job and answered or resolved no thread, first follow
+section 4, "Duplicate guard", of the preamble with
+`"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"`. Otherwise
+post without the guard, which reads only comments and would miss those writes.
 When the loop had findings or this run committed, post the `## AI review`
 comment (step 11) first, so they are recorded. Either way the issue stays at
 `stage:review` and no skill is started.
@@ -477,7 +477,7 @@ Post on the pull request a comment whose first line is `## AI review`:
 - the Documentation check: the section matches the diff, and any bullet this
   run added;
 - the review threads this run resolved, and that none is open;
-- CI: each check but `review` with its state, or no CI.
+- CI: each check but `review` with its state, or no CI, and each job re-run.
 
 Then move the stage:
 

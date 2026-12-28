@@ -22,7 +22,8 @@
 # SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
 # of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
 # SKILL-14.5, SKILL-14.6 and SKILL-14.7, of #291: SKILL-3.15 and SKILL-3.16, of
-# #338: SKILL-2.4 and SKILL-2.5, and of #285: SKILL-8.16 and SKILL-14.8:
+# #338: SKILL-2.4 and SKILL-2.5, of #285: SKILL-8.16 and SKILL-14.8, and of #268:
+# SKILL-3.17, SKILL-7.15 and SKILL-8.17:
 # each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.
@@ -1377,8 +1378,6 @@ SKILL-8.12|merge/SKILL.md|never|git branch -D
 SKILL-8.12|merge/SKILL.md|never|worktree remove --force
 SKILL-8.13|merge/SKILL.md|says|Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
 SKILL-8.13|merge/SKILL.md|never|risk:medium and higher
-SKILL-3.13|test/SKILL.md|says|gh run rerun <run-id> --failed
-SKILL-3.13|test/SKILL.md|says|run_attempt
 SKILL-7.10|review/SKILL.md|says|.github/workflows/claude-code-review.yml
 SKILL-7.10|review/SKILL.md|says|without waiting
 SKILL-8.13|review/SKILL.md|never|risk:medium and higher
@@ -1512,6 +1511,29 @@ SKILL-14.8|build/SKILL.md|never|or, without that line, what does not read as the
 SKILL-14.8|build/SKILL.md|never|In doubt, ask the user, or name it in the report of a non-interactive run
 SKILL-14.8|review/SKILL.md|says|for an edited record with section 10, "An edited record", of ../_shared/preamble.md
 SKILL-14.8|_shared/preamble.md|says|in an edited record only the words section 10 calls a person's, and not only because of doubt
+SKILL-3.13|_shared/preamble.md|says|## 11. A CI job that never started
+SKILL-3.13|_shared/preamble.md|says|scripts/ci.sh" rerun <pr>
+SKILL-3.13|_shared/preamble.md|says|once per run on a head commit
+SKILL-3.13|_shared/preamble.md|says|also when it was cancelled again after a re-run
+SKILL-3.13|_shared/preamble.md|says|Exit 1: nothing was re-run
+SKILL-3.13|_shared/preamble.md|says|Any other status: a read or a re-run failed
+SKILL-3.13|test/SKILL.md|says|Follow section 11, "A CI job that never started", of ../_shared/preamble.md
+SKILL-3.13|test/SKILL.md|never|gh run rerun
+SKILL-3.13|test/SKILL.md|never|run_attempt
+SKILL-3.17|test/SKILL.md|says|A job that CI leaves out while the pull request is a draft is no check: do not wait for it
+SKILL-3.17|test/SKILL.md|never|since-ready
+SKILL-7.15|review/SKILL.md|says|scripts/ci.sh" since-ready <pr>
+SKILL-7.15|review/SKILL.md|says|before you read the checks
+SKILL-7.15|review/SKILL.md|says|- CI: no run on <sha> since the pull request was marked ready
+SKILL-7.15|review/SKILL.md|says|Follow section 11, "A CI job that never started", of ../_shared/preamble.md
+SKILL-7.15|review/SKILL.md|never|Review re-runs no job
+SKILL-7.15|review/SKILL.md|never|A check fails for another reason, is cancelled, or is still pending
+SKILL-8.17|merge/SKILL.md|says|scripts/ci.sh" since-ready <pr>
+SKILL-8.17|merge/SKILL.md|says|before you read the checks
+SKILL-8.17|merge/SKILL.md|says|- CI: no run on <sha> since the pull request was marked ready
+SKILL-8.17|merge/SKILL.md|says|below the list, without a - , the line the script printed
+SKILL-8.17|merge/SKILL.md|says|Exit 3 is a failed read
+SKILL-8.17|merge/SKILL.md|never|gh run rerun
 EOF
 }
 
@@ -1721,7 +1743,7 @@ rm "$T/s-nofile/test/SKILL.md"
 stops_case 1 "$T/s-nofile" "$T/s-nofile.out" || _o=1
 _n=$(grep -c '|test/SKILL.md|' "$T/stops.tbl")
 stops_counts $((ROWS - _n)) "$_n" || _o=1
-[ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 2 ] || _o=1
+[ "$(grep -c -F -x 'FAIL text SKILL-3.13: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 3 ] || _o=1
 [ "$(grep -c -F -x 'FAIL text SKILL-14.1: test/SKILL.md does not exist' "$T/s-nofile.out")" -eq 4 ] || _o=1
 verdict "text SKILL-3.13" "a missing file gives one line per row" "$_o"
 

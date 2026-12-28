@@ -284,6 +284,67 @@ takes a result only from exit status 0.
 | 2 | Usage error, among them a first line that no record can have; `gh` is not called |
 | 3 | A read failed or was incomplete, or `lib.sh` is not next to the script; nothing on standard output |
 
+## ci.sh
+
+Say whether CI ran since a pull request was marked ready, and re-run a CI job
+that never started. Test, Review and Merge use it
+([SKILL-3.13](../docs/specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started),
+[SKILL-7.15](../docs/specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts),
+[SKILL-8.17](../docs/specs/stage-skills/spec.md#scenario-skill-817-no-ci-run-since-the-pull-request-became-ready)).
+
+```sh
+scripts/ci.sh since-ready 6   # did CI start on the head commit since PR 6 was marked ready?
+scripts/ci.sh rerun 6         # re-run the cancelled jobs that never started
+```
+
+**`since-ready`** only reads, and prints one line. It says nothing about the
+results of the jobs: read the checks for that.
+
+- The time that counts is the last time the pull request was marked ready, or,
+  for one that was never a draft, when it was opened. A draft is a no.
+- A workflow **listens** when a line of it that is no comment names
+  `ready_for_review` and one names `pull_request`. The script does not look
+  at where in the file the words stand, so an unclear file counts as
+  listening: that can block a merge, not let one through.
+- The workflow files are read at the head commit and at the base branch,
+  because GitHub runs the two merged: a pull request that is behind its base
+  runs the base's version.
+- The AI review is not CI. `claude-code-review.yml` is left out by its file
+  name, also when it has no run.
+- For each listening workflow, the newest `pull_request` run on the head
+  commit must be from that time or later. A workflow without a run, such as
+  by a filter on `paths`, is left out as long as another one has a run.
+- Every run since that time must have a job, not only the newest: a push just
+  before the pull request was marked ready can start the draft's run last. One
+  without a job has not started, and the answer is no. That holds
+  for a cancelled run too, because it can be the one with macOS; re-running it
+  (`gh run rerun <id>`) gives it jobs.
+- With no listening workflow the answer is `not applicable`.
+
+Known limit: GitHub does not say whether a run was started for a draft. When a push
+just before the mark starts its run after it, and GitHub has not created the run of
+the mark yet, the answer is a yes for the draft's run.
+
+Known limit: when no listening workflow starts a run for a pull request, such
+as by a filter on `paths` or `branches`, the answer stays no, and Review and
+Merge block. No run is never a yes. The owner merges such a pull request by
+hand.
+
+**`rerun`** re-runs only when a check is cancelled, no check but `review` has
+failed or is pending, every cancelled check is an Actions job that ran no
+step, and no run of them was re-run before. So each run on a head commit is
+re-run at most once. It judges every run before it re-runs the first, and
+prints `re-run: run <id>, job <id>, <name>` per job.
+
+| Exit | Meaning |
+|---|---|
+| 0 | `since-ready`: `yes: ...` or `not applicable: ...`. `rerun`: re-run |
+| 1 | `since-ready`: `no: ...` with the reason. `rerun`: nothing re-run, with the reason |
+| 2 | Usage error |
+| 3 | A read or a re-run failed, or an answer was incomplete, or `lib.sh` is not next to the script; standard error says which. A `rerun` that had re-run something before that has printed its lines |
+
+A failed read is never a yes: a caller takes a yes only from exit status 0.
+
 ## route.sh
 
 Print the agent, model and effort for a task of a change folder, from its
@@ -451,6 +512,7 @@ sh scripts/tests/conflicts_test.sh
 sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
+sh scripts/tests/ci_test.sh
 sh scripts/tests/pr_section_test.sh
 sh scripts/tests/setup_test.sh
 sh scripts/tests/plugin_test.sh
@@ -476,6 +538,8 @@ with a `gh` stub.
 `comments_test.sh` checks `comments.sh` against SKILL-14 with a `gh` stub. Its
 cases for the `--jq` filters need `jq`: without it they are skipped, and they
 run in CI.
+`ci_test.sh` checks `ci.sh` with a `gh` stub. Its cases for the `--jq` filters
+need `jq` in the same way.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
 whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
@@ -500,7 +564,8 @@ shell's own `read` and matches with `case`, or asks one `awk` for everything,
 rather than start a pipe per question.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
-Windows.
+Windows; a draft pull request leaves macOS out, and marking it ready starts a
+run with all three.
 
 **Naming convention.** A test proves a scenario by printing
 `ok <ID>: <description>` for a passing check and `FAIL <ID>: ...` for a
@@ -647,7 +712,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the
