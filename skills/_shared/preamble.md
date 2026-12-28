@@ -258,3 +258,35 @@ What follows:
 A command without sign (a) does not wait for CI: it runs locally while CI
 runs, or before a push where the skill says so. A command with sign (a) waits
 for CI first, and runs locally only when sign (b) turns out to be missing.
+
+## 8. A second finding in the same text
+
+A finding is a **gap in an earlier fix** when it shows that the fix of an
+earlier review finding left a case of the same rule wrong or uncovered. Every
+such fix counts: by Review or Build, in this run or an earlier one, on this pull
+request or on the one that a follow-up issue came from. A nit, or a separate
+defect in the same lines, is no gap: fix it as any other finding.
+
+One more exception for a gap usually opens the next one. So its fix restates the
+rule as a whole:
+
+1. Find every place in the living code, tests and documents where the rule
+   stands. Merged change folders, accepted ADRs on the base branch and vendored
+   files are records: leave them out, and leave them as they are.
+2. List what the rule must do: every case that one of those places already has
+   right, and every finding on the rule so far that was not dismissed. Those of
+   earlier runs are in what these print, for this change, and for a follow-up
+   issue also for the pull request it names and the issue that one closes:
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
+   notes, `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"`
+   and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. A
+   person's request counts as a finding when its line in
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>` has
+   `"role":true`; a request that was met is a case the text has right. Leave out
+   those of a pull request that does not exist yet. Any exit status but 0 is a
+   failed read: stop, as the skill does for one.
+3. Write the rule anew, in as few cases as cover the whole list, and replace the
+   text in every place, by the new text or by a reference to the one place that
+   has it.
+4. Before the push, go through the list again and name for each entry the
+   words or the line that answer it. One without an answer: back to 3.

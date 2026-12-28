@@ -193,8 +193,9 @@ arguments `<effort> <pr>`, the effort `medium` for `risk:low` and `high` for
 findings come back to this run. Round 1 reviews the whole diff. Before each
 later round, record `<previous>`, the head at the end of the previous round,
 and say its scope (`<previous>..<head sha>`); afterwards keep only the
-findings on lines `git diff <previous>..HEAD` changed. Findings on other
-lines were reviewed in an earlier round and are dropped.
+findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier
+fix wherever it stands. Findings on other lines were reviewed in an earlier round
+and are dropped.
 
 A local round **counts** only when its output ends with its findings or with
 its "No issues found" summary. Output saying it stopped without reviewing
@@ -207,7 +208,11 @@ record "No findings." for a review that did not run.
 **dismissed** with the reason. The rest are **important** (a bug, a security
 problem, a broken project rule or document, an acceptance criterion not met)
 or **nits** (wording, style or formatting with no effect on behaviour or on
-what a document says). Then, in this order:
+what a document says). Mark a finding that is a **gap in an earlier fix**, as
+section 8, "A second finding in the same text", of `../_shared/preamble.md`
+defines it, with the commit of that fix; read the
+earlier findings, with the commands of its step 2, before you judge the first
+round's. Then, in this order:
 
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.
@@ -238,6 +243,10 @@ file (`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in
 place. A finding's fix is judged whole: if any part of it is not in place,
 none of it is, and nothing of it is committed. When unsure, it is not in
 place.
+
+For a gap in an earlier fix, do not add an exception: restate the
+rule as a whole, as section 8 of `../_shared/preamble.md` says. When that
+touches a file the change does not, the fix is not in place.
 
 Commit each fix with an imperative message, `Refs #<n>`, and the session's
 attribution lines.
@@ -297,18 +306,21 @@ earlier notes, and stop. The issue stays at `stage:review` for the owner.
 When a finding's fix is not in place, make no fix in this round, not even
 the in-place ones: Build makes them all, and the review runs again after it.
 Return with one note line per finding that needs Build, one line for the
-round's other findings, and one line per fix an earlier round of this run
-pushed. A check that fails because of a pushed fix (step 5) returns too, within
+round's other findings that Build must fix, one line per fix an earlier round of
+this run pushed, and one line per finding that this run dismissed, which is in
+no other line. A check that fails because of a pushed fix (step 5) returns too, within
 the same bound, with the line
 `Returned from Review: <check> fails after <sha>, <why>.`:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Review: <finding> needs Build, <why>.
 Also from the review: <finding, file:line>; <finding, file:line>.
-Fixed in Review: <finding> in <sha>."
+Fixed in Review: <finding> in <sha>.
+Dismissed in Review: <finding>: <reason>."
 ```
 
-`<finding>` names the file; `<why>` says in words why it is not in place,
+`<finding>` names the file and, for a gap in an earlier fix,
+`(gap in the fix <sha>)`; `<why>` says in words why it is not in place,
 for example that the fix changes a test's expectation, a workflow, a spec or
 an acceptance criterion, or touches a file the change does not. Leave out a
 line that would be empty. Post no `## AI review`.
@@ -323,7 +335,8 @@ At the cap, create exactly one issue for the important findings left, from
 `.github/ISSUE_TEMPLATE/work-item.yml` as `/gimli:refine` creates one: every
 template label as a `### <Label>` heading in template order, the pull
 request as `#<pr>`, and each important finding with its file and line under
-Requirements and Acceptance criteria. No nit goes in it.
+Requirements and Acceptance criteria; for a gap in an earlier fix, its mark and
+the earlier findings on that rule too. No nit goes in it.
 
 ```sh
 gh issue create --title "[Work item]: <what the findings are about>" --label stage:refine --body-file <path>
@@ -437,7 +450,10 @@ Post on the pull request a comment whose first line is `## AI review`:
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
   digits), `dismissed: <reason>`, `moved to #<m>` or, for a person's question,
-  `answered: <answer>`; or the single line
+  `answered: <answer>`. A gap in an earlier fix ends with
+  `(gap in the fix <sha>)`. The findings that a `Returned from Review:` note
+  since the last `## AI review` names are listed too, each once, with its gap
+  mark and what became of it since. Or, without any, the single line
   `No findings.` In a review with no findings no other line uses the words
   fixed, dismissed or moved;
 - the Documentation check: the section matches the diff, and any bullet this
