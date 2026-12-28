@@ -154,6 +154,9 @@ BODY
   sh "$SCRIPTS/risk.sh" "$_issue" "$TIER" "Fixture."
   sh "$SCRIPTS/risk.sh" "$_pr" "$TIER" "Fixture."
   printf '## AI review\n\nHead: %s. A fixture: this comment stands in for the review.\n\nNo findings.\n' "$_head" > "$T/review"
+  case $TIER in
+    high|critical) printf '\nRound 2: local review, whole diff.\n' >> "$T/review" ;;
+  esac
   gh pr comment "$_pr" --body-file "$T/review" > /dev/null
   sh "$SCRIPTS/stage.sh" "$_issue" merge "Fixture."
   echo "run: /gimli:merge $_issue"

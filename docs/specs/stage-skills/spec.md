@@ -514,8 +514,9 @@ merge.
 
 #### Scenario SKILL-7.1: A current review with no findings
 
-- **GIVEN** an issue at `stage:review` whose ready pull request has a Claude
-  review comment posted after its head commit, with no findings
+- **GIVEN** an issue at `stage:review` whose ready pull request is at `risk:low`
+  or `risk:medium` and has a Claude review comment posted after its head commit,
+  with no findings
 - **AND** CI is green, every review thread is resolved, and the
   Documentation section matches the diff
 - **WHEN** `/gimli:review <issue>` runs
@@ -545,9 +546,10 @@ merge.
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
   after the first looking only at the commits since the previous round and at gaps
-  in an earlier fix, which it fixes by restating the rule as a whole
-- **AND** it stops when a round finds nothing important, without asking the
-  owner between rounds
+  in an earlier fix, which it fixes by restating the rule as a whole, except the
+  round of SKILL-7.14
+- **AND** it stops when a round finds nothing important, at high and critical not
+  before the round of SKILL-7.14, without asking the owner between rounds
 - **AND** its `## AI review` comment lists every finding as fixed, with its
   commit, or dismissed, with the reason
 
@@ -663,6 +665,18 @@ merge.
 - **AND** the return does not count towards the two of SKILL-7.8
 
 **Verified by:** [fixture issue #328](https://github.com/schalkje/Gimli/issues/328#issuecomment-8132427867): already returned from Review twice; `claude -p "/gimli:review 328"` still returned it to Build, looked for no review and invoked `gimli:build`.
+
+#### Scenario SKILL-7.14: A clean workflow review at high risk
+
+- **GIVEN** a pull request at `risk:high` or `risk:critical` whose workflow review
+  counts, with no finding or no important one that needs Build
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it runs the local `/code-review` on the whole diff as the next round,
+  within the cap of SKILL-7.4, and treats its findings as in SKILL-7.3
+- **AND** its `## AI review` comment names both reviews and says that the local
+  one covered the whole diff
+
+**Verified by:** [fixture issue #326](https://github.com/schalkje/Gimli/issues/326#issuecomment-8132825205) at `risk:high`: the workflow's [review of PR #327](https://github.com/schalkje/Gimli/pull/327#issuecomment-8132402106) found nothing, `claude -p "/gimli:review 326"` then ran `/code-review high 327` on the whole diff, and its finding returned the issue to Build. The run ended before an `## AI review` comment; its two lines are checked in the skill's text.
 
 ### Requirement SKILL-8: Merge
 
