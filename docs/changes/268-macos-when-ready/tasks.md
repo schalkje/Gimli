@@ -96,7 +96,7 @@ request that is a draft, by an expression in `matrix.os`. The check names stay
 - **Complexity:** high
 - **Owns:** `skills/_shared/preamble.md`, `skills/test/SKILL.md`, `skills/review/SKILL.md`, `skills/merge/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-3.13, SKILL-3.17, SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Replace the re-run steps of Test step 4 by `ci.sh rerun`, and let Review step 9
 use it by the same words, from one place in the preamble. Review waits, in the

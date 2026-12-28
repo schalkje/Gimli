@@ -15,8 +15,8 @@ specific to one repository.
 
 Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
 applies when the skill cites it, with the branch it needs. Section 7, "Test
-commands and CI", also applies only when the skill cites it, as does section 9,
-"A pull request that conflicts".
+commands and CI", also applies only when the skill cites it, as do section 9,
+"A pull request that conflicts", and section 11, "A CI job that never started".
 
 ## 1. Arguments
 
@@ -350,3 +350,42 @@ change's worktree:
 The note starts with `Conflict:` because another change caused this: it is
 no attempt on a check and no return for a finding, so neither the bound of Test
 nor that of Review counts it.
+
+## 11. A CI job that never started
+
+A CI job that was cancelled before any step ran has tested nothing. It is re-run
+once per run on a head commit: the draft's run and the one that marking the pull
+request ready started are two runs. When a check but `review` is `cancel` after
+the skill's wait for CI, run this once, and re-run nothing in another way:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" rerun <pr>
+```
+
+The script judges every check, and re-runs only when each cancelled job never
+started and no other check failed or is pending.
+
+- **Exit 0:** it printed `re-run: run <id>, job <job id>, <name>` per job. The
+  old result can stay listed for a moment, so first wait, in the background, for
+  each run it names:
+
+  ```sh
+  start=$(date +%s)
+  while [ $(( $(date +%s) - start )) -lt 1800 ]; do
+    s=$(gh api "repos/{owner}/{repo}/actions/runs/<id>" --jq '"\(.run_attempt) \(.status)"' 2>/dev/null)
+    [ "$s" = "2 completed" ] && break
+    sleep 30
+  done
+  ```
+
+  Then wait for CI again and read the checks as the skill says. A check whose
+  `link` still ends in a `<job id>` it named is the old result: read the checks
+  again, for up to a minute.
+- **Exit 1:** nothing was re-run. The skill is blocked, and its comment gives the
+  line the script printed, which says why.
+- **Any other status:** a read or a re-run failed. The skill is blocked, and its
+  comment gives the last line of the error output.
+
+Whatever the exit status, the comment the skill then posts on the pull request
+names each job of a `re-run:` line, that it was cancelled before any step ran,
+and that it was re-run.
