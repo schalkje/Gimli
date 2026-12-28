@@ -1,0 +1,53 @@
+# Delta: stage-skills
+
+Part of the [change folder for #268](../../design.md). Changes the
+[stage skills spec](../../../../specs/stage-skills/spec.md). The format is in
+[`docs/changes/README.md`](../../../README.md#spec-deltas).
+
+## ADDED
+
+#### Scenario SKILL-3.17: Test passes on a draft without every system
+
+- **GIVEN** a project whose CI leaves a job out while the pull request is a draft
+- **WHEN** `/gimli:test <issue>` runs and every check on the head commit passes
+- **THEN** it does not wait for the job that is left out
+- **AND** it moves the issue to `stage:evidence`
+
+**Verified by:** not yet: this change's own Test stage.
+
+#### Scenario SKILL-7.15: Review waits for the run that marking ready starts
+
+- **GIVEN** a ready pull request in a project whose CI listens for
+  `ready_for_review`
+- **WHEN** `/gimli:review <issue>` checks CI
+- **THEN** it waits until CI has started on the head commit since the pull request
+  was marked ready, and then for that run's checks
+- **AND** it re-runs a job that never started, once per head commit, as in
+  SKILL-3.13
+
+**Verified by:** not yet: this change's own Review stage.
+
+#### Scenario SKILL-8.17: No CI run since the pull request became ready
+
+- **GIVEN** a pull request whose checks are green, in a project whose CI listens
+  for `ready_for_review`, and no CI run started on its head commit since it was
+  last marked ready
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it posts `## Merge: blocked` naming that, and merges nothing
+- **AND** it does the same when it cannot read whether such a run exists
+- **AND** in a project whose CI does not listen for `ready_for_review` nothing
+  changes
+
+**Verified by:** not yet: a fixture run in the Test stage of #268.
+
+## MODIFIED
+
+None.
+
+## REMOVED
+
+None.
+
+## Retired by this change
+
+None.
