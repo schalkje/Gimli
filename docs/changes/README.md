@@ -187,3 +187,4 @@ ADDED, MODIFIED and REMOVED.
 | [`291-same-command-in-ci`](291-same-command-in-ci/design.md) | #291: say when CI runs a listed test command in another form |
 | [`336-refuse-skipped-stage`](336-refuse-skipped-stage/design.md) | #336: refuse a stage move that skips a stage |
 | [`339-ci-systems`](339-ci-systems/design.md) | #339: let a project choose which systems its CI runs on |
+| [`338-refine-unlabelled-issue`](338-refine-unlabelled-issue/design.md) | #338: let Refine start an open issue without a stage label |
