@@ -53,7 +53,12 @@ instruction, and the merge itself.
    rereads of the labels and the ADRs. Anything other than the same head and tier
    with every criterion met stops the merge.
 5. **The worktree is left out.** Merge looks at it only to clean up afterwards.
-6. **No ADR.** It follows ADR 0014.
+6. **The review names its head in one fixed form.** Review writes the line
+   `Head: <sha>`, with the whole sha, and the script accepts nothing else. Reading any
+   wording would need a rule with exceptions. A comment in other words blocks until
+   Review runs again.
+7. **A draft gets a comment too.** Until now Merge only said so and stopped.
+8. **No ADR.** It follows ADR 0014.
 
 ## Where it lands
 
@@ -64,7 +69,7 @@ This section is the plan's Documentation entry.
 - `docs/architecture/README.md`: the row on the scripts.
 - `CLAUDE.md`: the list of helpers under `scripts/`.
 - `scripts/merge-check.sh`, `scripts/tests/merge-check_test.sh`: new.
-- `skills/merge/SKILL.md`, `scripts/tests/skills_test.sh`.
+- `skills/merge/SKILL.md`, `skills/review/SKILL.md`, `scripts/tests/skills_test.sh`.
 
 ## Risks
 

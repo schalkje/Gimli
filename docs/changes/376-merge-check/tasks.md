@@ -74,7 +74,7 @@ Every case of `test-design.md` with a `gh` stub, as `ci_test.sh` does.
 - **Depends on:** T1
 - **Kind:** implement
 - **Complexity:** high
-- **Owns:** `skills/merge/SKILL.md`, `scripts/tests/skills_test.sh`
+- **Owns:** `skills/merge/SKILL.md`, `skills/review/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-8.18, SKILL-8.19
 - **Status:** todo
 
