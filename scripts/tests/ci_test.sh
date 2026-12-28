@@ -5,8 +5,8 @@
 #   sh scripts/tests/ci_test.sh
 #
 # Covers the script cases of SKILL-3.13, SKILL-7.15 and SKILL-8.17; they are in
-# docs/changes/268-macos-when-ready/test-design.md. SKILL-3.17 has no script
-# case: its rows are in skills_test.sh. The script runs against a stub named gh
+# docs/changes/268-macos-when-ready/test-design.md. SKILL-3.17 has two
+# cases on the text of ci.yml; its other rows are in skills_test.sh. The script runs against a stub named gh
 # in a temporary directory, so no network and no real gh is used. The stub
 # prints recorded rows; where jq is installed, the filter cases make it run the
 # script's own filters on the JSON below instead. The cases do not prove a
@@ -820,6 +820,22 @@ filters() {
   rows $K "filter: jobs without steps or conclusion" jobs_201
   expect $K "filter: those rows are read" 0 "$LINE12" ""
 }
+
+# Gimli's own ci.yml: the draft's run has two systems and a group of its own, so it
+# never cancels the run that has macOS.
+K=SKILL-3.17
+YML=$HERE/../../.github/workflows/ci.yml
+in_yml() { # <case> <fixed text>
+  if grep -q -F -- "$2" "$YML"; then
+    PASS=$((PASS + 1)); echo "ok text $K: $1"
+  else
+    FAIL=$((FAIL + 1)); echo "FAIL text $K: $1"
+  fi
+}
+in_yml "ci.yml: a draft runs Linux and Windows only" \
+  "github.event.pull_request.draft && '[\"ubuntu-latest\", \"windows-latest\"]' ||"
+in_yml "ci.yml: a draft's run cannot cancel a full one" \
+  "group: ci-\${{ github.ref }}-\${{ github.event.pull_request.draft && 'draft' || 'full' }}"
 
 if command -v jq > /dev/null 2>&1; then
   filters

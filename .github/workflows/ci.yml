@@ -35,8 +35,10 @@ on:
 permissions:
   contents: read
 
+# A draft's runs have their own group. A push just before a pull request is marked
+# ready can start its run last; it must not cancel the run that has macOS.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.draft && 'draft' || 'full' }}
   cancel-in-progress: true
 
 jobs:

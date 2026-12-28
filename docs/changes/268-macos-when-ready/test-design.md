@@ -122,8 +122,9 @@ first, then those only the base has. The first "no" below that holds is printed:
   1). One head can have the draft's run and the one that marking ready started.
   The second has jobs the first never had, so a re-run in Test does not use up the
   one in Review. Each run gets one.
-- A re-run of the draft's run would cancel a running one in the same concurrency
-  group. A pending check prevents that: then nothing is re-run.
+- A draft's runs have a concurrency group of their own in `ci.yml`, so neither a late
+  run of a draft nor its re-run cancels the run that has macOS. Two cases of
+  `ci_test.sh` check the text of `ci.yml`.
 
 ### The script test (T4)
 
