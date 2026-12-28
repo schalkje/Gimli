@@ -1818,5 +1818,24 @@ stops_counts 7 1 || _o=1
 has_lines "$T/s-own-nofile.out" 'FAIL text SKILL-14.1: test/SKILL.md does not exist' || _o=1
 verdict "text SKILL-14.1" "a missing skill file is rejected, the others pass" "$_o"
 
+# --- docs/changes/README.md names no change folder (#374) ---
+
+# folder_lines <file>: the lines that link to or name a change folder, such as
+# 12-some-change/. Every change with a folder would add one at the same place,
+# and two changes made side by side would conflict there.
+folder_lines() { grep -nE '(^|[^A-Za-z0-9-])[0-9]+-[a-z0-9-]+/' "$1"; }
+
+_o=0
+[ -r "$ROOT/docs/changes/README.md" ] || _o=1
+folder_lines "$ROOT/docs/changes/README.md" && _o=1
+verdict "text index" "docs/changes/README.md has no line per change folder" "$_o"
+
+_o=0
+printf '%s\n' '| [`12-some-change`](12-some-change/design.md) | #12: some change |' > "$T/index.md"
+folder_lines "$T/index.md" > /dev/null || _o=1
+printf '%s\n' '`docs/changes/<issue>-<slug>/`' '[ADR](../adr/0003-change-folders.md)' > "$T/index.md"
+folder_lines "$T/index.md" && _o=1
+verdict "text index" "a row of an index is found, the format of a name is not" "$_o"
+
 echo "skills_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
