@@ -188,8 +188,8 @@ exit status but 0: go to step 6 with what it printed.
   `Setup-change exception:` line; and the `trace.sh` lines the
   comment carries, verbatim, in a fenced block.
 - **Known limitations:** deferred steps from the deviation comments,
-  scenarios the trace lines show as `not-yet`, checks left undone; else
-  `None`.
+  scenarios the trace lines show as `not-yet`, each `Never ran:` line of the
+  `## Test` comment, checks left undone; else `None`.
 - **Deviations from plan:** a digest of every `## Build: deviation` comment,
   one bullet per item with a link to its comment; `None` when there are none.
 

@@ -74,7 +74,7 @@ Every case of `test-design.md`.
 - **Complexity:** high
 - **Owns:** `skills/_shared/preamble.md`, `skills/test/SKILL.md`, `skills/evidence/SKILL.md`, `skills/assess/SKILL.md`, `skills/review/SKILL.md`, `skills/merge/SKILL.md`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-3.13, SKILL-3.18, SKILL-7.16, SKILL-8.20, SKILL-8.21
-- **Status:** todo
+- **Status:** done
 
 Section 11 of the preamble gets the rule; the skills point to it. `skills/review/SKILL.md`
 stays under 500 lines. The report of `skills/assess/SKILL.md` says "if every check
