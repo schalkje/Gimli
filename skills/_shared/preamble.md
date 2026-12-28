@@ -356,7 +356,8 @@ nor that of Review counts it.
 A CI job that was cancelled before any step ran has tested nothing. It is re-run
 once per run on a head commit: the draft's run and the one that marking the pull
 request ready started are two runs. When a check but `review` is `cancel` after
-the skill's wait for CI, run this once, and re-run nothing in another way:
+the skill's wait for CI, also when it was cancelled again after a re-run, run
+this, and re-run nothing in another way:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" rerun <pr>

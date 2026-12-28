@@ -124,7 +124,7 @@ What "Where it lands" says for each.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec, the design and ADR 0014: that no answer of
 `ci.sh` lets a head commit without a run since ready through, and that Test, Review

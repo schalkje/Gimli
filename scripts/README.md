@@ -317,9 +317,10 @@ results of the jobs: read the checks for that.
 - A run without a job has not started, and does not count.
 - With no listening workflow the answer is `not applicable`.
 
-Known limit: when the only listening workflow has a `paths` filter and starts
-no run for a pull request, the answer stays no and Merge blocks. No run is
-never a yes. The owner merges such a pull request by hand.
+Known limit: when no listening workflow starts a run for a pull request, such
+as by a filter on `paths` or `branches`, the answer stays no, and Review and
+Merge block. No run is never a yes. The owner merges such a pull request by
+hand.
 
 **`rerun`** re-runs only when a check is cancelled, no check but `review` has
 failed or is pending, every cancelled check is an Actions job that ran no

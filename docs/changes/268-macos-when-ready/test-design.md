@@ -163,6 +163,7 @@ script and the preamble have them now.
 SKILL-3.13|_shared/preamble.md|says|## 11. A CI job that never started
 SKILL-3.13|_shared/preamble.md|says|scripts/ci.sh" rerun <pr>
 SKILL-3.13|_shared/preamble.md|says|once per run on a head commit
+SKILL-3.13|_shared/preamble.md|says|also when it was cancelled again after a re-run
 SKILL-3.13|_shared/preamble.md|says|Exit 1: nothing was re-run
 SKILL-3.13|_shared/preamble.md|says|Any other status: a read or a re-run failed
 SKILL-3.13|test/SKILL.md|says|Follow section 11, "A CI job that never started", of ../_shared/preamble.md
@@ -179,6 +180,7 @@ SKILL-7.15|review/SKILL.md|never|A check fails for another reason, is cancelled,
 SKILL-8.17|merge/SKILL.md|says|scripts/ci.sh" since-ready <pr>
 SKILL-8.17|merge/SKILL.md|says|before you read the checks
 SKILL-8.17|merge/SKILL.md|says|- CI: no run on <sha> since the pull request was marked ready
+SKILL-8.17|merge/SKILL.md|says|below the list, without a - , the line the script printed
 SKILL-8.17|merge/SKILL.md|says|Exit 3 is a failed read
 SKILL-8.17|merge/SKILL.md|never|gh run rerun
 ```

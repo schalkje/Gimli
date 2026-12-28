@@ -63,9 +63,9 @@ This section is the plan's Documentation entry.
 
 ## Risks
 
-- **A project whose only listening CI workflow has a `paths` filter.** When it
-  starts no run for a pull request, the answer stays "no" and Merge blocks: no run
-  is never read as a yes. The owner merges it by hand.
+- **No listening workflow starts a run,** such as by a filter on `paths` or
+  `branches`. The answer stays "no", and Review and Merge block: no run is never
+  read as a yes. The owner merges such a pull request by hand.
 - **A change merges without macOS.** Merge asks `since-ready`, a green check list
   alone is not enough, and a failed read blocks. The script's test has a case for
   each answer.

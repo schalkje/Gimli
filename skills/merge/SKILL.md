@@ -126,9 +126,10 @@ Check each, and keep one line for every criterion that is not met:
   ```
 
   Exit 0 is yes, or does not apply to this project. Exit 1 is no:
-  `- CI: no run on <sha> since the pull request was marked ready`, and the
-  comment ends with the way out: make the pull request a draft and ready again,
-  or push. Exit 3 is a failed read, as is any other status:
+  `- CI: no run on <sha> since the pull request was marked ready`, and below the
+  list, without a `- `, the line the script printed. The comment ends with the
+  way out: make the pull request a draft and ready again, or push; when CI starts
+  no run for it at all, the owner merges it by hand. Exit 3 is a failed read, as is any other status:
   `- <the last line of its error output>`. After each of them, read the checks:
 
   ```sh
