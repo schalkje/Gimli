@@ -1451,6 +1451,12 @@ long-runs|build/delegating.md|says|Give those tasks one lock
 long-runs|build/delegating.md|says|until mkdir "<lock>" 2>/dev/null; do sleep 5; done; trap 'rm -r "<lock>"' EXIT; echo T<n> > "<lock>/task"; <command>
 long-runs|build/delegating.md|says|its command was cut off: check the processes (step 6), then remove the lock
 long-runs|build/delegating.md|says|A notice without the report the agent's file asks for is not its report: the task still runs
+bypass|plan/SKILL.md|says|when the change adds or changes a check that must block something
+bypass|plan/SKILL.md|says|the ways to make it pass without checking: settings, environment variables, config files, missing data and unusual input
+bypass|plan/SKILL.md|says|each with a named test or Accepted limit: <why>
+bypass|plan/SKILL.md|says|Without such a check, leave the table out and say nothing about it
+bypass|build/SKILL.md|says|the tables under the plan's Tests heading name
+bypass|build/SKILL.md|never|plan's Tests table names
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"

@@ -193,7 +193,7 @@ PID or process tree, never by name. See the
 section "Processes" of `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 
 Add or update the tests or checks the
-plan's Tests table names. Do not invent a test runner the repository lacks;
+tables under the plan's Tests heading name. Do not invent a test runner the repository lacks;
 if the proof for a criterion is a manual check or a transcript, say so and
 leave it for the Test stage.
 
