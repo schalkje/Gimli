@@ -987,8 +987,8 @@ checks nr_checks
 } > "$D/ci-checks_7"
 echo 2 > "$D/run_201"
 {
-  printf 'job\t%s\tsuccess\t5\t%s\n' 1 "$L" 11 "$L"
-  printf 'job\t%s\tcancelled\t0\t%s\n' 2 "$M" 12 "$M"
+  printf 'job\t%s\tsuccess\t5\t%s\t%s\t10:01\n' 1 "$L" 1 11 "$L" 2
+  printf 'job\t%s\tcancelled\t0\t%s\t%s\t%s\n' 2 "$M" 1 10:01 12 "$M" 2 10:20
   printf 'page\t4\n'
 } > "$D/jobs_201"
 w_ci="met: CI$NL  $NEVER"

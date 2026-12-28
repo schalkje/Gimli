@@ -262,7 +262,14 @@ one_run() { { r "$1" "$CI" "$2"; page 1; } > "$D/runs_$H"; } # <id> <mm:ss>
 c() { # <bucket> <run>/<job> <name>
   printf 'check\t%s\thttps://github.com/o/r/actions/runs/%s/job/%s\t%s\n' "$1" "${2%/*}" "${2#*/}" "$3"
 }
-j() { printf 'job\t%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "${4-job}"; } # <id> <conclusion> <steps> [name]
+# j <id> <conclusion> <steps> [name [attempt start]]: an ID below 10 is of the first
+# attempt, any other of the second and started later.
+j() {
+  if [ $# -ge 6 ]; then set -- "$1" "$2" "$3" "$4" "$5" "$6"
+  elif [ "$1" -lt 10 ]; then set -- "$1" "$2" "$3" "${4-job}" 1 "${P}01:00Z"
+  else set -- "$1" "$2" "$3" "${4-job}" 2 "${P}20:00Z"; fi
+  printf 'job\t%s\t%s\t%s\t%s\t%s\t%s\n' "$@"
+}
 
 W='trace (windows-latest)'
 M='trace (macos-latest)'
@@ -503,7 +510,7 @@ three_never() {
     page 6
   } > "$D/jobs_201"
   echo 3 > "$D/run_202"
-  { j 19 cancelled 0 lint; j 20 cancelled 0 lint; j 21 cancelled 0 lint; page 3; } > "$D/jobs_202"
+  { j 19 cancelled 0 lint 1 "${P}01:00Z"; j 20 cancelled 0 lint; j 21 cancelled 0 lint; page 3; } > "$D/jobs_202"
 }
 
 as_a() { # <case>
@@ -608,6 +615,22 @@ base_never
 echo 3 > "$D/run_201"
 { j 1 success 5 "$L"; j 2 failure 5 "$W"; j 3 cancelled 0 "$W"; j 11 success 5 "$L"; j 12 cancelled 0 "$W"; page 5; } > "$D/jobs_201"
 never_no "n: the job failed in the first of three attempts" "$EACH" "$READS201"
+
+# Only another job was re-run: GitHub copies this one, with a new ID and its old start.
+copied() { # <case> <start of job 12>
+  base_never
+  { j 1 failure 5 "$L"; j 2 cancelled 0 "$W"; j 11 success 5 "$L"; j 12 cancelled 0 "$W" 2 "$2"; page 4; } > "$D/jobs_201"
+  never_no "$1" "no: $W was not re-run in run 201" "$READS201"
+}
+copied "r: the job is a copy, only another was re-run" "${P}01:00Z"
+copied "r: a job without a start" ""
+base_never
+{
+  j 1 failure 5 "$L"; j 2 cancelled 0 "$W"; j 3 cancelled 0 "$W" 1 "${P}02:00Z"
+  j 11 success 5 "$L"; j 12 cancelled 0 "$W" 2 "${P}02:00Z"; j 13 cancelled 0 "$W" 2 "${P}01:00Z"
+  page 6
+} > "$D/jobs_201"
+never_no "r: two copied jobs of one name with other starts" "no: $W was not re-run in run 201" "$READS201"
 
 never_unread() { # <case> <what> <call...>
   _case=$1
@@ -995,8 +1018,8 @@ filters() {
   reset
   printf '[{"name":"%s","bucket":"cancel","link":"https://github.com/o/r/actions/runs/201/job/12"},{"name":"ext","bucket":"pass","link":""}]\n' \
     "$W" > "$D/checks_7.json"
-  printf '{"total_count":3,"jobs":[{"id":11,"conclusion":"success","steps":[],"name":"%s"},{"id":12,"conclusion":"cancelled","steps":null,"name":"%s"},{"id":13,"conclusion":null,"steps":[{}],"name":"%s"}]}\n' \
-    "$L" "$W" "$M" > "$D/jobs_201.json"
+  printf '{"total_count":3,"jobs":[{"id":11,"conclusion":"success","steps":[],"name":"%s","run_attempt":2,"started_at":"%s"},{"id":12,"conclusion":"cancelled","steps":null,"name":"%s","run_attempt":2,"started_at":"%s"},{"id":13,"conclusion":null,"steps":[{}],"name":"%s","run_attempt":2,"started_at":"%s"}]}\n' \
+    "$L" "${P}20:00Z" "$W" "${P}20:00Z" "$M" "${P}20:00Z" > "$D/jobs_201.json"
   run rerun 7
   { c cancel 201/12 "$W"; printf 'check\tpass\t\text\nend\n'; } > "$T/want"
   rows $K "filter: checks, one with an empty link" checks_7
