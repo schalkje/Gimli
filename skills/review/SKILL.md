@@ -313,15 +313,17 @@ earlier notes, and stop. The issue stays at `stage:review` for the owner.
 When a finding's fix is not in place, make no fix in this round, not even
 the in-place ones: Build makes them all, and the review runs again after it.
 Return with one note line per finding that needs Build, one line for the
-round's other findings, and one line per fix an earlier round of this run
-pushed. A check that fails because of a pushed fix (step 5) returns too, within
+round's other findings that Build must fix, one line per fix an earlier round of
+this run pushed, and one line per finding that this run dismissed, which is in
+no other line. A check that fails because of a pushed fix (step 5) returns too, within
 the same bound, with the line
 `Returned from Review: <check> fails after <sha>, <why>.`:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Review: <finding> needs Build, <why>.
 Also from the review: <finding, file:line>; <finding, file:line>.
-Fixed in Review: <finding> in <sha>."
+Fixed in Review: <finding> in <sha>.
+Dismissed in Review: <finding>: <reason>."
 ```
 
 `<finding>` names the file and, for a gap in an earlier fix,
