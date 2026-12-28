@@ -133,9 +133,30 @@ For each task it names:
    together: start them all in one message in the background
    (`run_in_background`), and handle each report as its completion arrives,
    one at a time, with steps 5 to 9. Never wait with a foreground `sleep`.
+   An agent that waits for its own background command can stop meanwhile, and
+   you get a notice of it. A notice without the report the agent's file asks for
+   is not its report: the task still runs, so do nothing with it and wait for the
+   next notice.
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
+
+   **Something only one may use at a time.** Tasks that run together may need the
+   same single thing, such as an end-to-end suite with a fixed port or one
+   database; the project's `CLAUDE.md`, the tasks or the suite's configuration
+   show it. Give those tasks one lock: a path in your scratchpad that does not
+   exist yet, in a folder that does. Tell each agent to run every command that
+   uses that thing in the background, in this form, and nothing else inside the
+   lock:
+
+   ```sh
+   until mkdir "<lock>" 2>/dev/null; do sleep 5; done; trap 'rm -r "<lock>"' EXIT; echo T<n> > "<lock>/task"; <command>
+   ```
+
+   The first to take the lock goes first; the others wait inside their own
+   background command and can go on with other work. When you handle a task's
+   report and `<lock>/task` still names that task, its command was cut off: check
+   the processes (step 6), then remove the lock.
 5. Fetch and read the refs of step 4 again, and run
    `git -C <path> symbolic-ref -q HEAD` in each stream worktree of the
    record. Compare them with the record; do not record what you read. If
