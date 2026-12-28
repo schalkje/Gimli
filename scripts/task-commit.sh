@@ -134,11 +134,16 @@ unstaged() {
   { git diff --name-only --no-renames -z; git ls-files -o --exclude-standard -z; } | tr '\000' '\n'
 }
 
+# beyond <list> <known>: the lines of the list that the other one has not.
+beyond() {
+  awk -v known="$2" '
+    BEGIN { while ((getline p < known) > 0) K[p] = 1 }
+    !($0 in K) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$1"
+}
+
 # only_wanted <list> <what it holds>: refuse a path that is not the task's.
 only_wanted() {
-  _other=$(awk -v want="$T/want" '
-    BEGIN { while ((getline p < want) > 0) W[p] = 1 }
-    !($0 in W) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$1")
+  _other=$(beyond "$1" "$T/want")
   [ -z "$_other" ] || refuse "$2, but not a path of the task: $_other"
 }
 
@@ -218,36 +223,34 @@ for _p in "$@"; do
   [ "$_p" != "$TASKS" ] || { say "$TASKS is no path of the task; the script adds it"; exit 2; }
   case $_p in
     *"$NL"*) say "a path has a line break in its name"; exit 2 ;;
+    /*|[A-Za-z]:[/\\]*) say "a path is relative to the worktree, got '$_p'"; exit 2 ;;
   esac
   printf '%s\n' "$_p" >> "$T/want"
 done
 staged > "$T/staged"
 only_wanted "$T/staged" staged
-# below_link <path>: true when a folder of the path is a link now, so that git
-# has no such file any more.
-below_link() {
-  _d=$(dirname -- "$1")
-  while [ "$_d" != . ] && [ "$_d" != / ]; do
-    [ ! -L "$_d" ] || return 0
-    _d=$(dirname -- "$_d")
-  done
-  return 1
+unstaged > "$T/unstaged"
+cat "$T/staged" "$T/unstaged" > "$T/changed"
+unchanged() {
+  _other=$(beyond "$T/want" "$1")
+  [ -z "$_other" ] || refuse "nothing changed at $_other, or it is no single file"
 }
-for _p in "$@"; do
-  if below_link "$_p"; then
-    attempt git --literal-pathspecs rm -q --cached --ignore-unmatch -- "$_p" || failed "cannot stage $_p"
-    continue
-  fi
-  # A deletion that is staged already is in neither the tree nor the index.
-  # A link counts also when its target is not there.
-  if [ -e "$_p" ] || [ -L "$_p" ] || [ -n "$(git --literal-pathspecs ls-files -- "$_p")" ]; then
-    attempt git --literal-pathspecs add -A -- "$_p" || failed "cannot stage $_p"
-  fi
-done
+unchanged "$T/changed"
+only_wanted "$T/unstaged" changed
+# One call for all paths: a call per path takes minutes with many of them.
+# Deletions go first and do not look at the file, as its folder can be a link
+# by now, or its name a folder.
+git diff --name-only --no-renames --diff-filter=D -z > "$T/deleted"
+tr '\000' '\n' < "$T/deleted" > "$T/deleted.lines"
+awk -v gone="$T/deleted.lines" '
+  BEGIN { while ((getline p < gone) > 0) G[p] = 1 }
+  !($0 in G)' "$T/unstaged" | tr '\n' '\000' > "$T/present"
+stage_deleted() { git update-index -z --force-remove --stdin < "$T/deleted"; }
+stage_present() { git --literal-pathspecs add --pathspec-from-file=- --pathspec-file-nul < "$T/present"; }
+[ ! -s "$T/deleted" ] || attempt stage_deleted || failed "cannot stage the deleted files"
+[ ! -s "$T/present" ] || attempt stage_present || failed "cannot stage the changed files"
 staged > "$T/staged"
-while IFS= read -r _p; do
-  grep -qxF -- "$_p" "$T/staged" || refuse "nothing changed at $_p, or it is no single file"
-done < "$T/want"
+unchanged "$T/staged"
 only_wanted "$T/staged" staged
 unstaged > "$T/unstaged"
 only_wanted "$T/unstaged" changed
@@ -297,12 +300,13 @@ _rc=0
 git commit -q -F "$T/message" >&2 2> "$T/err" || _rc=$?
 cat "$T/err" >&2
 
-# The new commit: the first one after the recorded head with the lines of this
-# message, as git fails also after it made one, for example when it cannot write
+# The new commit: the first one after the recorded head that changes tasks.md
+# and has the subject and the lines of this message, as git fails also after it made one, for example when it cannot write
 # the index or is stopped in a later hook. A hook may rewrite the message; then
 # git's success says that the tip is it.
-grep -E '^(Routed: |Refs #)' "$T/message" > "$T/lines"
-git rev-list --reverse "$HEAD..HEAD" > "$T/new"
+git stripspace < "$T/message" > "$T/clean"
+{ sed -n 1p "$T/clean"; grep -E '^(Routed: |Refs #)' "$T/clean"; } > "$T/lines"
+git rev-list --reverse "$HEAD..HEAD" -- "$TASKS" > "$T/new"
 NEW=''
 while read -r _c; do
   git log -1 --format=%B "$_c" > "$T/theirs"
@@ -326,12 +330,6 @@ _c=$(git rev-parse -q --verify "$NEW^") || _c=none
 [ "$_c" = "$HEAD" ] || made "its parent is $_c, not $HEAD: $BRANCH moved before it"
 [ "$_tip" = "$NEW" ] || made "$BRANCH moved on to $_tip after it"
 git diff --name-only --no-renames -z "$HEAD" "$NEW" | tr '\000' '\n' > "$T/holds"
-# beyond <list> <known>: the lines of the list that the other one has not.
-beyond() {
-  awk -v known="$2" '
-    BEGIN { while ((getline p < known) > 0) K[p] = 1 }
-    !($0 in K) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$1"
-}
 _other=$(beyond "$T/staged" "$T/holds")
 [ -z "$_other" ] || made "without $_other, which a hook or another process took out"
 _other=$(beyond "$T/holds" "$T/want")

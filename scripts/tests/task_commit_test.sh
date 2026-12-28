@@ -192,6 +192,39 @@ case_nothing() {
   done_t1 a.txt "docs/new file.md" old.txt
   refused "a path the task did not change" 1 'nothing changed at old.txt'
 }
+case_absolute() {
+  done_t1 "$(git rev-parse --show-toplevel)/a.txt" "docs/new file.md"
+  refused "an absolute path" 2 'relative to the worktree'
+  done_t1 C:/x/a.txt "docs/new file.md"
+  refused "an absolute path with a drive" 2 'relative to the worktree'
+}
+case_many() {
+  # One git call for all: this ends in seconds, also where a process is slow.
+  mkdir -p many/deep/er
+  _i=0
+  set -- a.txt "docs/new file.md" old.txt
+  while [ "$_i" -lt 150 ]; do
+    echo "$_i" > "many/deep/er/$_i.txt"
+    set -- "$@" "many/deep/er/$_i.txt"
+    _i=$((_i + 1))
+  done
+  rm old.txt
+  # git add for one path makes one trace line, so the calls can be counted.
+  GIT_TRACE=$T/trace; export GIT_TRACE
+  done_t1 "$@"
+  unset GIT_TRACE
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && [ "$(grep -c 'built-in: git' "$T/trace")" -lt 60 ]
+  report "150 files, with a number of git calls that does not grow with them" $?
+}
+case_foreign() {
+  # A deferral has no Routed line; another commit for the issue moves the branch.
+  git checkout -q -- a.txt; rm "docs/new file.md"
+  hook pre-commit '[ -z "${INNER:-}" ] || exit 0; c=$(printf "other\n\nRefs #7\n" | git commit-tree -p HEAD "HEAD^{tree}"); git update-ref refs/heads/feature/x "$c"'
+  run --task T1 --status deferred --subject "Defer one"
+  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'nothing committed, but' "$T/err" &&
+    cmp -s "$T/record" "$T/record.was" && [ -z "$(git status --porcelain)" ]
+  report "someone else's commit for the issue is not taken for a deferral" $?
+}
 case_folder() {
   done_t1 a.txt docs
   refused "a folder instead of its files" 1 'is no single file'
@@ -453,7 +486,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (
