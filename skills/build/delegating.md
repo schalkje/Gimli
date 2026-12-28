@@ -100,7 +100,7 @@ For each task it names:
    at the same time in other worktrees.
 4. The first time you reach this step, run `git fetch origin` and record,
    in the change's worktree, its branch
-   (`git symbolic-ref --short HEAD`) and `HEAD` (`git rev-parse HEAD`), the
+   (`git symbolic-ref HEAD`, without `refs/heads/`) and `HEAD` (`git rev-parse HEAD`), the
    change branch and its remote copy with their commits
    (`git for-each-ref --format='%(refname) %(objectname)'
    refs/heads/<branch> refs/remotes/origin/<branch>`), and the `HEAD` of
@@ -231,7 +231,7 @@ For each task it names:
    "Stopping" says, rather than overwrite anything.
 9. In the change's worktree, commit the agent's changes and the task's status
    in `tasks.md` as one commit, with the script, not with git commands of your
-   own:
+   own. It sets the status itself and refuses a `tasks.md` you edited:
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/scripts/task-commit.sh" --record <record> --tasks <folder>/tasks.md --task T<n> --status done --subject "<what the task did>" --issue <issue> --routed "<agent> <model> <effort>" --attribution <file> -- <path>...
@@ -248,7 +248,8 @@ For each task it names:
    as step 5 does, right before the commit, and the commit's parent and branch
    right after it. By its exit status:
 
-   - **0:** it printed the new commit and updated the record.
+   - **0:** it printed the new commit and updated the record. Files that it says a
+     hook added are a deviation to record.
    - **1:** nothing was committed. For a ref or a stream worktree that
      differs, or a `tasks.md` with changes of its own, stop, as "Stopping" says.
      A staged or changed path beyond the task's is handled as step 5 says, or
@@ -258,8 +259,8 @@ For each task it names:
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
-   - **4:** a ref moved during the commit, or the record could not be written.
-     Its message says whether the commit was made. Stop, as "Stopping" says,
+   - **4:** a ref moved during the commit, or the commit was made but lacks a file of
+     the task or could not be recorded. Its message says which, and names the commit when it was made. Stop, as "Stopping" says,
      naming the change branch and that commit, or that there is none.
    - **5:** origin could not be fetched, or the index was locked, in three tries,
      and nothing was committed: run the same call again, once. On a second 5, stop, as
@@ -287,13 +288,14 @@ meanwhile.
 - After a failed escalated attempt, defer the task, and record the
   deferral as a deviation.
 
-To defer a task, revert every change its agent made (remove its stream
+To defer a task, first write the record of step 4 when there is none yet.
+Revert every change its agent made (remove its stream
 worktree with `git worktree remove --force` and drop it from the record, or
-in the change's worktree restore and delete what step 5 listed), set it and
-every task that depends on it to `deferred` with a deviation entry each, and
-commit only that status change in the change's worktree, so the next task
-starts from a clean tree: the call of step 9 with `--task T<n>,T<m>`,
-`--status deferred`, and no `--routed` and no path. Its exit status means what
+in the change's worktree restore and delete what step 5 listed), and write a
+deviation entry for it and for every task that depends on it. Then the call of
+step 9 with `--task T<n>,T<m>`, `--status deferred`, and no `--routed` and no path
+sets them all to `deferred` and commits that in the change's worktree, so the next
+task starts from a clean tree; do not edit `tasks.md` yourself. Its exit status means what
 step 9 says. Then choose the tasks again, as after
 step 9.
 

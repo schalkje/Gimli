@@ -192,6 +192,137 @@ case_nothing() {
   done_t1 a.txt "docs/new file.md" old.txt
   refused "a path the task did not change" 1 'nothing changed at old.txt'
 }
+case_absolute() {
+  done_t1 "$(git rev-parse --show-toplevel)/a.txt" "docs/new file.md"
+  refused "an absolute path" 2 'relative to the worktree'
+  done_t1 C:/x/a.txt "docs/new file.md"
+  refused "an absolute path with a drive" 2 'relative to the worktree'
+}
+case_forms() {
+  _t=$TASKS
+  TASKS=./$_t
+  both
+  TASKS=$_t
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "tasks.md given with ./" $?
+  echo c >> a.txt
+  TASKS=$(git rev-parse --show-toplevel)/$_t
+  done_t1 a.txt
+  TASKS=$_t
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "tasks.md given as an absolute path, and a task that is done already" $?
+  hook post-commit 'kill -KILL "$PPID"'
+  echo d >> a.txt
+  done_t1 a.txt
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
+  report "an error after the commit of a task that is done already" $?
+}
+# broken_git <words> <status>: a git that ends so for a call with those words.
+broken_git() {
+  mkdir "$T/bin"
+  printf '#!/bin/sh\ncase "$*" in *"%s"*) echo "fatal: x" >&2; exit %s ;; esac\nexec "%s" "$@"\n' "$1" "$2" "$(command -v git)" > "$T/bin/git"
+  chmod +x "$T/bin/git"
+}
+case_blind() {
+  broken_git "diff --cached --name-only" 128
+  PATH=$T/bin:$PATH both
+  refused "a git that cannot list what is staged" 3 'cannot list the changes'
+}
+case_ignored() {
+  mkdir out
+  echo x > out/f; echo out/ > .gitignore
+  git add -f out/f .gitignore; git commit -q -m ignored
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  echo y >> out/f
+  done_t1 a.txt "docs/new file.md" out/f
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && [ "$(git show HEAD:out/f | tail -n 1)" = y ]
+  report "a tracked file in an ignored folder" $?
+}
+case_endings() {
+  git config core.autocrlf true
+  rm old.txt; git checkout -q -- old.txt
+  echo old > old.txt
+  [ -n "$(git status --porcelain -- old.txt)" ] || { report "the fixture: git status lists the file" 1; return; }
+  done_t1 a.txt "docs/new file.md" old.txt
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && grep -qF 'only the line endings changed' "$T/err" &&
+    [ -z "$(git diff HEAD^ HEAD -- old.txt)" ]
+  report "a file of which only the line endings changed" $?
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record" > "$T/record.was"
+  rm old.txt; git checkout -q -- old.txt
+  echo old > old.txt
+  done_t1 old.txt
+  [ "$RC" -eq 1 ] && grep -qF 'already done' "$T/err" && cmp -s "$T/record" "$T/record.was"
+  report "nothing but line endings for a task that is done already" $?
+}
+case_empty() {
+  run --task , --status done --subject S --routed r -- a.txt "docs/new file.md"
+  refused "a list without a task" 2 'no task in --task'
+}
+case_hidden() {
+  echo docs/ > .gitignore
+  git add .gitignore; git commit -q -m ignored
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  done_t1 a.txt
+  [ "$RC" -eq 0 ] && git show HEAD:docs/tasks.md | grep -q 'Status:.. done'
+  report "a tasks.md in an ignored folder" $?
+}
+case_mixed() {
+  git config core.autocrlf true
+  printf 'old\r\nmore\r\n' > old.txt
+  git add old.txt
+  printf 'old\nmore\n' > old.txt
+  done_t1 a.txt "docs/new file.md" old.txt
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && [ "$(git show HEAD:old.txt | wc -l)" -eq 2 ]
+  report "a staged change whose file then got other line endings" $?
+}
+case_taken() {
+  # Someone empties the index entry right before tasks.md is staged.
+  mkdir "$T/bin"
+  printf '#!/bin/sh\ncase "$*" in *"add -f -- "*) "%s" reset -q -- a.txt ;; esac\nexec "%s" "$@"\n' "$(command -v git)" "$(command -v git)" > "$T/bin/git"
+  chmod +x "$T/bin/git"
+  PATH=$T/bin:$PATH both
+  refused "a file of the task that is taken out before the commit" 1 'took out of the index: a.txt'
+}
+case_early() {
+  mkdir "$T/bin"
+  printf '#!/bin/sh\nexit 1\n' > "$T/bin/cp"
+  chmod +x "$T/bin/cp"
+  PATH=$T/bin:$PATH both
+  refused "an unexpected error before the commit" 3 'nothing committed'
+}
+case_lost() {
+  broken_git stripspace 1
+  PATH=$T/bin:$PATH both
+  [ "$RC" -eq 4 ] && grep -qF "look at $(git rev-parse HEAD) for the commit" "$T/err" && [ "$(git rev-parse HEAD^)" = "$START" ]
+  report "an unexpected error after the commit is not a refusal" $?
+}
+case_many() {
+  # One git call for all: this ends in seconds, also where a process is slow.
+  mkdir -p many/deep/er
+  _i=0
+  set -- a.txt "docs/new file.md" old.txt
+  while [ "$_i" -lt 150 ]; do
+    echo "$_i" > "many/deep/er/$_i.txt"
+    set -- "$@" "many/deep/er/$_i.txt"
+    _i=$((_i + 1))
+  done
+  rm old.txt
+  # git add for one path makes one trace line, so the calls can be counted.
+  GIT_TRACE=$T/trace; export GIT_TRACE
+  done_t1 "$@"
+  unset GIT_TRACE
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && [ "$(grep -c 'built-in: git' "$T/trace")" -lt 60 ]
+  report "150 files, with a number of git calls that does not grow with them" $?
+}
+case_foreign() {
+  # A deferral has no Routed line; another commit for the issue moves the branch.
+  git checkout -q -- a.txt; rm "docs/new file.md"
+  hook pre-commit '[ -z "${INNER:-}" ] || exit 0; c=$(printf "other\n\nRefs #7\n" | git commit-tree -p HEAD "HEAD^{tree}"); git update-ref refs/heads/feature/x "$c"'
+  run --task T1 --status deferred --subject "Defer one"
+  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'git commit failed, and feature/x moved to' "$T/err" &&
+    cmp -s "$T/record" "$T/record.was" && [ -z "$(git status --porcelain)" ]
+  report "someone else's commit for the issue is not taken for a deferral" $?
+}
 case_folder() {
   done_t1 a.txt docs
   refused "a folder instead of its files" 1 'is no single file'
@@ -324,6 +455,81 @@ case_stray() {
   both
   refused "a file staged by another process during the fetch" 1 'not a path of the task: stray.txt'
 }
+# hook <name> <body>: a hook that git runs for the change's worktree.
+hook() { printf '#!/bin/sh\n%s\n' "$2" > "$T/main/.git/hooks/$1"; chmod +x "$T/main/.git/hooks/$1"; }
+# made <description> <words>: exit 4, naming the task's own commit.
+made() {
+  _own=$(git log --format='%H %s' | awk '/Do the first/ { print $1 }')
+  [ "$RC" -eq 4 ] && [ -n "$_own" ] && grep -qF "committed $_own, but" "$T/err" && grep -qF -- "$2" "$T/err" &&
+    [ ! -s "$T/out" ] && cmp -s "$T/record" "$T/record.was"
+  report "$1" $?
+}
+case_slipped() {
+  hook pre-commit ': > made.txt; git add made.txt'
+  both
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ] && grep -qx "head $(git rev-parse HEAD)" "$T/record" &&
+    grep -qF 'added by a hook: made.txt' "$T/err"
+  report "a file that a hook adds to the commit is named" $?
+}
+case_waited() {
+  # git finds the index locked at the commit; the script does not wait there.
+  hook pre-commit 'echo "index.lock: File exists" >&2; exit 1'
+  both
+  refused "an index that is locked at the commit" 5 'git commit failed: the index is locked'
+  rm "$T/main/.git/hooks/pre-commit"
+  both
+  [ "$RC" -eq 0 ]
+  report "the same call after that" $?
+}
+case_dropped() {
+  hook pre-commit 'git reset -q -- a.txt'
+  both
+  made "a commit without a file of the task" 'without a.txt'
+}
+case_formatted() {
+  # A hook changes the content, and git is stopped after it made the commit.
+  hook pre-commit ': > made.txt; git add made.txt'
+  hook post-commit 'kill -KILL "$PPID"'
+  both
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
+  report "a commit that a hook changed, and an error after it" $?
+}
+case_same() {
+  # Someone commits what the script staged; its own commit then has nothing.
+  hook pre-commit '[ -z "${INNER:-}" ] || exit 0; INNER=1 git commit -q -m foreign'
+  both
+  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'git commit failed, and feature/x moved to' "$T/err" && cmp -s "$T/record" "$T/record.was"
+  report "someone else's commit of the same content is not taken for the task's" $?
+}
+case_swap() {
+  mkdir d e
+  echo x > d/x
+  git add d; git commit -q -m folder
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  mv d/x e/x; rmdir d
+  # Windows may refuse to make a link.
+  { ln -s e d && [ -L d ]; } 2> /dev/null || return 0
+  done_t1 a.txt "docs/new file.md" d/x d e/x
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "a folder replaced by a link" $?
+}
+case_ontop() {
+  hook post-commit '[ -z "${INNER:-}" ] || exit 0; INNER=1 git commit -q --allow-empty -m "on top"'
+  both
+  made "someone else's commit right after it" 'moved on to'
+}
+case_trimmed() {
+  hook post-commit 'kill -KILL "$PPID"'
+  run --task T1 --status done --subject " Do  it " --routed r -- a.txt "docs/new file.md"
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
+  report "a subject that git trims, and an error after the commit" $?
+}
+case_tag() {
+  git tag feature/x
+  both
+  [ "$RC" -eq 0 ]
+  report "a tag with the name of the branch" $?
+}
 case_unlock() {
   _lock=$(git rev-parse --git-path index.lock)
   : > "$_lock"
@@ -347,7 +553,7 @@ case_outside() {
   sh "$SCRIPT" --record "$T/record" --tasks "$T/elsewhere.md" --issue 7 --task T1 --status done \
     --subject S --routed r -- a.txt "docs/new file.md" > "$T/out" 2> "$T/err"
   RC=$?
-  refused "a tasks.md outside the worktree" 2 'is it a file of this worktree'
+  refused "a tasks.md outside the worktree" 2 'not a tracked file of this worktree'
 }
 case_tight() {
   sed 's/^- \*\*Status:\*\* todo/- **Status:**todo/' "$TOP/base.md" > "$TASKS"
@@ -378,7 +584,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind ignored endings empty hidden mixed taken early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

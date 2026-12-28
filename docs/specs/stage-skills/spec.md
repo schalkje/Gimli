@@ -340,6 +340,45 @@ when the Test exit criteria hold.
 
 **Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
+#### Scenario SKILL-3.14: Test finds a conflict with the base
+
+- **GIVEN** an issue at `stage:test` whose pull request conflicts with its base
+  branch
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** before it runs a test command or waits for CI, it moves the issue to
+  `stage:build` with a note that starts with `Conflict:` and names the
+  conflicting files
+- **AND** when the pull request adds an ADR whose number the base branch has
+  taken since, the same note names that number and the file that has it
+- **AND** it starts `/gimli:build <issue>`
+- **AND** a pull request that is behind its base without a conflict is not
+  returned
+
+**Verified by:** [fixture issue #330](https://github.com/schalkje/Gimli/issues/330#issuecomment-8132428952): a conflict in one file and a taken ADR number; `claude -p "/gimli:test 330"` ran no test, returned it to Build with both in the note and invoked `gimli:build`. On [fixture issue #331](https://github.com/schalkje/Gimli/pull/333#issuecomment-8132430433), only behind its base, nothing was returned.
+
+#### Scenario SKILL-3.15: CI runs the command in another form
+
+- **GIVEN** a test command that CI does not cover, and a step of a CI job that
+  runs the same tests in another folder, with other arguments or in another
+  wording
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** it runs the command locally, as in SKILL-3.11
+- **AND** its `## Test` comment and its report have a line
+  `` Note: CI seems to run `<command>` in another form: `<the step's command>` in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>. ``
+- **AND** the note blocks nothing
+
+**Verified by:** [fixture PR #324](https://github.com/schalkje/Gimli/pull/324#issuecomment-8132399986): CI ran `sh check.sh` in the folder `fixture291` and `CLAUDE.md` lists `sh fixture291/check.sh`; `claude -p "/gimli:test 321"` ran it locally and wrote the note with "the difference is the folder" in the comment and the report.
+
+#### Scenario SKILL-3.16: No note without a similar step
+
+- **GIVEN** a project whose CI runs every listed test command literally, or runs
+  nothing like a command it does not cover
+- **WHEN** `/gimli:test <issue>` runs
+- **THEN** its `## Test` comment has no line starting
+  `Note: CI seems to run`
+
+**Verified by:** [fixture PR #323](https://github.com/schalkje/Gimli/pull/323#issuecomment-8132401378): one listed command runs literally in CI and CI runs nothing like the other, only another script; `claude -p "/gimli:test 322"` ran the second locally and wrote no note.
+
 ### Requirement SKILL-4: Evidence
 
 `/gimli:evidence` SHALL fill every section of the pull request template except
@@ -393,6 +432,16 @@ criteria hold.
   `https://github.com/<owner>/<repo>/blob/<sha>/<path>?raw=true`
 
 **Verified by:** not yet: no change with image evidence yet; verify on the first one, such as a Shifu screenshot.
+
+#### Scenario SKILL-4.5: Evidence finds a conflict with the base
+
+- **GIVEN** an issue at `stage:evidence` whose pull request conflicts with its
+  base branch
+- **WHEN** `/gimli:evidence <issue>` runs
+- **THEN** it returns the issue to Build as in SKILL-3.14, before it writes the
+  pull request body
+
+**Verified by:** [fixture issue #329](https://github.com/schalkje/Gimli/issues/329#issuecomment-8132426567): `claude -p "/gimli:evidence 329"` returned it to Build with the file in the note, left the pull request a draft with its body unchanged and invoked `gimli:build`.
 
 ### Requirement SKILL-5: Assess
 
@@ -495,7 +544,8 @@ merge.
   expectation
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
-  after the first looking only at the commits since the previous round
+  after the first looking only at the commits since the previous round and at gaps
+  in an earlier fix, which it fixes by restating the rule as a whole
 - **AND** it stops when a round finds nothing important, without asking the
   owner between rounds
 - **AND** its `## AI review` comment lists every finding as fixed, with its
@@ -602,6 +652,17 @@ merge.
 - **THEN** the reply is no open objection and the thread is resolved
 
 **Verified by:** not yet: needs a second bot in a review thread; verify on the first pull request that has one. SKILL-14.4 tests the rule.
+
+#### Scenario SKILL-7.13: Review finds a conflict with the base
+
+- **GIVEN** an issue at `stage:review` whose pull request conflicts with its
+  base branch
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it returns the issue to Build as in SKILL-3.14, before it waits for
+  the workflow's review
+- **AND** the return does not count towards the two of SKILL-7.8
+
+**Verified by:** [fixture issue #328](https://github.com/schalkje/Gimli/issues/328#issuecomment-8132427867): already returned from Review twice; `claude -p "/gimli:review 328"` still returned it to Build, looked for no review and invoked `gimli:build`.
 
 ### Requirement SKILL-8: Merge
 

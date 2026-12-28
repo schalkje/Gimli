@@ -87,6 +87,8 @@ and go to the report (SKILL-1.8).
   `### Tests` table; step 6 counts attempts from the other three.
 - Every `AC<n>` needs a row in the Tests table. One without: post
   `## Test: blocked` naming each such `AC<n>` (step 8) and stop.
+- Follow section 9, "A pull request that conflicts", of `../_shared/preamble.md`
+  with `<base>`; the stage is `test`.
 
 ## 2. The test commands
 
@@ -315,6 +317,9 @@ applies (step 5), post on the pull request a comment whose first line is
 - one line per command: `` `<command>`: passed in CI, job <job>, <run link> ``
   or `` `<command>`: exit 0, run locally: <why> ``, where `<why>` is `no CI`
   on a project without it;
+- after those lines, for each command that section 7 of the preamble, "The
+  same tests in another form", gives a note: its `Note: CI seems to run` line,
+  at column 1, as its own paragraph; it blocks nothing;
 - one line per CI check but `review`: its name, `pass` or `skipped`, and its
   run link; or, for the exception, each command's full output in a fenced
   block and the `Setup-change exception:` line;
@@ -356,6 +361,7 @@ issue stays at `stage:test` and no skill is started.
 
 Before you finish, stop any background command this run started, such as
 the CI wait. Then tell the user: the pull request link, each command's result
-and where it ran, each check's result, any fix commits and deviation comments,
-the comment posted (or the guard's `skip:` line), and the stage the issue is
-now at. If the run was blocked, say what would unblock it.
+and where it ran, with each such note (step 7), each check's result, any fix
+commits and deviation comments, the comment posted (or the guard's `skip:`
+line), and the stage the issue is now at. If the run was blocked, say what
+would unblock it.

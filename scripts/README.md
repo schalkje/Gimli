@@ -126,6 +126,38 @@ A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
 
+## conflicts.sh
+
+Say whether the branch of this worktree conflicts with its base branch. What a
+stage does with the answer is in
+[`skills/_shared/preamble.md`](../skills/_shared/preamble.md), section 9.
+
+```sh
+scripts/conflicts.sh main   # a branch name on origin, without "origin/"
+```
+
+Run it in the change's worktree. It fetches `origin/<base>` and merges it with
+`HEAD` in memory with `git merge-tree`, so it changes no file, index entry or
+ref but `origin/<base>`. It calls no `gh`.
+
+With a conflict it prints one line:
+`the pull request conflicts with <base> in <file>, <file>.` It names at most 20
+files and then how many more; for a conflict of folders, which has no file, it
+gives git's own description. For each ADR the
+branch adds whose number the base has with another file name, the same line goes
+on with `ADR number <nnnn> is taken on <base> by <path>.` A taken number
+without a conflict is not reported. So that the line can go into a
+double-quoted shell argument, the characters such an argument reads, the
+at-sign and control characters are printed as `?` in names. Merge drivers of a
+`.gitattributes` file are not used, as GitHub uses none (git 2.41 or later).
+
+| Exit | Meaning |
+|---|---|
+| 0 | No conflict; nothing printed |
+| 1 | A conflict; the line is on standard output |
+| 2 | Usage error: not exactly one argument, or one that is empty or starts with `-` |
+| 3 | git failed, for example the fetch, or git has no `merge-tree --write-tree` (2.38 or later), or `lib.sh` is not next to the script; the reason is on standard error |
+
 ## outdated.sh
 
 Say that this session's Gimli plugin is behind Gimli's `main`. The shared
@@ -325,11 +357,11 @@ only the status, for one task or more (`--task T3,T4`). `--escalated-from` and
 
 | Exit | Meaning |
 |---|---|
-| 0 | Committed; the hash is on standard output |
+| 0 | Committed; the hash is on standard output, and standard error names files a hook added |
 | 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a changed path is not the task's, a path did not change, or `tasks.md` has changes of its own, no such task, or the status already with no path to commit |
-| 2 | Usage error, or a message with the trigger text |
+| 2 | Usage error, a path that is not relative to the worktree, or a message with the trigger text |
 | 3 | git failed, for example by a hook that rejected the commit; nothing committed |
-| 4 | The branch moved between the check and the end of the commit, or the record could not be written; standard error says whether the commit was made |
+| 4 | The branch moved between the check and the end of the commit, or the commit lacks a path of the task or could not be recorded; standard error says which, and names the commit when it was made |
 | 5 | Origin could not be fetched, or another git process had the index locked, in three tries; nothing committed, and the same call can be run again |
 
 After a refusal the task's paths may be staged; `tasks.md` is as it was. A signal
@@ -407,6 +439,7 @@ sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/guard_test.sh
+sh scripts/tests/conflicts_test.sh
 sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
 sh scripts/tests/comments_test.sh
@@ -436,6 +469,8 @@ run in CI.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
 whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
+`conflicts_test.sh` checks [`conflicts.sh`](#conflictssh) on scratch
+repositories with a remote on disk.
 `pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
 a `gh` stub that holds one body. Its cases run in groups side by side.
 `merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
@@ -602,7 +637,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `comments.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the
