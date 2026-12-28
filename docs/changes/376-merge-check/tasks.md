@@ -64,7 +64,7 @@ no `set -e`, and the traps in `scripts/README.md`.
 - **Complexity:** high
 - **Owns:** `scripts/tests/merge-check_test.sh`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 Every case of `test-design.md` with a `gh` stub, as `ci_test.sh` does.
 
