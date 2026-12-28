@@ -114,9 +114,9 @@ Check each, and keep one line for every criterion that is not met:
   read the whole diff: as `Round 2: local review, whole diff.`, or with the local
   review as its first round. If not:
   `- AI review: no local review of the whole diff, which <tier> needs`, and the
-  comment ends with the way out: move the issue back with
-  `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review "Raised to <tier>."` and
-  run `/gimli:review <n>`, which runs that review.
+  comment ends with the way out, without a path of this machine: move the issue
+  back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`, which
+  runs that review.
 - **CI**, as `/gimli:test` defines it in its step 4 and `/gimli:review` reads it: every
   check on the head commit except the job `review`, runs and statuses.
 

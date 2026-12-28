@@ -289,7 +289,8 @@ when blocked, in the `## AI review` comment as open, never as `fixed in <sha>`.
 
 After the last push of the run, the workflow may review the new head: wait
 for its run on that head as in step 2, and treat a review it posts as one
-more round, within the cap. Not for a pull request that edits the review
+more round, within the cap; at `risk:high` and `risk:critical` only after round 2,
+the local review, is done. Not for a pull request that edits the review
 workflow (step 2).
 
 ## 6. Return to Build
