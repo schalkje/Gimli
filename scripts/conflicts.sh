@@ -10,7 +10,7 @@
 # Exit 0: no conflict, nothing printed. Exit 1: a conflict; one line names the
 # files, and each ADR the branch adds whose number the base has with another
 # file name. The characters that a double-quoted shell argument reads, the
-# at-sign and control characters are printed as "?" in file names. Exit 2:
+# at-sign and control characters are printed as "?" in names. Exit 2:
 # usage error. Exit 3: git failed, the fetch failed, or git has no
 # "merge-tree --write-tree" (2.38 or later); the reason is on standard error.
 # See scripts/README.md; the test is scripts/tests/conflicts_test.sh.
@@ -31,7 +31,9 @@ esac
 
 # Bytes, not characters: file names are compared and replaced as git has them.
 LC_ALL=C
-export LC_ALL BASE
+# The base in a printed line is as safe as a file name.
+SHOWN=$(printf '%s' "$BASE" | tr '"\\$@`' '?????')
+export LC_ALL SHOWN
 
 NL='
 '
@@ -55,13 +57,16 @@ listed() {
 JOIN='
 { gsub(/["\\$@`]/, "?"); printf "%s%s", sep, $0; sep = ", " }'
 
-# Lines "B <path>" for the files of the base, then "A <path>" for the added
-# ones, both in byte order: a sentence for each added ADR whose number is taken.
+# Lines "D <path>" for the files the branch deleted or renamed, "B <path>" for
+# the files of the base, then "A <path>" for the new names on the branch, each in
+# byte order: a sentence for each added ADR whose number another file has.
 TAKEN='
 { tag = substr($0, 1, 1); path = substr($0, 3) }
 path !~ /^docs\/adr\/[0-9][0-9][0-9][0-9]-[^\/]*\.md$/ { next }
 { n = substr(path, 10, 4) }
+tag == "D" { gone[path] = 1; next }
 tag == "B" {
+  if (path in gone) next
   if (!(n in first)) first[n] = path
   else if (!(n in second)) second[n] = path
   next
@@ -70,7 +75,7 @@ n in first {
   other = first[n]
   if (other == path) { if (!(n in second)) next; other = second[n] }
   gsub(/["\\$@`]/, "?", other)
-  printf " ADR number %s is taken on %s by %s.", n, ENVIRON["BASE"], other
+  printf " ADR number %s is taken on %s by %s.", n, ENVIRON["SHOWN"], other
 }'
 
 # Paths from the repository root, also when run in a subfolder.
@@ -83,6 +88,11 @@ git check-ref-format "refs/heads/$BASE" \
     "+refs/heads/$BASE:$REF" < /dev/null > /dev/null \
   || fail "cannot fetch origin/$BASE."
 
+# GitHub uses no merge driver of a .gitattributes file, such as merge=union, so
+# none is used here: the attributes come from an empty tree (git 2.41 or later).
+GIT_ATTR_SOURCE=$(git hash-object -t tree /dev/null) || fail "git hash-object failed."
+export GIT_ATTR_SOURCE
+
 # Output: the tree, then the conflicted files.
 MERGE=$(listed git merge-tree --write-tree --name-only --no-messages -z HEAD "$REF")
 case ${MERGE##*"$NL"} in
@@ -93,14 +103,16 @@ esac
 FILES=$(printf '%s\n' "$MERGE" | sed '1d;$d' | awk "$JOIN")
 
 MB=$(git merge-base HEAD "$REF") || fail "git merge-base failed."
-ADDED=$(listed git diff -z -M --name-only --diff-filter=A "$MB" HEAD)
+ADDED=$(listed git diff -z --no-renames --name-only --diff-filter=A "$MB" HEAD)
+GONE=$(listed git diff -z --no-renames --name-only --diff-filter=D "$MB" HEAD)
 THERE=$(listed git ls-tree -z --name-only "$REF" -- docs/adr/)
-[ "${ADDED##*"$NL"}" = 0 ] && [ "${THERE##*"$NL"}" = 0 ] \
+[ "${ADDED##*"$NL"}" = 0 ] && [ "${GONE##*"$NL"}" = 0 ] && [ "${THERE##*"$NL"}" = 0 ] \
   || fail "cannot list the ADR files."
 ADRS=$({
+  printf '%s\n' "$GONE" | sed '$d;s/^/D /'
   printf '%s\n' "$THERE" | sed '$d;s/^/B /'
   printf '%s\n' "$ADDED" | sed '$d;s/^/A /'
 } | awk "$TAKEN")
 
-printf '%s\n' "the pull request conflicts with $BASE in $FILES.$ADRS"
+printf '%s\n' "the pull request conflicts with $SHOWN in $FILES.$ADRS"
 exit 1

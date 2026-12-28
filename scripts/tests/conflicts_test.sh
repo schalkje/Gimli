@@ -230,7 +230,24 @@ group_adr() {
   new A6; clash
   git -C "$C/work" mv docs/adr/0001-first.md docs/adr/0001-renamed.md
   b; m
-  conflict "A6 a renamed ADR is not an added one" "$P a.txt."
+  conflict "A6 a renamed ADR keeps its number" "$P a.txt."
+
+  new A8; clash
+  mkdir -p "$C/work/docs/adr"
+  git -C "$C/work" mv docs/guide/x.md docs/adr/0002-mine.md
+  adr src 0002-theirs
+  b; m
+  conflict "A8 a file moved in as an ADR" "$P a.txt. ADR number 0002 $TAKEN/0002-theirs.md."
+
+  new G1; clash
+  add work .gitattributes '*.txt merge=union'
+  b; m
+  conflict "G1 a merge driver that GitHub does not use" "$P a.txt."
+
+  new G2; clash; b
+  git -C "$C/src" switch -q -c 'rel$(id)'
+  m
+  conflict "G2 a base whose name a shell would read" 'the pull request conflicts with rel?(id) in a.txt.' "$C/work" 'rel$(id)'
 
   new A7; clash; adr work 0001-second; b; m
   conflict "A7 a number the base had before the branch" \

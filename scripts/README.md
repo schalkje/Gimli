@@ -146,7 +146,8 @@ branch adds whose number the base has with another file name, the same line goes
 on with `ADR number <nnnn> is taken on <base> by <path>.` A taken number
 without a conflict is not reported. So that the line can go into a
 double-quoted shell argument, the characters such an argument reads, the
-at-sign and control characters are printed as `?` in file names.
+at-sign and control characters are printed as `?` in names. Merge drivers of a
+`.gitattributes` file are not used, as GitHub uses none (git 2.41 or later).
 
 | Exit | Meaning |
 |---|---|
