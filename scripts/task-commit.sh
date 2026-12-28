@@ -284,43 +284,36 @@ if ! { cat "$T/tasks" > "$TASKS"; } 2> "$T/err"; then
   undo
   broken "cannot write $TASKS"
 fi
-if ! attempt git --literal-pathspecs add -- "$TASKS"; then
+# No waiting from here to the commit, so that nothing slips in between: a locked
+# index ends the call, which can be run again.
+if ! git --literal-pathspecs add -- "$TASKS" 2> "$T/err"; then
   undo
   failed "cannot stage $TASKS"
 fi
-# Another process may have staged a file since the first check. What is in the
-# index now is the tree of the commit, by which it is recognised below.
 printf '%s\n' "$TASKS" >> "$T/want"
 staged > "$T/staged"
-if ! (only_wanted "$T/staged" staged); then undo; exit 1; fi
-CONTENT=$(git write-tree 2> "$T/err") || { undo; failed "git write-tree failed"; }
-# commit: a try may come after a wait for the index, so each one starts with the
-# refs.
-commit() {
-  if ! (check_refs); then : > "$T/moved"; return 1; fi
-  git commit -q -F "$T/message" >&2
-}
+if ! (only_wanted "$T/staged" staged; check_refs); then undo; exit 1; fi
 _rc=0
-attempt commit || _rc=$?
+git commit -q -F "$T/message" >&2 2> "$T/err" || _rc=$?
 cat "$T/err" >&2
-if [ -e "$T/moved" ]; then undo; exit 1; fi
 
-# The new commit: the first one with that content. git fails also after it made one,
-# for example when it cannot write the index or is stopped in a later hook. A
-# hook may change the content; then git's success says that the tip is it. When
-# git failed, someone else may have committed the same content: the message
-# decides.
-NEW=$(git log --format='%H %T' "$HEAD..HEAD" | awk -v tree="$CONTENT" '$2 == tree { c = $1 } END { print c }')
-if [ "$_rc" -eq 0 ]; then
-  [ -n "$NEW" ] || NEW=$(git rev-parse HEAD)
-elif [ -n "$NEW" ]; then
-  git log -1 --format=%B "$NEW" > "$T/theirs"
-  grep -E '^(Routed: |Refs #)' "$T/message" > "$T/lines"
+# The new commit: the first one after the recorded head with the lines of this
+# message, as git fails also after it made one, for example when it cannot write
+# the index or is stopped in a later hook. A hook may rewrite the message; then
+# git's success says that the tip is it.
+grep -E '^(Routed: |Refs #)' "$T/message" > "$T/lines"
+git rev-list --reverse "$HEAD..HEAD" > "$T/new"
+NEW=''
+while read -r _c; do
+  git log -1 --format=%B "$_c" > "$T/theirs"
+  _same=1
   while IFS= read -r _l; do
-    grep -qxF -- "$_l" "$T/theirs" || NEW=''
+    grep -qxF -- "$_l" "$T/theirs" || _same=''
   done < "$T/lines"
-fi
+  if [ -n "$_same" ]; then NEW=$_c; break; fi
+done < "$T/new"
 _tip=$(git rev-parse HEAD)
+[ -n "$NEW" ] || [ "$_rc" -ne 0 ] || NEW=$_tip
 if [ -z "$NEW" ]; then
   undo
   [ "$_tip" = "$HEAD" ] || { say "git commit failed, nothing committed, but $BRANCH moved to $_tip during it"; exit 4; }
@@ -332,10 +325,16 @@ _b=$(git symbolic-ref -q HEAD) || _b="no branch"
 _c=$(git rev-parse -q --verify "$NEW^") || _c=none
 [ "$_c" = "$HEAD" ] || made "its parent is $_c, not $HEAD: $BRANCH moved before it"
 [ "$_tip" = "$NEW" ] || made "$BRANCH moved on to $_tip after it"
-git diff --name-only --no-renames -z "$HEAD" "$NEW" | tr '\000' '\n' > "$T/staged"
-_other=$(awk -v want="$T/want" '
-  BEGIN { while ((getline p < want) > 0) W[p] = 1 }
-  !($0 in W) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$T/staged")
+git diff --name-only --no-renames -z "$HEAD" "$NEW" | tr '\000' '\n' > "$T/holds"
+# beyond <list> <known>: the lines of the list that the other one has not.
+beyond() {
+  awk -v known="$2" '
+    BEGIN { while ((getline p < known) > 0) K[p] = 1 }
+    !($0 in K) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$1"
+}
+_other=$(beyond "$T/staged" "$T/holds")
+[ -z "$_other" ] || made "without $_other, which a hook or another process took out"
+_other=$(beyond "$T/holds" "$T/want")
 [ -z "$_other" ] || say "the commit also holds, added by a hook: $_other"
 echo "$NEW"
 if ! { awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record" &&

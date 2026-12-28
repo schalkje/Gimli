@@ -253,8 +253,8 @@ For each task it names:
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
-   - **4:** a ref moved during the commit, or the commit was made but could not be
-     recorded. Its message says which, and names the commit when it was made. Stop, as "Stopping" says,
+   - **4:** a ref moved during the commit, or the commit was made but lacks a file of
+     the task or could not be recorded. Its message says which, and names the commit when it was made. Stop, as "Stopping" says,
      naming the change branch and that commit, or that there is none.
    - **5:** origin could not be fetched, or the index was locked, in three tries,
      and nothing was committed: run the same call again, once. On a second 5, stop, as
@@ -282,7 +282,8 @@ meanwhile.
 - After a failed escalated attempt, defer the task, and record the
   deferral as a deviation.
 
-To defer a task, revert every change its agent made (remove its stream
+To defer a task, first write the record of step 4 when there is none yet.
+Revert every change its agent made (remove its stream
 worktree with `git worktree remove --force` and drop it from the record, or
 in the change's worktree restore and delete what step 5 listed), set it and
 every task that depends on it to `deferred` with a deviation entry each, and

@@ -341,10 +341,27 @@ case_slipped() {
   report "a file that a hook adds to the commit is named" $?
 }
 case_waited() {
-  # git finds the index locked; a stream worktree moves before the next try.
-  hook pre-commit '[ ! -e "'"$T"'/tried" ] || exit 0; : > "'"$T"'/tried"; unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX; git -C "'"$T"'/stream b" commit -q --allow-empty -m stray; echo "index.lock: File exists" >&2; exit 1'
+  # git finds the index locked at the commit; the script does not wait there.
+  hook pre-commit 'echo "index.lock: File exists" >&2; exit 1'
   both
-  refused "a stream worktree that moved while the index was locked" 1 "$T/stream b moved"
+  refused "an index that is locked at the commit" 5 'git commit failed: the index is locked'
+  rm "$T/main/.git/hooks/pre-commit"
+  both
+  [ "$RC" -eq 0 ]
+  report "the same call after that" $?
+}
+case_dropped() {
+  hook pre-commit 'git reset -q -- a.txt'
+  both
+  made "a commit without a file of the task" 'without a.txt'
+}
+case_formatted() {
+  # A hook changes the content, and git is stopped after it made the commit.
+  hook pre-commit ': > made.txt; git add made.txt'
+  hook post-commit 'kill -KILL "$PPID"'
+  both
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ]
+  report "a commit that a hook changed, and an error after it" $?
 }
 case_same() {
   # Someone commits what the script staged; its own commit then has nothing.
@@ -436,7 +453,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (
