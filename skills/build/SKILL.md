@@ -165,14 +165,13 @@ deviation list.
 A change planned as a comment, without a change folder, is not routed: you
 implement its Steps yourself, as before (ROUTE-4).
 
-When a review finding in a return note, or in the follow-up issue you build, is a
-gap in the fix of an earlier review finding, do not add an exception:
-restate the rule as a whole, as section 8, "A second finding in the same text",
-of `../_shared/preamble.md` says. Make that fix yourself, also with a change
-folder, before you start a task: commit it on its own and record it as a
-deviation. For this fix the rule on re-entry above does not hold: a task that is
-not `done` and has no work left after it gets status `done` in that commit, and
-every other task keeps its status.
+When a review finding in a return note, in a request of step 2 or in the follow-up
+issue you build, is a gap in the fix of an earlier review finding, do not add an
+exception: restate the rule as a whole, as section 8, "A second finding in the
+same text", of `../_shared/preamble.md` says. With a change folder, do steps 1 and
+2 of that section yourself before you start the task that makes the fix: write the
+list into its text and every place into its Owns, and commit that. Its agent gets
+both with its section of `tasks.md`.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
