@@ -50,7 +50,7 @@ Apply the delta.
 - **Complexity:** high
 - **Owns:** `scripts/merge-check.sh`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 As the design says. Follow `scripts/ci.sh` and `scripts/comments.sh`: POSIX sh,
 `lib.sh`, `gh` with its own `--jq` only, paged reads with a proof that they ended,
