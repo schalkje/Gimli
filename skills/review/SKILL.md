@@ -77,8 +77,9 @@ and go to the report (SKILL-1.8).
   its number, `<base>` its base branch, `<head>` its head branch, and
   `<owner>/<repo>` is `gh repo view --json nameWithOwner --jq .nameWithOwner`.
 - `isDraft` is true: Evidence has not marked it ready; say so and stop.
-- The tier is the pull request's `risk:*` label. None: Assess has not
-  labelled it; say so and stop.
+- The tier is the highest `risk:*` label of the pull request and the issue, as
+  a raise on the issue after Assess counts too. None on the pull request: Assess
+  has not labelled it; say so and stop.
 - Follow section 5, "The change's worktree", of `../_shared/preamble.md` with
   the head branch (`<head>`, the pull request's `headRefName`). It finds the worktree that holds the branch or
   adds one, and brings the branch up to date with `git pull --ff-only` when it
@@ -205,7 +206,7 @@ draft or closed) is not a review: post `## Review: blocked` (step 10) with
 record "No findings." for a review that did not run.
 
 **High and critical.** At `risk:high` and `risk:critical`, when round 1 is
-the workflow's review and no finding needs Build, round 2 is the local review
+the workflow's review and no important finding needs Build, round 2 is the local review
 of the whole diff, whatever round 1 found; it is not narrowed to the commits
 since the previous round, and the loop does not end before it. It counts
 towards the cap. At `risk:low` and `risk:medium` no round is added.

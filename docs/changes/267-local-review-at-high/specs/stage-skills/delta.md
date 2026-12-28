@@ -9,7 +9,7 @@ Part of the [change folder for #267](../../design.md). Changes the
 #### Scenario SKILL-7.14: A clean workflow review at high risk
 
 - **GIVEN** a pull request at `risk:high` or `risk:critical` whose workflow review
-  counts, with no finding or none that needs Build
+  counts, with no finding or no important one that needs Build
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs the local `/code-review` on the whole diff as the next round,
   within the cap of SKILL-7.4, and treats its findings as in SKILL-7.3
