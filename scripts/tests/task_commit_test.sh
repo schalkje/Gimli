@@ -266,6 +266,23 @@ case_hidden() {
   [ "$RC" -eq 0 ] && git show HEAD:docs/tasks.md | grep -q 'Status:.. done'
   report "a tasks.md in an ignored folder" $?
 }
+case_mixed() {
+  git config core.autocrlf true
+  printf 'old\r\nmore\r\n' > old.txt
+  git add old.txt
+  printf 'old\nmore\n' > old.txt
+  done_t1 a.txt "docs/new file.md" old.txt
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ] && [ "$(git show HEAD:old.txt | wc -l)" -eq 2 ]
+  report "a staged change whose file then got other line endings" $?
+}
+case_taken() {
+  # Someone empties the index entry right before tasks.md is staged.
+  mkdir "$T/bin"
+  printf '#!/bin/sh\ncase "$*" in *"add -f -- "*) "%s" reset -q -- a.txt ;; esac\nexec "%s" "$@"\n' "$(command -v git)" "$(command -v git)" > "$T/bin/git"
+  chmod +x "$T/bin/git"
+  PATH=$T/bin:$PATH both
+  refused "a file of the task that is taken out before the commit" 1 'took out of the index: a.txt'
+}
 case_early() {
   mkdir "$T/bin"
   printf '#!/bin/sh\nexit 1\n' > "$T/bin/cp"
@@ -567,7 +584,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind ignored endings empty hidden early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing absolute forms blind ignored endings empty hidden mixed taken early lost many foreign folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited dropped formatted same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

@@ -273,8 +273,8 @@ awk -v want="$T/want" -v real="$T/unstaged" '
     while ((getline p < want) > 0) W[p] = 1
     while ((getline p < real) > 0) R[p] = 1
   }
-  ($0 in W) && !($0 in R)' "$T/touched" > "$T/endings"
-cat "$T/staged" "$T/unstaged" "$T/endings" > "$T/changed"
+  ($0 in W) && !($0 in R)' "$T/touched" > "$T/again"
+cat "$T/staged" "$T/unstaged" "$T/again" > "$T/changed"
 unchanged() {
   _other=$(beyond "$T/want" "$1")
   [ -z "$_other" ] || refuse "nothing changed at $_other, or it is no single file"
@@ -289,13 +289,16 @@ cat "$T/raw" > "$T/deleted"
 tr '\000' '\n' < "$T/deleted" > "$T/deleted.lines"
 awk -v gone="$T/deleted.lines" '
   BEGIN { while ((getline p < gone) > 0) G[p] = 1 }
-  !($0 in G)' "$T/unstaged" "$T/endings" | tr '\n' '\000' > "$T/present"
+  !($0 in G)' "$T/unstaged" "$T/again" | tr '\n' '\000' > "$T/present"
 # Forced, as a tracked file can lie in an ignored folder; the paths are checked.
 stage_deleted() { git update-index -z --force-remove --stdin < "$T/deleted"; }
 stage_present() { git --literal-pathspecs add -f --pathspec-from-file=- --pathspec-file-nul < "$T/present"; }
 [ ! -s "$T/deleted" ] || attempt stage_deleted || failed "cannot stage the deleted files"
 [ ! -s "$T/present" ] || attempt stage_present || failed "cannot stage the changed files"
 staged > "$T/staged"
+awk -v in_index="$T/staged" '
+  BEGIN { while ((getline p < in_index) > 0) I[p] = 1 }
+  !($0 in I)' "$T/again" > "$T/endings"
 if [ -s "$T/endings" ]; then
   say "only the line endings changed, so not in the commit: $(tr '\n' ' ' < "$T/endings")"
   awk -v drop="$T/endings" '
@@ -346,9 +349,16 @@ if ! git --literal-pathspecs add -f -- "$TASKS" 2> "$T/err"; then
   undo
   failed "cannot stage $TASKS"
 fi
+cat "$T/want" > "$T/kept"
 printf '%s\n' "$TASKS" >> "$T/want"
 _rc=0
-(staged > "$T/staged"; only_wanted "$T/staged" staged; check_refs) || _rc=$?
+(
+  staged > "$T/staged"
+  only_wanted "$T/staged" staged
+  _other=$(beyond "$T/kept" "$T/staged")
+  [ -z "$_other" ] || refuse "another process took out of the index: $_other"
+  check_refs
+) || _rc=$?
 if [ "$_rc" -ne 0 ]; then undo; end "$_rc"; fi
 AFTER=1
 git commit -q -F "$T/message" >&2 2> "$T/err" || _rc=$?
