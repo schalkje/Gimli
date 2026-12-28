@@ -53,7 +53,7 @@ Apply the delta. Keep the evidence of SKILL-3.13.
 - **Complexity:** high
 - **Owns:** `scripts/ci.sh`
 - **Covers:** SKILL-3.13, SKILL-3.17, SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 `ci.sh since-ready <pr>`: exit 0, yes or not applicable, with a line that says
 which; exit 1, no; exit 2, usage; exit 3, a failed read. `ci.sh rerun <pr>`: exit
