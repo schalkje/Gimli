@@ -392,8 +392,11 @@ The change is merged and the issue is closed.
 
 `/gimli:merge <issue>` does this stage
 ([SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge)). It checks
-the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
-newer than the head commit that names it, green CI and resolved threads. For CI
+the Review exit criteria itself, with
+[`merge-check.sh`](../scripts/README.md#merge-checksh), and once more right
+before the merge: the `risk:*` label, a `## AI review` comment
+newer than the head commit with a line `Head: <sha>` that names it in full, green
+CI and resolved threads. For CI
 this includes the run since the pull request was marked ready: without one, or
 when it cannot read whether there is one, it merges nothing
 ([SKILL-8.17](specs/stage-skills/spec.md#scenario-skill-817-no-ci-run-since-the-pull-request-became-ready)).
