@@ -5,7 +5,8 @@
 #   sh scripts/tests/merge-check_test.sh
 #
 # Covers the script cases of SKILL-8.18 and SKILL-8.19; they are in
-# docs/changes/376-merge-check/test-design.md. The script runs from a folder of
+# docs/changes/376-merge-check/test-design.md. Those of SKILL-8.20 are in
+# docs/changes/375-check-never-ran/test-design.md. The script runs from a folder of
 # copies, against a stub named gh and stubs of ci.sh and comments.sh, so no
 # network and no real gh is used; the R cases run the real two siblings. The
 # stubs print recorded rows; where jq is installed, the filter cases make the gh
@@ -82,9 +83,14 @@ cat > "$T/bin/gh" <<'STUB'
 filter="" paged="" owner="" repo="" n="" pr="" sha="" dir="" query="" url=""
 case "$1 ${2-}" in
   "pr checks")
-    [ $# -eq 7 ] && [ "$4 $5 $6" = "--json name,bucket,state,link --jq" ] || bad "$@"
+    # The fields tell the read of merge-check.sh from that of ci.sh.
+    [ $# -eq 7 ] && [ "$4 $6" = "--json --jq" ] || bad "$@"
     filter=$7
-    answer "checks $3" "checks_$3" ;;
+    case $5 in
+      name,bucket,state,link) answer "checks $3" "checks_$3" ;;
+      name,bucket,link) answer "checks $3" "ci-checks_$3" ;;
+      *) bad "$@" ;;
+    esac ;;
   "api "*) shift ;;
   *) bad "$@" ;;
 esac
@@ -136,6 +142,16 @@ case $url in
     id=${url%/jobs*}
     id=${id##*/}
     answer "count $id" "count_$id" ;;
+  "repos/{owner}/{repo}/actions/runs/"*"/jobs?filter=all&per_page=100")
+    [ -n "$paged" ] || bad "jobs without --paginate"
+    id=${url%/jobs*}
+    id=${id##*/}
+    answer "jobs $id" "jobs_$id" ;;
+  "repos/{owner}/{repo}/actions/runs/"*)
+    id=${url##*/}
+    case $id in (''|*[!0-9]*) bad "$url" ;; esac
+    [ "$filter" = .run_attempt ] || bad "$url $filter"
+    answer "run $id" "run_$id" ;;
   *) bad "$url" ;;
 esac
 STUB
@@ -143,8 +159,10 @@ STUB
 cat > "$T/fake/ci.sh" <<'STUB'
 #!/bin/sh
 . "$ANSWER"
-[ $# -eq 2 ] && [ "$1" = since-ready ] || bad "ci.sh $*"
-answer "since-ready $2" "since-ready_$2"
+case "$# $*" in
+  "2 since-ready "* | "2 never-ran 7") answer "$1 $2" "${1}_$2" ;;
+  *) bad "ci.sh $*" ;;
+esac
 STUB
 cat > "$T/fake/comments.sh" <<'STUB'
 #!/bin/sh
@@ -514,6 +532,7 @@ U="- CI: a FAILURE, https://ci/1$NL- CI: b CANCELLED, https://ci/2$NL- CI: c d I
 new $K "u: failed, cancelled and pending checks, gh exits 1"
 checks u_checks
 exits checks_7 1
+answers never-ran_7 "no: a failed"; exits never-ran_7 1
 w_ci=$U
 ok
 v_checks() {
@@ -743,7 +762,10 @@ new $K "aq: head, gh exits 1"; exits head_7 1; head_fails
 new $K "aq: head, no output"; silent head_7; head_fails
 new $K "aq: head, no sha"; answers head_7 main; head_fails
 new $K "ar: a criterion not met and the head read fails"
-checks u_checks; exits checks_7 1; exits head_7 1; head_fails
+checks u_checks; exits checks_7 1; exits head_7 1
+answers never-ran_7 "no: a failed"; exits never-ran_7 1
+w_calls="${R1}checks 7${NL}never-ran 7${NL}objections 5 7${NL}files 7${NL}head 7$NL"
+cannot "the head of #7"
 
 new $K "as: awk fails"
 upto "merge 5 7"
@@ -836,6 +858,141 @@ exits "runs_$H" 1
 WANT="" ST=3 w_err="ci.sh: could not read the runs on $H"
 save
 start "$T/real" 5 7
+
+# --- SKILL-8.20: a check that never ran -------------------------------------
+
+K=SKILL-8.20
+L='trace (ubuntu-latest)'
+M='trace (macos-latest)'
+RUNS_URL=https://github.com/o/r/actions/runs
+NEVER="never ran: run 201, job 12, $M"
+NEVER_LINT="never ran: run 202, job 21, lint"
+CANCELLED="- CI: $M CANCELLED, $RUNS_URL/201/job/12"
+CANCELLED_LINT="- CI: lint CANCELLED, $RUNS_URL/202/job/21"
+TO_NEVER="${R1}checks 7${NL}never-ran 7$NL"
+NR_ALL="${TO_NEVER}objections 5 7${NL}files 7${NL}head 7$NL"
+
+passed() { check pass SUCCESS $RUNS_URL/201/job/11 "$L"; }
+cancelled() { check cancel CANCELLED $RUNS_URL/201/job/12 "${1:-$M}"; } # [name]
+lint() { check cancel CANCELLED $RUNS_URL/202/job/21 lint; }
+nr_checks() { passed; cancelled; }
+two_checks() { nr_checks; lint; }
+# said <status> [line...]: what never-ran says.
+said() {
+  _rc=$1
+  shift
+  : > "$D/never-ran_7"
+  [ $# -eq 0 ] || printf '%s\n' "$@" > "$D/never-ran_7"
+  exits never-ran_7 "$_rc"
+}
+# nr <case>: a new case with the fixture NR.
+nr() {
+  new $K "$1"
+  checks nr_checks
+  said 0 "$NEVER"
+}
+
+nr "a: a check that never ran meets CI"
+w_ci="met: CI$NL  $NEVER" w_calls=$NR_ALL
+ok
+nr "b: two, in the order ci.sh gives"
+checks two_checks
+said 0 "$NEVER_LINT" "$NEVER"
+w_ci="met: CI$NL  $NEVER_LINT$NL  $NEVER"
+ok
+c_checks() {
+  check pass SUCCESS https://ci/0 trace
+  check cancel CANCELLED $RUNS_URL/300/job/1 review
+}
+new $K "c: only the review check is cancelled, so never-ran is not asked"
+checks c_checks
+w_calls="${ALL}head 7$NL"
+ok
+nr "d: the run was not re-run"
+said 1 "no: run 201 was not re-run yet"
+w_ci=$CANCELLED
+ok
+e_case() { # <bucket> <state>
+  nr "e: a $1 check beside it, though never-ran says yes"
+  { nr_checks; check "$1" "$2" https://ci/1 a; echo end; } > "$D/checks_7"
+  w_ci="$CANCELLED$NL- CI: a $2, https://ci/1"
+  ok
+}
+e_case fail FAILURE
+e_case pending IN_PROGRESS
+skipped_checks() { check skipping SKIPPED $RUNS_URL/201/job/11 "$L"; cancelled; }
+review_passed() { check pass SUCCESS $RUNS_URL/300/job/1 review; cancelled; }
+for _f in skipped_checks review_passed; do
+  nr "f: no check passed, $_f"
+  checks $_f
+  w_ci=$CANCELLED
+  ok
+done
+g_case() { # <case> <line of never-ran...>
+  nr "g: $1"
+  shift
+  said 0 "$@"
+  w_ci=$CANCELLED
+  ok
+}
+g_case "the line has another job" "never ran: run 201, job 13, $M"
+g_case "the line has another run" "never ran: run 202, job 12, $M"
+g_case "the line has another name" "never ran: run 201, job 12, $L"
+g_case "a line too many" "$NEVER" "$NEVER_LINT"
+nr "h: a line too few"
+checks two_checks
+w_ci="$CANCELLED$NL$CANCELLED_LINT"
+ok
+nr "i: no CI run since ready, and no line for the check"
+since_no "no: no run of x on $H"
+w_ci="$RUN$NL  no: no run of x on $H" w_calls=$NR_ALL
+ok
+nr "j: ci.sh never-ran exits 3"
+said 3
+says never-ran_7 "ci.sh: could not read run 201"
+w_calls=$TO_NEVER
+no "ci.sh: could not read run 201"
+nr "k: ci.sh never-ran exits 2"
+said 2
+w_calls=$TO_NEVER
+no "merge-check.sh: ci.sh never-ran ended with status 2"
+l_case() { # <case> <status> [line...]
+  nr "l: $1"
+  shift
+  said "$@"
+  w_calls=$TO_NEVER
+  unexpected "ci.sh never-ran"
+}
+l_case "exit 0 without output" 0
+l_case "exit 0, a line without IDs" 0 "never ran: $M"
+l_case "exit 0 with a no" 0 "no: x"
+l_case "exit 1 without output" 1
+l_case "exit 1 with a yes" 1 "$NEVER"
+claude_checks() { passed; cancelled "${_at}Claude x"; }
+nr "m: an at-sign before the name of Claude"
+checks claude_checks
+said 0 "never ran: run 201, job 12, ${_at}Claude x"
+w_ci="met: CI$NL  never ran: run 201, job 12, ?Claude x"
+ok
+
+new $K "R4: NR with the real siblings"
+ready_at 05 06
+no_texts
+{ text 7 comment C1 null "## AI review" "$BODY"; page comments 7; } > "$D/comments_7"
+checks nr_checks
+{
+  printf 'check\tpass\t%s\t%s\n' "$RUNS_URL/201/job/11" "$L"
+  printf 'check\tcancel\t%s\t%s\n' "$RUNS_URL/201/job/12" "$M"
+  echo end
+} > "$D/ci-checks_7"
+echo 2 > "$D/run_201"
+{
+  printf 'job\t%s\tsuccess\t5\t%s\n' 1 "$L" 11 "$L"
+  printf 'job\t%s\tcancelled\t0\t%s\n' 2 "$M" 12 "$M"
+  printf 'page\t4\n'
+} > "$D/jobs_201"
+w_ci="met: CI$NL  $NEVER"
+ok "$T/real"
 
 # --- SKILL-8.19: checked again right before the merge -----------------------
 

@@ -62,7 +62,7 @@ check that never ran.
 - **Complexity:** high
 - **Owns:** `scripts/tests/ci_test.sh`, `scripts/tests/merge-check_test.sh`
 - **Covers:** SKILL-3.18, SKILL-8.20, SKILL-8.21
-- **Status:** todo
+- **Status:** done
 
 Every case of `test-design.md`.
 
