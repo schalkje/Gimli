@@ -1446,6 +1446,12 @@ evidence-last|build/SKILL.md|says|renew the evidence after the last fix. Only wh
 evidence-last|build/SKILL.md|says|When the final review or the evidence task is deferred only because another task is, do its work yourself on what was built
 evidence-last|build/delegating.md|says|see "Evidence saved in Build" in step 3 of SKILL.md
 evidence-last|plan/SKILL.md|says|a separate task that gathers the evidence and depends on it
+bypass|plan/SKILL.md|says|when the change adds or changes a check that must block something
+bypass|plan/SKILL.md|says|the ways to make it pass without checking: settings, environment variables, config files, missing data and unusual input
+bypass|plan/SKILL.md|says|each with a named test or Accepted limit: <why>
+bypass|plan/SKILL.md|says|Without such a check, leave the table out and say nothing about it
+bypass|build/SKILL.md|says|the tables under the plan's Tests heading name
+bypass|build/SKILL.md|never|plan's Tests table names
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: deviation"
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"

@@ -240,6 +240,18 @@ As above.
 As above.
 ```
 
+A blocking check: when the change adds or changes a check that must block
+something, such as a build gate, a permission check or a validation, look for
+the ways to make it pass without checking: settings, environment variables,
+config files, missing data and unusual input. List those you find in a second
+table under `### Tests`, for a change folder too, each with a named test or
+`Accepted limit: <why>`. Without such a check, leave the table out and say
+nothing about it.
+
+```
+| Way around the check | Proof |
+```
+
 Slow checks: a check you expect to take longer than 10 minutes has its
 expected duration in its Tests row. Plan a baseline above that limit, a run
 of the check on the old behaviour, only when an acceptance criterion requires
