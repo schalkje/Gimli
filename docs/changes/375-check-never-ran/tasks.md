@@ -36,7 +36,7 @@ The cases of `ci.sh never-ran` and of the CI criterion of `merge-check.sh`, with
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-3.13, SKILL-3.18, SKILL-7.16, SKILL-8.20, SKILL-8.21
-- **Status:** todo
+- **Status:** done
 
 Apply the delta. Keep the evidence of SKILL-3.13 that still holds.
 

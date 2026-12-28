@@ -24,8 +24,9 @@ Part of the [Gimli specs](../README.md).
   [Gimli's ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
   [Gimli's ADR 0008](../../adr/0008-one-change-one-worktree.md),
   [Gimli's ADR 0011](../../adr/0011-retro-after-merge.md),
-  [Gimli's ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md) and
-  [Gimli's ADR 0014](../../adr/0014-scripts-decide-skills-judge.md); the
+  [Gimli's ADR 0012](../../adr/0012-stop-only-for-the-owners-decisions.md),
+  [Gimli's ADR 0014](../../adr/0014-scripts-decide-skills-judge.md) and
+  [Gimli's ADR 0016](../../adr/0016-a-check-that-never-ran.md); the
   stages themselves are defined in [`lifecycle.md`](../../lifecycle.md).
 
 The stage skills run the lifecycle stages of
@@ -359,11 +360,10 @@ when the Test exit criteria hold.
 - **WHEN** `/gimli:test <issue>` reads CI
 - **THEN** it re-runs the run, once per run on a head commit, and waits for it
 - **AND** its `## Test` comment names the job and why it was re-run
-- **AND** after a second cancellation on the same head it posts
-  `## Test: blocked` naming the check
+- **AND** after a second cancellation on the same head it goes on as SKILL-3.18 says
 - **AND** it never re-runs a job that failed, or was cancelled after a step ran
 
-**Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled again ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095619051)), cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
+**Verified by:** [fixture PR #244](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095669800): `claude -p "/gimli:test 240"` re-ran a job cancelled with 0 steps once, waited, and named it in `## Test`; cancelled after a step ran ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095576522)) or beside a failed job ([comment](https://github.com/schalkje/Gimli/pull/244#issuecomment-8095534242)), it posted `## Test: blocked` with no further re-run (record in `docs/changes/225-fewer-stops/fixtures.md`).
 
 #### Scenario SKILL-3.14: Test finds a conflict with the base
 
@@ -412,6 +412,18 @@ when the Test exit criteria hold.
 - **AND** it moves the issue to `stage:evidence`
 
 **Verified by:** the Test of #268 itself: on the draft [PR #340](https://github.com/schalkje/Gimli/pull/340#issuecomment-8150343455) CI had no macOS job, and Test passed on Linux and Windows.
+
+#### Scenario SKILL-3.18: A CI job that never ran, also after its re-run
+
+- **GIVEN** a check that **never ran**: its job was cancelled before any step ran,
+  again after its one re-run, and, leaving out `review`, no other check failed, is
+  pending or was cancelled in another way, and at least one passed
+- **WHEN** `/gimli:test <issue>` reads CI
+- **THEN** it goes on, and its `## Test` comment names the check as never run
+- **AND** a test command that only such a job runs is run locally
+- **AND** with no check passed instead, it posts `## Test: blocked`
+
+**Verified by:** not yet: the fixture runs of #375 of `/gimli:test` will prove it, one with a check that never ran and a command only its job runs, and one with no check passed.
 
 ### Requirement SKILL-4: Evidence
 
@@ -615,8 +627,8 @@ merge.
 
 #### Scenario SKILL-7.6: Another exit criterion is not met
 
-- **GIVEN** CI is not green, a review thread is unresolved, or the
-  Documentation section does not match the diff and the fix is not within
+- **GIVEN** CI is not green other than by a check that never ran (SKILL-7.16),
+  a review thread is unresolved, or the Documentation section does not match the diff and the fix is not within
   the change
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it posts `## Review: blocked` on the pull request naming the
@@ -655,7 +667,8 @@ merge.
 - **AND** the return counts towards the two of SKILL-7.8, which also blocks a
   third return for a failed check
 - **AND** a check that fails for another reason, or is cancelled and may not be
-  re-run (SKILL-7.15), is an unmet criterion as in SKILL-7.6
+  re-run (SKILL-7.15) and is not one that never ran (SKILL-7.16), is an unmet
+  criterion as in SKILL-7.6
 
 **Verified by:** not yet: no Review run has pushed a fix that then failed in CI; verify on the first real occurrence.
 
@@ -724,6 +737,14 @@ merge.
 
 **Verified by:** the Review of #268 itself: marking [PR #340](https://github.com/schalkje/Gimli/pull/340) ready started [run 52295821346](https://github.com/schalkje/Gimli/actions/runs/52295821346) on the same commit, and Review waited for its three jobs; `ci.sh rerun` re-ran a job that never started once on [PR #341](https://github.com/schalkje/Gimli/pull/341) (record in `docs/changes/268-macos-when-ready/fixtures.md`).
 
+#### Scenario SKILL-7.16: Review with a check that never ran
+
+- **GIVEN** a check that never ran as in SKILL-3.18
+- **WHEN** `/gimli:review <issue>` reads CI
+- **THEN** CI does not block it, and `## AI review` names the check as never run
+
+**Verified by:** not yet: the fixture run of #375 of `/gimli:review` on a pull request with a check that never ran will prove it.
+
 ### Requirement SKILL-8: Merge
 
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
@@ -788,7 +809,7 @@ the session not to merge SHALL hold at every tier.
 
 - **GIVEN** a pull request without a `## AI review` comment that is newer than
   its head commit and names that commit as the head it reviewed, with CI not
-  green, or with an unresolved review thread
+  green other than by a check that never ran (SKILL-8.20), or with an unresolved review thread
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming what is missing, merges
   nothing, and the issue stays at `stage:merge`
@@ -923,6 +944,27 @@ the session not to merge SHALL hold at every tier.
 - **WHEN** it is about to merge, and the head, the tier, a criterion or a taken ADR
   number has changed since
 - **THEN** it acts on what holds now, and never merges on the strength of the first check
+
+#### Scenario SKILL-8.20: Merge with a check that never ran
+
+- **GIVEN** a pull request that meets every other criterion, with a check that never
+  ran as in SKILL-3.18
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** at `risk:low` and `risk:medium` without an ADR it merges without a question
+- **AND** where it asks the owner, the question names the check
+- **AND** a check that failed, is pending, was cancelled after a step ran, or was not
+  re-run yet still blocks
+
+**Verified by:** not yet: the fixture runs of #375 of `/gimli:merge` will prove it, with a check that never ran at a tier that merges unattended and where it asks the owner, and with each kind of check that still blocks.
+
+#### Scenario SKILL-8.21: The missing result after the merge
+
+- **GIVEN** `/gimli:merge` merged a pull request with a check that never ran
+- **WHEN** it closes the stage
+- **THEN** the note names the check and links CI's run on the merge commit, or says
+  that the result is missing when there is no such run
+
+**Verified by:** not yet: the fixture runs of #375 of `/gimli:merge` will prove it, one with CI's run on the merge commit found and one without.
 
 ### Requirement SKILL-9: Work in the change's worktree
 
