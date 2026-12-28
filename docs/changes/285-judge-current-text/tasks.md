@@ -81,7 +81,7 @@ text it has now. In `scripts/README.md`, section `comments.sh`: what the
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec, the design and the three findings of the
 issue: that no reading of the rule lets a person's open objection through.

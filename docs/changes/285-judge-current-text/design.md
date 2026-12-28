@@ -22,7 +22,8 @@ cite:
 > a person's word. Everything else in it is, whether it was there from the start
 > or came with an edit. The `original` line of `show <id>` helps to tell the two
 > apart: words that are not in it are not the skill's, since no skill edits a
-> comment; words that are in it can be a person's too. In doubt whose words they
+> comment; words that are in it can be a person's too. A sentence that an edit gave
+> another meaning, also by removing words, is a person's. In doubt whose words they
 > are, they are a person's.
 
 `comments.sh` stays as it is: it already prints the current text and the original.
@@ -38,7 +39,8 @@ cite:
 3. **What a skill does with a person's word stays its own.** Merge waits for an
    open objection; Build does a request by someone with a role.
 4. **In doubt, a person's.** The mistake then is a merge that waits, not one that
-   should not have been made.
+   should not have been made. Build does not act on doubt: it asks, or names the
+   words in its report, so that it does no work that nobody asked for.
 5. **No ADR.** [ADR 0014](../../adr/0014-scripts-decide-skills-judge.md) already
    leaves the meaning of words to the skill.
 

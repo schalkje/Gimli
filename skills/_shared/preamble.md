@@ -311,7 +311,8 @@ rule as a whole:
    and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. A
    person's request counts as a finding when its line in
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>` has
-   `"role":true`; a request that was met is a case the text has right. Leave out
+   `"role":true`, in an edited record only the words section 10 calls a person's;
+   a request that was met is a case the text has right. Leave out
    those of a pull request that does not exist yet. Any exit status but 0 is a
    failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the
@@ -365,5 +366,6 @@ What the skill wrote in it, its quotes and summaries of others included, is not 
 person's word. Everything else in it is, whether it was there from the start or
 came with an edit. The `original` line of `show <id>` helps to tell the two apart:
 words that are not in it are not the skill's, since no skill edits a comment;
-words that are in it can be a person's too. In doubt whose words they are, they
-are a person's.
+words that are in it can be a person's too. A sentence that an edit gave another
+meaning, also by removing words, is a person's. In doubt whose words they are,
+they are a person's.

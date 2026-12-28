@@ -1483,7 +1483,7 @@ SKILL-7.6|review/SKILL.md|says|scripts/pr-section.sh" <pr> "## Documentation" <p
 SKILL-7.6|review/SKILL.md|never|gh pr edit
 SKILL-8.16|_shared/preamble.md|says|## 10. An edited record
 SKILL-8.16|_shared/preamble.md|says|The skill may have written it, a person, or both.
-SKILL-8.16|_shared/preamble.md|says|Judge the text as it stands now. Words that are no longer in it do not count. What the skill wrote in it, its quotes and summaries of others included, is not a person's word. Everything else in it is, whether it was there from the start or came with an edit. The original line of show <id> helps to tell the two apart: words that are not in it are not the skill's, since no skill edits a comment; words that are in it can be a person's too. In doubt whose words they are, they are a person's.
+SKILL-8.16|_shared/preamble.md|says|Judge the text as it stands now. Words that are no longer in it do not count. What the skill wrote in it, its quotes and summaries of others included, is not a person's word. Everything else in it is, whether it was there from the start or came with an edit. The original line of show <id> helps to tell the two apart: words that are not in it are not the skill's, since no skill edits a comment; words that are in it can be a person's too. A sentence that an edit gave another meaning, also by removing words, is a person's. In doubt whose words they are, they are a person's.
 SKILL-8.16|merge/SKILL.md|says|follow section 10, "An edited record", of ../_shared/preamble.md: only the words it calls a person's can object
 SKILL-8.16|merge/SKILL.md|never|the original line is the text as first posted, normally by the skill
 SKILL-8.16|merge/SKILL.md|never|Judge only what the edit added or changed
@@ -1491,10 +1491,12 @@ SKILL-8.16|merge/SKILL.md|never|Judge all of it without an original line
 SKILL-8.16|merge/SKILL.md|never|or when the original itself holds a person's words
 SKILL-8.16|merge/SKILL.md|never|In doubt whose they are, a person's
 SKILL-14.8|build/SKILL.md|says|follow section 10, "An edited record", of ../_shared/preamble.md: only the words it calls a person's can be a request
+SKILL-14.8|build/SKILL.md|says|Words that are a person's only because of doubt are not work to do: ask the user about them
 SKILL-14.8|build/SKILL.md|never|take only what differs from its original line as a person's words
 SKILL-14.8|build/SKILL.md|never|or, without that line, what does not read as the skill's own
 SKILL-14.8|build/SKILL.md|never|In doubt, ask the user, or name it in the report of a non-interactive run
 SKILL-14.8|review/SKILL.md|says|for an edited record with section 10, "An edited record", of ../_shared/preamble.md
+SKILL-14.8|_shared/preamble.md|says|in an edited record only the words section 10 calls a person's
 EOF
 }
 
