@@ -215,13 +215,16 @@ command on the change's code, and nothing hides its exit status.
   the base, which a `pull_request` workflow checks out by default. A checkout
   with another `ref:` is not. A `pull_request_target` workflow never counts:
   GitHub runs the base branch's copy of it, not the one you read.
-- For a step that runs in the repository's root, an interpreter in front, or
-  another path to the same script, is the same command: a step that runs `sh` on the copy of `trace.sh` under `.gimli/`
+- The listed text itself, started in the repository's root, is the same command,
+  also when it changes folder itself (`cd app && npm test`).
+- From the root, an interpreter in front, or another path to the same script, is
+  the same command: a step that runs `sh` on the copy of `trace.sh` under `.gimli/`
   runs a listed `trace.sh`, unless the change edits either, or a file either
   loads. Other or fewer arguments, a part of the suite (also when an `env:`
   setting skips tests), or another script that only has the same name is not.
   Neither is a run in another folder than the repository's root
-  (`working-directory`, a `cd` before it), whatever its text, nor a wrapper you would have to
+  (`working-directory`, a `cd` that the listed command does not have), whatever its
+  text, nor a wrapper you would have to
   follow, such as `make ci` or another action.
 - The exit status is hidden by `|| true` or another `||` that succeeds, by
   `continue-on-error` on the step or the job, by a pipe in a shell without
