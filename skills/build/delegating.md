@@ -242,7 +242,8 @@ For each task it names:
    as step 5 does, right before the commit, and the commit's parent and branch
    right after it. By its exit status:
 
-   - **0:** it printed the new commit and updated the record.
+   - **0:** it printed the new commit and updated the record. Files that it says a
+     hook added are a deviation to record.
    - **1:** nothing was committed. For a ref or a stream worktree that
      differs, or a `tasks.md` with changes of its own, stop, as "Stopping" says.
      A staged or changed path beyond the task's is handled as step 5 says, or
@@ -252,9 +253,8 @@ For each task it names:
    - **2:** the call is wrong: correct it.
    - **3:** git failed, for example because a hook rejected the commit, and
      nothing was committed: stop, as "Stopping" says, naming the error.
-   - **4:** a ref moved during the commit, or the commit was made but holds more
-     than the task's paths or could not be recorded. Its message says which, and
-     names the commit when it was made. Stop, as "Stopping" says,
+   - **4:** a ref moved during the commit, or the commit was made but could not be
+     recorded. Its message says which, and names the commit when it was made. Stop, as "Stopping" says,
      naming the change branch and that commit, or that there is none.
    - **5:** origin could not be fetched, or the index was locked, in three tries,
      and nothing was committed: run the same call again, once. On a second 5, stop, as

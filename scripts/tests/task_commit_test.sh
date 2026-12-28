@@ -334,10 +334,17 @@ made() {
   report "$1" $?
 }
 case_slipped() {
-  # A file that gets into the commit after the last check.
-  hook pre-commit ': > stray.txt; git add stray.txt'
+  hook pre-commit ': > made.txt; git add made.txt'
   both
-  made "a commit that holds a file that is not the task's" 'more than the task'"'"'s paths'
+  [ "$RC" -eq 0 ] && [ "$(cat "$T/out")" = "$(git rev-parse HEAD)" ] && grep -qx "head $(git rev-parse HEAD)" "$T/record" &&
+    grep -qF 'added by a hook: made.txt' "$T/err"
+  report "a file that a hook adds to the commit is named" $?
+}
+case_waited() {
+  # git finds the index locked; a stream worktree moves before the next try.
+  hook pre-commit '[ ! -e "'"$T"'/tried" ] || exit 0; : > "'"$T"'/tried"; unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX; git -C "'"$T"'/stream b" commit -q --allow-empty -m stray; echo "index.lock: File exists" >&2; exit 1'
+  both
+  refused "a stream worktree that moved while the index was locked" 1 "$T/stream b moved"
 }
 case_same() {
   # Someone commits what the script staged; its own commit then has nothing.
@@ -429,7 +436,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped same swap ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped waited same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

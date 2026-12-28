@@ -274,8 +274,6 @@ for _id in $IDS; do
 done
 if [ $# -eq 0 ] && cmp -s "$T/tasks" "$T/tasks.was"; then refuse "already $STATUS in $TASKS: $IDS"; fi
 
-check_refs
-
 # --- The commit. ---
 
 # From here on a signal is noted and no more: the shell handles it once git is
@@ -296,9 +294,16 @@ printf '%s\n' "$TASKS" >> "$T/want"
 staged > "$T/staged"
 if ! (only_wanted "$T/staged" staged); then undo; exit 1; fi
 CONTENT=$(git write-tree 2> "$T/err") || { undo; failed "git write-tree failed"; }
+# commit: a try may come after a wait for the index, so each one starts with the
+# refs.
+commit() {
+  if ! (check_refs); then : > "$T/moved"; return 1; fi
+  git commit -q -F "$T/message" >&2
+}
 _rc=0
-attempt git commit -q -F "$T/message" >&2 || _rc=$?
+attempt commit || _rc=$?
 cat "$T/err" >&2
+if [ -e "$T/moved" ]; then undo; exit 1; fi
 
 # The new commit: the first one with that content. git fails also after it made one,
 # for example when it cannot write the index or is stopped in a later hook. A
@@ -328,7 +333,10 @@ _c=$(git rev-parse -q --verify "$NEW^") || _c=none
 [ "$_c" = "$HEAD" ] || made "its parent is $_c, not $HEAD: $BRANCH moved before it"
 [ "$_tip" = "$NEW" ] || made "$BRANCH moved on to $_tip after it"
 git diff --name-only --no-renames -z "$HEAD" "$NEW" | tr '\000' '\n' > "$T/staged"
-_other=$(only_wanted "$T/staged" "in it" 2>&1) || made "it holds more than the task's paths: $_other"
+_other=$(awk -v want="$T/want" '
+  BEGIN { while ((getline p < want) > 0) W[p] = 1 }
+  !($0 in W) { printf "%s%s", (n++ ? ", " : ""), $0 }' "$T/staged")
+[ -z "$_other" ] || say "the commit also holds, added by a hook: $_other"
 echo "$NEW"
 if ! { awk -v new="$NEW" '$1 == "head" { print "head " new; next } { print }' "$RECORD" > "$T/record" &&
   cat "$T/record" > "$RECORD"; } 2> "$T/err"; then

@@ -325,11 +325,11 @@ only the status, for one task or more (`--task T3,T4`). `--escalated-from` and
 
 | Exit | Meaning |
 |---|---|
-| 0 | Committed; the hash is on standard output |
+| 0 | Committed; the hash is on standard output, and standard error names files a hook added |
 | 1 | Refused, nothing committed: a ref or a stream worktree differs from the record, a changed path is not the task's, a path did not change, or `tasks.md` has changes of its own, no such task, or the status already with no path to commit |
 | 2 | Usage error, or a message with the trigger text |
 | 3 | git failed, for example by a hook that rejected the commit; nothing committed |
-| 4 | The branch moved between the check and the end of the commit, or the commit holds more than the paths or could not be recorded; standard error says which, and names the commit when it was made |
+| 4 | The branch moved between the check and the end of the commit, or the commit could not be recorded; standard error says which, and names the commit when it was made |
 | 5 | Origin could not be fetched, or another git process had the index locked, in three tries; nothing committed, and the same call can be run again |
 
 After a refusal the task's paths may be staged; `tasks.md` is as it was. A signal
