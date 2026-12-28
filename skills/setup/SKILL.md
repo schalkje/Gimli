@@ -83,8 +83,9 @@ The statuses:
   - `.github/workflows/ci.yml: failed` with a message that names
     `--ci-systems`: setup cannot read the file's `os:` line, and left the file
     as it is. Show the user that line, ask which of `linux`, `macos` and
-    `windows` CI should run on, and run setup again with `--ci-systems`. That
-    rewrites the file, so other edits to it are gone.
+    `windows` CI should run on, and run setup again as the message says, with the
+    same `--ref` and `--ci-systems`. That rewrites the file, so other edits to it
+    are gone.
   - `.claude/settings.json: failed`: the file exists and lacks the Gimli
     entries. Setup never overwrites a settings file it did not write. Show
     the entries it printed and offer to merge them into the file; then run

@@ -2660,7 +2660,10 @@ t212c() {
 }
 group t212c 'INSTALL-2.12 c'
 
-CI_UNREADABLE="setup.sh: $CI: cannot read the CI systems back from its os: line; run setup again with --ci-systems <list> (linux, macos, windows)"
+# ci_unreadable <ref>: the message for an os: line setup cannot read.
+ci_unreadable() {
+  printf '%s\n' "setup.sh: $CI: cannot read the CI systems back from its os: line; run setup again with --ref $1 --ci-systems <list> (linux, macos, windows)"
+}
 
 # ci_refused <ref>: run setup, which must fail ci.yml alone for its os: line,
 # leave it byte for byte and not write it. EXP holds the expected items.
@@ -2671,7 +2674,7 @@ ci_refused() {
   run_setup "$SETUP" --ref "$1"
   chk 'status 1' test "$RC" -eq 1
   chk 'ci.yml failed' out_is_exp
-  printf '%s\n' "$CI_UNREADABLE" > "$T/want.err"
+  ci_unreadable "$1" > "$T/want.err"
   chk 'standard error is the message' cmp -s "$T/want.err" "$T/err"
   chk 'ci.yml byte for byte' cmp -s "$T/ci.before" "$REPO/$CI"
   chk 'ci.yml not newer than the mark' test -z "$(cd "$REPO" && find "$CI" -newer "$T/unreadable.mark")"

@@ -49,8 +49,9 @@ back: whatever its `os:` line holds, it is replaced.
   list, `[]`, a trailing comma, quotes, another label, an expression. The item
   is `failed`, the file is not written, the other items run, the status is 1,
   and standard error has this line:
-  `setup.sh: .github/workflows/ci.yml: cannot read the CI systems back from its os: line; run setup again with --ci-systems <list> (linux, macos, windows)`
-  (`<list>` is literal).
+  `setup.sh: .github/workflows/ci.yml: cannot read the CI systems back from its os: line; run setup again with --ref <ref> --ci-systems <list> (linux, macos, windows)`
+  (`<list>` is literal, `<ref>` is the ref of this run, so that following the
+  message does not move the project to another release).
 - A `ci.yml` that is a file but cannot be read is `failed` too, never taken as
   having no `os:` line: `setup.sh: .github/workflows/ci.yml: cannot read <path>`.
   No case: permissions cannot be set portably.

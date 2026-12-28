@@ -370,7 +370,7 @@ put_ci() {
         fail "$1" "cannot read $_f"
         return 0
       elif [ "$_st" -ne 0 ]; then
-        fail "$1" "cannot read the CI systems back from its os: line; run setup again with --ci-systems <list> (linux, macos, windows)"
+        fail "$1" "cannot read the CI systems back from its os: line; run setup again with --ref $REF --ci-systems <list> (linux, macos, windows)"
         return 0
       fi
     fi
