@@ -5,6 +5,10 @@
 #   stage.sh <issue> <stage> [note...]  post a comment, then replace the stage label
 #   stage.sh <issue> close [note...]    post a comment, remove the stage label, close
 #   stage.sh <issue> parent [note...]   post a comment, remove the stage label, keep state
+#   stage.sh --skip <issue> <stage> [note...]  move although stages are skipped
+#
+# A forward move past the next stage is refused. --skip goes first, makes the
+# move and names the skipped stages in the comment.
 #
 # Stages: refine plan build test evidence assess review merge
 # See docs/lifecycle.md, sections "Stage status" and "Parent issues".
@@ -14,6 +18,14 @@ set -eu
 . "$(dirname "$0")/lib.sh"
 
 STAGES="refine plan build test evidence assess review merge"
+
+# The flag is taken only as the first argument, so that a note may hold any text.
+SKIP=""
+if [ "${1:-}" = "--skip" ]; then
+  SKIP=1
+  shift
+  [ -n "${2:-}" ] || usage
+fi
 
 parse_args "$@"
 
@@ -49,6 +61,43 @@ fi
 if [ "$TARGET" != "close" ] && [ "$OLD" = "$TARGET" ]; then
   echo "#$ISSUE: already at $TARGET"
   exit 0
+fi
+
+# A forward move past the next stage is refused unless --skip asks for it.
+# close and parent are not stages, and an issue without a stage skips nothing.
+# With several stage labels the furthest one counts.
+FROM=""
+for s in $STAGES; do
+  if in_list "$s" "$CURRENT"; then
+    FROM=$s
+  fi
+done
+SKIPPED=""
+if [ -n "$FROM" ] && in_list "$TARGET" "$STAGES"; then
+  past=""
+  for s in $STAGES; do
+    [ "$s" = "$TARGET" ] && break
+    if [ -n "$past" ]; then
+      SKIPPED="${SKIPPED:+$SKIPPED, }$s"
+    fi
+    if [ "$s" = "$FROM" ]; then
+      past=1
+    fi
+  done
+fi
+
+if [ -n "$SKIPPED" ]; then
+  if [ -z "$SKIP" ]; then
+    them="it"
+    case $SKIPPED in
+      *,*) them="them" ;;
+    esac
+    echo "$PROG: $FROM → $TARGET skips $SKIPPED; nothing changed. Move to ${SKIPPED%%,*} first, or skip $them on purpose with --skip before the issue number." >&2
+    exit 1
+  fi
+  NOTE="Skipped: $SKIPPED.${NOTE:+
+
+$NOTE}"
 fi
 
 # Comment first: if a later step fails, the issue is documented but unmoved,

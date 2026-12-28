@@ -29,7 +29,7 @@ Lists the cases for STAGE-11 with the exact output, status, comment and calls of
 - **Complexity:** low
 - **Owns:** `scripts/stage.sh`, `scripts/README.md`, `docs/lifecycle.md`
 - **Covers:** STAGE-11.1, STAGE-11.2, STAGE-11.3, STAGE-11.4
-- **Status:** todo
+- **Status:** done
 
 Adds the check and `--skip` to `stage.sh` as the design says, and says so in its header, in the sections `stage.sh` and on the tests of `scripts/README.md`, and in "Stage status" of the lifecycle.
 

@@ -30,6 +30,7 @@ scripts/stage.sh 5 plan                  # refine → plan, comment "Stage: refi
 scripts/stage.sh 5 build "Plan posted."  # same, with a note under the first line
 scripts/stage.sh 5 close "Merged in #6." # comment, remove stage label, close
 scripts/stage.sh 46 parent "Roadmap."    # comment, remove stage label, keep open
+scripts/stage.sh --skip 5 review "Why."  # skip stages on purpose, and record which
 ```
 
 Valid stages: `refine plan build test evidence assess review merge`, plus
@@ -47,6 +48,12 @@ Behaviour worth knowing:
   a documented but unmoved issue rather than a moved but undocumented one.
 - Moving to the stage the issue is already in prints `already at <stage>` and
   changes nothing.
+- A forward move past the next stage is refused with exit 1 and one line on
+  stderr that names the skipped stages, before anything changes (STAGE-11).
+  `--skip`, as the first argument, makes the move and adds
+  `Skipped: <stages>.` to the comment. A move back, `close`, `parent` and an
+  issue without a stage skip nothing. With several stage labels, the furthest
+  one counts.
 - `close` on an issue GitHub already closed still posts the comment and removes
   the label. Moving a closed issue to a stage reopens it.
 - A `stage:*` label that is not one of the eight stages aborts the script; fix
@@ -438,6 +445,7 @@ sh scripts/tests/task_commit_test.sh
 sh scripts/tests/trace_test.sh
 sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
+sh scripts/tests/stage_test.sh
 sh scripts/tests/guard_test.sh
 sh scripts/tests/conflicts_test.sh
 sh scripts/tests/merge_fixture_test.sh
@@ -463,6 +471,8 @@ need goes in a file of its own that the skill links, as in `skills/build/`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.
+`stage_test.sh` checks the refusal and `--skip` of `stage.sh` against STAGE-11
+with a `gh` stub.
 `comments_test.sh` checks `comments.sh` against SKILL-14 with a `gh` stub. Its
 cases for the `--jq` filters need `jq`: without it they are skipped, and they
 run in CI.
