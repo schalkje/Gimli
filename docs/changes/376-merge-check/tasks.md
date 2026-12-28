@@ -22,7 +22,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/376-merge-check/test-design.md`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 The cases of `scripts/tests/merge-check_test.sh`: everything met at each tier; each
 criterion unmet alone, with its exact line; several unmet at once; each read failing
