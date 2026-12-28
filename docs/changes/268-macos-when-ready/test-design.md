@@ -88,7 +88,7 @@ first, then those only the base has. The first "no" below that holds is printed:
 | 1 | `no: the pull request is a draft` |
 | 1 | `no: no run of <path> on <head>`, the paths joined with `, ` |
 | 1 | `no: run <id>, the newest of <path> on <head>, is from before <since>` (the first such workflow; no jobs are read) |
-| 1 | `no: run <id> of <path> on <head> has no job` (the first such workflow) |
+| 1 | `no: run <id> of <path> on <head> has no job` (the first such run; every run since ready is counted) |
 
 ### `rerun`: what it reads and decides
 
@@ -326,6 +326,7 @@ Implemented by: T4 (the cases), T6 (rows) and the Test stage (F1 to F3).
 | e | edge | Run 105 CI `30:04` on `O`; run 106 CI `30:04` on `H` with event `push` | `no: no run of CI on H` |
 | f | edge | Only the AI review ran: run 107 REV `30:04`, run 101 CI `05:00` | as a |
 | g | edge | Run 102 CI `30:04`, `count 102` gives `0` | `no: run 102 of CI on H has no job` |
+| g | edge | Run 103 CI `30:06` with 2 jobs, run 102 CI `30:04` with 0, then 3; run 101 `05:00` | the no of run 102, then yes with run 103; run 101 is not counted |
 | h | edge | `lint.yml` listens too; run 104 LINT `30:05`, run 101 CI `05:00` | as a |
 | i | edge | `lint.yml` listens too; no run | `no: no run of CI, LINT on H` |
 | j | edge | A draft, with run 102 CI `30:04` | `no: the pull request is a draft`; only `ready 7` |

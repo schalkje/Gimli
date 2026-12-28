@@ -314,7 +314,9 @@ results of the jobs: read the checks for that.
 - For each listening workflow, the newest `pull_request` run on the head
   commit must be from that time or later. A workflow without a run, such as
   by a filter on `paths`, is left out as long as another one has a run.
-- A run without a job has not started, and does not count.
+- Every run since that time must have a job, not only the newest: a push just
+  before the pull request was marked ready can start the draft's run last. One
+  without a job has not started, and the answer is no.
 - With no listening workflow the answer is `not applicable`.
 
 Known limit: when no listening workflow starts a run for a pull request, such

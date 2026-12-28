@@ -116,11 +116,12 @@ function listening(   i) {
 }
 
 # The newest run of this workflow on the head commit; 0 when it has none.
+# GitHub can add "@" and a ref to the path.
+function is_of(i, path) { return run_path[i] == path || index(run_path[i], path "@") == 1 }
 function newest(path,   i, best) {
   best = 0
   for (i = 1; i <= runs; i++) {
-    # GitHub can add "@" and a ref to the path.
-    if (run_path[i] != path && index(run_path[i], path "@") != 1) continue
+    if (!is_of(i, path)) continue
     if (!best || run_at[i] > run_at[best] || (run_at[i] == run_at[best] && run_id[i] + 0 > run_id[best] + 0)) best = i
   }
   return best
@@ -138,24 +139,31 @@ function find_newest(   i, path, n) {
   }
 }
 
-function since_ready(   i) {
+# Every run since then is counted, not only the newest: a push just before the pull
+# request was marked ready can start the run of the draft last.
+function since_ready(   i, k) {
   find_newest()
   if (!news) return answer("no: no run of " paths " on " head, 10)
   for (i = 1; i <= news; i++)
     if (new_at[i] < since)
       return answer("no: run " new_id[i] ", the newest of " new_path[i] " on " head ", is from before " since, 10)
-  for (i = 1; i <= news; i++) print new_id[i]
+  for (i = 1; i <= news; i++)
+    for (k = 1; k <= runs; k++)
+      if (is_of(k, new_path[i]) && run_at[k] >= since) print run_id[k]
   return 9
 }
 
 # A run without a job has not started. Its checks are not in the list, so green
 # checks would be those of an older run.
-function counted(   i, list) {
+function counted(   i, k, list) {
   find_newest()
   for (i = 1; i <= news; i++) {
-    if (!(new_id[i] in jobs_of)) return 9
-    if (jobs_of[new_id[i]] + 0 == 0)
-      return answer("no: run " new_id[i] " of " new_path[i] " on " head " has no job", 10)
+    for (k = 1; k <= runs; k++) {
+      if (!is_of(k, new_path[i]) || run_at[k] < since) continue
+      if (!(run_id[k] in jobs_of)) return 9
+      if (jobs_of[run_id[k]] + 0 == 0)
+        return answer("no: run " run_id[k] " of " new_path[i] " on " head " has no job", 10)
+    }
     list = list (list == "" ? "" : ", ") new_path[i] " run " new_id[i]
   }
   return answer("yes: " list " on " head " since " since, 12)

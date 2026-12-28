@@ -578,6 +578,17 @@ one_run 102 30:04
 echo 0 > "$D/count_102"
 run since-ready 7
 since $K "g: the run has no job" 1 "no: run 102 of $CI on $H has no job" "count 102"
+# A push just before ready: the draft's run 103 started last and has its two jobs.
+base
+{ r 103 "$CI" 30:06; r 102 "$CI" 30:04; r 101 "$CI" 05:00; page 3; } > "$D/runs_$H"
+echo 2 > "$D/count_103"
+echo 0 > "$D/count_102"
+run since-ready 7
+since $K "g: an older run since ready has no job" 1 "no: run 102 of $CI on $H has no job" "count 103" "count 102"
+echo 3 > "$D/count_102"
+rm -f "$D/log"
+run since-ready 7
+since $K "g: every run since ready has jobs, and the one before is not asked" 0 "yes: $CI run 103 on $H since $S" "count 103" "count 102"
 
 base
 both with_lint
