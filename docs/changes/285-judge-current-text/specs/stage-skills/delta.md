@@ -16,7 +16,7 @@ Part of the [change folder for #285](../../design.md). Changes the
 - **AND** a person's words that object and are still in the comment do, whether
   they were there from the start or came with an edit
 
-**Verified by:** not yet: fixture runs in the Test stage of #285.
+**Verified by:** fixture runs of `/gimli:merge`: a quote of a settled objection ([PR #343](https://github.com/schalkje/Gimli/pull/343)) and a removed objection ([PR #347](https://github.com/schalkje/Gimli/pull/347)) did not hold the merge; an objection added beside such a quote did ([comment](https://github.com/schalkje/Gimli/pull/346#issuecomment-8149415752)) (record in `docs/changes/285-judge-current-text/fixtures.md`).
 
 #### Scenario SKILL-14.8: One rule for an edited record
 
@@ -26,7 +26,7 @@ Part of the [change folder for #285](../../design.md). Changes the
 - **THEN** it does the request, by the same rule, in the shared preamble, that
   Merge and Review use
 
-**Verified by:** not yet: a fixture run in the Test stage of #285.
+**Verified by:** [fixture PR #349](https://github.com/schalkje/Gimli/pull/349): `/gimli:build` did the request that was still in the edited record and not the removed one ([deviation](https://github.com/schalkje/Gimli/issues/348#issuecomment-8149361653); record in `docs/changes/285-judge-current-text/fixtures.md`).
 
 ## MODIFIED
 
