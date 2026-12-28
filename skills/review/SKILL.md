@@ -455,7 +455,8 @@ Post on the pull request a comment whose first line is `## AI review`:
 - the head commit, and a line saying the AI review is present, complete and
   current: the workflow's review (its comment's link), the local review, or
   both, with the number of rounds and each later round's scope;
-- at `risk:high` and `risk:critical`, a line of its own per round, for example
+- at `risk:high` and `risk:critical`, a line of its own per round, in these words
+  and with nothing added, as Merge looks for them:
   `Round 1: the workflow's review, <link>.` and
   `Round 2: local review, whole diff.`, or `Round 1: local review, whole diff.`
   when the workflow's review did not count;
