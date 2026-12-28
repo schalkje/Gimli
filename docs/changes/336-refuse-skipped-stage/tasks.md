@@ -53,7 +53,7 @@ Writes `stage_test.sh` with the cases of `test-design.md`. Each line names its s
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-transitions/spec.md`
 - **Covers:** STAGE-11.1, STAGE-11.2, STAGE-11.3, STAGE-11.4
-- **Status:** todo
+- **Status:** done
 
 Applies the delta and names `scripts/tests/stage_test.sh` as the check of STAGE-11 in "Implemented by".
 

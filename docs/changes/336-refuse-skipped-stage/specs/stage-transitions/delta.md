@@ -45,7 +45,25 @@ refused.
 
 ## MODIFIED
 
-None.
+### Requirement STAGE-3: Move to a stage
+
+Given a valid stage, the system SHALL record the transition as a comment and
+leave the issue with exactly that one stage label, unless STAGE-11 applies.
+
+### Requirement STAGE-7: Reopen a closed issue
+
+Moving a closed issue to a stage other than its current one SHALL reopen it.
+At its current stage, STAGE-5.2 applies instead; a move that STAGE-11 refuses
+leaves it closed.
+
+#### Scenario STAGE-7.1: Return a closed issue to Build
+
+- **GIVEN** a closed issue at a stage after `build`, or without a stage
+- **WHEN** `scripts/stage.sh <issue> build "Regression found."` runs
+- **THEN** the comment is posted, the issue is reopened, and it carries
+  `stage:build`
+
+**Verified by:** not yet: stage.sh calls gh, so its test needs a gh stub, #66.
 
 ## REMOVED
 
