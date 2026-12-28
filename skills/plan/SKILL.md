@@ -214,6 +214,10 @@ has the `test-design` task that the test design task rule
 requires, owning `test-design.md`, with the `implement`, `test-unit` and
 `test-e2e` tasks for those scenarios depending on it.
 
+The last tasks follow section "Final review and evidence" of the same
+document: the final `review` task, then a separate task that gathers the
+evidence and depends on it, when Build saves any.
+
 For a change folder, the folder holds the steps (`tasks.md`), the design and
 the spec deltas, and its `design.md` "Where it lands" section is the
 Documentation entry. The comment holds only what the folder does not, in

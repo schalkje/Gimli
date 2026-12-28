@@ -115,6 +115,31 @@ tests and the code are decided from the same cases: its Owns list names
 directly or through other tasks
 ([context packet](../architecture/agents.md#context-packet)).
 
+### Final review and evidence
+
+Evidence that Build saves, such as the output of a full test run or
+screenshots, has to come from the final code. So the last tasks are, in this
+order:
+
+1. the final `review` task, which reads the whole change, so it depends,
+   directly or through other tasks, on every task before it. It saves no
+   evidence, and does not run a slow suite only for its output;
+2. the task that gathers the evidence, which depends on the review task. Build
+   commits the fixes of the findings with the review task, so they are in the
+   code when this task runs.
+
+A plan that adds work after these two are `done` sets both back to `todo`, with
+the review depending on the new tasks. Evidence files have names that git does not
+ignore: Build commits only what `git status` shows.
+
+The evidence task has kind `test-e2e`, as its agent can run commands and a `docs`
+agent cannot. When an earlier task is deferred, these two are deferred with it,
+and Build does their work itself on what was built.
+
+A change that saves no evidence in Build has no second task. How Build treats
+evidence that a later fix makes outdated is in step 3 of
+[`skills/build/SKILL.md`](../../skills/build/SKILL.md).
+
 ## Spec deltas
 
 A delta says what a change does to one capability spec. It has four sections,

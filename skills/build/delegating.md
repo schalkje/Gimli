@@ -147,7 +147,8 @@ For each task it names:
    the task's worktree; this sees tracked and untracked files in that
    worktree, not gitignored files or files outside it. An agent that reports
    the task done but changed nothing, on a task other than `review` whose
-   Owns list is not `none`, has failed the attempt (step 7).
+   Owns list is not `none`, has failed the attempt (step 7); not so an evidence
+   task that ran and gave what is committed already.
    Every path must be in the task's Owns list. If one is not, revert the
    paths outside it yourself, in the task's worktree
    (`git restore --staged --worktree -- <file>` for a tracked file, delete
@@ -194,9 +195,11 @@ For each task it names:
    in the task's worktree.
    A `review` task's findings are part of its result: fix each one yourself
    in this task's commit, recorded as a deviation, or record it in the
-   deviation list as left open; none is dropped. The attempt failed
+   deviation list as left open; none is dropped.
+   Such a fix can make evidence outdated that an earlier task saved: see "Evidence
+   saved in Build" in step 3 of `SKILL.md`. The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
-   step 5 found nothing changed, reverted a second stray change or found a
+   step 5 found nothing changed and counts that as failed, reverted a second stray change or found a
    path of the task in the change's worktree, or the
    report names no check on an `implement`, `test-unit` or `test-e2e` task
    whose Covers field lists a scenario. A path of the task in the change's
