@@ -279,8 +279,10 @@ rule as a whole:
    issue also for the pull request it names and the issue that one closes:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
    notes, `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"`
-   and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`; a
-   person's requests are in `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>`. Leave out
+   and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. A
+   person's request counts as a finding when its line in
+   `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>` has
+   `"role":true`; a request that was met is a case the text has right. Leave out
    those of a pull request that does not exist yet. Any exit status but 0 is a
    failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the

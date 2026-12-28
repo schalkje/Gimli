@@ -320,7 +320,8 @@ Fixed in Review: <finding> in <sha>."
 `<finding>` names the file and, for a gap in an earlier fix,
 `(gap in the fix <sha>)`; `<why>` says in words why it is not in place,
 for example that the fix changes a test's expectation, a workflow, a spec or
-an acceptance criterion, or touches a file the change does not. Leave out a
+an acceptance criterion, or touches a file the change does not. A finding this
+run dismissed is not in the note. Leave out a
 line that would be empty. Post no `## AI review`.
 
 If it posted the `Stage: review → build` comment, hand on: invoke the Skill
