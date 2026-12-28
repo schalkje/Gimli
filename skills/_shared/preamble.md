@@ -280,8 +280,9 @@ rule as a whole:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
    notes, `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"`
    and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`; a
-   person's requests are in `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>`. Any exit
-   status but 0 is a failed read: stop, as the skill does for one.
+   person's requests are in `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>`. Leave out
+   those of a pull request that does not exist yet. Any exit status but 0 is a
+   failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the
    text in every place, by the new text or by a reference to the one place that
    has it.
