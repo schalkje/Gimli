@@ -67,7 +67,7 @@ of the preamble asks. Add the rows of `test-design.md` to `stops_table`.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `scripts/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In the lifecycle, "Open objection": an edited skill's comment is judged by the
 text it has now. In `scripts/README.md`, section `comments.sh`: what the
