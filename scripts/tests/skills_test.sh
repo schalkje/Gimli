@@ -1413,6 +1413,13 @@ restate|_shared/preamble.md|says|left a case of the same rule wrong or uncovered
 restate|_shared/preamble.md|says|every case that one of those places already has right
 restate|_shared/preamble.md|says|Merged change folders, accepted ADRs on the base branch and vendored files are records
 restate|_shared/preamble.md|says|Before the push, go through the list again and name for each entry
+restate|_shared/preamble.md|says|First look for a safe rule without exceptions
+restate|_shared/preamble.md|says|It may be stricter than a case of the list needs, never laxer
+restate|_shared/preamble.md|says|for a case that really occurs and that the safe rule would handle badly, and name where it occurs
+restate|_shared/preamble.md|never|in as few cases as cover the whole list
+restate|_shared/preamble.md|says|Record which it became and why
+restate|build/SKILL.md|says|reports what step 5 records; you put it in the deviation list
+restate|review/SKILL.md|says|the record of step 5 of section 8 of the preamble
 restate|review/SKILL.md|says|For a gap in an earlier fix, do not add an exception: restate the rule as a whole
 restate|review/SKILL.md|says|and a gap in an earlier fix wherever it stands
 restate|review/SKILL.md|says|A gap in an earlier fix ends with (gap in the fix <sha>)
@@ -1430,7 +1437,7 @@ restate|review/SKILL.md|says|The findings that a Returned from Review: note sinc
 restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
 restate|review/SKILL.md|says|with the commands of its step 2, before you judge the first round's
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
-restate|build/SKILL.md|says|write the list and steps 3 and 4 of that section into its text and every place into its Owns, set it to todo, and commit that
+restate|build/SKILL.md|says|write the list and steps 3 to 5 of that section into its text and every place into its Owns, set it to todo, and commit that
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 ROUTE-3.2|build/delegating.md|says|scripts/task-commit.sh" --record <record>
