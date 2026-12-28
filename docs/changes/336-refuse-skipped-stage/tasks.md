@@ -41,7 +41,7 @@ Adds the check and `--skip` to `stage.sh` as the design says, and says so in its
 - **Complexity:** low
 - **Owns:** `scripts/tests/stage_test.sh`
 - **Covers:** STAGE-11.1, STAGE-11.2, STAGE-11.3, STAGE-11.4
-- **Status:** todo
+- **Status:** done
 
 Writes `stage_test.sh` with the cases of `test-design.md`. Each line names its scenario.
 
