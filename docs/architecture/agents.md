@@ -59,6 +59,8 @@ follow, the agent reads when it needs it.
    alone works in the change's worktree; tasks that run together each work
    in a stream worktree and come back as a patch Build applies
    ([ROUTE-6](../specs/task-routing/spec.md); [Gimli's ADR 0009](../adr/0009-parallel-streams-in-build.md)).
+   When they need something only one may use at a time, Build gives them one
+   lock ([Long commands](#long-commands)).
 3. The agent changes files and reports back. It never commits, pushes,
    changes a label or posts a comment.
 4. Build compares the changed files with the task's Owns list. A change to a
@@ -122,6 +124,30 @@ formatting, checking links, changing labels or merging. An agent with Bash
 runs the tool, reads the result, and fixes what the result shows; one without
 Bash names in its report the checks Build should run. Files a check
 generates are removed again unless the task owns them.
+
+## Long commands
+
+An agent that runs a command that may take minutes, such as a test suite:
+
+- starts it in the background (the Bash tool's `run_in_background`) and goes on
+  with other work, or stops, until it is told that the command has ended;
+- never waits for it with a foreground `sleep` or a blocking loop, which goes on
+  after the command has ended and shows nobody any progress;
+- reports only after the command has ended, with its result.
+
+An agent that stops to wait gives Build a notice. That notice is not the
+report: the task still runs.
+
+Tasks that run together may need the same single thing, such as an end-to-end
+suite with a fixed port. Build then names one lock folder in their prompts, and
+each agent takes the lock inside its background command, so only the test runs
+wait for each other. The command is in step 4 of
+[`delegating.md`](../../skills/build/delegating.md).
+
+Why: in Shifu ([schalkje/shifu#58](https://github.com/schalkje/shifu/issues/58))
+agents waited three to nine minutes in loops of fixed sleeps, and two agents
+waited for each other's browsers
+([issue #405](https://github.com/schalkje/Gimli/issues/405)).
 
 ## Processes
 
