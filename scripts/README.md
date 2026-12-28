@@ -346,8 +346,10 @@ prints `re-run: run <id>, job <id>, <name>` per job.
 - at least one check passed; a skipped one is no pass;
 - every cancelled check is an Actions job, of a run that was re-run (attempt 2 or
   later);
-- that job ran no step, and its run has at least two jobs of its name, from all
-  attempts, each cancelled without a step.
+- every job of its name in that run, of all attempts, was cancelled without a
+  step;
+- the job itself was re-run: it started later than those of the first attempt.
+  GitHub copies a job that was not re-run into the next attempt with its old start.
 
 A yes prints `never ran: run <id>, job <id>, <name>` per cancelled check. A no
 prints one line, `no: <reason>`. What a yes means for a stage is in

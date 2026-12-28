@@ -42,12 +42,19 @@ printed, and nothing is read after it:
    1. `<name> is no cancelled job of run <id>`
    2. `a step of <name> ran`
    3. `<name> was not cancelled before any step ran in each attempt of run <id>`
+   4. `<name> was not re-run in run <id>`
 
 **Each attempt (reason 7.3).** A job that failed, then was re-run by hand and
 cancelled before it started, did run: it is no check that never ran. So the run must
-have at least two jobs with the name of the cancelled job, and every one of them, of
-whatever attempt, has the conclusion `cancelled` and no step. The name is the one the
+have a job with the name of the cancelled job in its first attempt, and every one of them,
+of whatever attempt, has the conclusion `cancelled` and no step. The name is the one the
 jobs read gives for that job ID, not the name of the check.
+
+**The job itself was re-run (reason 7.4).** Found by the final review of Build. A person
+can re-run one job of a run. GitHub copies the others into the new attempt, with a new ID
+and the old `started_at`, so a second job of the name proves nothing. The cancelled job must
+have started later than every job of its name in the first attempt. A job without a start
+is not re-run. Cases r: a copy, a job without a start, and two copied jobs of one name.
 
 ### What it shares with `rerun`
 
@@ -55,8 +62,8 @@ jobs read gives for that job ID, not the name of the check.
 |---|---|
 | `read_checks`, `FILTER_CHECKS`, `first_with` | None |
 | The jobs read | One call for both commands: `gh api --paginate "REPO/actions/runs/<id>/jobs?filter=all&per_page=100"`. `filter=all` gives the jobs of every attempt; `rerun` goes on only at attempt 1, where nothing changes |
-| `FILTER_JOBS` | A fifth field, the job's name: `job` `<id>` `<conclusion>` `<steps>` `<name>`. An empty name, or a row with another number of fields, is a read that is not whole |
-| `cancelled()`, `never_started()` | Used by both, with the prefix of the command (`nothing re-run: ` or `no: `). Reasons 5 and 7.3 are only for `never-ran` |
+| `FILTER_JOBS` | Three more fields: `job` `<id>` `<conclusion>` `<steps>` `<name>` `<attempt>` `<started_at>`. An empty name, or a row with another number of fields, is a read that is not whole |
+| `cancelled()`, `never_started()` | Used by both, with the prefix of the command (`nothing re-run: ` or `no: `). Reasons 5, 7.3 and 7.4 are only for `never-ran` |
 | The verdict on `run` | `rerun` needs attempt 1, `never-ran` 2 or more |
 | The loop that reads each run and its jobs | One function for both. Only `rerun` then re-runs |
 

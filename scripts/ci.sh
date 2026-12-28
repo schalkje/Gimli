@@ -67,7 +67,7 @@ FILTER_WORKFLOWS='.data.repository
 FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event] | @tsv),
 (["page", .total_count] | @tsv)'
 FILTER_CHECKS='(.[] | ["check", .bucket, .link, .name] | @tsv), "end"'
-FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length), .name] | @tsv),
+FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length), .name, .run_attempt, .started_at] | @tsv),
 (["page", .total_count] | @tsv)'
 
 # --- The rules --------------------------------------------------------------
@@ -204,14 +204,16 @@ function cancelled(   i, listed) {
 
 # The jobs of a run are those of all its attempts. One that ran in an earlier
 # attempt did run, so every job of that name must be cancelled before a step.
-function never_in_any_attempt(id,   k, part, found) {
+# Sets first_start to the last start of that name in the first attempt.
+function never_in_any_attempt(id,   k, part) {
+  first_start = ""
   for (k in job_name) {
     split(k, part, SUBSEP)
     if (part[1] != which || job_name[k] != job_name[which, id]) continue
     if (conclusion[k] != "cancelled" || steps[k] + 0 != 0) return 0
-    found++
+    if (attempt_of[k] == 1 && started[k] > first_start) first_start = started[k]
   }
-  return found >= 2
+  return first_start != ""
 }
 
 # Did every cancelled job of this run never start? Then prints what to say, for
@@ -223,6 +225,10 @@ function never_started(   i) {
     if (steps[which, of_job[i]] + 0 != 0) return refuse("a step of " check[i] " ran")
     if (command == "never-ran" && !never_in_any_attempt(of_job[i]))
       return refuse(check[i] " was not cancelled before any step ran in each attempt of run " which)
+    # GitHub copies a job that was not re-run into the next attempt, with a new ID
+    # and the old start. So only a later start says that it was re-run.
+    if (command == "never-ran" && started[which, of_job[i]] <= first_start)
+      return refuse(check[i] " was not re-run in run " which)
   }
   for (i = 1; i <= checks; i++)
     if (bucket[i] == "cancel" && of_run[i] == which)
@@ -307,9 +313,10 @@ query == "checks" && $1 == "check" && NF == 4 && ($2 in known) {
   }
   next
 }
-query == "jobs" && $1 == "job" && NF == 5 && is_number($2) && is_number($4) && $5 != "" {
+query == "jobs" && $1 == "job" && NF == 7 && is_number($2) && is_number($4) && $5 != "" && is_number($6) {
   # As text: awk compares the names 3.1 and 3.10 as equal numbers.
   conclusion[which, $2] = $3; steps[which, $2] = $4; job_name[which, $2] = $5 ""
+  attempt_of[which, $2] = $6 + 0; started[which, $2] = $7 ""
   next
 }
 # Also "unread": a workflow file of which GitHub did not give the whole text.

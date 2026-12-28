@@ -417,7 +417,7 @@ Where Merge asks the owner, the question names the check
 The note that closes the stage then also says what became of the missing result
 ([SKILL-8.21](specs/stage-skills/spec.md#scenario-skill-821-the-missing-result-after-the-merge),
 [Gimli's ADR 0016](adr/0016-a-check-that-never-ran.md)).
-It never changes the local checkout's branch. After a merge it
+Merge never changes the local checkout's branch. After a merge it
 made, it hands on to `/gimli:retro`, which is not a stage (below).
 
 ## After Merge: retro
