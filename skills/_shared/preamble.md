@@ -15,8 +15,8 @@ specific to one repository.
 
 Sections 1 to 4 and 6 apply to every skill. Section 5, "The change's worktree",
 applies when the skill cites it, with the branch it needs. Section 7, "Test
-commands and CI", also applies only when the skill cites it, as does section 9,
-"A pull request that conflicts".
+commands and CI", also applies only when the skill cites it, as do section 9,
+"A pull request that conflicts", and section 10, "An edited record".
 
 ## 1. Arguments
 
@@ -311,9 +311,10 @@ rule as a whole:
    and `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"`. A
    person's request counts as a finding when its line in
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>` has
-   `"role":true`; a request that was met is a case the text has right. Leave out
-   those of a pull request that does not exist yet. Any exit status but 0 is a
-   failed read: stop, as the skill does for one.
+   `"role":true`, in an edited record only the words section 10 calls a person's,
+   and not only because of doubt; a request that was met is a case the text has
+   right. Leave out those of a pull request that does not exist yet. Any exit
+   status but 0 is a failed read: stop, as the skill does for one.
 3. Write the rule anew, in as few cases as cover the whole list, and replace the
    text in every place, by the new text or by a reference to the one place that
    has it.
@@ -350,3 +351,25 @@ change's worktree:
 The note starts with `Conflict:` because another change caused this: it is
 no attempt on a check and no return for a finding, so neither the bound of Test
 nor that of Review counts it.
+
+## 10. An edited record
+
+An `objection` line of `comments.sh` with `"kind":"record"` is a comment under a
+skill's heading that was edited after it was posted. The skill may have written
+it, a person, or both. Its `body` does not show what an edit changed, so always run
+this before you judge. It prints the text as it stands now and, when GitHub still
+has it, an `original` line, the text as first posted:
+
+    "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" show <id>
+
+Any exit status but 0 is a failed read: say so and stop, as the skill does for one.
+
+Judge the text as it stands now. Words that are no longer in it do not count.
+What the skill wrote in it, its quotes and summaries of others included, is not a
+person's word. Everything else in it is, whether it was there from the start or
+came with an edit. The `original` line of `show <id>` helps to tell the two apart:
+words that are not in it are not the skill's, since no skill edits a comment;
+words that are in it can be a person's too. A sentence that an edit gave another
+meaning, also by removing words, is a person's. Without an `original` line nobody
+can see what an edit changed: all of the text is then in doubt, quotes included. In
+doubt whose words they are, they are a person's.

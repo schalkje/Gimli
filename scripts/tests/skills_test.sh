@@ -21,8 +21,8 @@
 # SKILL-1.4, SKILL-3.13, SKILL-7.10, SKILL-8.4, SKILL-8.5, SKILL-8.10 to
 # SKILL-8.13, SKILL-12.1 to SKILL-12.5, SKILL-13.1, SKILL-13.2 and RETRO-6.3, and
 # of #266: SKILL-7.11, SKILL-7.12, SKILL-8.14, SKILL-8.15, SKILL-12.6, SKILL-14.1,
-# SKILL-14.5, SKILL-14.6 and SKILL-14.7, of #291: SKILL-3.15 and SKILL-3.16, and
-# of #338: SKILL-2.4 and SKILL-2.5:
+# SKILL-14.5, SKILL-14.6 and SKILL-14.7, of #291: SKILL-3.15 and SKILL-3.16, of
+# #338: SKILL-2.4 and SKILL-2.5, and of #285: SKILL-8.16 and SKILL-14.8:
 # each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.
@@ -1408,8 +1408,7 @@ SKILL-12.6|plan/SKILL.md|says|scripts/comments.sh" all <n> "Risk:"
 SKILL-14.7|plan/SKILL.md|says|scripts/comments.sh" acknowledged <n>
 SKILL-14.7|plan/SKILL.md|says|objects, asks for a change or asks a question is no acknowledgement
 SKILL-14.7|plan/SKILL.md|says|draft a superseding plan as above, which makes the change asked for
-SKILL-14.4|merge/SKILL.md|says|a skill's own comment that somebody edited later
-SKILL-14.4|merge/SKILL.md|says|Judge only what the edit added or changed
+SKILL-14.4|merge/SKILL.md|says|a comment under a skill's heading that was edited later
 restate|_shared/preamble.md|says|## 8. A second finding in the same text
 restate|_shared/preamble.md|says|left a case of the same rule wrong or uncovered
 restate|_shared/preamble.md|says|every case that one of those places already has right
@@ -1433,7 +1432,6 @@ restate|_shared/preamble.md|says|scripts/comments.sh" all <pr> "## AI review"
 restate|review/SKILL.md|says|with the commands of its step 2, before you judge the first round's
 restate|build/SKILL.md|says|do not add an exception: restate the rule as a whole
 restate|build/SKILL.md|says|write the list and steps 3 and 4 of that section into its text and every place into its Owns, set it to todo, and commit that
-SKILL-14.4|build/SKILL.md|says|take only what differs from its original line as a person's words
 SKILL-14.7|plan/SKILL.md|never|A person is an account whose login does not end in [bot]
 SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 ROUTE-3.2|build/delegating.md|says|scripts/task-commit.sh" --record <record>
@@ -1496,6 +1494,24 @@ SKILL-5.1|assess/SKILL.md|says|scripts/pr-section.sh" <pr> "## Risk assessment" 
 SKILL-5.1|assess/SKILL.md|never|gh pr edit
 SKILL-7.6|review/SKILL.md|says|scripts/pr-section.sh" <pr> "## Documentation" <path>
 SKILL-7.6|review/SKILL.md|never|gh pr edit
+SKILL-8.16|_shared/preamble.md|says|## 10. An edited record
+SKILL-8.16|_shared/preamble.md|says|The skill may have written it, a person, or both.
+SKILL-8.16|_shared/preamble.md|says|Its body does not show what an edit changed, so always run this before you judge.
+SKILL-8.16|_shared/preamble.md|says|Any exit status but 0 is a failed read: say so and stop, as the skill does for one. Judge the text as it stands now.
+SKILL-8.16|_shared/preamble.md|says|Judge the text as it stands now. Words that are no longer in it do not count. What the skill wrote in it, its quotes and summaries of others included, is not a person's word. Everything else in it is, whether it was there from the start or came with an edit. The original line of show <id> helps to tell the two apart: words that are not in it are not the skill's, since no skill edits a comment; words that are in it can be a person's too. A sentence that an edit gave another meaning, also by removing words, is a person's. Without an original line nobody can see what an edit changed: all of the text is then in doubt, quotes included. In doubt whose words they are, they are a person's.
+SKILL-8.16|merge/SKILL.md|says|follow section 10, "An edited record", of ../_shared/preamble.md: only the words it calls a person's can object
+SKILL-8.16|merge/SKILL.md|never|the original line is the text as first posted, normally by the skill
+SKILL-8.16|merge/SKILL.md|never|Judge only what the edit added or changed
+SKILL-8.16|merge/SKILL.md|never|Judge all of it without an original line
+SKILL-8.16|merge/SKILL.md|never|or when the original itself holds a person's words
+SKILL-8.16|merge/SKILL.md|never|In doubt whose they are, a person's
+SKILL-14.8|build/SKILL.md|says|follow section 10, "An edited record", of ../_shared/preamble.md: only the words it calls a person's can be a request
+SKILL-14.8|build/SKILL.md|says|Words that are a person's only because of doubt are not work to do: ask the user about them
+SKILL-14.8|build/SKILL.md|never|take only what differs from its original line as a person's words
+SKILL-14.8|build/SKILL.md|never|or, without that line, what does not read as the skill's own
+SKILL-14.8|build/SKILL.md|never|In doubt, ask the user, or name it in the report of a non-interactive run
+SKILL-14.8|review/SKILL.md|says|for an edited record with section 10, "An edited record", of ../_shared/preamble.md
+SKILL-14.8|_shared/preamble.md|says|in an edited record only the words section 10 calls a person's, and not only because of doubt
 EOF
 }
 
