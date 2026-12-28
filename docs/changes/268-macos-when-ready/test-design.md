@@ -32,7 +32,7 @@ cases and the text rows do not prove a scenario: only the runs do.
 |---|---|---|---|
 | `ready 7` | `gh api graphql -F owner='{owner}' -F repo='{repo}' -F n=<pr>`, `query ready(...)`: `pullRequest(number:$n) { isDraft createdAt headRefOid baseRef { target { oid } } timelineItems(last:1 itemTypes:[READY_FOR_REVIEW_EVENT]) { nodes { ... on ReadyForReviewEvent { createdAt } } } }` | one: `<isDraft>` `<createdAt>` `<newest event's createdAt, or ->` `<head sha>` `<base sha>` | `pull request #7` |
 | `workflows <sha>`, for the head and then the base | `gh api graphql`, `query workflows(...)`, with `-f sha=<sha>` and `-f dir=<sha>:.github/workflows`: `commit: object(expression:$sha) { __typename }` and `dir: object(expression:$dir) { ... on Tree { entries { name type object { ... on Blob { text isTruncated } } } } }` | `line` `<file name>` `<text>` per line of each blob named `*.yml` or `*.yaml`; `unread` `<file name>` for one with a null or truncated text; last `end`, only when `commit` is a `Commit` | `the workflow files at <sha>` |
-| `runs <head>` | `gh api --paginate "REPO/actions/runs?head_sha=<head>&event=pull_request&per_page=100"` | `run` `<id>` `<path>` `<created_at>` `<head_sha>` `<event>` per run; per page `page` `<total_count>` | `the runs on <head>` |
+| `runs <head>` | `gh api --paginate "REPO/actions/runs?head_sha=<head>&event=pull_request&per_page=100"` | `run` `<id>` `<path>` `<created_at>` `<head_sha>` `<event>` `<conclusion, or ->` per run; per page `page` `<total_count>` | `the runs on <head>` |
 | `count <id>` | `gh api "REPO/actions/runs/<id>/jobs?per_page=1" --jq .total_count` | one number | `the jobs of run <id>` |
 
 - In a file's text the filter first turns CR into LF and a tab into a space.
@@ -88,7 +88,7 @@ first, then those only the base has. The first "no" below that holds is printed:
 | 1 | `no: the pull request is a draft` |
 | 1 | `no: no run of <path> on <head>`, the paths joined with `, ` |
 | 1 | `no: run <id>, the newest of <path> on <head>, is from before <since>` (the first such workflow; no jobs are read) |
-| 1 | `no: run <id> of <path> on <head> has no job` (the first such run; every run since ready is counted) |
+| 1 | `no: run <id> of <path> on <head> has no job` (the first such run; every run since ready is counted, but not an older one that was cancelled) |
 
 ### `rerun`: what it reads and decides
 
@@ -327,6 +327,8 @@ Implemented by: T4 (the cases), T6 (rows) and the Test stage (F1 to F3).
 | f | edge | Only the AI review ran: run 107 REV `30:04`, run 101 CI `05:00` | as a |
 | g | edge | Run 102 CI `30:04`, `count 102` gives `0` | `no: run 102 of CI on H has no job` |
 | g | edge | Run 103 CI `30:06` with 2 jobs, run 102 CI `30:04` with 0, then 3; run 101 `05:00` | the no of run 102, then yes with run 103; run 101 is not counted |
+| g | edge | Run 103 CI `30:06`, run 102 CI `30:04` `cancelled` | yes with run 103; run 102 is not counted |
+| g | edge | Only run 102, `cancelled`, 0 jobs | the no of run 102 |
 | h | edge | `lint.yml` listens too; run 104 LINT `30:05`, run 101 CI `05:00` | as a |
 | i | edge | `lint.yml` listens too; no run | `no: no run of CI, LINT on H` |
 | j | edge | A draft, with run 102 CI `30:04` | `no: the pull request is a draft`; only `ready 7` |

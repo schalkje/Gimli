@@ -316,8 +316,13 @@ results of the jobs: read the checks for that.
   by a filter on `paths`, is left out as long as another one has a run.
 - Every run since that time must have a job, not only the newest: a push just
   before the pull request was marked ready can start the draft's run last. One
-  without a job has not started, and the answer is no.
+  without a job has not started, and the answer is no. An older run that was
+  cancelled is left out.
 - With no listening workflow the answer is `not applicable`.
+
+Known limit: GitHub does not say whether a run was started for a draft. When a push
+just before the mark starts its run after it, and GitHub has not created the run of
+the mark yet, the answer is a yes for the draft's run.
 
 Known limit: when no listening workflow starts a run for a pull request, such
 as by a filter on `paths` or `branches`, the answer stays no, and Review and
