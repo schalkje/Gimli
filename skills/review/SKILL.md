@@ -404,8 +404,10 @@ still different: say so and stop. Then:
 
   An `objection` line whose `thread` is that thread's `id` is a person's reply
   in it. It is a request when it is an open objection by **Judge** in step 5 of
-  `../merge/SKILL.md`; a bot's reply is no objection. A request is handled when
-  the change it asks for is in the pull request, or its question is answered.
+  `../merge/SKILL.md`, for an edited record with section 10, "An edited record",
+  of `../_shared/preamble.md`; a bot's reply is no objection. A request is
+  handled when the change it asks for is in the pull request, or its question is
+  answered.
 
   Resolve a thread Claude started when this run recorded its finding as fixed,
   dismissed or moved, and every request in it is handled. When it holds a

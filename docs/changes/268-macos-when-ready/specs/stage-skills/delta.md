@@ -13,7 +13,7 @@ Part of the [change folder for #268](../../design.md). Changes the
 - **THEN** it does not wait for the job that is left out
 - **AND** it moves the issue to `stage:evidence`
 
-**Verified by:** not yet: this change's own Test stage.
+**Verified by:** the Test of #268 itself: on the draft [PR #340](https://github.com/schalkje/Gimli/pull/340#issuecomment-8150343455) CI had no macOS job, and Test passed on Linux and Windows.
 
 #### Scenario SKILL-7.15: Review waits for the run that marking ready starts
 
@@ -25,7 +25,7 @@ Part of the [change folder for #268](../../design.md). Changes the
 - **AND** it re-runs a job that never started, once per run on a head commit, as
   in SKILL-3.13
 
-**Verified by:** not yet: this change's own Review stage.
+**Verified by:** the Review of #268 itself: marking [PR #340](https://github.com/schalkje/Gimli/pull/340) ready started [run 52295821346](https://github.com/schalkje/Gimli/actions/runs/52295821346) on the same commit, and Review waited for its three jobs; `ci.sh rerun` re-ran a job that never started once on [PR #341](https://github.com/schalkje/Gimli/pull/341) (record in `docs/changes/268-macos-when-ready/fixtures.md`).
 
 #### Scenario SKILL-8.17: No CI run since the pull request became ready
 

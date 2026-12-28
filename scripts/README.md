@@ -232,12 +232,12 @@ The whole line must match, with its case; only trailing whitespace is ignored.
 |---|---|---|
 | `record` | `newest`, `all` | A record. `all` ends with `complete`, also when it found none. |
 | `acknowledged` | `acknowledged` | One acknowledgement: who, when, by a reaction or a comment, and the comment's text. |
-| `objection` | `objections` | A person's comment, reply or review that no rule settles, in full; also a record edited after it was posted, with `"kind":"record"`, since someone may have added an objection to it. |
+| `objection` | `objections` | A person's comment, reply or review that no rule settles, in full; also a record edited after it was posted, with `"kind":"record"`, since it may now hold a person's words: the skill judges it as [an edited record](../skills/_shared/preamble.md#10-an-edited-record). |
 | `thumbs-down` | `objections`, `acknowledged` | A person's thumbs-down on the newest plan, the issue or the pull request; from `acknowledged`, one on the plan by someone with a role. |
 | `later` | `objections` | A text newer than the oldest `objection`, which may settle one: its first 200 characters, with `"cut":true` when there is more. |
 | `thread` | `objections` | An unresolved review thread: its ID, path, line and who started it. |
 | `text` | `show` | The comment, reply or review, in full. |
-| `original` | `show` | After `text`, when it was edited and GitHub still has the history: its text as first posted. What differs was added or changed later. |
+| `original` | `show` | After `text`, when it was edited and GitHub still has the history: its text as first posted. In a record it only helps to tell whose words `text` holds; it is not judged itself. |
 | `complete` | `all`, `objections` | Always last. |
 
 A `later` line with `cut` true is not the whole text: read it with `show`

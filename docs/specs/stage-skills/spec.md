@@ -177,6 +177,29 @@ another stage.
 
 **Verified by:** [fixture #87](https://github.com/schalkje/Gimli/issues/87): `/test 87` at `stage:build` said so and wrote nothing (transcript quoted in the Test comment of PR #79).
 
+#### Scenario SKILL-2.4: Refine starts an open issue without a stage label
+
+- **GIVEN** an open issue that has no `stage:*` label and is not a parent issue
+- **WHEN** `/gimli:refine <issue>` runs in an interactive session
+- **THEN** it moves the issue to `stage:refine` with `stage.sh` and a note that says
+  the issue had no stage label
+- **AND** it goes on without a question about that
+- **AND** a non-interactive run moves no stage, says the label is missing and stops
+
+**Verified by:** fixture runs of `/gimli:refine`: it moved [#370](https://github.com/schalkje/Gimli/issues/370#issuecomment-8150510193) and went on to the gap report; a non-interactive run on [#362](https://github.com/schalkje/Gimli/issues/362) changed nothing (record in `docs/changes/338-refine-unlabelled-issue/fixtures.md`).
+
+#### Scenario SKILL-2.5: Refine leaves a parent issue alone
+
+- **GIVEN** an open issue without a `stage:*` label that has sub-issues, whose newest
+  `Stage:` comment by someone with a role moves it to `parent`, or whose body says it
+  is a parent issue
+- **WHEN** `/gimli:refine <issue>` runs
+- **THEN** it says it is a parent issue and changes nothing
+- **AND** it does the same, naming the failed read, when it cannot read whether it is
+- **AND** it does the same on the number of a pull request, saying that it is one
+
+**Verified by:** fixture runs of `/gimli:refine` that changed nothing: a sub-issue ([#371](https://github.com/schalkje/Gimli/issues/371)), a `→ parent` comment ([#365](https://github.com/schalkje/Gimli/issues/365)), a body that says so ([#369](https://github.com/schalkje/Gimli/issues/369)), a failed read ([#368](https://github.com/schalkje/Gimli/issues/368)) and a pull request (#358) (record in `docs/changes/338-refine-unlabelled-issue/fixtures.md`).
+
 ### Requirement SKILL-3: Test
 
 `/gimli:test` SHALL prove every test command of the project, by CI's result
@@ -388,7 +411,7 @@ when the Test exit criteria hold.
 - **THEN** it does not wait for the job that is left out
 - **AND** it moves the issue to `stage:evidence`
 
-**Verified by:** not yet: this change's own Test stage.
+**Verified by:** the Test of #268 itself: on the draft [PR #340](https://github.com/schalkje/Gimli/pull/340#issuecomment-8150343455) CI had no macOS job, and Test passed on Linux and Windows.
 
 ### Requirement SKILL-4: Evidence
 
@@ -699,7 +722,7 @@ merge.
 - **AND** it re-runs a job that never started, once per run on a head commit, as
   in SKILL-3.13
 
-**Verified by:** not yet: this change's own Review stage.
+**Verified by:** the Review of #268 itself: marking [PR #340](https://github.com/schalkje/Gimli/pull/340) ready started [run 52295821346](https://github.com/schalkje/Gimli/actions/runs/52295821346) on the same commit, and Review waited for its three jobs; `ci.sh rerun` re-ran a job that never started once on [PR #341](https://github.com/schalkje/Gimli/pull/341) (record in `docs/changes/268-macos-when-ready/fixtures.md`).
 
 ### Requirement SKILL-8: Merge
 
@@ -856,6 +879,20 @@ the session not to merge SHALL hold at every tier.
 - **THEN** it posts its own `Standing approval:` comment first
 
 **Verified by:** not yet: needs an account without a role; verify when one is available. SKILL-14.1 tests the rule.
+
+#### Scenario SKILL-8.16: An edited record is judged by its current text
+
+- **GIVEN** a pull request that `/gimli:merge` may merge unattended, and a skill's
+  own comment on it that was edited, which quotes a settled objection, or from
+  which a person removed their objection
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** neither the quote nor the removed words hold the merge
+- **AND** a person's words that object and are still in the comment do, whether
+  they were there from the start or came with an edit
+- **AND** when GitHub no longer has the first text of the comment, all of it is in
+  doubt: what objects or asks for something in it holds the merge
+
+**Verified by:** fixture runs of `/gimli:merge`: a quote of a settled objection ([PR #343](https://github.com/schalkje/Gimli/pull/343)) and a removed objection ([PR #347](https://github.com/schalkje/Gimli/pull/347)) did not hold the merge; an objection added beside such a quote did ([comment](https://github.com/schalkje/Gimli/pull/346#issuecomment-8149415752)) (record in `docs/changes/285-judge-current-text/fixtures.md`).
 
 #### Scenario SKILL-8.17: No CI run since the pull request became ready
 
@@ -1168,6 +1205,18 @@ decide who wrote each and which a rule settles; the skill judges the rest.
   acknowledged it, also when nobody did
 - **AND** an interactive `/gimli:plan <issue>` then drafts a superseding plan
   that answers it
+
+#### Scenario SKILL-14.8: One rule for an edited record
+
+- **GIVEN** a request that someone with a role wrote in a comment under a skill's
+  heading, still in its current text after an edit
+- **WHEN** `/gimli:build <issue>` runs again
+- **THEN** it does the request, by the same rule, in the shared preamble, that
+  Merge and Review use
+- **AND** when GitHub no longer has the first text of the comment, it asks about the
+  request, or names it in the report of a non-interactive run, instead of doing it
+
+**Verified by:** [fixture PR #349](https://github.com/schalkje/Gimli/pull/349): `/gimli:build` did the request that was still in the edited record and not the removed one ([deviation](https://github.com/schalkje/Gimli/issues/348#issuecomment-8149361653); record in `docs/changes/285-judge-current-text/fixtures.md`).
 
 ## Retired scenario IDs
 

@@ -153,7 +153,7 @@ template.
 | Entry | Someone has something they want changed. |
 | Artifact | A GitHub issue created from the work item template. |
 | Exit | The issue exists with at least a title and a goal statement. Fields may be incomplete. |
-| Label | `stage:refine` is applied on creation. |
+| Label | `stage:refine` is applied on creation. An older work item without it gets it when an interactive `/gimli:refine` starts on it. |
 
 ### 2. Refine
 
@@ -317,10 +317,11 @@ the exact rules, and judge only what the words mean
 on the issue or the pull request, replies in review threads included, made or
 edited since the move to Plan, is one when it objects, asks for a change or
 asks a question, and nothing settles it. So is a thumbs-down that stands on
-the plan, the issue or the pull request. A bot's text never objects; an
-objection someone adds by editing a skill's comment counts. Dismissing
-a review, a later approval by its author, or resolving the thread a comment
-opened can settle one without a reply, as
+the plan, the issue or the pull request. A bot's text never objects. A
+skill's comment that was edited is judged by the text it has now, as
+[an edited record](../skills/_shared/preamble.md#10-an-edited-record) says.
+Dismissing a review, a later approval by its author, or resolving the thread a
+comment opened can settle one without a reply, as
 [`comments.sh`](../scripts/README.md#commentssh) says. Otherwise only the
 person who objected, or someone with a role, can settle one. In doubt, Merge
 waits.

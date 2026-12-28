@@ -231,7 +231,7 @@ line, `complete`, each line is a word and a JSON object:
 
 - `objection`: a person's comment, reply or review that no rule settles, in
   full. Whether it objects is yours to judge. With `kind` `record` it is a
-  skill's own comment that somebody edited later; see **Judge**.
+  comment under a skill's heading that was edited later; see **Judge**.
 - `thumbs-down`: a person's, on the plan, the issue or the pull request. It is
   open as long as it is there.
 - `later`: the start of a newer text, which may settle an objection.
@@ -257,11 +257,9 @@ after both the objection's `created` and its `edited`:
 - an approval (`state` `APPROVED`) by the person who objected, unless its text
   keeps the objection.
 
-For an `objection` line with `kind` `record`, run `show` (below) with its `id`:
-the `original` line is the text as first posted, normally by the skill. Judge
-only what the edit added or changed. Judge all of it without an `original` line,
-or when the original itself holds a person's words, such as a request not to
-merge written by hand under that heading. In doubt whose they are, a person's.
+For an `objection` line with `kind` `record`, follow section 10, "An edited
+record", of `../_shared/preamble.md`: only the words it calls a person's can
+object.
 
 Two lines by `ghost`, a deleted account, are never the same person. A text
 with a `thread` settles only what was said in that thread. A `later` line with
