@@ -339,6 +339,25 @@ case_slipped() {
   both
   made "a commit that holds a file that is not the task's" 'more than the task'"'"'s paths'
 }
+case_same() {
+  # Someone commits what the script staged; its own commit then has nothing.
+  hook pre-commit '[ -z "${INNER:-}" ] || exit 0; INNER=1 git commit -q -m foreign'
+  both
+  [ "$RC" -eq 4 ] && [ ! -s "$T/out" ] && grep -qF 'nothing committed, but' "$T/err" && cmp -s "$T/record" "$T/record.was"
+  report "someone else's commit of the same content is not taken for the task's" $?
+}
+case_swap() {
+  mkdir d e
+  echo x > d/x
+  git add d; git commit -q -m folder
+  sed "s/^head .*/head $(git rev-parse HEAD)/" "$T/record.was" > "$T/record"
+  mv d/x e/x; rmdir d
+  # Windows may refuse to make a link.
+  { ln -s e d && [ -L d ]; } 2> /dev/null || return 0
+  done_t1 a.txt "docs/new file.md" d/x d e/x
+  [ "$RC" -eq 0 ] && [ -z "$(git status --porcelain)" ]
+  report "a folder replaced by a link" $?
+}
 case_ontop() {
   hook post-commit '[ -z "${INNER:-}" ] || exit 0; INNER=1 git commit -q --allow-empty -m "on top"'
   both
@@ -410,7 +429,7 @@ case_signal() {
   report "a signal during the commit: the commit is reported and recorded" $?
 }
 
-CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped ontop trimmed tag unlock late outside tight fetch signal"
+CASES="commit next status crlf branch switched remote unpushed stream onbranch staged nothing folder tasks already unknown elsewhere hook race record usage unlisted pattern quoted link again fence lock stray slipped same swap ontop trimmed tag unlock late outside tight fetch signal"
 _n=0
 for _c in $CASES; do
   (

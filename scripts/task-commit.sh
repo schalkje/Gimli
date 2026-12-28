@@ -223,7 +223,21 @@ for _p in "$@"; do
 done
 staged > "$T/staged"
 only_wanted "$T/staged" staged
+# below_link <path>: true when a folder of the path is a link now, so that git
+# has no such file any more.
+below_link() {
+  _d=$(dirname -- "$1")
+  while [ "$_d" != . ] && [ "$_d" != / ]; do
+    [ ! -L "$_d" ] || return 0
+    _d=$(dirname -- "$_d")
+  done
+  return 1
+}
 for _p in "$@"; do
+  if below_link "$_p"; then
+    attempt git --literal-pathspecs rm -q --cached --ignore-unmatch -- "$_p" || failed "cannot stage $_p"
+    continue
+  fi
   # A deletion that is staged already is in neither the tree nor the index.
   # A link counts also when its target is not there.
   if [ -e "$_p" ] || [ -L "$_p" ] || [ -n "$(git --literal-pathspecs ls-files -- "$_p")" ]; then
@@ -288,9 +302,19 @@ cat "$T/err" >&2
 
 # The new commit: the first one with that content. git fails also after it made one,
 # for example when it cannot write the index or is stopped in a later hook. A
-# hook may change the content; then git's success says that the tip is it.
+# hook may change the content; then git's success says that the tip is it. When
+# git failed, someone else may have committed the same content: the message
+# decides.
 NEW=$(git log --format='%H %T' "$HEAD..HEAD" | awk -v tree="$CONTENT" '$2 == tree { c = $1 } END { print c }')
-[ -n "$NEW" ] || [ "$_rc" -ne 0 ] || NEW=$(git rev-parse HEAD)
+if [ "$_rc" -eq 0 ]; then
+  [ -n "$NEW" ] || NEW=$(git rev-parse HEAD)
+elif [ -n "$NEW" ]; then
+  git log -1 --format=%B "$NEW" > "$T/theirs"
+  grep -E '^(Routed: |Refs #)' "$T/message" > "$T/lines"
+  while IFS= read -r _l; do
+    grep -qxF -- "$_l" "$T/theirs" || NEW=''
+  done < "$T/lines"
+fi
 _tip=$(git rev-parse HEAD)
 if [ -z "$NEW" ]; then
   undo
