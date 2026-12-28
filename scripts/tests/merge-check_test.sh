@@ -862,18 +862,18 @@ start "$T/real" 5 7
 # --- SKILL-8.20: a check that never ran -------------------------------------
 
 K=SKILL-8.20
-L='trace (ubuntu-latest)'
-M='trace (macos-latest)'
+LINUX='trace (ubuntu-latest)'
+MAC='trace (macos-latest)'
 RUNS_URL=https://github.com/o/r/actions/runs
-NEVER="never ran: run 201, job 12, $M"
+NEVER="never ran: run 201, job 12, $MAC"
 NEVER_LINT="never ran: run 202, job 21, lint"
-CANCELLED="- CI: $M CANCELLED, $RUNS_URL/201/job/12"
+CANCELLED="- CI: $MAC CANCELLED, $RUNS_URL/201/job/12"
 CANCELLED_LINT="- CI: lint CANCELLED, $RUNS_URL/202/job/21"
 TO_NEVER="${R1}checks 7${NL}never-ran 7$NL"
 NR_ALL="${TO_NEVER}objections 5 7${NL}files 7${NL}head 7$NL"
 
-passed() { check pass SUCCESS $RUNS_URL/201/job/11 "$L"; }
-cancelled() { check cancel CANCELLED $RUNS_URL/201/job/12 "${1:-$M}"; } # [name]
+passed() { check pass SUCCESS $RUNS_URL/201/job/11 "$LINUX"; }
+cancelled() { check cancel CANCELLED $RUNS_URL/201/job/12 "${1:-$MAC}"; } # [name]
 lint() { check cancel CANCELLED $RUNS_URL/202/job/21 lint; }
 nr_checks() { passed; cancelled; }
 two_checks() { nr_checks; lint; }
@@ -920,7 +920,7 @@ e_case() { # <bucket> <state>
 }
 e_case fail FAILURE
 e_case pending IN_PROGRESS
-skipped_checks() { check skipping SKIPPED $RUNS_URL/201/job/11 "$L"; cancelled; }
+skipped_checks() { check skipping SKIPPED $RUNS_URL/201/job/11 "$LINUX"; cancelled; }
 review_passed() { check pass SUCCESS $RUNS_URL/300/job/1 review; cancelled; }
 for _f in skipped_checks review_passed; do
   nr "f: no check passed, $_f"
@@ -935,9 +935,9 @@ g_case() { # <case> <line of never-ran...>
   w_ci=$CANCELLED
   ok
 }
-g_case "the line has another job" "never ran: run 201, job 13, $M"
-g_case "the line has another run" "never ran: run 202, job 12, $M"
-g_case "the line has another name" "never ran: run 201, job 12, $L"
+g_case "the line has another job" "never ran: run 201, job 13, $MAC"
+g_case "the line has another run" "never ran: run 202, job 12, $MAC"
+g_case "the line has another name" "never ran: run 201, job 12, $LINUX"
 g_case "a line too many" "$NEVER" "$NEVER_LINT"
 nr "h: a line too few"
 checks two_checks
@@ -964,7 +964,7 @@ l_case() { # <case> <status> [line...]
   unexpected "ci.sh never-ran"
 }
 l_case "exit 0 without output" 0
-l_case "exit 0, a line without IDs" 0 "never ran: $M"
+l_case "exit 0, a line without IDs" 0 "never ran: $MAC"
 l_case "exit 0 with a no" 0 "no: x"
 l_case "exit 1 without output" 1
 l_case "exit 1 with a yes" 1 "$NEVER"
@@ -981,14 +981,14 @@ no_texts
 { text 7 comment C1 null "## AI review" "$BODY"; page comments 7; } > "$D/comments_7"
 checks nr_checks
 {
-  printf 'check\tpass\t%s\t%s\n' "$RUNS_URL/201/job/11" "$L"
-  printf 'check\tcancel\t%s\t%s\n' "$RUNS_URL/201/job/12" "$M"
+  printf 'check\tpass\t%s\t%s\n' "$RUNS_URL/201/job/11" "$LINUX"
+  printf 'check\tcancel\t%s\t%s\n' "$RUNS_URL/201/job/12" "$MAC"
   echo end
 } > "$D/ci-checks_7"
 echo 2 > "$D/run_201"
 {
-  printf 'job\t%s\tsuccess\t5\t%s\t%s\t10:01\n' 1 "$L" 1 11 "$L" 2
-  printf 'job\t%s\tcancelled\t0\t%s\t%s\t%s\n' 2 "$M" 1 10:01 12 "$M" 2 10:20
+  printf 'job\t%s\tsuccess\t5\t%s\t%s\t10:01\n' 1 "$LINUX" 1 11 "$LINUX" 2
+  printf 'job\t%s\tcancelled\t0\t%s\t%s\t%s\n' 2 "$MAC" 1 10:01 12 "$MAC" 2 10:20
   printf 'page\t4\n'
 } > "$D/jobs_201"
 w_ci="met: CI$NL  $NEVER"
