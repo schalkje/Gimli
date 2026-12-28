@@ -217,9 +217,17 @@ Automated tests are run against the change.
 `/gimli:test <issue>` does this stage; what it does is in
 [SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test).
 
-A CI job that was cancelled before it ran a step has tested nothing. Test
-re-runs it once per head commit, and never re-runs a job that failed
-([SKILL-3.13](specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started)).
+A project's CI may leave a job out while the pull request is a draft, as
+Gimli's own leaves out macOS. Test does not wait for that job
+([SKILL-3.17](specs/stage-skills/spec.md#scenario-skill-317-test-passes-on-a-draft-without-every-system));
+[Review's exit criteria](#8-review) ask for the run that marking the pull
+request ready starts.
+
+A CI job that was cancelled before it ran a step has tested nothing. Test and
+Review re-run it, once per run on a head commit, and never re-run a job that
+failed
+([SKILL-3.13](specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started),
+[SKILL-7.15](specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts)).
 
 ### 6. Evidence
 
@@ -270,7 +278,7 @@ The change is reviewed by the path the risk tier requires.
 | Entry | `stage:review`. A pull request that conflicts with its base goes back to Build first, and that return is not one of the two counted below ([SKILL-7.13](specs/stage-skills/spec.md#scenario-skill-713-review-finds-a-conflict-with-the-base)). |
 | Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. At `risk:high` and `risk:critical` the workflow's review is followed by a local review of the whole diff, also when it found nothing ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk)). Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. A finding that shows an earlier fix left a case of the same rule wrong or uncovered is marked as a gap in that fix, and its own fix restates the rule as a whole instead of adding an exception. CI proves the test commands it runs on such a fix after the push ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)), so a fix that then fails in CI returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
 | Artifact | A `## AI review` comment resolving every AI review finding, the `Human approval:` comment where the tier requires one, and resolved review threads on the pull request. |
-| Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. At `risk:high` and `risk:critical` a local review of the whole diff is among them. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. |
+| Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. At `risk:high` and `risk:critical` a local review of the whole diff is among them. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. Where a CI workflow of the project, the AI review aside, listens for `ready_for_review`, CI has also started on the head commit since the pull request was last marked ready, since green checks can be the draft's ([SKILL-7.15](specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts)); [`ci.sh`](../scripts/README.md#cish) says whether it has. |
 | Label | `stage:merge` |
 
 **Human approval.** For `risk:high` and higher, and for a pull request that
@@ -309,10 +317,11 @@ the exact rules, and judge only what the words mean
 on the issue or the pull request, replies in review threads included, made or
 edited since the move to Plan, is one when it objects, asks for a change or
 asks a question, and nothing settles it. So is a thumbs-down that stands on
-the plan, the issue or the pull request. A bot's text never objects; an
-objection someone adds by editing a skill's comment counts. Dismissing
-a review, a later approval by its author, or resolving the thread a comment
-opened can settle one without a reply, as
+the plan, the issue or the pull request. A bot's text never objects. A
+skill's comment that was edited is judged by the text it has now, as
+[an edited record](../skills/_shared/preamble.md#10-an-edited-record) says.
+Dismissing a review, a later approval by its author, or resolving the thread a
+comment opened can settle one without a reply, as
 [`comments.sh`](../scripts/README.md#commentssh) says. Otherwise only the
 person who objected, or someone with a role, can settle one. In doubt, Merge
 waits.
@@ -374,8 +383,11 @@ The change is merged and the issue is closed.
 `/gimli:merge <issue>` does this stage
 ([SKILL-8](specs/stage-skills/spec.md#requirement-skill-8-merge)). It checks
 the Review exit criteria itself: the `risk:*` label, a `## AI review` comment
-newer than the head commit that names it, green CI and resolved threads. It returns a pull
-request whose ADR number `main` has taken to Build. It merges `risk:low` with
+newer than the head commit that names it, green CI and resolved threads. For CI
+this includes the run since the pull request was marked ready: without one, or
+when it cannot read whether there is one, it merges nothing
+([SKILL-8.17](specs/stage-skills/spec.md#scenario-skill-817-no-ci-run-since-the-pull-request-became-ready)).
+It returns a pull request whose ADR number `main` has taken to Build. It merges `risk:low` with
 no question unless it adds an ADR or an objection is open, and `risk:medium`
 likewise, recording the `Standing approval:` comment first. It merges
 `risk:high`, and a pull request that adds an ADR, only on the owner's

@@ -1,0 +1,858 @@
+#!/usr/bin/env sh
+# Test ci.sh, which says whether CI ran since a pull request was marked ready
+# and re-runs a CI job that never started.
+#
+#   sh scripts/tests/ci_test.sh
+#
+# Covers the script cases of SKILL-3.13, SKILL-7.15 and SKILL-8.17; they are in
+# docs/changes/268-macos-when-ready/test-design.md. SKILL-3.17 has two
+# cases on the text of ci.yml; its other rows are in skills_test.sh. The script runs against a stub named gh
+# in a temporary directory, so no network and no real gh is used. The stub
+# prints recorded rows; where jq is installed, the filter cases make it run the
+# script's own filters on the JSON below instead. The cases do not prove a
+# scenario, only the runs do, so the lines start "ok text". Prints one line per
+# case and a summary; exits 1 if any case fails.
+
+set -u
+
+HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+SCRIPT=$HERE/../ci.sh
+
+PASS=0
+FAIL=0
+NL='
+'
+
+# --- The stub gh ------------------------------------------------------------
+
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+trap 'exit 1' HUP INT TERM
+D=$T/case
+mkdir "$T/bin" "$T/badawk" "$D"
+
+# One line in the log per call; the file of that name is the answer. A call that
+# ci.sh must not make exits 97.
+cat > "$T/bin/gh" <<'STUB'
+#!/bin/sh
+bad() { printf 'unknown call: %s\n' "$*" >> "$STUB_DIR/log"; exit 97; }
+filter="" paged="" n="" sha="" dir="" query="" url=""
+case "$1 ${2-}" in
+  "pr checks")
+    [ $# -eq 7 ] && [ "$4 $5 $6" = "--json name,bucket,link --jq" ] || bad "$@"
+    filter=$7 call="checks $3" ;;
+  "run rerun")
+    [ $# -eq 4 ] && [ "$4" = --failed ] || bad "$@"
+    call="rerun $3" ;;
+  "api "*)
+    shift
+    while [ $# -gt 0 ]; do
+      case $1 in
+        --paginate) paged=1 ;;
+        --jq) filter=$2; shift ;;
+        -f|-F)
+          case $2 in
+            n=*) n=${2#n=} ;;
+            sha=*) sha=${2#sha=} ;;
+            dir=*) dir=${2#dir=} ;;
+            query=*) query=${2#query=} ;;
+            "owner={owner}"|"repo={repo}") ;;
+            *) bad "$2" ;;
+          esac
+          shift ;;
+        graphql|repos/*) url=$1 ;;
+        *) bad "$1" ;;
+      esac
+      shift
+    done
+    case $url in
+      graphql)
+        case $query in
+          "query ready("*) call="ready $n" ;;
+          "query workflows("*)
+            [ "$dir" = "$sha:.github/workflows" ] || bad "dir $dir"
+            call="workflows $sha" ;;
+          *) bad "$query" ;;
+        esac ;;
+      "repos/{owner}/{repo}/actions/runs?head_sha="*"&event=pull_request&per_page=100")
+        [ -n "$paged" ] || bad "runs without --paginate"
+        id=${url#*head_sha=}
+        call="runs ${id%%"&"*}" ;;
+      "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=1")
+        [ "$filter" = .total_count ] || bad "$url $filter"
+        id=${url%/jobs*}
+        call="count ${id##*/}" ;;
+      "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=100")
+        [ -n "$paged" ] || bad "jobs without --paginate"
+        id=${url%/jobs*}
+        call="jobs ${id##*/}" ;;
+      "repos/{owner}/{repo}/actions/runs/"*)
+        id=${url##*/}
+        case $id in (''|*[!0-9]*) bad "$url" ;; esac
+        [ "$filter" = .run_attempt ] || bad "$url $filter"
+        call="run $id" ;;
+      *) bad "$url" ;;
+    esac ;;
+  *) bad "$@" ;;
+esac
+printf '%s\n' "$call" >> "$STUB_DIR/log"
+name=${call% *}_${call#* }
+rc=0
+if [ -f "$STUB_DIR/$name.json" ]; then
+  jq -r "$filter" "$STUB_DIR/$name.json" > "$STUB_DIR/$name.raw" || exit 1
+  tr -d '\r' < "$STUB_DIR/$name.raw" > "$STUB_DIR/$name.rows"
+  cat "$STUB_DIR/$name.rows"
+elif [ -f "$STUB_DIR/$name" ]; then
+  # Not cat: every process start costs on Windows.
+  line=""
+  while IFS= read -r line; do printf '%s\n' "$line"; done < "$STUB_DIR/$name"
+  printf '%s' "$line"
+else
+  case $call in
+    "workflows "*) echo end ;;
+    "runs "*) printf 'page\t0\n' ;;
+    "count "*) echo 3 ;;
+    "run "*) echo 1 ;;
+    "rerun "*) ;;
+    *) rc=1 ;;
+  esac
+fi
+if [ -f "$STUB_DIR/$name.err" ]; then
+  read -r line < "$STUB_DIR/$name.err"
+  printf '%s\n' "$line" >&2
+fi
+if [ -f "$STUB_DIR/$name.rc" ]; then read -r rc < "$STUB_DIR/$name.rc"; fi
+exit "$rc"
+STUB
+printf '#!/bin/sh\nexit 1\n' > "$T/badawk/awk"
+chmod 755 "$T/bin/gh" "$T/badawk/awk"
+
+PATH="$T/bin:$PATH"
+export PATH
+STUB_DIR=$D
+export STUB_DIR
+
+gh probe > /dev/null 2>&1
+if [ "$(cat "$D/log" 2>/dev/null)" != "unknown call: probe" ]; then
+  echo "FAIL ci_test: the gh stub is not the first gh on PATH"
+  exit 1
+fi
+
+# --- Running and comparing --------------------------------------------------
+
+# slurp <file>: the whole file in TEXT, without starting a process.
+slurp() {
+  TEXT=""
+  [ -f "$1" ] || return 0
+  _line=""
+  while IFS= read -r _line; do TEXT="$TEXT$_line$NL"; done < "$1"
+  TEXT="$TEXT$_line"
+}
+
+run() { # <argument of ci.sh...>
+  sh "$SCRIPT" "$@" > "$T/out" 2> "$T/err"
+  RC=$?
+}
+
+report() { # <id> <case> <what differs, empty for a pass>
+  if [ -z "$3" ]; then
+    PASS=$((PASS + 1))
+    printf 'ok text %s: %s\n' "$1" "$2"
+  else
+    FAIL=$((FAIL + 1))
+    printf 'FAIL text %s: %s\n%s\n' "$1" "$2" "$3"
+  fi
+}
+
+# differs <status> <stdout> <standard error> [call...]: compare with the last
+# run, and say in WHY what is not as expected. For status 3 the standard error
+# given is its last line, for any other status the whole of it. No call
+# arguments: the calls are not compared. The one argument "-": no call at all.
+differs() {
+  WHY=""
+  [ "$RC" = "$1" ] || WHY="$WHY  status $RC, not $1$NL"
+  _want=${2:+$2$NL}
+  slurp "$T/out"
+  [ "$TEXT" = "$_want" ] || WHY="$WHY  stdout: ${TEXT:-(nothing)}$NL  wanted: ${2:-(nothing)}$NL"
+  slurp "$T/err"
+  _got=$TEXT
+  _want=${3:+$3$NL}
+  if [ "$1" = 3 ]; then
+    _got=${_got%"$NL"}
+    _got=${_got##*"$NL"}
+    _want=$3
+  fi
+  [ "$_got" = "$_want" ] || WHY="$WHY  stderr: ${_got:-(nothing)}$NL  wanted: ${3:-(nothing)}$NL"
+  shift 3
+  [ $# -gt 0 ] || return 0
+  _want=""
+  if [ "$1" != - ]; then
+    for _c in "$@"; do _want="$_want$_c$NL"; done
+  fi
+  slurp "$D/log"
+  [ "$TEXT" = "$_want" ] || WHY="$WHY  calls: $TEXT  wanted: $_want"
+}
+
+expect() { # <id> <case> <status> <stdout> <standard error> [call...]
+  _id=$1
+  _case=$2
+  shift 2
+  differs "$@"
+  report "$_id" "$_case" "$WHY"
+}
+
+# --- Rows -------------------------------------------------------------------
+
+H=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+B=bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+O=cccccccccccccccccccccccccccccccccccccccc
+P=2026-12-28T10:
+S=${P}30:00Z
+CI=.github/workflows/ci.yml
+LINT=.github/workflows/lint.yml
+REV=.github/workflows/claude-code-review.yml
+TYPES='    types: [opened, synchronize, reopened, ready_for_review]'
+PLAIN='    types: [opened, synchronize, reopened]'
+
+reset() { rm -f "$D"/*; }
+exits() { echo "$2" > "$D/$1.rc"; }   # <call file> <status>
+says() { echo "$2" > "$D/$1.err"; }   # <call file> <standard error>
+
+ready() { # <isDraft> <created mm:ss> <ready mm:ss, or -> [head] [base]
+  _ev=-
+  [ "$3" = - ] || _ev=$P$3Z
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$P$2Z" "$_ev" "${4-$H}" "${5-$B}" > "$D/ready_7"
+}
+
+lines() { # <file name> <line...>: "line" rows
+  _f=$1
+  shift
+  for _l in "$@"; do printf 'line\t%s\t%s\n' "$_f" "$_l"; done
+}
+on() { lines "$1" 'on:' '  pull_request:' "$TYPES"; }    # a file that listens
+off() { lines "$1" 'on:' '  pull_request:' "$PLAIN"; }   # one that does not
+# wf <sha> <command...>: the rows the command prints, then "end".
+wf() {
+  _sha=$1
+  shift
+  { "$@"; echo end; } > "$D/workflows_$_sha"
+}
+both() { wf "$H" "$@"; wf "$B" "$@"; } # <command...>
+usual() { on ci.yml; on claude-code-review.yml; }
+with_lint() { on ci.yml; on lint.yml; on claude-code-review.yml; }
+
+# A run of the pull request on the head commit, unless the case says otherwise.
+r() { # <id> <path> <mm:ss> [head] [event]
+  printf 'run\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}"
+}
+page() { printf 'page\t%s\n' "$1"; } # <total_count>
+
+# The base fixture for since-ready 7.
+base() {
+  reset
+  ready false 00:00 30:00
+  both usual
+}
+# The rows of case a of SKILL-7.15.
+two_runs() { { r 102 "$CI" 30:04; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"; }
+one_run() { { r "$1" "$CI" "$2"; page 1; } > "$D/runs_$H"; } # <id> <mm:ss>
+
+# A check of gh pr checks, and a job of a run.
+c() { # <bucket> <run>/<job> <name>
+  printf 'check\t%s\thttps://github.com/o/r/actions/runs/%s/job/%s\t%s\n' "$1" "${2%/*}" "${2#*/}" "$3"
+}
+j() { printf 'job\t%s\t%s\t%s\n' "$1" "$2" "$3"; } # <id> <conclusion> <steps>
+
+W='trace (windows-latest)'
+M='trace (macos-latest)'
+L='trace (ubuntu-latest)'
+# checks <command...>: the usual two checks, what the command prints, then "end".
+checks() { { c pass 201/11 "$L"; c cancel 201/12 "$W"; "$@"; echo end; } > "$D/checks_7"; }
+jobs201() { { j 11 success 5; j 12 cancelled 0; page 2; } > "$D/jobs_201"; }
+# The base fixture for rerun 7.
+base_rerun() {
+  reset
+  checks :
+  jobs201
+}
+# Case c of SKILL-3.13: a second run with a cancelled job.
+two_cancelled() {
+  base_rerun
+  checks c cancel 202/21 lint
+  { j 21 cancelled 0; page 1; } > "$D/jobs_202"
+}
+
+SINCE="ready 7${NL}workflows $H${NL}workflows $B${NL}runs $H"
+# since <id> <case> <status> <stdout> [call after "runs"...]
+since() {
+  _sid=$1 _scase=$2 _src=$3 _sout=$4
+  shift 4
+  expect "$_sid" "$_scase" "$_src" "$_sout" "" "$SINCE" "$@"
+}
+
+# The usage text is the header comment of the script.
+USAGE=""
+{
+  read -r _line
+  while IFS= read -r _line; do
+    case $_line in
+      ("# "*) USAGE="$USAGE${USAGE:+$NL}${_line#??}" ;;
+      ("#"*) USAGE="$USAGE$NL${_line#?}" ;;
+      (*) break ;;
+    esac
+  done
+} < "$SCRIPT"
+
+usage_cases() { # <id> <case> <command>
+  reset
+  run
+  expect "$1" "$2: no argument" 2 "" "$USAGE" -
+  run "$3"
+  expect "$1" "$2: $3 without a number" 2 "" "$USAGE" -
+  run "$3" 7 8
+  expect "$1" "$2: $3 with two numbers" 2 "" "$USAGE" -
+  run restart 7
+  expect "$1" "$2: another command" 2 "" "$USAGE" -
+  run "$3" x
+  expect "$1" "$2: $3 x" 2 "" "ci.sh: issue must be a number, got 'x'" -
+}
+
+# --- SKILL-3.13: a CI job that never started --------------------------------
+
+K=SKILL-3.13
+LINE12="re-run: run 201, job 12, $W"
+
+as_a() { # <case>
+  run rerun 7
+  expect $K "$1" 0 "$LINE12" "" "checks 7" "run 201" "jobs 201" "rerun 201"
+}
+
+base_rerun
+as_a "a: one cancelled job without a step is re-run"
+
+base_rerun
+checks c cancel 201/13 "$M"
+{ j 11 success 5; j 12 cancelled 0; j 13 cancelled 0; page 3; } > "$D/jobs_201"
+run rerun 7
+expect $K "b: two jobs of one run, one re-run of it" 0 "$LINE12${NL}re-run: run 201, job 13, $M" "" \
+  "checks 7" "run 201" "jobs 201" "rerun 201"
+
+two_cancelled
+run rerun 7
+expect $K "c: two runs, both judged before the first is re-run" 0 "$LINE12${NL}re-run: run 202, job 21, lint" "" \
+  "checks 7" "run 201" "jobs 201" "run 202" "jobs 202" "rerun 201" "rerun 202"
+
+review_checks() { c fail 300/1 review; c pending 301/1 review; }
+base_rerun
+checks review_checks
+as_a "d: a failed and a pending review check are ignored"
+
+base_rerun
+checks c pass 200/9 "$M"
+echo 2 > "$D/run_200"
+as_a "e: only the run of the cancelled job counts"
+
+base_rerun
+exits checks_7 8
+as_a "f: gh pr checks exits 8 after whole rows"
+
+base_rerun
+{ j 11 success 5; j 12 cancelled 1; page 2; } > "$D/jobs_201"
+run rerun 7
+expect $K "g: a step of the job ran" 1 "nothing re-run: a step of $W ran" "" \
+  "checks 7" "run 201" "jobs 201"
+
+base_rerun
+checks c fail 201/13 "$M"
+run rerun 7
+expect $K "h: a check failed" 1 "nothing re-run: $M failed" "" "checks 7"
+
+base_rerun
+checks c pending 201/13 "$M"
+run rerun 7
+expect $K "i: a check is pending" 1 "nothing re-run: $M is pending" "" "checks 7"
+
+base_rerun
+echo 2 > "$D/run_201"
+run rerun 7
+expect $K "j: the run was re-run before" 1 "nothing re-run: run 201 was re-run before" "" \
+  "checks 7" "run 201"
+
+two_cancelled
+echo 2 > "$D/run_202"
+run rerun 7
+expect $K "k: the second run was re-run before, so neither is" 1 "nothing re-run: run 202 was re-run before" "" \
+  "checks 7" "run 201" "jobs 201" "run 202"
+
+external() { printf 'check\tcancel\thttps://ci.example/7\text\n'; }
+base_rerun
+checks external
+run rerun 7
+expect $K "l: a cancelled check that is no Actions job" 1 "nothing re-run: ext is not an Actions job" "" "checks 7"
+
+M_OUT="nothing re-run: $W is no cancelled job of run 201"
+base_rerun
+{ j 11 success 5; j 12 success 5; page 2; } > "$D/jobs_201"
+run rerun 7
+expect $K "m: the job did not end as cancelled" 1 "$M_OUT" "" "checks 7" "run 201" "jobs 201"
+base_rerun
+{ j 11 success 5; page 1; } > "$D/jobs_201"
+run rerun 7
+expect $K "m: the run does not have the job" 1 "$M_OUT" "" "checks 7" "run 201" "jobs 201"
+
+none_cancelled() { # <case>
+  run rerun 7
+  expect $K "$1" 1 "nothing re-run: no check is cancelled" "" "checks 7"
+}
+reset
+{ c pass 201/11 "$L"; echo end; } > "$D/checks_7"
+none_cancelled "n: only a passed check"
+reset
+{ c cancel 300/1 review; echo end; } > "$D/checks_7"
+none_cancelled "n: only a cancelled review check"
+reset
+echo end > "$D/checks_7"
+none_cancelled "n: no check"
+reset
+says checks_7 "no checks reported on the 'x' branch"
+exits checks_7 1
+none_cancelled "n: gh says no checks reported"
+
+no_checks_read() { # <case>
+  run rerun 7
+  expect $K "$1" 3 "" "ci.sh: could not read the checks of #7" "checks 7"
+}
+reset
+says checks_7 "HTTP 502: Bad Gateway"
+exits checks_7 1
+no_checks_read "o: gh pr checks fails without output"
+base_rerun
+{ c pass 201/11 "$L"; c cancel 201/12 "$W"; } > "$D/checks_7"
+no_checks_read "o: whole rows without end"
+base_rerun
+checks c new 201/13 "$M"
+no_checks_read "o: a bucket that is not known"
+
+no_run_read() { # <case>
+  run rerun 7
+  expect $K "$1" 3 "" "ci.sh: could not read run 201" "checks 7" "run 201"
+}
+base_rerun
+exits run_201 1
+no_run_read "p: the read of the run fails"
+base_rerun
+echo x > "$D/run_201"
+no_run_read "p: the attempt is no number"
+
+no_jobs_read() { # <case>
+  run rerun 7
+  expect $K "$1" 3 "" "ci.sh: could not read the jobs of run 201" "checks 7" "run 201" "jobs 201"
+}
+base_rerun
+exits jobs_201 1
+no_jobs_read "q: the read of the jobs fails after whole rows"
+base_rerun
+{ j 11 success 5; j 12 cancelled 0; page 3; } > "$D/jobs_201"
+no_jobs_read "q: fewer jobs than the total"
+base_rerun
+{ j 11 success 5; j 12 cancelled 0; } > "$D/jobs_201"
+no_jobs_read "q: no page row"
+
+two_cancelled
+exits rerun_202 1
+run rerun 7
+expect $K "r: the second re-run fails, the first is still told" 3 "$LINE12" "ci.sh: could not re-run run 202" \
+  "checks 7" "run 201" "jobs 201" "run 202" "jobs 202" "rerun 201" "rerun 202"
+two_cancelled
+exits rerun_201 1
+run rerun 7
+expect $K "r: the first re-run fails, the second is not tried" 3 "" "ci.sh: could not re-run run 201" \
+  "checks 7" "run 201" "jobs 201" "run 202" "jobs 202" "rerun 201"
+
+usage_cases $K s rerun
+
+# --- SKILL-7.15: Review waits for the run that marking ready starts ---------
+
+K=SKILL-7.15
+YES="yes: $CI run 102 on $H since $S"
+BOTH="yes: $CI run 102, $LINT run 104 on $H since $S"
+
+as_a() { # <case>
+  run since-ready 7
+  since $K "$1" 0 "$YES" "count 102"
+}
+
+base
+two_runs
+as_a "a: the run since ready counts"
+
+base
+{ r 101 "$CI" 05:00; r 102 "$CI" 30:04; page 2; } > "$D/runs_$H"
+as_a "b: the rows in the other order"
+
+base
+{ r 102 "$CI" 30:00; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+as_a "c: a run of the second the pull request became ready"
+
+base
+ready false 00:00 -
+one_run 101 00:02
+run since-ready 7
+since $K "d: never a draft, since it was created" 0 "yes: $CI run 101 on $H since ${P}00:00Z" "count 101"
+
+base
+one_run 103 40:00
+run since-ready 7
+since $K "e: pushed while ready" 0 "yes: $CI run 103 on $H since $S" "count 103"
+
+base
+both with_lint
+{ r 102 "$CI" 30:04; r 104 "$LINT" 30:05; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "f: two workflows listen and ran" 0 "$BOTH" "count 102" "count 104"
+
+base
+both with_lint
+one_run 102 30:04
+as_a "g: a listening workflow without a run is left out"
+
+behind() { off ci.yml; on claude-code-review.yml; }
+base
+wf "$H" behind
+one_run 102 30:04
+as_a "h: behind its base, which listens"
+
+base
+{ r 102 "$CI@refs/heads/x" 30:04; page 2; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+as_a "i: a path with a ref, two pages"
+
+# Trial break: without run 102, case a must no longer hold.
+base
+one_run 101 05:00
+run since-ready 7
+differs 0 "$YES" "" "$SINCE" "count 102"
+if [ -n "$WHY" ]; then
+  report $K "trial break: case a does not hold without run 102" ""
+else
+  report $K "trial break: case a does not hold without run 102" "  it still holds"
+fi
+
+# --- SKILL-8.17: no CI run since the pull request became ready --------------
+
+K=SKILL-8.17
+OLD="no: run 101, the newest of $CI on $H, is from before $S"
+STALE="no: run 102, the newest of $CI on $H, is from before $S"
+NONE="no: no run of $CI on $H"
+NA="not applicable: no CI workflow listens for ready_for_review"
+
+no() { # <case> <line>: exit 1, and no count
+  run since-ready 7
+  since $K "$1" 1 "$2"
+}
+
+base
+one_run 101 05:00
+no "a: only the draft's run" "$OLD"
+
+base
+no "b: no run" "$NONE"
+
+base
+one_run 102 20:04
+no "c: ready twice, the run is from the first time" "$STALE"
+
+base
+one_run 102 29:59
+no "d: a run one second before ready" "$STALE"
+
+base
+{ r 105 "$CI" 30:04 "$O"; r 106 "$CI" 30:04 "$H" push; page 2; } > "$D/runs_$H"
+no "e: a run on another commit and one of a push do not count" "$NONE"
+
+base
+{ r 107 "$REV" 30:04; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+no "f: only the AI review ran" "$OLD"
+
+base
+one_run 102 30:04
+echo 0 > "$D/count_102"
+run since-ready 7
+since $K "g: the run has no job" 1 "no: run 102 of $CI on $H has no job" "count 102"
+# A push just before ready: the draft's run 103 started last and has its two jobs.
+base
+{ r 103 "$CI" 30:06; r 102 "$CI" 30:04; r 101 "$CI" 05:00; page 3; } > "$D/runs_$H"
+echo 2 > "$D/count_103"
+echo 0 > "$D/count_102"
+run since-ready 7
+since $K "g: an older run since ready has no job" 1 "no: run 102 of $CI on $H has no job" "count 103" "count 102"
+echo 3 > "$D/count_102"
+rm -f "$D/log"
+run since-ready 7
+since $K "g: every run since ready has jobs, and the one before is not asked" 0 "yes: $CI run 103 on $H since $S" "count 103" "count 102"
+
+base
+both with_lint
+{ r 104 "$LINT" 30:05; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+no "h: one of two workflows ran only before ready" "$OLD"
+
+base
+both with_lint
+no "i: two workflows listen and neither ran" "no: no run of $CI, $LINT on $H"
+
+base
+ready true 00:00 30:00
+one_run 102 30:04
+run since-ready 7
+expect $K "j: a draft, nothing more is read" 1 "no: the pull request is a draft" "" "ready 7"
+
+unclear() { # <case> <line...>: ci.yml with these lines listens
+  _case=$1
+  shift
+  base
+  both lines ci.yml "$@"
+  no "k: $_case" "$NONE"
+}
+unclear "a flow mapping" 'on: {pull_request: {types: [ready_for_review]}}'
+unclear "JSON" '{"on": {"pull_request": {"types": ["ready_for_review"]}}}'
+unclear "the word in a condition" 'on: [pull_request]' "    if: github.event.action == 'ready_for_review'"
+unclear "a quote before the #" 'on:' '  pull_request:' '    types: ["opened"] # not ready_for_review'
+
+# Not applicable: exit 0, and no runs call.
+not_applicable() { # <case>
+  run since-ready 7
+  expect $K "$1" 0 "$NA" "" "ready 7" "workflows $H" "workflows $B"
+}
+plain_yml() { off ci.yml; on claude-code-review.yml; }
+plain_yaml() { off ci.yml; on claude-code-review.yaml; }
+base
+both plain_yml
+not_applicable "l: only the AI review (.yml) listens"
+base
+both plain_yaml
+not_applicable "l: only the AI review (.yaml) listens"
+
+base
+both lines ci.yml '# ready_for_review' '  # ready_for_review' 'on:' '  pull_request: # and ready_for_review'
+not_applicable "m: the word only in comments"
+
+base
+both lines label.yml 'on:' '  pull_request_target:' '    types: [ready_for_review]' \
+  '  pull_request_review:' '    if: github.event.pull_request.draft == false'
+not_applicable "n: other events and github.event.pull_request are not pull_request"
+
+base
+both :
+not_applicable "o: no workflow folder"
+
+# Failed reads: exit 3, nothing on standard output, nothing asked after it.
+no_read() { # <case> <what> <call...>
+  _case=$1
+  _what=$2
+  shift 2
+  run since-ready 7
+  expect $K "$_case" 3 "" "ci.sh: could not read $_what" "$@"
+}
+
+PR="pull request #7"
+base
+exits ready_7 1
+no_read "p: the read of the pull request fails" "$PR" "ready 7"
+base
+: > "$D/ready_7"
+no_read "p: no output for the pull request" "$PR" "ready 7"
+base
+printf 'false\t%s\t%s\t%s\n' "${P}00:00Z" "$S" "$H" > "$D/ready_7"
+no_read "p: a row of four fields" "$PR" "ready 7"
+base
+ready false 00:00 30:00 main
+no_read "p: a head that is no sha" "$PR" "ready 7"
+base
+ready null 00:00 30:00
+no_read "p: isDraft is null" "$PR" "ready 7"
+
+AT_H="the workflow files at $H"
+base
+two_runs
+exits "workflows_$H" 1
+no_read "q: the read of the head's workflows fails after whole rows" "$AT_H" "ready 7" "workflows $H"
+base
+two_runs
+usual > "$D/workflows_$H"
+no_read "q: no end row" "$AT_H" "ready 7" "workflows $H"
+unread() { printf 'unread\tci.yml\n'; }
+base
+two_runs
+wf "$H" unread
+no_read "q: a workflow file without its whole text" "$AT_H" "ready 7" "workflows $H"
+
+base
+two_runs
+exits "workflows_$B" 1
+no_read "r: the read of the base's workflows fails" "the workflow files at $B" \
+  "ready 7" "workflows $H" "workflows $B"
+
+no_runs() { no_read "$1" "the runs on $H" "ready 7" "workflows $H" "workflows $B" "runs $H"; }
+base
+two_runs
+exits "runs_$H" 1
+no_runs "s: the read of the runs fails after the rows of a yes"
+base
+{ r 102 "$CI" 30:04; r 101 "$CI" 05:00; } > "$D/runs_$H"
+no_runs "s: no page row"
+base
+{ r 102 "$CI" 30:04; page 2; } > "$D/runs_$H"
+no_runs "s: fewer runs than the total"
+
+no_count() {
+  no_read "$1" "the jobs of run 102" "ready 7" "workflows $H" "workflows $B" "runs $H" "count 102"
+}
+base
+one_run 102 30:04
+exits count_102 1
+no_count "t: the count of the jobs fails"
+base
+one_run 102 30:04
+: > "$D/count_102"
+no_count "t: no output for the count"
+
+base
+two_runs
+OLD_PATH=$PATH
+PATH="$T/badawk:$PATH"
+run since-ready 7
+PATH=$OLD_PATH
+expect $K "u: awk fails" 3 "" "ci.sh: unexpected answer from gh" "ready 7"
+
+usage_cases $K usage since-ready
+
+# --- The filters of the script, with jq -------------------------------------
+
+# rows <id> <case> <call file>: the rows the script's filter made are those in
+# $T/want.
+rows() {
+  slurp "$T/want"
+  _want=$TEXT
+  slurp "$D/$3.rows"
+  _why=""
+  [ "$TEXT" = "$_want" ] || _why="  rows:$NL$TEXT  wanted:$NL$_want"
+  report "$1" "$2" "$_why"
+}
+
+pr_json() { # <isDraft> <events>
+  printf '{"data":{"repository":{"pullRequest":{"isDraft":%s,"createdAt":"%s","headRefOid":"%s","baseRef":{"target":{"oid":"%s"}},"timelineItems":{"nodes":[%s]}}}}}\n' \
+    "$1" "${P}00:00Z" "$H" "$B" "$2" > "$D/ready_7.json"
+}
+repo_json() { # <commit> <dir>: the answer for the head's workflows
+  printf '{"data":{"repository":{"commit":%s,"dir":%s}}}\n' "$1" "$2" > "$D/workflows_$H.json"
+}
+COMMIT='{"__typename":"Commit"}'
+blob() { # <name> <text, as JSON> <isTruncated>
+  printf '{"name":"%s","type":"blob","object":{"text":%s,"isTruncated":%s}}' "$1" "$2" "$3"
+}
+
+filters() {
+  K=SKILL-7.15
+
+  base
+  two_runs
+  pr_json false ""
+  run since-ready 7
+  printf 'false\t%s\t-\t%s\t%s\n' "${P}00:00Z" "$H" "$B" > "$T/want"
+  rows $K "filter: no event gives -" ready_7
+
+  base
+  two_runs
+  pr_json false "{\"createdAt\":\"$S\"},{\"createdAt\":\"${P}20:00Z\"}"
+  run since-ready 7
+  printf 'false\t%s\t%s\t%s\t%s\n' "${P}00:00Z" "$S" "$H" "$B" > "$T/want"
+  rows $K "filter: two events give the later time" ready_7
+
+  base
+  pr_json true ""
+  run since-ready 7
+  printf 'true\t%s\t-\t%s\t%s\n' "${P}00:00Z" "$H" "$B" > "$T/want"
+  rows $K "filter: a draft gives true" ready_7
+
+  base
+  two_runs
+  repo_json "$COMMIT" "{\"entries\":[$(blob ci.yml '"on:\r\n\tpull_request:\r\n"' false),$(blob README.md '"x"' false),{\"name\":\"old.yml\",\"type\":\"tree\",\"object\":{}},$(blob b.yaml '"on: push"' false)]}"
+  run since-ready 7
+  {
+    # CR becomes LF, so each CRLF gives a blank line, and the last one one more.
+    lines ci.yml 'on:' '' ' pull_request:' '' ''
+    lines b.yaml 'on: push'
+    echo end
+  } > "$T/want"
+  rows $K "filter: only the workflow files, without CR or tab" "workflows_$H"
+
+  base
+  repo_json "$COMMIT" null
+  run since-ready 7
+  echo end > "$T/want"
+  rows $K "filter: no workflow folder gives end alone" "workflows_$H"
+
+  base
+  repo_json null null
+  run since-ready 7
+  : > "$T/want"
+  rows $K "filter: no commit gives no row" "workflows_$H"
+  expect $K "filter: no commit is a failed read" 3 "" "ci.sh: could not read the workflow files at $H"
+
+  for _kind in null truncated; do
+    base
+    if [ "$_kind" = null ]; then
+      repo_json "$COMMIT" "{\"entries\":[$(blob ci.yml null false)]}"
+    else
+      repo_json "$COMMIT" "{\"entries\":[$(blob ci.yml '"on:"' true)]}"
+    fi
+    run since-ready 7
+    printf 'unread\tci.yml\nend\n' > "$T/want"
+    rows $K "filter: a $_kind text gives an unread row" "workflows_$H"
+  done
+
+  base
+  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request"}]}\n' \
+    "$CI" "${P}30:04Z" "$H" > "$D/runs_$H.json"
+  run since-ready 7
+  { r 102 "$CI" 30:04; page 1; } > "$T/want"
+  rows $K "filter: a page of runs" "runs_$H"
+  expect $K "filter: the rows of the runs are read" 0 "$YES" ""
+
+  K=SKILL-3.13
+  reset
+  printf '[{"name":"%s","bucket":"cancel","link":"https://github.com/o/r/actions/runs/201/job/12"},{"name":"ext","bucket":"pass","link":""}]\n' \
+    "$W" > "$D/checks_7.json"
+  printf '{"total_count":3,"jobs":[{"id":11,"conclusion":"success","steps":[]},{"id":12,"conclusion":"cancelled","steps":null},{"id":13,"conclusion":null,"steps":[{}]}]}\n' \
+    > "$D/jobs_201.json"
+  run rerun 7
+  { c cancel 201/12 "$W"; printf 'check\tpass\t\text\nend\n'; } > "$T/want"
+  rows $K "filter: checks, one with an empty link" checks_7
+  { j 11 success 0; j 12 cancelled 0; j 13 '' 1; page 3; } > "$T/want"
+  rows $K "filter: jobs without steps or conclusion" jobs_201
+  expect $K "filter: those rows are read" 0 "$LINE12" ""
+}
+
+# Gimli's own ci.yml: the draft's run has two systems and a group of its own, so it
+# never cancels the run that has macOS.
+K=SKILL-3.17
+YML=$HERE/../../.github/workflows/ci.yml
+in_yml() { # <case> <fixed text>
+  if grep -q -F -- "$2" "$YML"; then
+    PASS=$((PASS + 1)); echo "ok text $K: $1"
+  else
+    FAIL=$((FAIL + 1)); echo "FAIL text $K: $1"
+  fi
+}
+in_yml "ci.yml: a draft runs Linux and Windows only" \
+  "github.event.pull_request.draft && '[\"ubuntu-latest\", \"windows-latest\"]' ||"
+in_yml "ci.yml: a draft's run cannot cancel a full one" \
+  "group: ci-\${{ github.ref }}-\${{ github.event.pull_request.draft && 'draft' || 'full' }}"
+
+if command -v jq > /dev/null 2>&1; then
+  filters
+else
+  echo "skip: jq is not installed, the filter cases did not run"
+fi
+
+echo "ci_test: $PASS passed, $FAIL failed"
+[ "$FAIL" -eq 0 ]
