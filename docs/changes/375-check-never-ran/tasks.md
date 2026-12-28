@@ -88,7 +88,7 @@ is green": add "or never ran".
 - **Complexity:** medium
 - **Owns:** `docs/adr/0016-a-check-that-never-ran.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/architecture/README.md`, `docs/repository-settings.md`, `scripts/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 What "Where it lands" says for each.
 

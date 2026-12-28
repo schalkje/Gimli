@@ -95,3 +95,4 @@ status line.
 | [0013](0013-ci-proves-what-ci-runs.md) | CI proves what CI runs: a test command CI clearly ran on the head commit is not run locally | Accepted |
 | [0014](0014-scripts-decide-skills-judge.md) | Scripts decide what a rule can decide about GitHub's records, skills judge the rest | Accepted |
 | [0015](0015-gimli-loads-itself-with-plugin-dir.md) | Gimli loads itself with `claude --plugin-dir .`; the local marketplace is the alternative | Accepted |
+| [0016](0016-a-check-that-never-ran.md) | A check that never ran, also after its re-run, does not hold a change | Accepted |

@@ -211,7 +211,7 @@ Automated tests are run against the change.
 | Entry | Draft pull request exists with `stage:test`. A pull request that conflicts with its base goes back to Build first, with the files in the note ([SKILL-3.14](specs/stage-skills/spec.md#scenario-skill-314-test-finds-a-conflict-with-the-base)). |
 | Activity | Prove every test command: by CI where CI runs it, and by a local run otherwise ([SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test), [Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). The project's test commands are the ones listed under `## Testing` in its `CLAUDE.md`; CI means every check on the pull request's head commit except the AI review. `scripts/trace.sh`, in CI or locally, runs every test and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. Capture the output in a `## Test` comment on the pull request. Fix failures and return to Build if the fix is non-trivial. A fix is trivial, and made in place, when it touches only files the change already touches and changes no spec, plan, acceptance criterion or test expectation; it is recorded as a `## Build: deviation` comment. Any other fix returns to Build. Two failed attempts at the same check stop the stage. |
 | Artifact | Green CI on the pull request, and the `## Test` comment. |
-| Exit | CI is green, or, for a project's setup change only, the project has no CI yet, the full local test output is in the `## Test` comment with a `Setup-change exception:` line, and an open issue to add CI is linked; the exception is used once per repository. Every test command passed, in CI or in a local run. `scripts/trace.sh` exits 0, in CI or locally: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
+| Exit | CI is green ([a check that never ran](#5-test) aside), or, for a project's setup change only, the project has no CI yet, the full local test output is in the `## Test` comment with a `Setup-change exception:` line, and an open issue to add CI is linked; the exception is used once per repository. Every test command passed, in CI or in a local run. `scripts/trace.sh` exits 0, in CI or locally: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
 | Label | `stage:evidence` |
 
 `/gimli:test <issue>` does this stage; what it does is in
@@ -228,6 +228,16 @@ Review re-run it, once per run on a head commit, and never re-run a job that
 failed
 ([SKILL-3.13](specs/stage-skills/spec.md#scenario-skill-313-a-ci-job-that-never-started),
 [SKILL-7.15](specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts)).
+
+**A check that never ran.** After that re-run a job can again get no machine.
+When such a check **never ran**, as
+[SKILL-3.18](specs/stage-skills/spec.md#scenario-skill-318-a-ci-job-that-never-ran-also-after-its-re-run)
+defines it, it does not count against green CI or green checks, wherever this
+document asks for them
+([Gimli's ADR 0016](adr/0016-a-check-that-never-ran.md)). Test and Review go on
+and name it, and a test command that only its job runs is run locally. Evidence
+names it under Known limitations. Merge treats it as
+[its stage](#9-merge) says.
 
 ### 6. Evidence
 
@@ -278,7 +288,7 @@ The change is reviewed by the path the risk tier requires.
 | Entry | `stage:review`. A pull request that conflicts with its base goes back to Build first, and that return is not one of the two counted below ([SKILL-7.13](specs/stage-skills/spec.md#scenario-skill-713-review-finds-a-conflict-with-the-base)). |
 | Activity | AI review runs on every pull request (see below). Findings are addressed or explicitly dismissed with a reason in a `## AI review` comment, posted by whoever does Review. Review, fix and review again without asking the owner, stopping at the first round that finds nothing important, and after at most two rounds for `risk:low` (a full review and a pass over the fixes), three for `risk:medium` and five for `risk:high` and `risk:critical`. At `risk:high` and `risk:critical` the workflow's review is followed by a local review of the whole diff, also when it found nothing ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk)). Important findings left at the cap go to one follow-up issue linked from the `## AI review` comment; nits are fixed or dismissed with a reason. A fix within the change is made in Review; any other fix returns to Build. A finding that shows an earlier fix left a case of the same rule wrong or uncovered is marked as a gap in that fix, and its own fix restates the rule as a whole instead of adding an exception: first as a rule without exceptions that fails safe, with an exception only where a case that really occurs needs one, and the record says which it became and why. CI proves the test commands it runs on such a fix after the push ([Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)), so a fix that then fails in CI returns to Build. After two returns to Build since the last `## AI review`, Review stops and waits for the owner instead of returning a third time. The Documentation section is checked against the diff: every behaviour the diff changes is reflected in a listed document. Human review as required by tier. |
 | Artifact | A `## AI review` comment resolving every AI review finding, the `Human approval:` comment where the tier requires one, and resolved review threads on the pull request. |
-| Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. At `risk:high` and `risk:critical` a local review of the whole diff is among them. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green. Where a CI workflow of the project, the AI review aside, listens for `ready_for_review`, CI has also started on the head commit since the pull request was last marked ready, since green checks can be the draft's ([SKILL-7.15](specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts)); [`ci.sh`](../scripts/README.md#cish) says whether it has. |
+| Exit | An AI review that is present, complete, and current (see below) exists, and its findings are fixed or dismissed in the `## AI review` comment, or, at the round cap, moved to the follow-up issue it links. At `risk:high` and `risk:critical` a local review of the whole diff is among them. Every required human approval is recorded in a `Human approval:` comment (see below), in Review or, by `/gimli:merge`, at Merge before merging. The Documentation section matches the diff. All review threads are resolved. CI is green, [a check that never ran](#5-test) aside. Where a CI workflow of the project, the AI review aside, listens for `ready_for_review`, CI has also started on the head commit since the pull request was last marked ready, since green checks can be the draft's ([SKILL-7.15](specs/stage-skills/spec.md#scenario-skill-715-review-waits-for-the-run-that-marking-ready-starts)); [`ci.sh`](../scripts/README.md#cish) says whether it has. |
 | Label | `stage:merge` |
 
 **Human approval.** For `risk:high` and higher, and for a pull request that
@@ -397,6 +407,13 @@ comment first, and never merges `risk:critical`
 [Gimli's ADR 0012](adr/0012-stop-only-for-the-owners-decisions.md)). When Claude
 Code's permission mode refuses the merge, it waits for the owner
 ([unattended merges in auto mode](installing.md#unattended-merges-in-auto-mode)).
+
+[A check that never ran](#5-test) does not change which tiers Merge merges.
+Where Merge asks the owner, the question names the check
+([SKILL-8.20](specs/stage-skills/spec.md#scenario-skill-820-merge-with-a-check-that-never-ran)).
+The note that closes the stage then also says what became of the missing result
+([SKILL-8.21](specs/stage-skills/spec.md#scenario-skill-821-the-missing-result-after-the-merge),
+[Gimli's ADR 0016](adr/0016-a-check-that-never-ran.md)).
 It never changes the local checkout's branch. After a merge it
 made, it hands on to `/gimli:retro`, which is not a stage (below).
 
