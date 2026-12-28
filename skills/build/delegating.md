@@ -199,7 +199,7 @@ For each task it names:
    Such a fix can make evidence outdated that an earlier task saved: see "Evidence
    saved in Build" in step 3 of `SKILL.md`. The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
-   step 5 found nothing changed, reverted a second stray change or found a
+   step 5 found nothing changed and counts that as failed, reverted a second stray change or found a
    path of the task in the change's worktree, or the
    report names no check on an `implement`, `test-unit` or `test-e2e` task
    whose Covers field lists a scenario. A path of the task in the change's

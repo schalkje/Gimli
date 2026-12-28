@@ -202,9 +202,9 @@ start. Commit what it gives with git, as an ordinary commit: `task-commit.sh` is
 for the tasks of agents. The task stays `deferred`, and its deviation entry says
 that Build did it.
 
-Evidence saved in Build shows the final code. When a fix changes what saved
-evidence shows, or you cannot rule that out, renew the evidence after the last
-fix. Only when that is not possible, or the run is too slow to repeat, mark it:
+Evidence saved in Build shows the final code. When a fix, or a merge
+of the base, changes what saved evidence shows, or you cannot rule that out, renew
+the evidence after the last fix. Only when that is not possible, or the run is too slow to repeat, mark it:
 write in the file, or beside an image, the commit it covers and what changed
 since, and record that as a deviation. This holds on re-entry too.
 

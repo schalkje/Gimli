@@ -47,4 +47,4 @@ before it. Build commits the fixes of its findings with this task.
 - **Status:** todo
 
 Runs what the evidence comes from, on the code with the review's fixes, and
-saves the output. Leave this task out when Build saves no evidence.
+saves the output in files that git does not ignore. Leave this task out when Build saves no evidence.
