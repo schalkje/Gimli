@@ -316,8 +316,9 @@ results of the jobs: read the checks for that.
   by a filter on `paths`, is left out as long as another one has a run.
 - Every run since that time must have a job, not only the newest: a push just
   before the pull request was marked ready can start the draft's run last. One
-  without a job has not started, and the answer is no. An older run that was
-  cancelled is left out.
+  without a job has not started, and the answer is no. That holds
+  for a cancelled run too, because it can be the one with macOS; re-running it
+  (`gh run rerun <id>`) gives it jobs.
 - With no listening workflow the answer is `not applicable`.
 
 Known limit: GitHub does not say whether a run was started for a draft. When a push

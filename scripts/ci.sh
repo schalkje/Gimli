@@ -60,7 +60,7 @@ FILTER_WORKFLOWS='.data.repository
    | @tsv),
   (select(.commit.__typename == "Commit") | "end")'
 
-FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event, .conclusion // "-"] | @tsv),
+FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event] | @tsv),
 (["page", .total_count] | @tsv)'
 FILTER_CHECKS='(.[] | ["check", .bucket, .link, .name] | @tsv), "end"'
 FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length)] | @tsv),
@@ -140,11 +140,8 @@ function find_newest(   i, path, n) {
 }
 
 # Every run since then is counted, not only the newest: a push just before the pull
-# request was marked ready can start the run of the draft last. An older one that was
-# cancelled is left out: a newer run took its place, or its checks are in the list.
-function counts(k, i) {
-  return is_of(k, new_path[i]) && run_at[k] >= since && (run_id[k] == new_id[i] || run_end[k] != "cancelled")
-}
+# request was marked ready can start the run of the draft last. One that
+# was cancelled before it had a job counts too: it can be the one that has macOS.
 function since_ready(   i, k) {
   find_newest()
   if (!news) return answer("no: no run of " paths " on " head, 10)
@@ -153,7 +150,7 @@ function since_ready(   i, k) {
       return answer("no: run " new_id[i] ", the newest of " new_path[i] " on " head ", is from before " since, 10)
   for (i = 1; i <= news; i++)
     for (k = 1; k <= runs; k++)
-      if (counts(k, i)) print run_id[k]
+      if (is_of(k, new_path[i]) && run_at[k] >= since) print run_id[k]
   return 9
 }
 
@@ -163,7 +160,7 @@ function counted(   i, k, list) {
   find_newest()
   for (i = 1; i <= news; i++) {
     for (k = 1; k <= runs; k++) {
-      if (!counts(k, i)) continue
+      if (!is_of(k, new_path[i]) || run_at[k] < since) continue
       if (!(run_id[k] in jobs_of)) return 9
       if (jobs_of[run_id[k]] + 0 == 0)
         return answer("no: run " run_id[k] " of " new_path[i] " on " head " has no job", 10)
@@ -274,9 +271,9 @@ query == "checks" && $1 == "status" && NF == 2 { status = $2; has_status = 1; ne
 { unfinished = 1; rows++ }
 
 query == "workflows" && $1 == "line" && NF == 3 && $2 != "" { read_line($2, $3); next }
-query == "runs" && $1 == "run" && NF == 7 && $7 != "" && is_number($2) && $3 != "" && is_time($4) && is_sha($5) && $6 != "" {
+query == "runs" && $1 == "run" && NF == 6 && is_number($2) && $3 != "" && is_time($4) && is_sha($5) && $6 != "" {
   if ($5 != head || $6 != "pull_request") next
-  run_id[++runs] = $2; run_path[runs] = $3; run_at[runs] = $4; run_end[runs] = $7
+  run_id[++runs] = $2; run_path[runs] = $3; run_at[runs] = $4
   next
 }
 query == "checks" && $1 == "check" && NF == 4 && ($2 in known) {

@@ -242,8 +242,8 @@ usual() { on ci.yml; on claude-code-review.yml; }
 with_lint() { on ci.yml; on lint.yml; on claude-code-review.yml; }
 
 # A run of the pull request on the head commit, unless the case says otherwise.
-r() { # <id> <path> <mm:ss> [head] [event] [conclusion]
-  printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}" "${6--}"
+r() { # <id> <path> <mm:ss> [head] [event]
+  printf 'run\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}"
 }
 page() { printf 'page\t%s\n' "$1"; } # <total_count>
 
@@ -589,16 +589,6 @@ echo 3 > "$D/count_102"
 rm -f "$D/log"
 run since-ready 7
 since $K "g: every run since ready has jobs, and the one before is not asked" 0 "yes: $CI run 103 on $H since $S" "count 103" "count 102"
-base
-{ r 103 "$CI" 30:06; r 102 "$CI" 30:04 "$H" pull_request cancelled; page 2; } > "$D/runs_$H"
-echo 3 > "$D/count_103"
-run since-ready 7
-since $K "g: an older run that was cancelled is not asked" 0 "yes: $CI run 103 on $H since $S" "count 103"
-base
-{ r 102 "$CI" 30:04 "$H" pull_request cancelled; page 1; } > "$D/runs_$H"
-echo 0 > "$D/count_102"
-run since-ready 7
-since $K "g: the newest run was cancelled without a job" 1 "no: run 102 of $CI on $H has no job" "count 102"
 
 base
 both with_lint
@@ -821,7 +811,7 @@ filters() {
   done
 
   base
-  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request","conclusion":null}]}\n' \
+  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request"}]}\n' \
     "$CI" "${P}30:04Z" "$H" > "$D/runs_$H.json"
   run since-ready 7
   { r 102 "$CI" 30:04; page 1; } > "$T/want"

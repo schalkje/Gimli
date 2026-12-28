@@ -74,7 +74,8 @@ This section is the plan's Documentation entry.
 - **A push just before marking ready.** Its run, with the draft's two systems, can
   start after the ready one and would cancel it. So `ci.yml` gives a draft's runs a
   concurrency group of their own. The ready run then goes on, and
-  `since-ready` says no while a run since the mark has no job yet. One limit is left:
+  `since-ready` says no while a run since the mark has no job, also a
+  cancelled one, which a re-run clears. One limit is left:
   while GitHub has not even created the ready run, the late one looks like it. That
   matters only when GitHub delays the ready run longer than the whole CI and the AI
   review take. A project with its own `ci.yml` needs the same.
