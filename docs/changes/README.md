@@ -186,3 +186,4 @@ ADDED, MODIFIED and REMOVED.
 | [`271-conflicting-pull-request`](271-conflicting-pull-request/design.md) | #271: return a pull request that conflicts with its base |
 | [`291-same-command-in-ci`](291-same-command-in-ci/design.md) | #291: say when CI runs a listed test command in another form |
 | [`336-refuse-skipped-stage`](336-refuse-skipped-stage/design.md) | #336: refuse a stage move that skips a stage |
+| [`339-ci-systems`](339-ci-systems/design.md) | #339: let a project choose which systems its CI runs on |
