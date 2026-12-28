@@ -316,11 +316,22 @@ rule as a whole:
    and not only because of doubt; a request that was met is a case the text has
    right. Leave out those of a pull request that does not exist yet. Any exit
    status but 0 is a failed read: stop, as the skill does for one.
-3. Write the rule anew, in as few cases as cover the whole list, and replace the
-   text in every place, by the new text or by a reference to the one place that
-   has it.
+3. Write the rule anew. First look for a **safe rule without exceptions**: one
+   that, where a case is rare or unclear, gives the answer that lets nothing wrong
+   through, such as to stop, to ask or to run a check once more. It may be stricter
+   than a case of the list needs, never laxer. Only what a person asked for, an
+   acceptance criterion and a spec scenario must still hold as they are. Add an
+   exception only for one of those, or for a case that really occurs and that the
+   safe rule would handle badly, and name where it occurs; that a case can be
+   thought of is not enough. Then replace the text in every place, by the new text
+   or by a reference to the one place that has it.
 4. Before the push, go through the list again and name for each entry the
-   words or the line that answer it. One without an answer: back to 3.
+   words or the line that answer it; a stricter answer counts. One without an
+   answer: back to 3.
+5. Record which it became and why: `Safe rule without exceptions: <why it is
+   safe>.`, or `Rule with exceptions: <each exception and where it occurs>.` When
+   Review made the fix, that goes on the finding's line in `## AI review`; when
+   Build did, it is an entry of its `## Build: deviation` comment.
 
 ## 9. A pull request that conflicts
 

@@ -64,7 +64,7 @@ no `set -e`, and the traps in `scripts/README.md`.
 - **Complexity:** high
 - **Owns:** `scripts/tests/merge-check_test.sh`
 - **Covers:** SKILL-8.18, SKILL-8.19
-- **Status:** todo
+- **Status:** done
 
 Every case of `test-design.md` with a `gh` stub, as `ci_test.sh` does.
 
@@ -89,7 +89,7 @@ merge. What it blocks on, and each line it posts, does not change. Update the ro
 - **Complexity:** medium
 - **Owns:** `scripts/README.md`, `docs/architecture/README.md`, `CLAUDE.md`, `scripts/lib.sh`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 What "Where it lands" says for each, and the list of users in the header of
 `scripts/lib.sh`.

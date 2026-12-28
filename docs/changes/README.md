@@ -157,36 +157,9 @@ a changed scenario that describes the same behaviour keeps its ID, a removed
 one is retired, and no ID is ever reused. The section names follow OpenSpec's
 ADDED, MODIFIED and REMOVED.
 
-## Index
+## Finding a change folder
 
-| Change folder | Issue |
-|---|---|
-| [`52-change-folder`](52-change-folder/design.md) | #52: the change folder and tasks format |
-| [`58-task-routing`](58-task-routing/design.md) | #58: agent roster and model routing for tasks |
-| [`65-traceability`](65-traceability/design.md) | #65: spec-driven test design and a traceability check |
-| [`68-traceability-gaps`](68-traceability-gaps/design.md) | #68: close the remaining traceability gaps |
-| [`71-trace-skips`](71-trace-skips/design.md) | #71: trace.sh skips and headings in any case |
-| [`74-stage-skills`](74-stage-skills/design.md) | #74: skills for the Test, Evidence and Assess stages |
-| [`75-process-rule`](75-process-rule/design.md) | #75: agents stop only the processes they started |
-| [`76-review-merge-skills`](76-review-merge-skills/design.md) | #76: skills for the Review and Merge stages |
-| [`102-skill-worktrees`](102-skill-worktrees/design.md) | #102: stage skills work in the change's worktree |
-| [`81-trigger-guard`](81-trigger-guard/design.md) | #81: notes and comments do not start claude.yml by accident |
-| [`135-parallel-build`](135-parallel-build/design.md) | #135: Build runs the streams of a change folder in parallel |
-| [`165-stream-worktree-gaps`](165-stream-worktree-gaps/design.md) | #165: close the stream worktree and Owns gaps left by #136 |
-| [`183-gimli-plugin`](183-gimli-plugin/design.md) | #183: package Gimli as a Claude Code plugin |
-| [`185-setup-worktrees-line-endings`](185-setup-worktrees-line-endings/design.md) | #185: setup ignores Build's worktrees and keeps CLAUDE.md's line endings |
-| [`187-grilling-and-retro`](187-grilling-and-retro/design.md) | #187: grilling in Refine and Plan, and a retro after Merge |
-| [`213-fast-setup-test`](213-fast-setup-test/design.md) | #213: a fast setup_test.sh and visible trace.sh progress |
-| [`220-test-uses-ci`](220-test-uses-ci/design.md) | #220: Test and Review use CI's result for the commands CI runs |
-| [`225-fewer-stops`](225-fewer-stops/design.md) | #225: stop only for decisions that are the owner's |
-| [`266-tested-comment-reads`](266-tested-comment-reads/design.md) | #266: read objections and records with a tested script |
-| [`294-merge-low-adr`](294-merge-low-adr/design.md) | #294: Merge asks the owner about a low-risk pull request with an ADR |
-| [`215-pin-review-and-templates`](215-pin-review-and-templates/design.md) | #215: pin the review plugin and the template links in a target repository |
-| [`267-local-review-at-high`](267-local-review-at-high/design.md) | #267: always add a local review at high risk |
-| [`271-conflicting-pull-request`](271-conflicting-pull-request/design.md) | #271: return a pull request that conflicts with its base |
-| [`291-same-command-in-ci`](291-same-command-in-ci/design.md) | #291: say when CI runs a listed test command in another form |
-| [`336-refuse-skipped-stage`](336-refuse-skipped-stage/design.md) | #336: refuse a stage move that skips a stage |
-| [`339-ci-systems`](339-ci-systems/design.md) | #339: let a project choose which systems its CI runs on |
-| [`268-macos-when-ready`](268-macos-when-ready/design.md) | #268: run macOS CI only when it is needed |
-| [`285-judge-current-text`](285-judge-current-text/design.md) | #285: judge an edited record by its current text |
-| [`338-refine-unlabelled-issue`](338-refine-unlabelled-issue/design.md) | #338: let Refine start an open issue without a stage label |
+The folders of [`docs/changes/`](.) are the list: each name starts with the
+number of the issue it plans, followed by its subject. There is no table of them
+here: every change with a folder would add a line at the same place, so changes
+made side by side would conflict.

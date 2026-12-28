@@ -144,7 +144,7 @@ The documentation is layered: start here and follow the links down. The
 | [`docs/specs/README.md`](docs/specs/README.md) | What Gimli does: the capability spec format, scenario IDs, and the index of specs. |
 | [`docs/architecture/README.md`](docs/architecture/README.md) | How Gimli is built: its parts, the principles changes are reviewed against, and where the process documents fit. |
 | [`docs/adr/README.md`](docs/adr/README.md) | Why Gimli is built this way: when to write an architecture decision record, the format, and the index of decisions. |
-| [`docs/changes/README.md`](docs/changes/README.md) | How each large change is planned: the change folder, `tasks.md` and spec delta formats, and the index of change folders. |
+| [`docs/changes/README.md`](docs/changes/README.md) | How each large change is planned: the change folder, the `tasks.md` and spec delta formats, and how to find one. |
 
 ### Process
 
