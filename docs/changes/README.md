@@ -127,6 +127,10 @@ order:
    commits the fixes of the findings with the review task, so they are in the
    code when this task runs.
 
+The evidence task has kind `test-e2e`, as its agent can run commands and a `docs`
+agent cannot. When an earlier task is deferred, these two are deferred with it,
+and Build does their work itself on what was built.
+
 A change that saves no evidence in Build has no second task. How Build treats
 evidence that a later fix makes outdated is in step 7 of
 [`skills/build/delegating.md`](../../skills/build/delegating.md).

@@ -196,6 +196,10 @@ plan's Tests table names. Do not invent a test runner the repository lacks;
 if the proof for a criterion is a manual check or a transcript, say so and
 leave it for the Test stage.
 
+When the final review or the evidence task is deferred only because another task
+is, do its work yourself on what was built, once no agent runs and no task can
+start, commit what it gives, and say so in its deviation entry.
+
 Evidence saved in Build shows the final code. Evidence that was saved before a
 fix is renewed after it, or marked with the commit it covers, recorded as a
 deviation; this holds on re-entry too.

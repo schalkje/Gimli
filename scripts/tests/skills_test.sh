@@ -1425,6 +1425,7 @@ SKILL-14.1|plan/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"
 ROUTE-3.2|build/delegating.md|says|scripts/task-commit.sh" --record <record>
 ROUTE-3.2|build/delegating.md|never|git diff --cached --name-only
 evidence-last|build/SKILL.md|says|Evidence that was saved before a fix is renewed after it, or marked with the commit it covers
+evidence-last|build/SKILL.md|says|When the final review or the evidence task is deferred only because another task is, do its work yourself on what was built
 evidence-last|build/delegating.md|says|renew the evidence after the last fix
 evidence-last|plan/SKILL.md|says|a separate task that gathers the evidence and depends on it
 SKILL-14.1|build/SKILL.md|says|scripts/comments.sh" newest <n> "## Plan"

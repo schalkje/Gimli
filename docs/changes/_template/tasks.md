@@ -40,7 +40,7 @@ before it. Build commits the fixes of its findings with this task.
 
 - **Stream:** A
 - **Depends on:** T2
-- **Kind:** <test-e2e | docs>
+- **Kind:** test-e2e
 - **Complexity:** <low | medium | high>
 - **Owns:** `docs/changes/<issue>-<slug>/evidence/`
 - **Covers:** <scenario IDs, or none>
