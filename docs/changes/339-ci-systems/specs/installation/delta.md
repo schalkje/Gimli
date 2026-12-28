@@ -32,7 +32,8 @@ Part of the [change folder for #339](../../design.md). Changes the
 
 #### Scenario INSTALL-2.13: Systems setup cannot read back
 
-- **GIVEN** a `ci.yml` whose `os:` line is not a list of supported systems
+- **GIVEN** a `ci.yml` whose `os:` line is not a list of supported systems, or that
+  has more than one
 - **WHEN** setup runs without `--ci-systems`
 - **THEN** it reports `ci.yml` as `failed`, leaves the file as it is and names the
   option

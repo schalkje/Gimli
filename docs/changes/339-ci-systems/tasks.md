@@ -18,7 +18,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/339-ci-systems/test-design.md`
 - **Covers:** INSTALL-2.9, INSTALL-2.10, INSTALL-2.11, INSTALL-2.12, INSTALL-2.13
-- **Status:** todo
+- **Status:** done
 
 The cases of `setup_test.sh` with exact `os:` lines, messages and statuses, a CRLF `ci.yml` included.
 
