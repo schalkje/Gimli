@@ -17,7 +17,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/336-refuse-skipped-stage/test-design.md`
 - **Covers:** STAGE-11.1, STAGE-11.2, STAGE-11.3, STAGE-11.4
-- **Status:** todo
+- **Status:** done
 
 Lists the cases for STAGE-11 with the exact output, status, comment and calls of `gh`, and the `gh` stub the test uses, in the style of `scripts/tests/notes_test.sh`.
 
