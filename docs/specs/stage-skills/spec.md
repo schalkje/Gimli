@@ -418,7 +418,8 @@ when the Test exit criteria hold.
 - **GIVEN** a check that **never ran**: its job was cancelled before any step ran,
   again after its one re-run, and, leaving out `review`, no other check failed, is
   pending or was cancelled in another way, and every other job of its run
-  passed, at least one
+  passed, at least one, where a job that only chooses the systems counts only when
+  a check that runs the tests passed too
 - **WHEN** `/gimli:test <issue>` reads CI
 - **THEN** it goes on, and its `## Test` comment names the check as never run
 - **AND** a test command that only such a job runs is run locally

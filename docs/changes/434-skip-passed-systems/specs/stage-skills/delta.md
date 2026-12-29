@@ -10,6 +10,18 @@ None.
 
 ## MODIFIED
 
+#### Scenario SKILL-3.18: A CI job that never ran, also after its re-run
+
+- **GIVEN** a check that **never ran**: its job was cancelled before any step ran,
+  again after its one re-run, and, leaving out `review`, no other check failed, is
+  pending or was cancelled in another way, and every other job of its run
+  passed, at least one, where a job that only chooses the systems counts only when
+  a check that runs the tests passed too
+- **WHEN** `/gimli:test <issue>` reads CI
+- **THEN** it goes on, and its `## Test` comment names the check as never run
+- **AND** a test command that only such a job runs is run locally
+- **AND** with no other job in that run, or one that did not pass, instead, it posts `## Test: blocked`
+
 #### Scenario SKILL-7.15: Review waits for the run that marking ready starts
 
 - **GIVEN** a ready pull request in a project whose CI listens for

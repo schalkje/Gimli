@@ -46,25 +46,29 @@ Apply the delta. Keep both `Verified by` paragraphs.
 - **Depends on:** T1
 - **Kind:** implement
 - **Complexity:** medium
-- **Owns:** `scripts/ci.sh`, `scripts/tests/ci_test.sh`, `scripts/tests/merge-check_test.sh`
-- **Covers:** SKILL-7.15, SKILL-8.17
+- **Owns:** `scripts/ci.sh`, `scripts/tests/ci_test.sh`, `scripts/tests/merge-check_test.sh`, `skills/review/SKILL.md`
+- **Covers:** SKILL-3.18, SKILL-7.15, SKILL-8.17
 - **Status:** todo
 
 `since-ready` says `no: run <id> of <path> on <head> has not finished` while a run
-since the mark is not `completed`. Its other answers stay.
+since the mark is not `completed`. Its other answers stay. `never-ran` counts the job
+`systems` as the passed job of its run only as `test-design.md` says (SKILL-3.18). In
+step 9 of the Review skill the wait for `since-ready` becomes 30 minutes, as it now
+lasts until the run has ended.
 
 ### T4: Choose the systems
 
 - **Stream:** A
-- **Depends on:** T1
+- **Depends on:** T1, T3
 - **Kind:** implement
 - **Complexity:** high
-- **Owns:** `scripts/ci-systems.sh`, `scripts/tests/ci_systems_test.sh`, `.github/workflows/ci.yml`
+- **Owns:** `scripts/ci-systems.sh`, `scripts/tests/ci_systems_test.sh`, `.github/workflows/ci.yml`, `scripts/lib.sh`
 - **Covers:** none
 - **Status:** todo
 
 Write the script and its test, and the job `systems` in `ci.yml` that the job
-`trace` needs. The header comment of `ci.yml` says what runs when.
+`trace` needs. The header comment of `ci.yml` says what runs when. In `lib.sh` only the
+list of scripts in its header changes.
 
 ### T5: Update the documents
 
@@ -76,7 +80,8 @@ Write the script and its test, and the job `systems` in `ci.yml` that the job
 - **Covers:** none
 - **Status:** todo
 
-As "Where it lands" in `design.md` says, with the interface of `test-design.md`.
+As "Where it lands" in `design.md` says, with the interface of `test-design.md`, and
+in `scripts/README.md` the rule of `never-ran` on the job `systems`.
 
 ### T6: Review the whole change
 

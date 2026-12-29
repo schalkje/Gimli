@@ -37,7 +37,11 @@ ran on this head commit and hands the matrix only the systems without a pass.
 8. **`main` may have moved** between the two runs. That is not counted, as it is not
    counted between the ready run and the merge. The run on `main` tests the result.
 9. **Setup's `ci.yml` stays as it is.** It has no draft rule, so it repeats nothing.
-10. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
+10. **The job `systems` proves no test.** It passes in every run, so for a check that
+   never ran it is not enough as the passed job of that run
+   ([SKILL-3.18](../../specs/stage-skills/spec.md)); a check that runs the tests must
+   have passed too.
+11. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
     proves what CI runs; which run it was does not matter there.
 
 ## Where it lands
