@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/432-finding-outside-the-repository/test-design.md`
 - **Covers:** SKILL-7.3, SKILL-7.18, SKILL-7.19
-- **Status:** todo
+- **Status:** done
 
 Write the exact text rows for `scripts/tests/fixtures/text/SKILL-7.18.txt` and
 `SKILL-7.19.txt`, with the sentences the skill gets, and the two fixture runs of the
