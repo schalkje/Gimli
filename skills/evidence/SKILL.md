@@ -171,7 +171,8 @@ put them in with one call per section:
 "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## <heading>" <path>
 ```
 
-Any other status of `record.sh`: go to step 6 with what it printed.
+Any other refusal, such as a head that moved or a heading that is there twice, and any
+other status of `record.sh`: go to step 6 with what it printed.
 
 `pr-section.sh` keeps the heading, the template's HTML comment under it and every
 other byte, so the Risk assessment section and the attribution lines stay as

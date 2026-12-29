@@ -244,12 +244,14 @@ test_record() {
     [ -n "$_run" ] || refuse "the check '$_check' is not an Actions job"
     grep -qF -- "$_text" "$W/log" || refuse "the log of '$_check' does not have '$_text', so nothing shows that $_command ran"
     printf -- '- `%s`: passed in CI, job %s, %s\n' "$_command" "$_check" "$_run" >> "$W/lines"
-    case $_command in
-      *trace.sh*)
-        awk 'NR == FNR { want[$1]; next } ($1 in want) && $2 ~ /^(tested|evidence|not-yet|failing|uncovered)$/' \
-          "$W/ids" "$W/log" >> "$W/found"
-        TRACED="$TRACED${TRACED:+, }$_check" ;;
-    esac
+    # Another command can run trace.sh too, so its lines count in every log.
+    awk 'NR == FNR { want[$1]; next } ($1 in want) && $2 ~ /^(tested|evidence|not-yet|failing|uncovered)$/' \
+      "$W/ids" "$W/log" > "$W/here"
+    cat "$W/here" >> "$W/found"
+    case $_command in *trace.sh*) echo trace >> "$W/here" ;; esac
+    if [ -s "$W/here" ]; then
+      case ", $TRACED, " in *", $_check, "*) ;; *) TRACED="$TRACED${TRACED:+, }$_check" ;; esac
+    fi
   done < "$W/commands"
   awk '!seen[$0]++' "$W/found" > "$W/trace"
   awk -v found="$W/trace" '
@@ -271,6 +273,8 @@ test_record() {
       printf '\nThe change touches no scenario.\n'
     elif [ -n "$TRACED" ] && [ -s "$W/missing" ]; then
       printf '\nTouched, but without a line in the log of %s, such as a removed scenario: %s\n' "$TRACED" "$(cat "$W/missing")"
+    elif [ -s "$W/missing" ]; then
+      printf '\nNo log has a line of trace.sh for the scenarios this change touches: %s\n' "$(cat "$W/missing")"
     fi
   } > "$W/results"
   {
