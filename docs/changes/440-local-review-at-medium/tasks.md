@@ -73,7 +73,7 @@ writes the line at medium too. Write the tests of `test-design.md`.
 - **Complexity:** low
 - **Owns:** `docs/lifecycle.md`, `docs/ai-review.md`, `scripts/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Say in each place that names the local review at `risk:high` and `risk:critical`
 that it holds at `risk:medium` too, with a link to
