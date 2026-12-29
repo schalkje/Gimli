@@ -158,7 +158,7 @@ loaded 0.3.0
 IN=$T/copy
 quiet "a folder that is no repository" "$T/copy"
 
-# The checkout's settings and those on origin's default branch: the newest counts.
+# The settings on origin's default branch count, not the checkout's.
 # project <branch> <ref>: a commit on that branch of the remote that names the ref.
 project() {
   git -C "$T/remote" checkout -q "$1"
@@ -178,7 +178,7 @@ IN=$T/stale
 loaded 0.9.0
 quiet "the same release in the checkout and on origin" "$T/copy"
 project trunk v0.10.0
-notice "a checkout not pulled after the ref moved" "$T/copy" v0.9.0 v0.10.0 "First pull or merge" "$RUN_UPDATE"
+notice "a checkout not pulled after the ref moved" "$T/copy" v0.9.0 v0.10.0 "pull or merge the default branch" "$RUN_UPDATE"
 loaded 0.10.0
 quiet "a checkout from before the ref moved, with the new release" "$T/copy"
 git -C "$T/stale" pull -q
@@ -188,10 +188,27 @@ git -C "$T/remote" checkout -q trunk
 git -C "$T/stale" fetch -q origin
 git -C "$T/stale" checkout -q next
 loaded 0.11.0
-quiet "a branch that moves the ref, with the new release" "$T/copy"
+notice "a branch that moves the ref, with the new release" "$T/copy" v0.11.0 v0.10.0 "unless this branch"
 loaded 0.10.0
-notice "a branch that moves the ref, with the old release" "$T/copy" v0.10.0 v0.11.0
+quiet "a branch that moves the ref, with the project's release" "$T/copy"
 git -C "$T/stale" checkout -q trunk
+# The project goes back to an older release, and the checkout is not pulled.
+project trunk v0.9.0
+notice "back to an older release, with the withdrawn one" "$T/copy" v0.10.0 v0.9.0
+loaded 0.9.0
+quiet "back to an older release, with that one" "$T/copy"
+project trunk main
+quiet "the project's ref is no release tag any more" "$T/copy"
+project trunk v0.10.0
+git -C "$T/stale" fetch -q origin
+# Clones that do not know the default branch.
+git init -q "$T/bare" && git -C "$T/bare" remote add origin "$T/remote"
+IN=$T/bare
+notice "a clone without origin/HEAD, of a default branch that is not main" "$T/copy" v0.9.0 v0.10.0
+git clone -q --single-branch -b next "$T/remote" "$T/single"
+IN=$T/single
+notice "a clone of one other branch" "$T/copy" v0.9.0 v0.10.0
+IN=$T/stale
 git -C "$T/stale" remote set-url origin "$T/gone"
 loaded 0.9.0
 notice "an origin that cannot be reached" "$T/copy" v0.9.0 v0.10.0
