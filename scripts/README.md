@@ -632,6 +632,7 @@ sh scripts/tests/guard_test.sh
 sh scripts/tests/conflicts_test.sh
 sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
+sh scripts/tests/skill_trial_test.sh
 sh scripts/tests/record_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/ci_test.sh
@@ -678,6 +679,8 @@ whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 repositories with a remote on disk.
 `pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
 a `gh` stub that holds one body. Its cases run in groups side by side.
+`skill_trial_test.sh` checks [`skill_trial.sh`](#skill-trials) with stand-ins for
+`gh` and `claude` and an origin on disk.
 `record_test.sh` checks [`record.sh`](#recordsh) in a small repository, with a
 `gh` stub that answers from recorded files. Its cases run in groups side by side.
 `merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
@@ -811,6 +814,39 @@ sh scripts/tests/merge_fixture.sh clean adr-low
   something with the name but not the marker is left and named, and the exit
   status is 1.
 - An objection, a second tier or a failing check is added by hand after `make`.
+
+### Skill trials
+
+A change to another skill is tried on an issue made for it. One command makes the
+issue, runs the skill and removes everything again:
+
+```sh
+sh scripts/tests/skill_trial.sh refine refine body.md
+sh scripts/tests/skill_trial.sh build build body.md --comment plan.md --minutes 15
+```
+
+- The arguments are the skill, the stage the issue starts at, and a file with the
+  text of the issue. `--comment` posts a file on the issue first, such as a
+  `## Plan`; `--tier` sets another tier than `low`; `--plugin` runs the skills of
+  another checkout; `--out` is the folder for the transcript.
+- The skill runs with `claude -p`, so as a non-interactive run, in a clone in a
+  temporary folder, with `Bash` and the file tools allowed. It hands on to the next
+  skill as always, until `--minutes` (30) are over.
+- It prints the messages to the user, the skills called and the stage moves, each
+  with its time. The transcript stays, with a time in front of each line.
+- Afterwards, also when the run failed or was stopped with Ctrl+C, it stops the
+  run's processes, closes the issue and its pull request, and deletes the branch and
+  the clone. A branch that was there before, or whose last commit the run did not
+  push, stays, and so does its pull request; and so does one whose push was stopped
+  half way. It names what stays and exits 1.
+- It refuses `merge`, and denies the run the Merge skill and the known commands that
+  merge or force a push. Those are patterns, so no guarantee.
+- It refuses a file with the trigger text of `claude.yml`.
+
+Known limits: anything else the run makes on GitHub, such as a follow-up issue or a
+comment elsewhere, stays. A process of the run is not found
+on macOS when it left the clone's folder, and on Windows when it is a native program
+whose parent, a native program too, has ended. A `kill -9` of the script itself leaves everything.
 
 ## protect-main.sh
 
