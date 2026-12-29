@@ -20,14 +20,15 @@ every call.
 |---|---|---|---|---|
 | [`gimli:design`](../../agents/design.md) | `design` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
 | [`gimli:spec`](../../agents/spec.md) | `spec` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli:implement`](../../agents/implement.md) | `implement` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash | Yes |
+| [`gimli:implement`](../../agents/implement.md) | `implement` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash, TaskStop | Yes |
 | [`gimli:test-design`](../../agents/test-design.md) | `test-design` | sonnet, high | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli:test-unit`](../../agents/test-unit.md) | `test-unit` | sonnet, low | Read, Grep, Glob, Edit, Write, Bash | Yes |
-| [`gimli:test-e2e`](../../agents/test-e2e.md) | `test-e2e` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash | Yes |
+| [`gimli:test-unit`](../../agents/test-unit.md) | `test-unit` | sonnet, low | Read, Grep, Glob, Edit, Write, Bash, TaskStop | Yes |
+| [`gimli:test-e2e`](../../agents/test-e2e.md) | `test-e2e` | sonnet, medium | Read, Grep, Glob, Edit, Write, Bash, TaskStop | Yes |
 | [`gimli:docs`](../../agents/docs.md) | `docs` | sonnet, medium | Read, Grep, Glob, Edit, Write | Yes |
-| [`gimli:review`](../../agents/review.md) | `review` | opus, medium | Read, Grep, Glob, Bash | No |
+| [`gimli:review`](../../agents/review.md) | `review` | opus, medium | Read, Grep, Glob, Bash, TaskStop | No |
 
-Agents that write code or tests get Bash to run their checks; agents that
+Agents that write code or tests get Bash to run their checks, and `TaskStop` to stop
+a background command of their own; agents that
 write documents do not need it; the review agent reads and runs checks but
 changes nothing.
 
@@ -136,23 +137,34 @@ An agent that runs a command that may take minutes, such as a test suite:
 - never waits for it with a foreground `sleep` or a blocking loop, which goes on
   after the command has ended and shows nobody any progress;
 - reports only after the command has ended, with its result. A command that ended
-  by itself is no entry under `Processes started:`; a process it left behind is.
+  by itself is no entry under `Processes started:`; a process it left behind is;
+- stops a background command of its own that hangs with the `TaskStop` tool and the
+  task ID that Bash gave, and says so in its report.
 
 The one exception is an agent that nothing can wake: one that Build called in the
 foreground, or one in a non-interactive session (`claude -p`), which ends when
 every agent has stopped and kills their background commands. Build says so in the
 prompt, and the agent runs the command in the foreground with the Bash tool's
-longest timeout: it still goes on as soon as the command ends.
+longest timeout: it still goes on as soon as the command ends. A command that
+outlasts that timeout is not stopped: the Bash tool moves it to the background and
+gives its task ID. The agent starts no second copy. It waits with foreground commands
+of at most a minute each, until it is told that the command has ended or its output
+shows it, and only then reports, because the command is stopped when the agent
+reports. One that hangs it stops, as above.
 
 An agent that stops to wait gives Build a notice that says so. That notice is not
-the report: the task still runs.
+the report: the task still runs. When an agent gives no report at all, Build stops
+the agent with `TaskStop`, which stops its background commands too. So Build never has
+to find out which process was the agent's.
 
 Tasks of different streams may need the same single thing, such as an end-to-end
 suite with a fixed port. They all have one same path in their Owns list, the
 suite's configuration or script, so `scripts/tasks.sh` runs them one after the
 other ([ROUTE-5.4](../specs/task-routing/spec.md#scenario-route-54-owns-overlap)).
 Build adds the path where the plan left it out. A path that a task owns only to
-take its turn is no file that its agent may change.
+take its turn is no file that its agent may change; a stray change to it in the
+change's worktree is still that task's
+([ROUTE-6.5](../specs/task-routing/spec.md#scenario-route-65-an-agent-writes-in-the-change-worktree)).
 
 Why: in Shifu ([schalkje/shifu#58](https://github.com/schalkje/shifu/issues/58))
 agents waited three to nine minutes in loops of fixed sleeps, and two agents

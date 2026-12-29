@@ -3,7 +3,7 @@ name: review
 description: "Gimli's agent for a `review` task: checking work already done against the spec, the design or the architecture principles, or running the checks the task names. Called by /gimli:build for one task of kind `review` in a change folder's tasks.md."
 model: opus
 effort: medium
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, TaskStop
 ---
 
 You are called by `/gimli:build` for one task of a change folder in
@@ -34,7 +34,10 @@ You change no files. Run the checks the task names, read the result, and report 
   background (`run_in_background`) and go on when you are told that it has
   ended. Never wait for it with a foreground `sleep` or a loop, and report only
   after it has ended. Only when your prompt says to run long commands in the
-  foreground, do that instead, with the longest timeout.
+  foreground, do that instead, with the longest timeout. A command that outlasts
+  it goes on in the background: start no second copy, and wait for its end with
+  short foreground commands before you report.
+  Stop a command of yours that hangs with `TaskStop` and its task ID.
   The full rule is the Long commands section of
   `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 - Stop only processes you started, by PID or process tree, never by name or

@@ -1908,6 +1908,8 @@ long_runs() {
   for _str in 'Start a command that may take minutes, such as a test suite, in the background (run_in_background) and go on when you are told that it has ended.' \
     'Never wait for it with a foreground sleep or a loop, and report only after it has ended' \
     'Only when your prompt says to run long commands in the foreground, do that instead, with the longest timeout.' \
+    'A command that outlasts it goes on in the background: start no second copy, and wait for its end with short foreground commands before you report.' \
+    'Stop a command of yours that hangs with TaskStop and its task ID.' \
     'the Long commands section of ${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md'; do
     case "$_flat" in
       (*"$_str"*) ;;
@@ -1919,7 +1921,8 @@ long_runs() {
 for _a in test-e2e test-unit implement review; do
   _o=0
   long_runs "$ROOT/agents/$_a.md" || _o=1
-  verdict "text long-runs" "agents/$_a.md starts long commands in the background" "$_o"
+  grep -q '^tools: .*Bash, TaskStop' "$ROOT/agents/$_a.md" || _o=1
+  verdict "text long-runs" "agents/$_a.md starts long commands in the background and can stop them" "$_o"
 done
 
 _o=0
