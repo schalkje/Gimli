@@ -23,7 +23,8 @@ Part of the [change folder for #432](../../design.md). Changes the
 #### Scenario SKILL-7.19: Such a finding without a person
 
 - **GIVEN** a finding as in SKILL-7.18 that nobody accepted
-- **WHEN** `/gimli:review <issue>` runs without a person
+- **WHEN** `/gimli:review <issue>` runs without a person, or with one who has no admin
+  permission on the repository
 - **THEN** it posts `## Review: blocked` with a line that names the finding and why its
   fix is outside this repository
 - **AND** it accepts nothing, returns nothing to Build, other than for a check its own

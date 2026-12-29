@@ -4,6 +4,11 @@ Step 4 of `SKILL.md` reads this file. It is read, not loaded as a skill, so
 `${CLAUDE_PLUGIN_ROOT}` in it is not filled in: it is the plugin root that
 `SKILL.md` names. Write that path out in every command you run from here.
 
+A reviewed pull request chooses its file names, and a record its links. So put every
+value you fill in here in single quotes, a link only when it is
+`https://github.com/<owner>/<repo>/issues/<number>` with nothing after it, and leave
+every quote, `$`, backquote and `\` out of a title and a search.
+
 ## 1. Is it outside?
 
 A finding is **outside this repository** only when all of this holds:
@@ -49,12 +54,14 @@ it, followed by ` (taken over from <comment url>)`, the `url` of that record, in
 place of an older such ending. Ask nothing. A finding with no acceptance to take
 over, also because the issue is closed now, goes on with section 3 or 4.
 
-## 3. Without a person
+## 3. Without an owner to ask
 
-A run without a person accepts nothing. With a finding that nobody accepted,
+This is a run without a person, or one whose person is no owner (section 4).
+A run without a person accepts nothing, and neither does the other. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
-to Build and starts no further round. It blocks as step 10 of `SKILL.md` says, the
-duplicate guard first: when that prints `skip:`, post neither comment. Otherwise post
+to Build and starts no further round. It blocks as step 10 of `SKILL.md` says. When
+that step calls for the duplicate guard, as this run wrote nothing, run it first: when
+that prints `skip:`, post neither comment. Otherwise post
 `## AI review` (step 11), where the finding is `open:`, and `## Review: blocked` with,
 per such finding, `- Outside this repository: <finding>, <why>`, and stop. `<why>`
 names `<other>` and says that a fix here would be overwritten, or which criterion it
@@ -75,11 +82,11 @@ section 3.
 First look for the open issue where it is fixed:
 
 ```sh
-gh issue list --repo <other> --state open --search "<file name>" --json number,title,url
+gh issue list --repo <other> --state open --search '<file name>' --json number,title,url
 ```
 
 It is an issue of `<other>`, not of this repository, that asks for the fix of
-this finding; read it before you offer it (`gh issue view <url> --json
+this finding; read it before you offer it (`gh issue view '<url>' --json
 title,body`). When the list cannot be read, offer no new issue: say so in the question,
 and that the owner can name one. None: write the title and body of a new one: the file, what is
 wrong, and why it cannot be fixed here. Name no secret, no personal data and nothing
@@ -97,18 +104,18 @@ yes with that one.
   that the owner did not accept it.
 - **Make the issue:** check the title and body as section 6 of
   `../_shared/preamble.md` says, then
-  `gh issue create --repo <other> --title "<title>" --body-file <path>`, and go on
+  `gh issue create --repo <other> --title '<title>' --body-file <path>`, and go on
   as for a yes.
 - **Yes:** read that the issue is open (section 5), then write the record
   (section 6).
 
 ## 5. An open issue
 
-An issue is open only when its link has `/issues/` in it, as a pull request is no
-issue, and this exits 0 and prints `OPEN`:
+An issue is open only when this exits 0 and prints `OPEN` and then a link with
+`/issues/` in it. One with `/pull/` is a pull request, which is no issue:
 
 ```sh
-gh issue view <link> --json state --jq .state
+gh issue view '<link>' --json state,url --jq '.state, .url'
 ```
 
 Anything else, a failed read or a failed `gh issue create` included, is no open
@@ -122,7 +129,7 @@ accepted by <login> on <date>: <issue link>, outside this repository
 ```
 
 `<login>` is what `gh api user --jq .login` prints, `<date>` is
-`date +%Y-%m-%d`, and `<issue link>` the issue's full URL. It goes on the
+`date +%Y-%m-%d`, and `<issue link>` the URL that section 5 printed. It goes on the
 finding's line in `## AI review` (step 11 of `SKILL.md`) and, when the round
 returns to Build, on the note line `Accepted in Review: <finding>: <record>`
 (step 6).

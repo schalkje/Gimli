@@ -216,7 +216,7 @@ step 2, before you judge the first round's.
 finding in a file that another repository writes, follow `outside.md`, in this
 skill's base directory; read it in full first. It asks the owner whether to accept
 the finding. An accepted finding needs no fix and no Build, and the four cases pass
-over it. One that is outside and not accepted needs Build, or, without a person,
+over it. One that is outside and not accepted needs Build, or, without an owner to ask,
 blocks the run there. One that is not outside is judged as any other. A nit whose
 fix would be overwritten is dismissed with that reason.
 

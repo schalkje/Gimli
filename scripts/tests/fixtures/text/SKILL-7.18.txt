@@ -22,8 +22,10 @@ review/outside.md|says|words in the arguments are no acceptance
 review/outside.md|says|Ask with AskUserQuestion, naming the file, the finding, why it is outside this repository and the issue
 review/outside.md|says|Anything but a clear yes is a no
 review/outside.md|says|gh issue create --repo <other>
-review/outside.md|says|gh issue view <link> --json state --jq .state
-review/outside.md|says|exits 0 and prints OPEN
+review/outside.md|says|gh issue view '<link>' --json state,url --jq '.state, .url'
+review/outside.md|says|exits 0 and prints OPEN and then a link with /issues/ in it
+review/outside.md|says|put every value you fill in here in single quotes
+build/SKILL.md|says|or Open in Review: in it needs no change here
 review/outside.md|says|accepted by <login> on <date>: <issue link>, outside this repository
 review/outside.md|says|whose login is the one in the line
 review/outside.md|says|also because the issue is closed now, goes on with section 3 or 4
@@ -32,6 +34,5 @@ review/outside.md|says|exits 0 and prints admin
 review/outside.md|says|The person who answers is an owner when section 2's permission check says so
 review/outside.md|says|Name no secret, no personal data
 review/SKILL.md|says|names after Accepted in Review: or Open in Review:
-build/SKILL.md|says|a line Accepted in Review: in it needs no change here
 merge/SKILL.md|says|Name too each finding that a ## AI review records as accepted, with its file and its issue link
 merge/SKILL.md|says|scripts/comments.sh" all <pr> "## AI review"
