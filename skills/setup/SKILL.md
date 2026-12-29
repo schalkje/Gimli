@@ -37,11 +37,26 @@ Do not write any of its files yourself.
 
 ## 2. Run it
 
-From the repository's working directory (any folder inside it):
+1. **Choose whose script runs.** Each release writes its own files, so the
+   script of the release in `--ref` has to run. Without `--ref`, or when `<tag>`
+   is `v<version>` of `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, that is
+   the loaded plugin, and `<gimli>` is `${CLAUDE_PLUGIN_ROOT}`. For any other
+   `<tag>`, get that release first: `<gimli>` is a new folder in the scratchpad,
+   or in the system's temporary directory, never inside the repository.
 
-```sh
-sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" [--ref <tag>] [--ci-systems <list>] [--ruleset]
-```
+   ```sh
+   git init -q "<gimli>"
+   git -C "<gimli>" fetch -q --depth 1 https://github.com/schalkje/Gimli.git "<tag>"
+   git -C "<gimli>" reset -q --hard FETCH_HEAD
+   ```
+
+   If one fails, report its message and stop: never run the loaded script for
+   another release, as that would need a second run.
+2. From the repository's working directory (any folder inside it):
+
+   ```sh
+   sh "<gimli>/scripts/setup.sh" [--ref <tag>] [--ci-systems <list>] [--ruleset]
+   ```
 
 It refuses to run, with status 2 and nothing written, outside a git
 repository, in Gimli's own repository, with an argument it does not know, with
