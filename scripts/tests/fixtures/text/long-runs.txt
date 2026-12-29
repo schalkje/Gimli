@@ -1,8 +1,13 @@
 build/delegating.md|says|before the first task, check that they all own one same path
 build/delegating.md|says|Where one does not, add that path to its Owns in tasks.md, with the line "Owns <path> only to take its turn; do not change it." in the task's text, commit that, and record it as a deviation
 build/delegating.md|says|Run a check of your own that uses the thing only when no other running task owns that path
-build/delegating.md|says|A path with such a line counts for tasks.sh and for nothing else
-build/delegating.md|says|Stop the sleep when no agent runs any more, also when Build stops
+build/delegating.md|says|Such a path is the task's for tasks.sh, and for a stray file in the change's worktree (step 5, ROUTE-6.5). Only where step 5 checks what the agent may change is it not in the task's Owns list
+build/delegating.md|says|Keep this up until the last agent has ended, also while Build stops, and then stop the sleep
 build/delegating.md|says|Start every agent in the background (run_in_background), also for a task that runs alone
 build/delegating.md|says|In both cases tell the agent in its prompt to run long commands in the foreground
 build/delegating.md|says|Ask an agent that stopped without its report and without such a wait for the report once
+build/delegating.md|says|stop the agent with TaskStop and its agent ID
+build/delegating.md|says|That also stops every background command of the agent, so never look for its process yourself
+build/delegating.md|never|the process tree of the command it left running
+build/delegating.md|says|wait for the agents still running, with the sleep of step 4 and its question to an agent whose command may hang
+build/delegating.md|says|What it does when a command outlasts the longest timeout is in the section "Long commands"
