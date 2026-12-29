@@ -40,9 +40,9 @@ Do not write any of its files yourself.
 1. **Choose whose script runs.** Each release writes its own files, so the
    script of the release in `--ref` has to run. Without `--ref`, or when `<tag>`
    is `v<version>` of `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, that is
-   the loaded plugin, and `<gimli>` is `${CLAUDE_PLUGIN_ROOT}`. For any other
-   `<tag>`, get that release first: `<gimli>` is a new folder in the scratchpad,
-   or in the system's temporary directory, never inside the repository.
+   the loaded plugin. For any other `<tag>`, get that release first: `<gimli>` is a
+   new folder in the scratchpad, or in the system's temporary directory, never
+   inside the repository.
 
    ```sh
    git init -q "<gimli>"
@@ -52,10 +52,12 @@ Do not write any of its files yourself.
 
    If one fails, report its message and stop: never run the loaded script for
    another release, as that would need a second run.
-2. From the repository's working directory (any folder inside it):
+2. **Run it** from the repository's working directory (any folder inside it).
+   For a release you got in step 1, put `<gimli>` in the place of
+   `${CLAUDE_PLUGIN_ROOT}`:
 
    ```sh
-   sh "<gimli>/scripts/setup.sh" [--ref <tag>] [--ci-systems <list>] [--ruleset]
+   sh "${CLAUDE_PLUGIN_ROOT}/scripts/setup.sh" [--ref <tag>] [--ci-systems <list>] [--ruleset]
    ```
 
 It refuses to run, with status 2 and nothing written, outside a git
