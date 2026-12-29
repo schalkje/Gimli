@@ -1,0 +1,2 @@
+review/SKILL.md|says|scripts/comments.sh" objections <n> <pr>
+review/SKILL.md|says|a bot's reply is no objection

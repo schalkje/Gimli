@@ -1,0 +1,7 @@
+build/SKILL.md|says|follow section 10, "An edited record", of ../_shared/preamble.md: only the words it calls a person's can be a request
+build/SKILL.md|says|Words that are a person's only because of doubt are not work to do: ask the user about them
+build/SKILL.md|never|take only what differs from its original line as a person's words
+build/SKILL.md|never|or, without that line, what does not read as the skill's own
+build/SKILL.md|never|In doubt, ask the user, or name it in the report of a non-interactive run
+review/SKILL.md|says|for an edited record with section 10, "An edited record", of ../_shared/preamble.md
+_shared/preamble.md|says|in an edited record only the words section 10 calls a person's, and not only because of doubt

@@ -1,0 +1,8 @@
+refine/SKILL.md|says|gh api "repos/{owner}/{repo}/issues/<n>" --jq 'if .pull_request then "pull request" else .sub_issues_summary.total end'
+refine/SKILL.md|says|scripts/comments.sh" all <n> "Stage:"
+refine/SKILL.md|says|ends its first line with → parent
+refine/SKILL.md|says|the body says that this issue is a parent issue
+refine/SKILL.md|says|say that it is a parent issue, change nothing and stop
+refine/SKILL.md|says|If the first command prints pull request, the number is not an issue: say so, change nothing and stop.
+refine/SKILL.md|says|or the first prints nothing, name the failed read, change nothing and stop
+refine/SKILL.md|says|A failed read never means "no parent issue"

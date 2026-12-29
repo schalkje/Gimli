@@ -1,0 +1,15 @@
+_shared/preamble.md|says|## 9. A pull request that conflicts
+_shared/preamble.md|says|scripts/conflicts.sh" <base>
+_shared/preamble.md|says|Exit 1: write nothing else
+_shared/preamble.md|says|scripts/stage.sh" <n> build "Conflict: <the line it printed> Found in <stage>."
+_shared/preamble.md|says|skill gimli:build and arguments <n>
+_shared/preamble.md|says|If stage.sh fails, say so and stop
+_shared/preamble.md|says|Any other status: say what it printed and go on
+_shared/preamble.md|says|A pull request that is only behind its base is not returned
+test/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
+build/SKILL.md|says|whose note starts with Conflict:
+build/SKILL.md|says|baseRefName
+build/SKILL.md|says|merge origin/<base> into the change branch
+build/SKILL.md|says|never a rebase or a force push
+build/SKILL.md|says|renumber an ADR it names
+build/SKILL.md|says|record what was resolved as a deviation

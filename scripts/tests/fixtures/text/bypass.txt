@@ -1,0 +1,6 @@
+plan/SKILL.md|says|when the change adds or changes a check that must block something
+plan/SKILL.md|says|the ways to make it pass without checking: settings, environment variables, config files, missing data and unusual input
+plan/SKILL.md|says|each with a named test or Accepted limit: <why>
+plan/SKILL.md|says|Without such a check, leave the table out and say nothing about it
+build/SKILL.md|says|the tables under the plan's Tests heading name
+build/SKILL.md|never|plan's Tests table names

@@ -1,0 +1,13 @@
+merge/SKILL.md|says|scripts/merge-check.sh" <n> <pr>
+merge/SKILL.md|says|Exit 0: every criterion is met
+merge/SKILL.md|says|with the lines below it that start with two spaces, as printed
+merge/SKILL.md|says|Exit 3 is a failed read, as is any other status and output whose last line is not complete
+merge/SKILL.md|says|- <the last line of its error output>
+merge/SKILL.md|never|isDraft
+merge/SKILL.md|never|scripts/comments.sh" newest <pr> "## AI review"
+merge/SKILL.md|never|scripts/ci.sh" since-ready <pr>
+merge/SKILL.md|never|gh pr checks <pr>
+merge/SKILL.md|never|--json mergeable
+merge/SKILL.md|never|/pulls/<pr>/files
+merge/SKILL.md|never|contents/docs/adr
+review/SKILL.md|says|Head: <sha>, the whole sha of the head commit, on a line of its own

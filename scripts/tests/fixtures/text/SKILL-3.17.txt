@@ -1,0 +1,2 @@
+test/SKILL.md|says|A job that CI leaves out while the pull request is a draft is no check: do not wait for it
+test/SKILL.md|never|since-ready

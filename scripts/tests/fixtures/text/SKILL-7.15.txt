@@ -1,0 +1,6 @@
+review/SKILL.md|says|scripts/ci.sh" since-ready <pr>
+review/SKILL.md|says|before you read the checks
+review/SKILL.md|says|- CI: no run on <sha> since the pull request was marked ready
+review/SKILL.md|says|Follow section 11, "A CI job that never started", of ../_shared/preamble.md
+review/SKILL.md|never|Review re-runs no job
+review/SKILL.md|never|A check fails for another reason, is cancelled, or is still pending

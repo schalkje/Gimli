@@ -1,0 +1,2 @@
+review/SKILL.md|says|A check that never ran, as section 11 says, does not make CI unmet
+review/SKILL.md|says|its Never ran: line
