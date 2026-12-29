@@ -757,7 +757,7 @@ merge.
   one covered the whole diff
 - **AND** at `risk:low` no such round is added
 
-**Verified by:** not yet: a fixture run in the Test stage of #440.
+**Verified by:** [PR #443](https://github.com/schalkje/Gimli/pull/443#issuecomment-8194979165), at `risk:medium`: the workflow's review had no finding, and `/gimli:review` ran a local review of the whole diff next.
 
 ### Requirement SKILL-8: Merge
 
