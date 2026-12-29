@@ -18,7 +18,8 @@
 # run failed or was stopped, it stops the run's processes, closes its pull requests
 # and issue, and deletes the branches it pushed and the clone.
 #
-# It touches only what this run made, and names what it leaves. It never merges.
+# It touches only what this run made, and names what it leaves. The run is denied the
+# ways to merge that are known; that is no guarantee.
 # Run it inside a clone of the repository. Exits with the status of claude, or: 1
 # something was left; 2 usage error, before any write; 124 the time was over; 129,
 # 130 or 143 stopped by a signal. See scripts/README.md, "Skill trials".
@@ -66,6 +67,9 @@ in_list "$STAGE" "refine plan build test evidence assess review merge" || die "u
 in_list "$TIER" "low medium high critical" || die "unknown tier '$TIER'" 2
 case $MINUTES in ''|0*|*[!0-9]*) die "--minutes takes a number above 0, got '$MINUTES'" 2 ;; esac
 [ -f "$BODY" ] || die "no file '$BODY'" 2
+# The at-sign is a class of its own, so that this file does not hold the trigger.
+{ cat "$BODY"; while read -r _file; do cat "$_file"; done < "$T/comments"; } > "$T/texts"
+! grep -qi '[@]claude' "$T/texts" || die "a file holds the at-sign followed by claude, which starts the claude.yml workflow" 2
 [ -f "$PLUGIN/skills/$SKILL/SKILL.md" ] || die "$PLUGIN has no skill '$SKILL'" 2
 PLUGIN=$(cd "$PLUGIN" && pwd)
 ORIGIN=$(git remote get-url origin) || die "run it inside a clone of the repository" 2
@@ -101,6 +105,10 @@ ours() {
 # It leaves the clone first: a process in there is one of the run, on macOS.
 stop_all() {
   cd /
+  # First the shell that starts claude, so that nothing new starts. $! has it from the
+  # start, a variable only a moment later.
+  # The wait keeps the shell from saying "Killed".
+  [ -z "${!:-}" ] || { kill -9 "$!"; wait "$!"; } 2> /dev/null
   for _try in 1 2 3 4 5; do
     _pids=$(ours)
     [ -n "$_pids" ] || return 0
@@ -131,17 +139,18 @@ cut_off() {
     [ -n "$(git rev-list -1 "$2" --not --remotes=origin)" ]
 }
 
-# pushed <branch> <commit>: this clone pushed that commit, and the branch was not
-# on origin before the run.
+# pushed <branch> <commit>: this clone pushed that commit, and made the branch: it was
+# not on origin before the run, and the first the clone knew of it was its own push.
 pushed() {
   ! grep -qxF "$1" "$T/before" || return 1
   cut_off "$1" "$2" && return 0
   [ "$(git rev-parse -q --verify "refs/remotes/origin/$1")" = "$2" ] &&
-    git reflog show --format=%gs -1 "refs/remotes/origin/$1" 2> /dev/null | grep -qx 'update by push'
+    git reflog show --format=%gs "refs/remotes/origin/$1" 2> /dev/null |
+      awk 'NR == 1 { first = $0 } END { exit !(first == "update by push" && $0 == first) }'
 }
 
 clean_up() {
-  trap '' HUP INT TERM
+  trap '' HUP INT TERM PIPE # PIPE: whoever read the output can be gone
   stop_all
   cd "$CLONE" 2> /dev/null || { [ -z "$ISSUE$MAKING" ] || left "the issue with '$MARK': no clone"; return; }
 
@@ -174,7 +183,7 @@ clean_up() {
       _tip=$(tip "$_branch" < /dev/null)
       by_push "$_branch" || cut_off "$_branch" "$_tip" || continue
       if ! pushed "$_branch" "$_tip"; then
-        left "branch $_branch, which was there before the run or moved since its push"
+        left "branch $_branch, which somebody else made or moved"
       elif git push -q --no-verify --force-with-lease="refs/heads/$_branch:$_tip" origin ":refs/heads/$_branch" < /dev/null; then
         echo "deleted: branch $_branch, at $_tip"
       else
@@ -212,6 +221,7 @@ trap 'finish ""' EXIT
 trap 'finish 129' HUP
 trap 'finish 130' INT
 trap 'finish 143' TERM
+trap 'finish 141' PIPE
 
 git clone -q "$ORIGIN" "$CLONE" || die "could not clone $ORIGIN"
 { cat "$BODY"; printf '\n\n%s\n' "$MARK"; } > "$T/body"
@@ -231,27 +241,40 @@ while read -r _file; do
 done < "$T/comments"
 sh "$SCRIPTS/stage.sh" "$ISSUE" "$STAGE" "Trial." > /dev/null || die "could not set the stage"
 
+DENIED="PowerShell,Skill(gimli:merge),Bash(gh pr merge*),Bash(gh pr -R * merge*),Bash(gh pr --repo * merge*)"
+DENIED="$DENIED,Bash(*pulls/*/merge*),Bash(*/merges*),Bash(*mergePullRequest*),Bash(*enablePullRequestAutoMerge*)"
+DENIED="$DENIED,Bash(git push -f*),Bash(git push --force*),Bash(git push * -f*),Bash(git push * --force*),Bash(git -C * push * --force*)"
+
 LOG=$OUT/$SKILL-$ISSUE.jsonl
 : > "$LOG"
 echo "transcript: $LOG"
 
 # Each line gets the time it arrives. The prompt goes in on standard input, because
-# Git Bash would turn "/gimli:..." as an argument into a path. PowerShell is denied because the rules are for Bash.
-{
-  printf '%s\n' "/gimli:$SKILL $ISSUE" | SKILL_TRIAL=$ID claude -p \
-    --plugin-dir "$(cygpath -m "$PLUGIN" 2> /dev/null || echo "$PLUGIN")" \
-    --output-format stream-json --verbose \
-    --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Skill,Agent" \
-    --disallowedTools "PowerShell,Skill(gimli:merge),Bash(gh pr merge*),Bash(*pulls/*/merge*),Bash(*mergePullRequest*),Bash(git push --force*)" \
-    2> "$T/err"
-  echo $? > "$T/rc"
-} 2> /dev/null | while IFS= read -r _line; do
-  printf '%s\t%s\n' "$(date +%H:%M:%S)" "$_line"
-done > "$LOG" &
+# Git Bash would turn "/gimli:..." as an argument into a path. PowerShell is denied
+# because the rules are for Bash. All of it is one shell with the mark in its
+# environment, so that every process of it is found.
+SKILL_TRIAL=$ID sh -c '
+  {
+    printf "%s\n" "$1" | claude -p --plugin-dir "$2" --output-format stream-json --verbose \
+      --allowedTools "Bash,Read,Write,Edit,Glob,Grep,Skill,Agent" --disallowedTools "$3" 2> "$4/err"
+    echo $? > "$4/rc"
+  } | while IFS= read -r line; do
+    printf "%s\t%s\n" "$(date +%H:%M:%S)" "$line"
+  done
+' run "/gimli:$SKILL $ISSUE" "$(cygpath -m "$PLUGIN" 2> /dev/null || echo "$PLUGIN")" "$DENIED" "$T" > "$LOG" 2> /dev/null &
 PID=$!
 
 END=$(($(date +%s) + MINUTES * 60))
+SIZE=0
+QUIET=0
 while kill -0 "$PID" 2> /dev/null; do
+  # A process that claude left can hold its output open: then the end of claude counts,
+  # once nothing came for a few seconds.
+  if [ -s "$T/rc" ]; then
+    _size=$(wc -c < "$LOG")
+    if [ "$_size" = "$SIZE" ]; then QUIET=$((QUIET + 1)); else QUIET=0; SIZE=$_size; fi
+    [ "$QUIET" -lt 5 ] || { { kill -9 "$PID"; wait "$PID"; } 2> /dev/null; break; }
+  fi
   if [ "$(date +%s)" -ge "$END" ]; then
     echo "stopped: the run took more than $MINUTES minutes"
     RC=124

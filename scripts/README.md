@@ -776,8 +776,9 @@ sh scripts/tests/skill_trial.sh build build body.md --comment plan.md --minutes 
   run's processes, closes the issue and its pull request, and deletes the branch and
   the clone. A branch that was there before, or whose last commit the run did not
   push, stays, and so does its pull request. It names what stays and exits 1.
-- It never merges: it refuses `merge`, and denies the run the Merge skill and the
-  commands that merge.
+- It refuses `merge`, and denies the run the Merge skill and the known commands that
+  merge or force a push. Those are patterns, so no guarantee.
+- It refuses a file with the trigger text of `claude.yml`.
 
 Known limits: anything else the run makes on GitHub, such as a follow-up issue or a
 comment elsewhere, stays. A process of the run is not found

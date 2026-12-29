@@ -202,7 +202,9 @@ git push -q origin w:refs/heads/feature/before
 git -C "$T/clone" push -q origin main:refs/heads/other/theirs
 git push -q origin w:refs/heads/feature/moved
 git -C "$T/clone" push -q -f origin main:refs/heads/feature/moved
+git -C "$T/clone" push -q origin main:refs/heads/other/new
 git fetch -q origin
+git push -q origin w:refs/heads/other/new
 printf '42 other/theirs\n43 feature/before\n44 feature/moved\n45 other/made\n' > "\$STUB/prs"
 ACT
   run
@@ -210,6 +212,8 @@ ACT
   report "a branch that was there before the run stays" $?
   branch other/theirs && ! out 'branch other/theirs,'
   report "a branch that somebody else pushed stays" $?
+  branch other/new && out 'left: branch other/new'
+  report "a branch that somebody else made and the run pushed to stays" $?
   branch feature/moved && out 'left: branch feature/moved'
   report "a branch that moved since the run pushed it stays" $?
   ! called '^pr close 4[234]' && out 'left: pull request #42' && out 'left: pull request #43' && out 'left: pull request #44'
@@ -233,6 +237,43 @@ ACT
   report "a branch whose push was cut off is found" $?
 }
 
+group_launch() {
+  fresh
+  # Stopped at the moment claude is started.
+  echo "echo \$\$ > \"\$STUB/claude\"; sleep 300" > "$STUB/act"
+  sh "$SCRIPT" plan plan "$T/body" --out "$T/keep" > "$T/out" 2> "$T/err" &
+  _pid=$!
+  _n=0
+  while ! out transcript: && [ "$_n" -lt 600 ]; do sleep 0.1 2> /dev/null || sleep 1; _n=$((_n + 1)); done
+  kill -TERM "$_pid"
+  wait "$_pid"
+  RC=$?
+  sleep 2
+  [ "$RC" -eq 143 ] && called '^issue close 41' && { [ ! -s "$STUB/claude" ] || dead claude; }
+  report "stopped while claude starts: it does not run on" $?
+}
+
+group_pipe() {
+  fresh
+  echo "$PUSH" > "$STUB/act"
+  sh "$SCRIPT" plan plan "$T/body" --out "$T/keep" 2> "$T/err" | head -n 1 > "$T/out"
+  RC=unknown
+  called '^issue close 41' && ! branch feature/x
+  report "nobody reads the output any more: everything is gone" $?
+}
+
+group_holder() {
+  fresh
+  # A process that is not found, with the output of claude open.
+  echo "(cd / && exec env -u SKILL_TRIAL sleep 60) & echo \$! > \"\$STUB/pid\"" > "$STUB/act"
+  _from=$(date +%s)
+  run
+  _took=$(($(date +%s) - _from))
+  kill "$(cat "$STUB/pid")" 2> /dev/null
+  [ "$RC" -eq 0 ] && [ "$_took" -lt 50 ] && called '^issue close 41'
+  report "a process that holds the output open does not keep the script waiting" $?
+}
+
 group_early() {
   fresh
   : > "$STUB/nonumber"
@@ -247,6 +288,11 @@ group_early() {
     [ "$RC" -eq 2 ] && [ ! -s "$STUB/log" ]
     report "refused before any write: $_case" $?
   done
+  fresh
+  printf 'ask %sclaude\n' '@' > "$T/plan"
+  run --comment "$T/plan"
+  [ "$RC" -eq 2 ] && [ ! -s "$STUB/log" ]
+  report "refused before any write: a file with the trigger text" $?
   for _case in "--tier huge" "--minutes 0" "--minutes x" "--comment $T/none" "--plugin $T" "--other x"; do
     fresh
     # shellcheck disable=SC2086
@@ -256,7 +302,7 @@ group_early() {
   done
 }
 
-GROUPS_="run summary failed stopped time others cut early"
+GROUPS_="run summary failed stopped time others cut launch pipe holder early"
 for _g in $GROUPS_; do
   (
     T=$TOP/$_g
