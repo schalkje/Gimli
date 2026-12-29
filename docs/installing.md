@@ -149,6 +149,8 @@ claude plugin update gimli@gimli --scope project
 
 Adding the marketplace again moves it to the new ref; the update then
 installs that commit, and takes effect at the next session.
+Until then a stage skill says that this clone runs another release than the
+settings name, and goes on ([`outdated.sh`](../scripts/README.md#outdatedsh)).
 `claude plugin marketplace update gimli` is not enough: it refreshes the
 marketplace at the ref recorded when it was added, not at the ref in
 `.claude/settings.json`.
