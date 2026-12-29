@@ -142,8 +142,8 @@ summary; a "No issues found" summary has none.
 
 **Unresolved Claude threads** from any earlier review, read as in step 9,
 are findings of round 1 too, whether or not the workflow's review counts, and so is each
-request in one by a person with `role` true, and each finding that the newest `## AI review`
-(read as in step 6) records as `open:`. Judge each against the current code and record it like
+request in one by a person with `role` true, each finding that the newest `## AI review`
+(read as in step 6) records as `open:`, and each that a `Stage:` note since it names after `Accepted in Review:` or `Open in Review:`. Judge each against the current code and record it like
 any finding, so step 9 can answer and resolve the thread.
 
 Otherwise it does not count. Keep one line for `## AI review` that contains
@@ -296,8 +296,8 @@ that round. Not for a pull request that edits the review workflow (step 2).
 
 **The bound (SKILL-7.8).** A finished Review always posts `## AI review`, a
 return never does. Read the newest one with
-`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"` (when it has an `open:`
-finding, `all`, and count from the newest that has none), then the issue's stage moves with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`.
+`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"` (when it has a finding
+`open: outside this repository`, `all`, and count from the newest without one), then the issue's stage moves with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`.
 Count the moves `created` after that `## AI review` (all of them when there is
 none) whose note starts `Returned from Review:`. With two or more, do not
 return a third time: post `## Review: blocked` (step 10) naming the finding or
@@ -310,7 +310,7 @@ Return with one note line per finding that needs Build, one line for the
 round's other findings that Build must fix, one line per fix an earlier round of
 this run pushed, and one line per finding that this run dismissed, which is in
 no other line. A finding `outside.md` accepted is in no other line than its own,
-`Accepted in Review: <finding>: <record>`. A check that fails because of a pushed
+`Accepted in Review: <finding>: <record>`; one left open there has a line `Open in Review:`. A check that fails because of a pushed
 fix (step 5) returns too, within the same bound, with the line
 `Returned from Review: <check> fails after <sha>, <why>.`:
 

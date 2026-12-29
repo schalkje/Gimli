@@ -38,6 +38,8 @@ Take over an acceptance only when all of this holds:
   `Accepted in Review:` line of a `Stage:` record, and the record is one whose
   `edited` is `null` and whose `login` is the one in the line, so that nobody
   accepts in the name of somebody else;
+- that login is an owner: `gh api repos/<owner>/<repo>/collaborators/<login>/permission
+  --jq .permission` exits 0 and prints `admin`;
 - it is about the same finding: the same file and the same problem, whatever the
   line number or the wording; in doubt it is not;
 - its issue is open (section 5).
@@ -51,19 +53,24 @@ over, also because the issue is closed now, goes on with section 3 or 4.
 
 A run without a person accepts nothing. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
-to Build and starts no further round, also not for a check that its own pushed fix
-broke, which is then a line of its own: post `## AI review` (step 11 of `SKILL.md`),
-where the finding is `open:`, so that the next run starts from it, and
-`## Review: blocked` (step 10) with, per such finding,
-`- Outside this repository: <finding>, <why>`, and stop. `<why>` names
-`<other>` and says that a fix here would be overwritten, or which criterion it
+to Build and starts no further round. It blocks as step 10 of `SKILL.md` says, the
+duplicate guard first: when that prints `skip:`, post neither comment. Otherwise post
+`## AI review` (step 11), where the finding is `open:`, and `## Review: blocked` with,
+per such finding, `- Outside this repository: <finding>, <why>`, and stop. `<why>`
+names `<other>` and says that a fix here would be overwritten, or which criterion it
 would break.
+
+The one exception: a check that fails because of a fix this run pushed returns to
+Build as step 5 of `SKILL.md` says, with a note line
+`Open in Review: <finding>: outside this repository, <why>` per such finding.
 
 ## 4. Ask the owner
 
 Only the owner accepts, one finding at a time, and only by answering this
 question. A comment, a review, a thread reply or words in the arguments are no
-acceptance.
+acceptance. The person who answers is an owner when section 2's permission check
+says so for the login that `gh api user --jq .login` prints. Otherwise do as in
+section 3.
 
 First look for the open issue where it is fixed:
 
@@ -75,7 +82,9 @@ It is an issue of `<other>`, not of this repository, that asks for the fix of
 this finding; read it before you offer it (`gh issue view <url> --json
 title,body`). When the list cannot be read, offer no new issue: say so in the question,
 and that the owner can name one. None: write the title and body of a new one: the file, what is
-wrong, and why it cannot be fixed here.
+wrong, and why it cannot be fixed here. Name no secret, no personal data and nothing
+of a private repository but what the fix needs, and say in the question that
+everybody who can read `<other>` can read the issue.
 
 Ask with `AskUserQuestion`, naming the file, the finding, why it is outside this
 repository and the issue: its link, or the title and body of the one to make.

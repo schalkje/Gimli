@@ -26,8 +26,9 @@ Part of the [change folder for #432](../../design.md). Changes the
 - **WHEN** `/gimli:review <issue>` runs without a person
 - **THEN** it posts `## Review: blocked` with a line that names the finding and why its
   fix is outside this repository
-- **AND** it accepts nothing, returns nothing to Build, and the issue stays at
-  `stage:review`
+- **AND** it accepts nothing, returns nothing to Build, other than for a check its own
+  fix broke (SKILL-7.9), and the issue stays at `stage:review`
+- **AND** its `## AI review` comment does not start the count of SKILL-7.8 again
 - **AND** the next run judges every finding that was left open, also when its own
   review does not find it again
 

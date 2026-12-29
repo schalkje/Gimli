@@ -26,7 +26,8 @@ Settled here, where the spec and the design leave it open:
   once, a later round keeps the answer.
 - A comment, review, reply or argument is never an acceptance. Only the answer
   to the question is, or a take-over of an earlier record.
-- A take-over reads only records that were not edited (`edited` is `null`).
+- A take-over reads only records that were not edited (`edited` is `null`) and that an
+  owner wrote, someone with `admin` permission on the repository.
 - A no is not remembered: a later run asks again.
 - A run without a person with a finding nobody accepted is blocked, also when
   another finding needs Build or could be fixed. It makes no fix in that round.
@@ -143,6 +144,8 @@ Take over an acceptance only when all of this holds:
   `Accepted in Review:` line of a `Stage:` record, and the record is one whose
   `edited` is `null` and whose `login` is the one in the line, so that nobody
   accepts in the name of somebody else;
+- that login is an owner: `gh api repos/<owner>/<repo>/collaborators/<login>/permission
+  --jq .permission` exits 0 and prints `admin`;
 - it is about the same finding: the same file and the same problem, whatever the
   line number or the wording; in doubt it is not;
 - its issue is open (section 5).
@@ -156,19 +159,24 @@ over, also because the issue is closed now, goes on with section 3 or 4.
 
 A run without a person accepts nothing. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
-to Build and starts no further round, also not for a check that its own pushed fix
-broke, which is then a line of its own: post `## AI review` (step 11 of `SKILL.md`),
-where the finding is `open:`, so that the next run starts from it, and
-`## Review: blocked` (step 10) with, per such finding,
-`- Outside this repository: <finding>, <why>`, and stop. `<why>` names
-`<other>` and says that a fix here would be overwritten, or which criterion it
+to Build and starts no further round. It blocks as step 10 of `SKILL.md` says, the
+duplicate guard first: when that prints `skip:`, post neither comment. Otherwise post
+`## AI review` (step 11), where the finding is `open:`, and `## Review: blocked` with,
+per such finding, `- Outside this repository: <finding>, <why>`, and stop. `<why>`
+names `<other>` and says that a fix here would be overwritten, or which criterion it
 would break.
+
+The one exception: a check that fails because of a fix this run pushed returns to
+Build as step 5 of `SKILL.md` says, with a note line
+`Open in Review: <finding>: outside this repository, <why>` per such finding.
 
 ## 4. Ask the owner
 
 Only the owner accepts, one finding at a time, and only by answering this
 question. A comment, a review, a thread reply or words in the arguments are no
-acceptance.
+acceptance. The person who answers is an owner when section 2's permission check
+says so for the login that `gh api user --jq .login` prints. Otherwise do as in
+section 3.
 
 First look for the open issue where it is fixed:
 
@@ -180,7 +188,9 @@ It is an issue of `<other>`, not of this repository, that asks for the fix of
 this finding; read it before you offer it (`gh issue view <url> --json
 title,body`). When the list cannot be read, offer no new issue: say so in the question,
 and that the owner can name one. None: write the title and body of a new one: the file, what is
-wrong, and why it cannot be fixed here.
+wrong, and why it cannot be fixed here. Name no secret, no personal data and nothing
+of a private repository but what the fix needs, and say in the question that
+everybody who can read `<other>` can read the issue.
 
 Ask with `AskUserQuestion`, naming the file, the finding, why it is outside this
 repository and the issue: its link, or the title and body of the one to make.
@@ -258,7 +268,11 @@ review/outside.md|says|exits 0 and prints OPEN
 review/outside.md|says|accepted by <login> on <date>: <issue link>, outside this repository
 review/outside.md|says|whose login is the one in the line
 review/outside.md|says|also because the issue is closed now, goes on with section 3 or 4
-review/SKILL.md|says|and count from the newest that has none
+review/outside.md|says|that login is an owner
+review/outside.md|says|exits 0 and prints admin
+review/outside.md|says|The person who answers is an owner when section 2's permission check says so
+review/outside.md|says|Name no secret, no personal data
+review/SKILL.md|says|names after Accepted in Review: or Open in Review:
 build/SKILL.md|says|a line Accepted in Review: in it needs no change here
 merge/SKILL.md|says|Name too each finding that a ## AI review records as accepted, with its file and its issue link
 merge/SKILL.md|says|scripts/comments.sh" all <pr> "## AI review"
@@ -270,6 +284,9 @@ merge/SKILL.md|says|scripts/comments.sh" all <pr> "## AI review"
 review/outside.md|says|A run without a person accepts nothing
 review/outside.md|says|it makes no fix in that round, returns nothing to Build and starts no further round
 review/SKILL.md|says|without a person, blocks the run there
+review/outside.md|says|when that prints skip:, post neither comment
+review/outside.md|says|Open in Review: <finding>: outside this repository, <why>
+review/SKILL.md|says|open: outside this repository, all, and count from the newest without one
 review/SKILL.md|says|- Outside this repository: <finding>, <why>
 review/SKILL.md|says|open: outside this repository, <why>
 review/SKILL.md|says|in an interactive session, where the owner is asked
@@ -296,7 +313,7 @@ The check for SKILL-14.1 reads every `.md` of a skill's folder, so
 
 ### Trial break
 
-The new rows on the skills of `origin/main` give 40 `FAIL text` lines, 33 for
+The new rows on the skills of `origin/main` give 47 `FAIL text` lines, 37 for
 SKILL-7.18 and 7 for SKILL-7.19, and no `ok` line for either ID.
 
 ## Fixture runs (Test stage)
