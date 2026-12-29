@@ -381,6 +381,7 @@ cannot() { no "merge-check.sh: could not read $1"; }
 unexpected() { no "merge-check.sh: unexpected answer from $1"; }
 
 REVIEW="- AI review: no ## AI review comment newer than and naming the head commit $H"
+LOCAL_medium="- AI review: no local review of the whole diff, which risk:medium needs"
 LOCAL_high="- AI review: no local review of the whole diff, which risk:high needs"
 LOCAL_critical="- AI review: no local review of the whole diff, which risk:critical needs"
 RUN="- CI: no run on $H since the pull request was marked ready"
@@ -395,11 +396,11 @@ new $K "a: the base fixture"
 w_calls="${ALL}head 7$NL"
 A=$N
 ok
-new $K "b: risk:medium on both"
+new $K "b: risk:medium on both, no local review"
 labels risk:medium risk:medium
-w_tier="tier: medium"
+w_tier="tier: medium" w_review=$LOCAL_medium
 ok
-for _t in high critical; do
+for _t in medium high critical; do
   new $K "c: risk:$_t on both, a local review"
   labels risk:$_t risk:$_t
   comment "$AT11" "$BODY$ROUND"
@@ -416,8 +417,13 @@ labels risk:high risk:low
 comment "$AT11" "$BODY$ROUND"
 w_tier="tier: high"
 ok
+new $K "d: low on the pull request, medium on the issue"
+labels risk:low risk:medium
+w_tier="tier: medium" w_review=$LOCAL_medium
+ok
 new $K "e: low and medium on the pull request, none on the issue"
 labels "risk:low risk:medium" ""
+comment "$AT11" "$BODY$ROUND"
 w_tier="tier: medium"
 ok
 
@@ -431,6 +437,7 @@ w_ci="$RUN$NL  no: the pull request is a draft"
 ok
 new $K "g: no risk label on the pull request"
 labels "" risk:medium
+comment "$AT11" "$BODY$ROUND"
 w_tier="tier: medium" w_risk=$NOLABEL
 ok
 new $K "h: no risk label on either"

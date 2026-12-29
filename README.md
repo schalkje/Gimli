@@ -86,8 +86,8 @@ The tier is scored on impact, reversibility, uncertainty, size and test coverage
 | Tier | Review before merge |
 |---|---|
 | `risk:low` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
-| `risk:medium` | AI review, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
-| `risk:high` | AI review plus the owner's explicit instruction to merge; the owner also acknowledges the plan before Build and confirms the evidence. |
+| `risk:medium` | AI review, always with a local review of the whole diff, green checks and no open objection. A human may review but is not required, unless the pull request adds an ADR. |
+| `risk:high` | AI review as at medium, plus the owner's explicit instruction to merge; the owner also acknowledges the plan before Build and confirms the evidence. |
 | `risk:critical` | As high, plus a second human approval, which one maintainer cannot give today. |
 
 A pull request that adds an architecture decision record is left to the owner, whatever its tier. The exact review paths and what counts as human approval are in the [Review stage](docs/lifecycle.md#8-review). How the AI review runs is in [`docs/ai-review.md`](docs/ai-review.md).
@@ -105,7 +105,7 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟦 | Test | `/gimli:test <issue>` skill: uses CI's result for the test commands CI runs and runs the others, fixes failures within the change or returns them to Build |
 | 🟦 | Evidence | `/gimli:evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
 | 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
-| 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, or runs the local review, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
+| 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, the local review, or from `risk:medium` up both, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
 | 🟦 | Merge | `/gimli:merge <issue>` skill: merges `risk:low` and `risk:medium` with no human step, and `risk:high` and a pull request that adds an ADR on the owner's instruction; leaves `risk:critical` to the owner |
 | 🟦 | (not a stage) Retro | `/gimli:retro <issue>` skill, run after a merge `/gimli:merge` made: proposes lessons from the change |
 
