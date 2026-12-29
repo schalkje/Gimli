@@ -37,7 +37,7 @@ top says another repository writes.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.3, SKILL-7.18, SKILL-7.19
-- **Status:** todo
+- **Status:** done
 
 Apply the delta. Keep the `Verified by` paragraph of SKILL-7.3.
 

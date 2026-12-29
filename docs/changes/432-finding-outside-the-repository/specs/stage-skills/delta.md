@@ -32,6 +32,16 @@ Part of the [change folder for #432](../../design.md). Changes the
 
 ## MODIFIED
 
+#### Scenario SKILL-1.12: Review returns a finding to Build
+
+- **GIVEN** an AI review finding whose fix touches a file the change does not
+  touch, or changes a spec, the plan, an acceptance criterion or a test
+  expectation, and that is not accepted as in SKILL-7.18
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it runs `scripts/stage.sh <issue> build` with the note
+  `Returned from Review: <finding> needs Build, <why>.`
+- **AND** it starts `/gimli:build <issue>`
+
 #### Scenario SKILL-7.3: Findings fixed in rounds
 
 - **GIVEN** a review with findings whose fixes stay within the files the
@@ -46,7 +56,7 @@ Part of the [change folder for #432](../../design.md). Changes the
   before the round of SKILL-7.14 or SKILL-7.17, without asking the owner between
   rounds, other than SKILL-7.18
 - **AND** its `## AI review` comment lists every finding as fixed, with its
-  commit, or dismissed, with the reason
+  commit, dismissed, with the reason, or accepted as in SKILL-7.18
 
 The text of SKILL-7.17 is the one of #440, which is merged before this change is
 built.

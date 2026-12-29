@@ -145,7 +145,7 @@ reserves the next step for a human or the next stage has no skill.
 
 - **GIVEN** an AI review finding whose fix touches a file the change does not
   touch, or changes a spec, the plan, an acceptance criterion or a test
-  expectation
+  expectation, and that is not accepted as in SKILL-7.18
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Returned from Review: <finding> needs Build, <why>.`
@@ -596,9 +596,9 @@ merge.
   round of SKILL-7.14 and SKILL-7.17
 - **AND** it stops when a round finds nothing important, above `risk:low` not
   before the round of SKILL-7.14 or SKILL-7.17, without asking the owner between
-  rounds
+  rounds, other than SKILL-7.18
 - **AND** its `## AI review` comment lists every finding as fixed, with its
-  commit, or dismissed, with the reason
+  commit, dismissed, with the reason, or accepted as in SKILL-7.18
 
 **Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939): round 1's finding fixed in place in 24c26ac, round 2 a local review of `8ede707..24c26ac`, no question to the owner.
 
@@ -758,6 +758,30 @@ merge.
 - **AND** at `risk:low` no such round is added
 
 **Verified by:** issue #439 at `risk:medium`: the workflow's [review of PR #443](https://github.com/schalkje/Gimli/pull/443#issuecomment-8186928144) found nothing, `claude -p "/gimli:review 439"` then ran `/code-review high 443` on the whole diff, and its findings [returned the issue to Build](https://github.com/schalkje/Gimli/issues/439#issuecomment-8192471390). The run ended before an `## AI review` comment; its lines are checked in the skill's text.
+
+#### Scenario SKILL-7.18: The owner accepts a finding that only another repository can fix
+
+- **GIVEN** an important finding in a file that another repository writes, where a fix
+  here would be overwritten or break an acceptance criterion
+- **WHEN** `/gimli:review <issue>` runs with a person
+- **THEN** it asks the owner whether to accept that finding, naming the file, the reason
+  and the open issue where it is fixed
+- **AND** on a yes its `## AI review` comment records the finding as accepted, with who,
+  when and the link of that issue, and the rounds go on without a return to Build
+- **AND** a later run does not ask again for the same finding while that issue is open
+- **AND** on a no, or without an open issue, the finding returns to Build as before
+
+**Verified by:** not yet: a fixture run in the Test stage of #432.
+
+#### Scenario SKILL-7.19: Such a finding without a person
+
+- **GIVEN** a finding as in SKILL-7.18 that nobody accepted
+- **WHEN** `/gimli:review <issue>` runs without a person
+- **THEN** it posts `## Review: blocked` with a line that names the finding and why its
+  fix is outside this repository
+- **AND** it accepts nothing, and the issue stays at `stage:review`
+
+**Verified by:** not yet: a fixture run in the Test stage of #432.
 
 ### Requirement SKILL-8: Merge
 
