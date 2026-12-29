@@ -772,7 +772,7 @@ merge.
 - **AND** a later run does not ask again for the same finding while that issue is open
 - **AND** on a no, or without an open issue, the finding returns to Build as before
 
-**Verified by:** not yet: a fixture run in the Test stage of #432.
+**Verified by:** fixture PR #466: the owner accepted two findings in a session that followed the skill's text ([record](https://github.com/schalkje/Gimli/pull/466#issuecomment-8199730360)), and `claude -p "/gimli:review 465"` on a later commit took both over without a question and moved the issue to Merge ([record](https://github.com/schalkje/Gimli/pull/466#issuecomment-8199887599)).
 
 #### Scenario SKILL-7.19: Such a finding without a person
 
@@ -785,7 +785,7 @@ merge.
 - **AND** the next run judges every finding that was left open, also when its own
   review does not find it again
 
-**Verified by:** not yet: a fixture run in the Test stage of #432.
+**Verified by:** fixture PR #466: `claude -p "/gimli:review 465"` posted [`## Review: blocked`](https://github.com/schalkje/Gimli/pull/466#issuecomment-8199527339) with both findings, made no commit and left the issue at `stage:review`.
 
 ### Requirement SKILL-8: Merge
 
