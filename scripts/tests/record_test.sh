@@ -299,6 +299,29 @@ run test
 report "test: a change after a code block, and a removed scenario" $?
 }
 
+group_names() {
+start
+printf 'pass\t%s\ttest\npass\t%s\ttest\nend\n' "$LINUX" "$WINDOWS" > "$STUB/checks"
+log 'only in the second' > "$STUB/log2"
+printf 'sh scripts/trace.sh | test | a_test.sh finished\nnpm test | tee log | test | only in the second\n' > "$T/in/commands"
+run test
+[ "$RC" -eq 0 ] && has 'CAP-1.2 tested a_test.sh'
+report "test: two jobs with one name" $?
+
+start
+sed 's/trace (ubuntu-latest)/build (src\\\\app)/' "$STUB/checks" > "$T/new"; cat "$T/new" > "$STUB/checks"
+sed 's/trace (ubuntu-latest)/build (src\\app)/' "$T/in/commands" > "$T/new"; cat "$T/new" > "$T/in/commands"
+run test
+[ "$RC" -eq 0 ] && grep -qF -- '- build (src\app): pass' "$STUB/comment"
+report "test: a check with a backslash in its name" $?
+
+start
+printf '### Acceptance criteria\n\n- [ ] AC1: one, unlike\n  AC9: of issue 3\n- [x] AC2: two, not AC8: that\n' > "$STUB/issue"
+run test
+[ "$RC" -eq 0 ]
+report "test: a criterion that mentions another" $?
+}
+
 group_body() {
 start
 run body
@@ -334,6 +357,13 @@ start; sed 's/the log/missing: a run/' "$T/in/evidence.md" > "$T/new"; cat "$T/n
 refused body 1 "the evidence for AC2 is missing" "a criterion whose evidence is missing"
 start; echo 'None.' > "$T/in/documentation.md"
 refused body 1 "None without a reason" "a bare None for the documentation"
+start; printf 'x\n\n```text\n## Test\n<!-- y -->\n```\n' > "$T/in/limitations.md"
+mkdir "$T/repo/scripts"
+cp "$SCRIPT" "$HERE/../pr-section.sh" "$HERE/../lib.sh" "$T/repo/scripts/" 2> /dev/null
+OUT=$(cd "$T/repo/docs/specs" && sh ../../scripts/record.sh body 5 7 "$T/in" 2> "$T/err"); RC=$?
+rm -r "$T/repo/scripts"
+[ "$RC" -eq 0 ] && grep -qx '## Test' "$STUB/body"
+report "body: a heading in pasted output, and a relative path from a subfolder" $?
 start; printf 'x\n## Risk assessment\n' > "$T/in/deviations.md"
 refused body 1 "deviations.md has a level-2 heading" "a file that would end its section"
 start; grep -v '^## Known' "$STUB/body" > "$T/new"; cat "$T/new" > "$STUB/body"
@@ -352,7 +382,7 @@ done
 
 }
 
-GROUPS_="test shared_test shared_body folder log truth text body files content usage"
+GROUPS_="test shared_test shared_body folder log truth text names body files content usage"
 for _g in $GROUPS_; do
   (
     T=$TOP/$_g

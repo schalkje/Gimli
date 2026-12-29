@@ -156,16 +156,16 @@ Write the content of each section below to a file of its own in the
 scratchpad. The files are, in the template's order, `summary.md`, `evidence.md`,
 `documentation.md`, `test-output.md`, `limitations.md` and `deviations.md`, all in
 one folder. When `/gimli:test` ran `record.sh` in this session, its folder has
-`test-output.md` already. Step 7 puts them in the body with:
+`test-output.md` already; use that only when it links the newest `## Test` comment. Step 7 puts them in the body with:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/record.sh" body <n> <pr> <folder>
 ```
 
 Exit 1: it wrote nothing and says why; put right what a file lacks and run it
-again. When it refuses for a check that is not green, such as after a push of
-images or with a check that never ran, and in step 6, put them in with one call
-per section:
+again. When it refuses because the pull request has no check, or one that is not
+green, such as after a push of images or with a check that never ran, and in step 6,
+put them in with one call per section:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## <heading>" <path>

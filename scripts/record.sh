@@ -27,7 +27,7 @@
 # No set -e: every exit is explicit, so each status keeps its meaning.
 set -u
 
-DIR=$(dirname "$0")
+DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 [ -r "$DIR/lib.sh" ] || { echo "record.sh: lib.sh not found next to the script" >&2; exit 3; }
 . "$DIR/lib.sh"
 
@@ -101,16 +101,18 @@ if ! grep -qx end "$W/rows"; then
   cat "$W/said" >&2
   broken "could not read the checks of #$PR"
 fi
-sed '$d' "$W/rows" > "$W/checks"
+# @tsv doubles a backslash in a name.
+sed -e '$d' -e 's/\\\\/\\/g' "$W/rows" > "$W/checks"
 _red=$(awk -F '\t' '$1 != "pass" && $1 != "skipping" { print $3 " is " $1 }' "$W/checks" | head -n 1)
 [ -z "$_red" ] || refuse "CI is not green: $_red"
 grep -q '^pass' "$W/checks" || refuse "no check of #$PR passed"
 
 gh issue view "$ISSUE" --json body --jq .body | tr -d '\r' > "$W/issue"
 [ -s "$W/issue" ] || broken "could not read issue #$ISSUE"
+# A criterion starts a bullet or a line; a mention further on in the text is none.
 awk '
   /^### / { on = /^### Acceptance criteria/; next }
-  on && match($0, /AC[0-9]+:/) { print substr($0, RSTART, RLENGTH - 1) }
+  on && /^( *[-*+] +(\[[ xX]\] +)?)?(\*\*)?AC[0-9]+:/ && match($0, /AC[0-9]+:/) { print substr($0, RSTART, RLENGTH - 1) }
 ' "$W/issue" > "$W/criteria"
 [ -s "$W/criteria" ] || refuse "issue #$ISSUE has no acceptance criteria"
 
@@ -158,6 +160,18 @@ changed() {
   done < "$W/paths"
 }
 
+# log_of <job link>: its log, without the job, the step and the time in front, and
+# without the group in which GitHub repeats the script of the step whether or not it ran.
+log_of() {
+  _id=${1%/job/*}
+  gh run view "${_id##*/}" --job "${1##*/}" --log > "$W/raw" < /dev/null ||
+    broken "could not read the log of '$_check'"
+  tr -d '\r' < "$W/raw" | LC_ALL=C sed 's/^[^	]*	[^	]*	[^ ]* //' | awk '
+    /^##\[group\]Run / { group = 1; next }
+    /^##\[endgroup\]/ { group = 0; next }
+    !group' > "$W/log"
+}
+
 test_record() {
   need commands
   need criteria.md
@@ -199,21 +213,18 @@ test_record() {
   : > "$W/found"
   TRACED=""
   while IFS='	' read -r _ok _command _check _text; do
-    _link=$(awk -F '\t' -v name="$_check" '$1 == "pass" && $3 == name { print $2; exit }' "$W/checks")
-    [ -n "$_link" ] || refuse "no check named '$_check' passed"
-    case $_link in
-      */actions/runs/*/job/*) ;;
-      *) refuse "the check '$_check' is not an Actions job" ;;
-    esac
-    _run=${_link%/job/*}
-    gh run view "${_run##*/}" --job "${_link##*/}" --log > "$W/raw" < /dev/null ||
-      broken "could not read the log of '$_check'"
-    # Without the job, the step and the time in front, and without the group in which
-    # GitHub repeats the script of the step whether or not it ran.
-    tr -d '\r' < "$W/raw" | LC_ALL=C sed 's/^[^	]*	[^	]*	[^ ]* //' | awk '
-      /^##\[group\]Run / { group = 1; next }
-      /^##\[endgroup\]/ { group = 0; next }
-      !group' > "$W/log"
+    # ENVIRON, as awk -v reads a backslash as an escape.
+    _links=$(CHECK=$_check awk -F '\t' '$1 == "pass" && $3 == ENVIRON["CHECK"] { print $2 }' "$W/checks")
+    [ -n "$_links" ] || refuse "no check named '$_check' passed"
+    # Jobs of two workflows can have one name: the one with the text in its log counts.
+    _run=""
+    for _link in $_links; do
+      case $_link in */actions/runs/*/job/*) ;; *) continue ;; esac
+      _run=${_link%/job/*}
+      log_of "$_link"
+      ! grep -qF -- "$_text" "$W/log" || break
+    done
+    [ -n "$_run" ] || refuse "the check '$_check' is not an Actions job"
     grep -qF -- "$_text" "$W/log" || refuse "the log of '$_check' does not have '$_text', so nothing shows that $_command ran"
     printf -- '- `%s`: passed in CI, job %s, %s\n' "$_command" "$_check" "$_run" >> "$W/lines"
     case $_command in
@@ -281,9 +292,11 @@ body_record() {
   printf '%s\n' "$SECTIONS" > "$W/sections"
   while read -r _file _heading; do
     need "$_file"
-    if tr -d '\r' < "$IN/$_file" | grep -Eq '^(## |<!--)|Generated with \[Claude Code\]'; then
+    # In a code fence they are pasted output, which pr-section.sh leaves alone.
+    tr -d '\r' < "$IN/$_file" | awk "$FENCE"'
+      !fenced($0) && (/^(## |<!--)/ || index($0, "Generated with [Claude Code]")) { bad = 1 }
+      END { exit bad }' ||
       refuse "the file $_file has a level-2 heading, a comment at the start of a line or an attribution line"
-    fi
     tr -d '\r' < "$IN/$_file" | awk "$FENCE"'{ fenced($0) } END { exit fence != "" }' ||
       refuse "the file $_file has a code fence that is not closed"
   done < "$W/sections"
