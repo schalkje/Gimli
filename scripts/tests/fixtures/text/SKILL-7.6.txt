@@ -1,0 +1,2 @@
+review/SKILL.md|says|scripts/pr-section.sh" <pr> "## Documentation" <path>
+review/SKILL.md|never|gh pr edit

@@ -1,0 +1,4 @@
+merge/SKILL.md|says|Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
+merge/SKILL.md|never|risk:medium and higher
+review/SKILL.md|never|risk:medium and higher
+assess/SKILL.md|never|risk:medium and higher

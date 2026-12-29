@@ -1,0 +1,3 @@
+plan/SKILL.md|says|the highest tier since the owner's last lowering, that one included
+plan/SKILL.md|never|the floor is the tier they set
+plan/SKILL.md|says|scripts/comments.sh" all <n> "Risk:"

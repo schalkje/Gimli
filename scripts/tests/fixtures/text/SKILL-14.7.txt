@@ -1,0 +1,4 @@
+plan/SKILL.md|says|scripts/comments.sh" acknowledged <n>
+plan/SKILL.md|says|objects, asks for a change or asks a question is no acknowledgement
+plan/SKILL.md|says|draft a superseding plan as above, which makes the change asked for
+plan/SKILL.md|never|A person is an account whose login does not end in [bot]

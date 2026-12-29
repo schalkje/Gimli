@@ -1,0 +1,4 @@
+merge/SKILL.md|says|Merged in #<pr>. Never ran: <check>; its run on <base>: <link>
+merge/SKILL.md|says|; no run on <base> was found
+merge/SKILL.md|says|head_sha=<merge>&event=push
+merge/SKILL.md|says|never for its result

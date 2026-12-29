@@ -1,0 +1,2 @@
+assess/SKILL.md|says|scripts/pr-section.sh" <pr> "## Risk assessment" <path>
+assess/SKILL.md|never|gh pr edit

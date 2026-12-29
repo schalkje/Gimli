@@ -1,0 +1,7 @@
+refine/SKILL.md|says|High or Critical
+refine/SKILL.md|says|until the user confirms
+plan/SKILL.md|says|until the user confirms
+build/SKILL.md|says|Ask whether to publish
+build/SKILL.md|says|needs an interactive session
+refine/SKILL.md|says|the issue's risk: label
+plan/SKILL.md|says|the issue's risk: label and the tier of the newest ## Plan comment

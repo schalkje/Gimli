@@ -1,0 +1,2 @@
+merge/SKILL.md|says|autoMode.allow
+merge/SKILL.md|says|docs/installing.md

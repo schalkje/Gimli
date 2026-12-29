@@ -1,0 +1,2 @@
+_shared/preamble.md|says|no attempt on a check and no return for a finding
+review/SKILL.md|says|Follow section 9, "A pull request that conflicts", of ../_shared/preamble.md
