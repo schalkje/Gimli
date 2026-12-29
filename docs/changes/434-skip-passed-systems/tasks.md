@@ -64,7 +64,7 @@ lasts until the run has ended.
 - **Complexity:** high
 - **Owns:** `scripts/ci-systems.sh`, `scripts/tests/ci_systems_test.sh`, `.github/workflows/ci.yml`, `scripts/lib.sh`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Write the script and its test, and the job `systems` in `ci.yml` that the job
 `trace` needs. The header comment of `ci.yml` says what runs when. In `lib.sh` only the

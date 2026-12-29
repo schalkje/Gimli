@@ -6,18 +6,26 @@
 # failing test or an uncovered or failing scenario, which fails the check.
 #
 # The scripts promise to run on Windows, macOS and Linux
-# (docs/architecture/README.md, Principles), so the job runs on all three for a
-# pull request that is ready and on a push to main; a draft pull request runs
-# Linux and Windows only. GitHub's macOS machines are scarce and a draft needs
-# no macOS run. Marking a pull request ready starts a run on the same commit,
-# and scripts/ci.sh checks that it exists before a merge.
+# (docs/architecture/README.md, Principles). The job "systems" chooses which of the
+# three the job "trace" runs on, with scripts/ci-systems.sh:
+#   a push to main             all three
+#   a draft pull request       Linux and Windows: GitHub's macOS machines are
+#                              scarce and a draft needs no macOS run
+#   a ready pull request       those that have not passed on its head commit; all
+#                              three when that cannot be read
+# So marking a pull request ready starts a run on the same commit, with macOS alone
+# when the draft's run passed. A push after that is a new commit: all three. When all
+# three have passed on a commit, "trace" is skipped. scripts/ci.sh checks before a
+# merge that the run exists and has finished.
 # On Windows the steps run in Git Bash.
 #
-# The tests run offline and without gh, so the job needs no secrets and only
-# read access to the repository; checkout keeps no credentials.
+# The tests run offline and without gh, so "trace" needs no secrets and only
+# read access to the repository. "systems" also reads the runs and jobs of this
+# workflow, so it alone has "actions: read", and only its last step gets the token.
+# Checkout keeps no credentials.
 #
-# The check names are trace (ubuntu-latest), trace (macos-latest) and
-# trace (windows-latest); a draft has no trace (macos-latest). They are not
+# The check names are systems, trace (ubuntu-latest), trace (macos-latest) and
+# trace (windows-latest); a run has only those of its systems. They are not
 # required by the protect-main ruleset (docs/repository-settings.md).
 #
 # The action is pinned to a commit SHA, the same one the other workflows use.
@@ -42,14 +50,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  systems:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      os: ${{ steps.choose.outputs.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The assignment has a line of its own: inside the echo, a script that fails
+      # would not fail the step.
+      - name: Choose the systems
+        id: choose
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          os=$(sh scripts/ci-systems.sh "$EVENT" "$DRAFT" "$HEAD_SHA")
+          echo "os=$os" >> "$GITHUB_OUTPUT"
+
   trace:
     name: trace (${{ matrix.os }})
+    needs: systems
+    # An empty matrix is an error, so without a system the job is skipped. It is
+    # skipped too when "systems" fails, whose red check then holds the change.
+    if: needs.systems.outputs.os != '[]'
     strategy:
       fail-fast: false
       matrix:
-        # Both lists are non-empty strings, so && / || always yields one; on a
-        # push the first test is false and all three systems run.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && github.event.pull_request.draft && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "macos-latest", "windows-latest"]') }}
+        os: ${{ fromJSON(needs.systems.outputs.os) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
