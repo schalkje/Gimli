@@ -57,10 +57,13 @@ in front of the reviewer through files the plugin reads; see the limits.
   committed link there would be followed, and could point to a folder that the
   pull request fills, such as `.claude-pr/` (next point). So a pull request
   cannot replace the plugin.
-- **The pinned ref is a tag.** Nobody can move or delete a release tag of Gimli
+- **The pinned ref is a tag.** Setup writes a release into the workflows as
+  `refs/tags/v<version>`, because the checkout action takes a branch before a tag
+  of the same name. Nobody can move or delete a release tag of Gimli
   while its [`protect-tags` ruleset](repository-settings.md#release-tags) is
   active. An admin of Gimli can switch that ruleset off, so a repository trusts
-  Gimli's admins.
+  Gimli's admins. Any other ref given to `--ref`, such as a branch, moves with
+  whoever can push to it.
 - **The action restores the root configuration from the base branch.** On
   every pull request event, before it installs plugins or starts Claude Code,
   the action copies the pull request's `.claude`, `.mcp.json`,

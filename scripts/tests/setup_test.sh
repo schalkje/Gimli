@@ -535,7 +535,10 @@ render() {
   case $1 in
     */.github/ISSUE_TEMPLATE/*|*/.github/PULL_REQUEST_TEMPLATE.md)
       tr -d '\r' < "$1" | sed -e "s|__GIMLI_REF__|$2|g" -e "s|schalkje/Gimli/blob/main/|schalkje/Gimli/blob/$2/|g" ;;
-    *) tr -d '\r' < "$1" | sed "s|__GIMLI_REF__|$2|g" ;;
+    *)
+      # A release tag is written out in full in a workflow; no other ref is.
+      _full=$(printf '%s\n' "$2" | sed 's|^v[0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*$|refs/tags/&|')
+      tr -d '\r' < "$1" | sed -e "s| ref: \"__GIMLI_REF__\"| ref: \"$_full\"|" -e "s|__GIMLI_REF__|$2|g" ;;
   esac
 }
 
@@ -878,7 +881,7 @@ review_pinned() {
         uses: $_co
         with:
           repository: schalkje/Gimli
-          ref: \"v0.1.0\"
+          ref: \"refs/tags/v0.1.0\"
           path: .gimli
           fetch-depth: 1
           persist-credentials: false
@@ -2416,6 +2419,13 @@ t28_34() {
   chk 'the copy is refused' fails review_pinned "$T/unpinned.yml"
   verdict INSTALL-3.4 b "trial break: a marketplace of the default branch is refused"
 
+  # INSTALL-3.4 d: a branch named as the release must not win from its tag
+  chk 'a release is a full tag in both workflows' holds "$REPO/$CI" 'ref: "refs/tags/v0.1.0"'
+  chk 'the settings keep the short name' holds "$REPO/.claude/settings.json" '"ref": "v0.1.0"'
+  sed 's|refs/tags/||' "$_rv" > "$T/short.yml"
+  chk 'trial break: the short name is refused' fails review_pinned "$T/short.yml"
+  verdict INSTALL-3.4 d "a release is checked out as a tag, never as a branch of that name"
+
   # INSTALL-3.4 c: a pull request with its own .gimli
   for _wf in claude-code-review ci; do
     chk "$_wf.yml clears .gimli right before the checkout" clears_gimli "$REPO/.github/workflows/$_wf.yml"
@@ -2775,7 +2785,7 @@ t213d() {
   _line="$CI: updated"
   EXP=${EXP%%"$_line"*}"$CI: failed"${EXP#*"$_line"}
   ci_refused v0.2.0
-  chk 'still at v0.1.0' holds "$REPO/$CI" 'ref: "v0.1.0"'
+  chk 'still at v0.1.0' holds "$REPO/$CI" 'ref: "refs/tags/v0.1.0"'
   verdict INSTALL-2.13 d "with another ref the file stays at the old one"
 }
 group t213d 'INSTALL-2.13 d'

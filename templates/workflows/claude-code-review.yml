@@ -24,9 +24,10 @@
 # into .gimli/ and gives the action that folder as the marketplace, so the
 # plugin is the one of that ref. Whatever the pull request itself has at
 # .gimli, also a link, is removed first, so a pull request here cannot change
-# the plugin that reviews it. The ref is a tag, not a commit: Gimli's ruleset
-# protect-tags refuses to move or delete a release tag, but an admin of Gimli
-# could switch that ruleset off.
+# the plugin that reviews it. A release is named as refs/tags/, so that
+# a branch of that name is not taken for it. It is a tag, not a commit: Gimli's
+# ruleset protect-tags refuses to move or delete a release tag, but an admin of
+# Gimli could switch that ruleset off.
 #
 # On a pull request the action itself replaces the root .claude/, .mcp.json,
 # CLAUDE.md and similar files with the base branch's, keeping the PR's copies
