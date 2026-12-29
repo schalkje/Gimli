@@ -185,16 +185,19 @@ It fetches `origin/main` and changes no checkout. Without a network it compares
 with the last `origin/main` fetched.
 
 An installed release is no git checkout, or one at a tag. For that it compares
-the `version` in the plugin's `.claude-plugin/plugin.json` with the `ref` of the
-`gimli` marketplace in `.claude/settings.json`, in the repository of the working
-directory. When they differ, older or newer, the notice names both and the
-commands of
+the `version` in the plugin's `.claude-plugin/plugin.json` with the release the
+project names. That is the newest release tag (`v<x>.<y>.<z>`) among the `ref` of
+the `gimli` marketplace in two copies of the project's `.claude/settings.json`: the
+one in the checkout of the working directory, and the one on the default branch of
+its `origin`, fetched first. Either can be behind: a checkout that was not pulled,
+a branch from before the ref moved, or `origin` while a branch moves the ref.
+
+When the two releases differ, older or newer, the notice names both. It says to
+pull or merge the latest settings first, and gives the commands of
 [installing](../docs/installing.md#pin-update-and-see-what-changed) that bring
-the clone to the ref. The settings can be the outdated side, such as on a branch
-from before the ref moved, so the notice says to pull or merge that change first.
-It prints nothing when the ref is no release tag
-(`v<x>.<y>.<z>`), or when one of the two cannot be read. A release from before
-this check gives no such notice.
+the clone to the release the project names. It prints nothing when neither copy
+has a release tag, or when the loaded version cannot be read. A release from
+before this check gives no such notice.
 
 ## comments.sh
 

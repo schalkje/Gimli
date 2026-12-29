@@ -10,12 +10,13 @@
 # origin/main first; without a network it compares with the last one fetched.
 #
 # An installed release is a folder that is no git checkout, or one at a tag (a
-# detached HEAD). For that it prints one notice when the ref of the gimli
-# marketplace in .claude/settings.json, in the repository of the working
-# directory, is a release tag other than the loaded version; it names both and
-# how to bring the clone to the ref. The settings can be the outdated side, so it
-# says to pull or merge a later ref first. A ref that is no release tag, or one it
-# cannot read, gives none.
+# detached HEAD). For that it prints one notice when the project, the repository
+# of the working directory, names another release than the loaded version; it
+# names both and how to bring the clone to it. The release the project names is
+# the newest release tag among the refs of the gimli marketplace in two copies of
+# .claude/settings.json: the checkout's, and the one on origin's default branch,
+# since either can be behind the other. It fetches that branch first, as above.
+# Without a release tag in either, or when they cannot be read, it prints nothing.
 #
 # It changes no checkout, and always exits 0: a notice never stops a skill.
 # See scripts/README.md; the test is scripts/tests/outdated_test.sh.
@@ -28,25 +29,35 @@ case $0 in
 esac
 ROOT=$(cd "$ROOT" && pwd) || exit 0
 
-# text <file>: the file on one line, or nothing.
-text() { tr '\r\n\t' '   ' < "$1" 2>/dev/null; }
+# text: standard input on one line.
+text() { tr '\r\n\t' '   '; }
 
-# is_release <text>: is it v<x>.<y>.<z>?
-is_release() { printf '%s\n' "$1" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+'; }
+# releases: of standard input, the lines that are v<x>.<y>.<z>.
+releases() { grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+'; }
 
-# release: compare an installed release with the ref of the project, and exit.
+# ref_in: the ref in the settings on standard input, or nothing: the one inside
+# the source of the marketplace gimli, not one of another.
+ref_in() {
+  text | grep -Eo '"gimli" *: *\{[^{}]*"source" *: *\{[^{}]*\}' |
+    sed -n 's/.*[{,] *"ref" *: *"\([^"]*\)".*/\1/p'
+}
+
+# release: compare an installed release with the one the project names, and exit.
 release() {
   _project=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-  [ -r "$_project/.claude/settings.json" ] && [ -r "$ROOT/.claude-plugin/plugin.json" ] || exit 0
-  # The ref inside the source of the marketplace gimli, not one of another.
-  _ref=$(text "$_project/.claude/settings.json" |
-    grep -Eo '"gimli" *: *\{[^{}]*"source" *: *\{[^{}]*\}' |
-    sed -n 's/.*[{,] *"ref" *: *"\([^"]*\)".*/\1/p')
-  _loaded=v$(text "$ROOT/.claude-plugin/plugin.json" |
+  _loaded=v$(text 2>/dev/null < "$ROOT/.claude-plugin/plugin.json" |
     sed -n 's/^[^{]*{\(.*[,{]\)\{0,1\} *"version" *: *"\([^"]*\)".*/\2/p')
-  is_release "$_ref" && is_release "$_loaded" || exit 0
-  [ "$_ref" != "$_loaded" ] || exit 0
-  echo "Another Gimli release: this session runs $_loaded, and .claude/settings.json of this repository names $_ref. If this checkout lacks a later change of that ref, as an older branch can, pull or merge that first. Otherwise, to bring this clone to $_ref: claude plugin marketplace add schalkje/Gimli#$_ref --scope project, then claude plugin update gimli@gimli --scope project, then a new session."
+  _loaded=$(echo "$_loaded" | releases) || exit 0
+  _main=$(git -C "$_project" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null) || _main=origin/main
+  _main=${_main#origin/}
+  GIT_TERMINAL_PROMPT=0 git -C "$_project" fetch -q origin "$_main" < /dev/null > /dev/null 2>&1 || :
+  # MSYS_NO_PATHCONV: Git Bash would take <ref>:<path> for a list of paths.
+  _ref=$({
+    ref_in 2>/dev/null < "$_project/.claude/settings.json"
+    MSYS_NO_PATHCONV=1 git -C "$_project" show "refs/remotes/origin/$_main:.claude/settings.json" 2>/dev/null | ref_in
+  } 2>/dev/null | releases | sort -t . -k 1.2,1n -k 2,2n -k 3,3n | tail -n 1)
+  [ -n "$_ref" ] && [ "$_ref" != "$_loaded" ] || exit 0
+  echo "Another Gimli release: this session runs $_loaded, and .claude/settings.json of this repository names $_ref. First pull or merge the latest change of that file, if this checkout lacks it. If it then names another release than $_loaded, bring this clone to $_ref: claude plugin marketplace add schalkje/Gimli#$_ref --scope project, then claude plugin update gimli@gimli --scope project, then a new session."
   exit 0
 }
 

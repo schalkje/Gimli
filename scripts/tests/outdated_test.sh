@@ -158,6 +158,46 @@ loaded 0.3.0
 IN=$T/copy
 quiet "a folder that is no repository" "$T/copy"
 
+# The checkout's settings and those on origin's default branch: the newest counts.
+# project <branch> <ref>: a commit on that branch of the remote that names the ref.
+project() {
+  git -C "$T/remote" checkout -q "$1"
+  names "$2"
+  cp "$T/app/.claude/settings.json" "$T/remote/.claude/settings.json"
+  git -C "$T/remote" add .
+  git -C "$T/remote" commit -q -m "$2"
+}
+git init -q -b trunk "$T/remote"
+mkdir "$T/remote/.claude"
+names v0.9.0
+cp "$T/app/.claude/settings.json" "$T/remote/.claude/"
+git -C "$T/remote" add .
+git -C "$T/remote" commit -q -m start
+git clone -q "$T/remote" "$T/stale"
+IN=$T/stale
+loaded 0.9.0
+quiet "the same release in the checkout and on origin" "$T/copy"
+project trunk v0.10.0
+notice "a checkout not pulled after the ref moved" "$T/copy" v0.9.0 v0.10.0 "First pull or merge" "$RUN_UPDATE"
+loaded 0.10.0
+quiet "a checkout from before the ref moved, with the new release" "$T/copy"
+git -C "$T/stale" pull -q
+git -C "$T/remote" checkout -q -b next
+project next v0.11.0
+git -C "$T/remote" checkout -q trunk
+git -C "$T/stale" fetch -q origin
+git -C "$T/stale" checkout -q next
+loaded 0.11.0
+quiet "a branch that moves the ref, with the new release" "$T/copy"
+loaded 0.10.0
+notice "a branch that moves the ref, with the old release" "$T/copy" v0.10.0 v0.11.0
+git -C "$T/stale" checkout -q trunk
+git -C "$T/stale" remote set-url origin "$T/gone"
+loaded 0.9.0
+notice "an origin that cannot be reached" "$T/copy" v0.9.0 v0.10.0
+names v0.4.0
+loaded 0.3.0
+
 # A release at a tag, and a checkout on a branch, which is not compared.
 IN=$T/app
 git clone -q --branch v1 "$T/src" "$T/tagged" 2> /dev/null
