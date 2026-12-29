@@ -49,7 +49,7 @@ Apply the delta. Keep the `Verified by` paragraph of SKILL-7.3.
 - **Complexity:** high
 - **Owns:** `skills/review/SKILL.md`, `skills/review/outside.md`, `skills/merge/SKILL.md`, `scripts/tests/fixtures/text/SKILL-7.18.txt`, `scripts/tests/fixtures/text/SKILL-7.19.txt`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-7.3, SKILL-7.18, SKILL-7.19
-- **Status:** todo
+- **Status:** done
 
 Write `outside.md` from the decisions of `design.md`, in the order the skill does
 them. In `SKILL.md` step 4 a finding of that kind is handled by it before the four

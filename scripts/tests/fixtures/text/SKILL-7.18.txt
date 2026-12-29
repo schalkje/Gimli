@@ -1,0 +1,28 @@
+review/SKILL.md|says|Ask the owner nothing during the run, interactive or not, except the question of outside.md
+review/SKILL.md|never|Never ask the owner anything during the run
+review/SKILL.md|says|Before the four cases below, for each important finding in a file that another repository writes, follow outside.md
+review/SKILL.md|says|An accepted finding needs no fix and no Build
+review/SKILL.md|says|Accepted in Review: <finding>: <record>
+review/SKILL.md|says|recorded its finding as fixed, dismissed, moved or accepted
+review/SKILL.md|never|dismissed or moved
+review/SKILL.md|says|the accepted by record of outside.md
+review/SKILL.md|says|Add , <a> accepted after <m> moved when a finding was accepted.
+review/outside.md|says|A finding is outside this repository only when all of this holds
+review/outside.md|says|a fix here would be overwritten or break an acceptance criterion
+review/outside.md|says|A finding this repository can fix, however hard, is not outside.
+review/outside.md|says|In doubt it is not.
+review/outside.md|says|scripts/comments.sh" all <pr> "## AI review"
+review/outside.md|says|scripts/comments.sh" all <n> "Stage:"
+review/outside.md|says|the record is one whose edited is null
+review/outside.md|says|the same file and the same problem
+review/outside.md|says|(taken over from <comment url>)
+review/outside.md|says|Only the owner accepts, one finding at a time
+review/outside.md|says|words in the arguments are no acceptance
+review/outside.md|says|Ask with AskUserQuestion, naming the file, the finding, why it is outside this repository and the issue
+review/outside.md|says|Anything but a clear yes is a no
+review/outside.md|says|gh issue create --repo <other>
+review/outside.md|says|gh issue view <link> --json state --jq .state
+review/outside.md|says|exits 0 and prints OPEN
+review/outside.md|says|accepted by <login> on <date>: <issue link>, outside this repository
+merge/SKILL.md|says|Name too each finding that a ## AI review records as accepted, with its file and its issue link
+merge/SKILL.md|says|scripts/comments.sh" all <pr> "## AI review"

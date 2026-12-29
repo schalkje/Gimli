@@ -282,8 +282,15 @@ failed read, or a `thread` line, blocks as it does there. Then ask with
 link), its tier, its base and the head commit `<sha>`, and an ADR from step 3 if
 any. Name too each `objection` and `thumbs-down` line that may still be open, with
 its login and link: the owner may merge over it, but must know of it. Name too each
-check that never ran, from its `never ran:` line, and that it has no result. Offer
-"Yes, merge it" and "No, not now".
+check that never ran, from its `never ran:` line, and that it has no result. Name too
+each finding that a `## AI review` records as accepted, with its file and its issue
+link: the `accepted by` lines of every record this prints, also an older one.
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"
+```
+
+Offer "Yes, merge it" and "No, not now".
 
 - **No, no answer, or anything but a clear yes:** merge nothing and write
   nothing; the issue stays at `stage:merge`. Stop.
