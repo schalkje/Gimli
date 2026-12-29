@@ -1,0 +1,6 @@
+_shared/preamble.md|says|The same tests in another form
+_shared/preamble.md|says|in another folder, with other arguments or in another wording
+_shared/preamble.md|says|Note: CI seems to run <command> in another form: <the step's command> in <workflow file>, job <job>; the difference is <the folder, the arguments or the wording>.
+test/SKILL.md|says|Note: CI seems to run
+test/SKILL.md|says|blocks nothing
+test/SKILL.md|says|with each such note

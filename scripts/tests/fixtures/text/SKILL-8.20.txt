@@ -1,0 +1,4 @@
+merge/SKILL.md|says|A never ran: line below met: CI is a check without a result: the criterion is met
+merge/SKILL.md|says|Name too each check that never ran
+merge/SKILL.md|says|a never ran: line that the old output does not have
+merge/SKILL.md|never|scripts/ci.sh" never-ran

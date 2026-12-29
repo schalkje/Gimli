@@ -1,0 +1,3 @@
+merge/SKILL.md|says|needs the owner's instruction
+merge/SKILL.md|never|the lifecycle merges it by hand
+merge/SKILL.md|never|## Merge: waiting, below

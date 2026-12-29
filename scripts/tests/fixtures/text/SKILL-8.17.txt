@@ -1,0 +1,3 @@
+merge/SKILL.md|says|- CI: no run on <sha> since the pull request was marked ready
+merge/SKILL.md|says|Exit 3 is a failed read
+merge/SKILL.md|never|gh run rerun

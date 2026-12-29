@@ -1,0 +1,2 @@
+refine/SKILL.md|says|gh api user --jq .login
+refine/SKILL.md|says|Lesson accepted when it was filed.

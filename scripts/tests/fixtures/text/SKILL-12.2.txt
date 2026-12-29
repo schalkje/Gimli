@@ -1,0 +1,3 @@
+plan/SKILL.md|says|without a question
+plan/SKILL.md|never|only after confirmation
+plan/SKILL.md|never|ask the confirming user

@@ -1,0 +1,5 @@
+refine/SKILL.md|says|Only when the issue is open and has no stage: label
+refine/SKILL.md|says|scripts/stage.sh" <n> refine "Started by /gimli:refine: the issue had no stage label."
+refine/SKILL.md|says|go on at step 0a without a question about it
+refine/SKILL.md|says|Non-interactive: change nothing. Say that the stage:refine label is missing, and stop.
+refine/SKILL.md|says|If step 0 moved an issue without a stage label to stage:refine, say so.

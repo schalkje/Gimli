@@ -1,0 +1,2 @@
+merge/SKILL.md|says|scripts/comments.sh" show <id>
+merge/SKILL.md|says|in full before you judge

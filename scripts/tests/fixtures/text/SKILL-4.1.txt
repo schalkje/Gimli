@@ -1,0 +1,2 @@
+evidence/SKILL.md|says|scripts/pr-section.sh" <pr> "## <heading>" <path>
+evidence/SKILL.md|never|gh pr edit

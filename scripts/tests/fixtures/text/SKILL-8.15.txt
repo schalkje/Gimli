@@ -1,0 +1,2 @@
+merge/SKILL.md|says|scripts/comments.sh" newest <pr> "Standing approval:"
+merge/SKILL.md|never|has a comment starting Standing approval:

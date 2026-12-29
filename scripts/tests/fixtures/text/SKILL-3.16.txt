@@ -1,0 +1,2 @@
+_shared/preamble.md|says|another suite or another script gives no note
+_shared/preamble.md|says|for another reason, such as a hidden exit status

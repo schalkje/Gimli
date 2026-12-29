@@ -638,6 +638,11 @@ the shared preamble and names its stage. It also checks SKILL-10.2: the
 preamble has a "No accidental trigger" section, and no trigger text appears
 under `skills/`. Every `SKILL.md` has fewer than 500 lines: what only some runs
 need goes in a file of its own that the skill links, as in `skills/build/`.
+Its text checks, that a skill says or no longer says a string, are the files in
+`scripts/tests/fixtures/text/`, one per ID. To add one, add a line
+`<file under skills/>|says|<string>`, or `never` for `says`, to `<ID>.txt`, or
+make that file. `<ID>` is the scenario, such as `SKILL-8.4`, or a word for a rule
+without a scenario, such as `long-runs`.
 `notes_test.sh` checks that `stage.sh` and `risk.sh` refuse a note with the
 trigger text and post a clean one (STAGE-10), using a `gh` stub that logs its
 calls, so it needs no network. The stub is not the real `gh`.

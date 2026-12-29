@@ -1,0 +1,2 @@
+plan/SKILL.md|says|10 minutes
+plan/SKILL.md|says|baseline

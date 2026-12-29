@@ -1,0 +1,5 @@
+_shared/grilling.md|says|product direction, scope, cost
+_shared/grilling.md|says|hard to undo
+_shared/grilling.md|says|Decided without asking
+refine/SKILL.md|says|Decided without asking
+plan/SKILL.md|says|Decided without asking
