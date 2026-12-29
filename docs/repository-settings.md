@@ -142,8 +142,13 @@ It is active on every tag `v*`, with an empty bypass list:
 | `deletion` | A tag cannot be deleted. |
 
 A new tag can still be made, so a release works as before. A wrong tag stays: the
-next version corrects it. The limit above holds here too: an admin can switch the
-ruleset off.
+next version corrects it. What it does not stop:
+
+- An admin can switch the ruleset off, as above.
+- Whoever can push can make a new tag `v*`, or a branch with the name of a release.
+  The workflows that setup writes name a release as `refs/tags/`, so they never take
+  such a branch, but `git clone --branch v<version>` does, and the short name in
+  `.claude/settings.json` may. So give push access only to people who may release.
 
 The script finds the ruleset by name and creates or replaces it with the calls
 above and this body:
