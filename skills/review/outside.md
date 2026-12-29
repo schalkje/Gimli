@@ -11,7 +11,10 @@ A finding is **outside this repository** only when all of this holds:
 - it is right and important;
 - another repository writes the file it is about (Gimli's setup, a vendored
   copy, a generated file), something in this repository says so, such as a line
-  at the top of the file, and you can name that repository, `<other>`;
+  at the top of the file, and you can name that repository, `<other>`. In a
+  repository other than Gimli's, setup writes the CI, AI review and mention
+  workflows, the issue and pull request templates and the Gimli block of
+  `CLAUDE.md`, also where the file does not say it: `<other>` is `schalkje/Gimli`;
 - a fix here would be overwritten or break an acceptance criterion.
 
 A finding this repository can fix, however hard, is not outside. A file that
@@ -33,22 +36,25 @@ Take over an acceptance only when all of this holds:
 
 - it is an `accepted by` line of a `## AI review` record, or an
   `Accepted in Review:` line of a `Stage:` record, and the record is one whose
-  `edited` is `null` and, for the first kind, whose `login` is the one in the line;
+  `edited` is `null` and whose `login` is the one in the line, so that nobody
+  accepts in the name of somebody else;
 - it is about the same finding: the same file and the same problem, whatever the
   line number or the wording; in doubt it is not;
 - its issue is open (section 5).
 
 The record of this run is then the earlier one, from the newest record that has
 it, followed by ` (taken over from <comment url>)`, the `url` of that record, in
-place of an older such ending. Ask nothing.
+place of an older such ending. Ask nothing. A finding with no acceptance to take
+over, also because the issue is closed now, goes on with section 3 or 4.
 
 ## 3. Without a person
 
 A run without a person accepts nothing. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
-to Build and starts no further round, except for a check that its own pushed fix
-broke, which returns as step 5 of `SKILL.md` says: post `## Review: blocked` (step 10 of
-`SKILL.md`) with, per such finding,
+to Build and starts no further round, also not for a check that its own pushed fix
+broke, which is then a line of its own: post `## AI review` (step 11 of `SKILL.md`),
+where the finding is `open:`, so that the next run starts from it, and
+`## Review: blocked` (step 10) with, per such finding,
 `- Outside this repository: <finding>, <why>`, and stop. `<why>` names
 `<other>` and says that a fix here would be overwritten, or which criterion it
 would break.
@@ -97,8 +103,8 @@ gh issue view <link> --json state --jq .state
 ```
 
 Anything else, a failed read or a failed `gh issue create` included, is no open
-issue: record no acceptance. The finding needs Build, or, without a person,
-section 3 applies, and the note or line says why.
+issue: take over and record no acceptance. After the owner's yes the finding then
+needs Build, and the note says why.
 
 ## 6. The record
 

@@ -25,5 +25,9 @@ review/outside.md|says|gh issue create --repo <other>
 review/outside.md|says|gh issue view <link> --json state --jq .state
 review/outside.md|says|exits 0 and prints OPEN
 review/outside.md|says|accepted by <login> on <date>: <issue link>, outside this repository
+review/outside.md|says|whose login is the one in the line
+review/outside.md|says|also because the issue is closed now, goes on with section 3 or 4
+review/SKILL.md|says|and count from the newest that has none
+build/SKILL.md|says|a line Accepted in Review: in it needs no change here
 merge/SKILL.md|says|Name too each finding that a ## AI review records as accepted, with its file and its issue link
 merge/SKILL.md|says|scripts/comments.sh" all <pr> "## AI review"

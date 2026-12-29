@@ -34,7 +34,7 @@ follow it with:
     fixed, dismissed, moved or accepted (step 9), and before that one reply in it,
     headed `## Review: answered`, when a person asked for something there;
   - one follow-up issue at the round cap (step 7);
-  - one issue in another repository, in an interactive run, when the owner says so
+  - per finding one issue in another repository, in an interactive run, when the owner says so
     in the question of `outside.md`. A non-interactive run never does;
   - one pull request comment headed `## AI review`;
   - one pull request comment headed `## Review: blocked`, only after the
@@ -296,8 +296,8 @@ that round. Not for a pull request that edits the review workflow (step 2).
 
 **The bound (SKILL-7.8).** A finished Review always posts `## AI review`, a
 return never does. Read the newest one with
-`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"`, then the
-issue's stage moves with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`.
+`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"` (when it has an `open:`
+finding, `all`, and count from the newest that has none), then the issue's stage moves with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`.
 Count the moves `created` after that `## AI review` (all of them when there is
 none) whose note starts `Returned from Review:`. With two or more, do not
 return a third time: post `## Review: blocked` (step 10) naming the finding or

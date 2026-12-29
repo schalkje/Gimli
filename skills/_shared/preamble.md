@@ -313,7 +313,7 @@ rule as a whole:
    stands. Merged change folders, accepted ADRs on the base branch and vendored
    files are records: leave them out, and leave them as they are.
 2. List what the rule must do: every case that one of those places already has
-   right, and every finding on the rule so far that was not dismissed. Those of
+   right, and every finding on the rule so far that was not dismissed or accepted. Those of
    earlier runs are in what these print, for this change, and for a follow-up
    issue also for the pull request it names and the issue that one closes:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
