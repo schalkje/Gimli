@@ -90,6 +90,11 @@ A merge does not update the main checkout. After one, run
 start a new session; until then sessions follow the old skills. A stage skill
 says so when it starts from an outdated checkout (`scripts/outdated.sh`).
 
+A change to a file under `skills/` follows the principle "A skill asks for an
+action in the step where it is taken" in `docs/architecture/README.md`, section
+Principles. A review of such a change checks it against that principle, and
+reports an action that only the shared preamble asks for.
+
 See `docs/installing.md`. Never run `scripts/setup.sh` on this repository; it
 refuses.
 
