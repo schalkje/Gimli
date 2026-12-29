@@ -1,0 +1,6 @@
+merge/SKILL.md|says|Human approval: <owner> instructed the merge on <date>.
+merge/SKILL.md|says|and for a pull request that adds an ADR, whatever its tier
+merge/SKILL.md|never|risk:medium that adds an ADR
+merge/SKILL.md|never|risk:medium one that adds an ADR
+assess/SKILL.md|never|is merged by hand
+merge/SKILL.md|says|Before you ask, read the objections with the command of step 5

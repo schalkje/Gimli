@@ -1,0 +1,2 @@
+merge/SKILL.md|says|scripts/comments.sh" objections <n> <pr>
+merge/SKILL.md|says|any exit status but 0

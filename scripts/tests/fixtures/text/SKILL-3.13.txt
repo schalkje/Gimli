@@ -1,0 +1,10 @@
+_shared/preamble.md|says|## 11. A CI job that never started
+_shared/preamble.md|says|scripts/ci.sh" rerun <pr>
+_shared/preamble.md|says|once per run on a head commit
+_shared/preamble.md|says|also when it was cancelled again after a re-run
+_shared/preamble.md|says|Exit 1: nothing was re-run
+_shared/preamble.md|says|Any other status: a read or a re-run failed
+test/SKILL.md|says|Follow section 11, "A CI job that never started", of ../_shared/preamble.md
+test/SKILL.md|never|gh run rerun
+test/SKILL.md|never|run_attempt
+_shared/preamble.md|says|After every exit 1 ask whether the cancelled checks never ran

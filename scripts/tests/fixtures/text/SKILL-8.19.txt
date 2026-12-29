@@ -1,0 +1,6 @@
+merge/SKILL.md|says|Right before the merge, run the script of step 2 again
+merge/SKILL.md|says|the same head:, tier: and adr: lines
+merge/SKILL.md|says|go back to step 3 with the new output
+merge/SKILL.md|says|A yes for the old output does not count
+merge/SKILL.md|never|labels of the pull request and the issue again
+merge/SKILL.md|never|read the ADRs on main again

@@ -1,0 +1,8 @@
+merge/SKILL.md|says|objection
+merge/SKILL.md|says|thumbs-down
+merge/SKILL.md|says|[bot]
+merge/SKILL.md|says|risk:low and risk:medium: open objections
+merge/SKILL.md|says|read the objections again with the command of step 5, as the last read before the merge
+merge/SKILL.md|says|Merge only when it is the same as the output you judged, or named to the owner, last
+merge/SKILL.md|says|leaving out one line: a later line with edited null whose url is the link that gh pr comment printed
+merge/SKILL.md|says|When any other line is new, changed or gone, go back to the step you came from
