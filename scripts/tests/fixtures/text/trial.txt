@@ -1,0 +1,11 @@
+plan/SKILL.md|says|when only a person can judge an acceptance criterion, such as how something looks, sounds or feels in use, the plan has a section between ## Plan and ### Steps
+plan/SKILL.md|says|and the exact question they are asked
+plan/SKILL.md|says|A criterion that a person only confirms, such as a setting on a device, gets no trial
+plan/SKILL.md|says|Without such a criterion, leave the section out and say nothing about it
+build/SKILL.md|says|Only when the newest ## Plan has a ### Trial section
+build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: trial"
+build/SKILL.md|says|make the trial, before every step or task of the plan
+build/SKILL.md|says|Non-interactive: nobody can judge the trial
+build/SKILL.md|says|Without an answer, stop: the issue stays at stage:build
+build/SKILL.md|says|Post a comment headed ## Build: trial on the issue
+build/SKILL.md|says|But when it changes the scope or an acceptance criterion, or the plan does not fit it, build nothing

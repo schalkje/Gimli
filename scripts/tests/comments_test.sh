@@ -649,7 +649,7 @@ check SKILL-14.3 "f: a review is no record, and an edit after a dismissal counts
 
 # --- SKILL-14.4: bots and records do not object -----------------------------
 
-# The 16 headings, a Stage:, a Risk: and both approval lines, from one author.
+# The 17 headings, a Stage:, a Risk: and both approval lines, from one author.
 records() { # <id letter> <login> <minute>
   _i=0
   while IFS= read -r _line; do
@@ -662,6 +662,7 @@ records() { # <id letter> <login> <minute>
 ## Plan: not ready
 ## Build: deviation
 ## Build: incomplete
+## Build: trial
 ## Test
 ## Test: blocked
 ## Evidence: blocked
@@ -684,7 +685,7 @@ reset
 run objections 7 8
 check SKILL-14.4 "a: the records of someone with a role, and the same by an outsider" 0 "" \
   o:y1 o:y2 o:y3 o:y4 o:y5 o:y6 o:y7 o:y8 o:y9 o:y10 \
-  o:y11 o:y12 o:y13 o:y14 o:y15 o:y16 o:y17 o:y18 o:y19 o:y20 complete
+  o:y11 o:y12 o:y13 o:y14 o:y15 o:y16 o:y17 o:y18 o:y19 o:y20 o:y21 complete
 
 reset
 {
