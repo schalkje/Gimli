@@ -8,6 +8,7 @@
 # Covers INSTALL-1.1 to INSTALL-1.5, INSTALL-4.1 and INSTALL-4.2 in
 # docs/specs/installation/spec.md; the cases and fixtures are listed in
 # docs/changes/183-gimli-plugin/test-design.md (section "plugin_test.sh").
+# check_step_rule reads the text of two documents and covers no scenario.
 # One checker function per scenario takes a root folder and prints its own
 # ok/FAIL lines. The checkers run first on the repository root, whose lines
 # are printed as they are (the evidence), then on fixture roots built in a
@@ -579,6 +580,29 @@ check_pins() {
   finish "$_o"
 }
 
+# says <root> <file> <text>: one line for a text of a document outside skills/,
+# where the text checks of skills_test.sh do not look. Line breaks do not count.
+says() {
+  if [ -f "$1/$2" ] && tr -s '\r\n\t ' '    ' < "$1/$2" | grep -q -F -- "$3"; then
+    echo "ok text rule-in-its-step: $2 says \"$3\""
+  else
+    echo "FAIL text rule-in-its-step: $2 does not say \"$3\""
+  fi
+}
+
+# check_step_rule <root>: the principle that an action stands in its step, and
+# the rule in CLAUDE.md that makes the AI review check it.
+check_step_rule() {
+  _o="$T/chk.step"
+  {
+    says "$1" docs/architecture/README.md 'An action a run must take at a certain moment stands in that step, as a numbered step of its own when it is easily skipped.'
+    says "$1" docs/architecture/README.md 'The shared preamble may explain it, but is not the only place that asks for it.'
+    says "$1" CLAUDE.md 'A change to a file under `skills/` follows the principle "A skill asks for an action in the step where it is taken"'
+    says "$1" CLAUDE.md 'A review of such a change checks it against that principle'
+  } > "$_o"
+  finish "$_o"
+}
+
 # ---------------------------------------------------------------- test machinery
 
 # verdict <id> <label> <status>
@@ -691,6 +715,7 @@ real check_names
 real check_dotclaude
 real check_block
 real check_pins
+real check_step_rule
 
 # ---------------------------------------------------------------- INSTALL-1.1
 
@@ -1048,6 +1073,11 @@ fx p4j2
 wf "$R" .github/workflows/ci.yml "      - uses: actions/checkout@$A"
 wf "$R" templates/workflows/ci.yml "      - uses: anthropics/claude-code-action@$B"
 t INSTALL-4.2 j "no action used in both folders" check_pins "$R" 1 1 "|no action is used in both"
+
+# ---------------------------------------------------------------- the step rule
+
+fx s1
+t "text rule-in-its-step" a "documents without the rule fail" check_step_rule "$R" 1 4
 
 # ---------------------------------------------------------------- summary
 

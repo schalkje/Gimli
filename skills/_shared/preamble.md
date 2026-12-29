@@ -52,7 +52,8 @@ on to the next:
 ```
 
 It prints nothing, or one notice that this session's skills are older than
-Gimli's `main`, with the command to update. Show the user the notice as it is,
+Gimli's `main`, or come from another release than the project's settings name,
+with the command to update. Show the user the notice as it is,
 repeat it in the report, and go on: it never stops a skill, and you do not run
 the update yourself.
 
