@@ -56,7 +56,7 @@ SKILL-7.1 and SKILL-7.3 as they are. SKILL-7.17 goes after SKILL-7.16.
 - **Complexity:** medium
 - **Owns:** `skills/review/SKILL.md`, `scripts/merge-check.sh`, `scripts/tests/merge-check_test.sh`, `scripts/tests/merge_fixture.sh`, `scripts/tests/merge_fixture_test.sh`, `scripts/tests/fixtures/text/SKILL-7.1.txt`, `scripts/tests/fixtures/text/SKILL-7.14.txt`, `scripts/tests/fixtures/text/SKILL-7.17.txt`
 - **Covers:** SKILL-7.1, SKILL-7.3, SKILL-7.17, SKILL-8.18
-- **Status:** todo
+- **Status:** done
 
 In step 4 of the Review skill the paragraph "High and critical" becomes "Medium and
 above" and names `risk:medium`, `risk:high` and `risk:critical`; at `risk:low` no

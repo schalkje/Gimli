@@ -187,7 +187,7 @@ workflow's counting review as round 1, or a call of the local review.
 **The local review.** Invoke the Skill tool with skill `code-review` and
 arguments `<effort> <pr>`, the effort `medium` for `risk:low` and `high` for
 `risk:medium` and above, for example `medium 42`. Do not ask it to post: its
-findings come back to this run. Round 1 and the round of "High and critical"
+findings come back to this run. Round 1 and the round of "Medium and above"
 below review the whole diff. Before each other later round, record
 `<previous>`, the head at the end of the previous round, and say its scope
 (`<previous>..<head sha>`); afterwards keep only the findings on lines
@@ -201,11 +201,11 @@ is not a review: post `## Review: blocked` (step 10) with `- AI review: the
 local review did not run: <its reason>`, and stop. Never record "No findings."
 for a review that did not run.
 
-**High and critical.** At `risk:high` and `risk:critical`, when round 1 is the
-workflow's review and no important finding needs Build, round 2 is the local
-review of the whole diff, whatever round 1 found; it is not narrowed to the
-commits since the previous round, and the loop does not end before it. It counts
-towards the cap. At `risk:low` and `risk:medium` no round is added.
+**Medium and above.** At `risk:medium`, `risk:high` and `risk:critical`, when
+round 1 is the workflow's review and no important finding needs Build, round 2
+is the local review of the whole diff, whatever round 1 found; it is not
+narrowed to the commits since the previous round, and the loop does not end
+before it. It counts towards the cap. At `risk:low` no round is added.
 
 **Each round's findings.** Read each against the code. One that is wrong is
 **dismissed** with the reason. The rest are **important** (a bug, a security
@@ -219,8 +219,8 @@ step 2, before you judge the first round's. Then, in this order:
 1. **An important finding needs Build** (step 6): return to Build; the
    loop ends. A nit whose fix is not in place is dismissed instead.
 2. **No important finding:** fix the nits that are cheap in place (step 5),
-   dismiss the others with a reason. The loop ends, unless the round of "High
-   and critical" above is still owed: then push any fix and start it.
+   dismiss the others with a reason. The loop ends, unless the round of "Medium
+   and above" above is still owed: then push any fix and start it.
 3. **This round is the cap:** the important findings are **moved** to the
    follow-up issue (step 7); nits as in 2. The loop ends.
 4. **Otherwise:** fix the important findings and the cheap nits in place
@@ -283,7 +283,7 @@ when blocked, in the `## AI review` comment as open, never as `fixed in <sha>`.
 
 After the last push of the run, the workflow may review the new head: wait for
 its run on that head as in step 2, and treat a review it posts as one more
-round, within the cap; when the round of "High and critical" is owed, only after
+round, within the cap; when the round of "Medium and above" is owed, only after
 that round. Not for a pull request that edits the review workflow (step 2).
 
 ## 6. Return to Build
@@ -461,7 +461,7 @@ Post on the pull request a comment whose first line is `## AI review`:
 - a line saying the AI review is present, complete and current: the workflow's
   review (its comment's link), the local review, or both, with the number of
   rounds and each later round's scope;
-- at `risk:high` and `risk:critical`, a line of its own per round, in these words
+- at `risk:medium` and above, a line of its own per round, in these words
   and with nothing added, as Merge looks for them:
   `Round 1: the workflow's review, <link>.` and `Round 2: local review, whole diff.`,
   or `Round 1: local review, whole diff.` when the workflow's review did not count;
