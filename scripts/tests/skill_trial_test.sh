@@ -230,11 +230,16 @@ group_cut() {
 git checkout -q -b feature/cut && git commit -q --allow-empty -m cut && git push -q origin feature/cut
 git update-ref -d refs/remotes/origin/feature/cut
 git -C "$T/clone" push -q origin main:refs/heads/other/same
+git -C "$T/clone" checkout -q -b pr && git -C "$T/clone" commit -q --allow-empty -m pr
+git -C "$T/clone" push -q origin pr:refs/heads/other/pr pr:refs/pull/50/head
+git fetch -q origin pull/50/head:pr50 && git checkout -q pr50
 echo '42 feature/cut' > "\$STUB/prs"
 ACT
   run
   [ "$RC" -eq 0 ] && ! branch feature/cut && called '^pr close 42' && branch other/same
   report "a branch whose push was cut off is found" $?
+  branch other/pr
+  report "a branch whose pull request the run fetched stays" $?
 }
 
 group_launch() {

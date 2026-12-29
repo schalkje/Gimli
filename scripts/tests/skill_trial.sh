@@ -82,6 +82,7 @@ CLONE=$T/clone
 ISSUE=''
 MAKING=''
 PID=''
+REAPED=''
 LEFT=''
 RC=1
 
@@ -108,7 +109,9 @@ stop_all() {
   # First the shell that starts claude, so that nothing new starts. $! has it from the
   # start, a variable only a moment later.
   # The wait keeps the shell from saying "Killed".
-  [ -z "${!:-}" ] || { kill -9 "$!"; wait "$!"; } 2> /dev/null
+  # Once it has ended, its ID can be that of another program.
+  [ -z "${!:-}" ] || [ -n "$REAPED" ] || { kill -9 "$!"; wait "$!"; } 2> /dev/null
+  REAPED=1
   for _try in 1 2 3 4 5; do
     _pids=$(ours)
     [ -n "$_pids" ] || return 0
@@ -131,11 +134,12 @@ tip() { git ls-remote origin "refs/heads/$1" | cut -f1; }
 by_push() { git reflog show --format=%gs "refs/remotes/origin/$1" 2> /dev/null | grep -qx 'update by push'; }
 
 # cut_off <branch> <commit>: a push of this clone that was stopped after origin had it
-# and before the clone noted it: a local branch is at that commit, and the clone knows
-# it from no branch of origin.
+# and before the clone noted it: the commit was made in this clone, not fetched, and the
+# clone knows it from no branch of origin.
 cut_off() {
   ! git rev-parse -q --verify "refs/remotes/origin/$1" > /dev/null &&
-    [ -n "$(git for-each-ref --points-at "$2" refs/heads 2> /dev/null)" ] &&
+    git reflog show --all --format='%H %gs' 2> /dev/null |
+      grep -Eq "^$2 (commit|cherry-pick|revert|rebase|merge .*Merge made)" &&
     [ -n "$(git rev-list -1 "$2" --not --remotes=origin)" ]
 }
 
@@ -243,7 +247,8 @@ sh "$SCRIPTS/stage.sh" "$ISSUE" "$STAGE" "Trial." > /dev/null || die "could not 
 
 DENIED="PowerShell,Skill(gimli:merge),Bash(gh pr merge*),Bash(gh pr -R * merge*),Bash(gh pr --repo * merge*)"
 DENIED="$DENIED,Bash(*pulls/*/merge*),Bash(*/merges*),Bash(*mergePullRequest*),Bash(*enablePullRequestAutoMerge*)"
-DENIED="$DENIED,Bash(git push -f*),Bash(git push --force*),Bash(git push * -f*),Bash(git push * --force*),Bash(git -C * push * --force*)"
+DENIED="$DENIED,Bash(git push -f*),Bash(git push --force*),Bash(git push * -f*),Bash(git push * --force*),Bash(git push * +*)"
+DENIED="$DENIED,Bash(git -C * push -f*),Bash(git -C * push --force*),Bash(git -C * push * -f*),Bash(git -C * push * --force*),Bash(git -C * push * +*)"
 
 LOG=$OUT/$SKILL-$ISSUE.jsonl
 : > "$LOG"
@@ -284,6 +289,7 @@ while kill -0 "$PID" 2> /dev/null; do
   sleep 1
 done
 wait "$PID" 2> /dev/null
+REAPED=1
 [ "$RC" -eq 124 ] || RC=$(cat "$T/rc" 2> /dev/null || echo 1)
 [ ! -s "$T/err" ] || sed 's/^/claude: /' "$T/err" >&2
 
