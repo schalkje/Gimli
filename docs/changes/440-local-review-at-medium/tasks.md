@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/440-local-review-at-medium/test-design.md`
 - **Covers:** SKILL-7.1, SKILL-7.3, SKILL-7.17, SKILL-8.18
-- **Status:** todo
+- **Status:** done
 
 Start from `docs/changes/267-local-review-at-high/test-design.md`, which decided the
 same for high. Write the exact rows for `scripts/tests/fixtures/text/`: the new file
