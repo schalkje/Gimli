@@ -43,7 +43,7 @@ line at medium too.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.1, SKILL-7.3, SKILL-7.17
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec. Keep the `Verified by` paragraphs of
 SKILL-7.1 and SKILL-7.3 as they are. SKILL-7.17 goes after SKILL-7.16.

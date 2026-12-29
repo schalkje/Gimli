@@ -562,8 +562,7 @@ merge.
 #### Scenario SKILL-7.1: A current review with no findings
 
 - **GIVEN** an issue at `stage:review` whose ready pull request is at `risk:low`
-  or `risk:medium` and has a Claude review comment posted after its head commit,
-  with no findings
+  and has a Claude review comment posted after its head commit, with no findings
 - **AND** CI is green, every review thread is resolved, and the
   Documentation section matches the diff
 - **WHEN** `/gimli:review <issue>` runs
@@ -594,9 +593,10 @@ merge.
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
   after the first looking only at the commits since the previous round and at gaps
   in an earlier fix, which it fixes by restating the rule as a whole, except the
-  round of SKILL-7.14
-- **AND** it stops when a round finds nothing important, at high and critical not
-  before the round of SKILL-7.14, without asking the owner between rounds
+  round of SKILL-7.14 and SKILL-7.17
+- **AND** it stops when a round finds nothing important, above `risk:low` not
+  before the round of SKILL-7.14 or SKILL-7.17, without asking the owner between
+  rounds
 - **AND** its `## AI review` comment lists every finding as fixed, with its
   commit, or dismissed, with the reason
 
@@ -745,6 +745,19 @@ merge.
 - **THEN** CI does not block it, and `## AI review` names the check as never run
 
 **Verified by:** fixture run of `/gimli:review`: the `## AI review` names the check that never ran, and the issue went to Merge ([comment](https://github.com/schalkje/Gimli/pull/393#issuecomment-8157995171)) (record in `docs/changes/375-check-never-ran/fixtures.md`).
+
+#### Scenario SKILL-7.17: A clean workflow review at medium risk
+
+- **GIVEN** a pull request at `risk:medium` whose workflow review counts, with no
+  finding or no important one that needs Build
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it runs the local `/code-review` on the whole diff as the next round,
+  within the cap of SKILL-7.4, and treats its findings as in SKILL-7.3
+- **AND** its `## AI review` comment names both reviews and says that the local
+  one covered the whole diff
+- **AND** at `risk:low` no such round is added
+
+**Verified by:** not yet: a fixture run in the Test stage of #440.
 
 ### Requirement SKILL-8: Merge
 
