@@ -1,1 +1,1 @@
-review/SKILL.md|says|At risk:low and risk:medium no round is added.
+review/SKILL.md|says|At risk:low no round is added.

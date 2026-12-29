@@ -167,8 +167,9 @@ at-sign and control characters are printed as `?` in names. Merge drivers of a
 
 ## outdated.sh
 
-Say that this session's Gimli plugin is behind Gimli's `main`. The shared
-preamble runs it at the start of every skill; the notice stops nothing.
+Say that this session's Gimli plugin is behind Gimli's `main`, or is another
+release than the project names. The shared preamble runs it at the start of every
+skill; the notice stops nothing.
 
 ```sh
 scripts/outdated.sh   # one notice, or nothing; always exits 0
@@ -180,10 +181,23 @@ and `origin/main` has a change under `skills/`, `agents/`, `scripts/` or
 to update. `docs/changes/`, `docs/evidence/` and `docs/specs/` do not count:
 they are records and requirements, and nearly every merge changes them.
 
-It prints nothing for an installed release, which is no git checkout or one at
-a tag: [installing](../docs/installing.md#pin-update-and-see-what-changed) says
-how to update that. It fetches `origin/main` and changes no checkout. Without
-a network it compares with the last `origin/main` fetched.
+It fetches `origin/main` and changes no checkout. Without a network it compares
+with the last `origin/main` fetched.
+
+An installed release is no git checkout, or one at a tag. For that it compares
+the `version` in the plugin's `.claude-plugin/plugin.json` with the release the
+project names: the `ref` of the `gimli` marketplace in `.claude/settings.json` on the
+default branch of the project's `origin`, fetched first and kept in the ref
+`refs/gimli/origin-head` for a run without a network. A checkout can be behind that,
+so its own copy counts only when `origin`'s cannot be read. A shallow clone is not
+fetched into. A fetch gets 10 seconds, asks nothing and opens no login window.
+
+When the two differ, older or newer, the notice names both and the commands of
+[installing](../docs/installing.md#pin-update-and-see-what-changed) that bring the
+clone to the project's release. On a branch that moves the project to another release
+the notice comes too, until that branch is merged, and says so. It prints nothing when
+the ref is no release tag (`v<x>.<y>.<z>`), or when the loaded version cannot be read. A release from
+before this check gives no such notice.
 
 ## comments.sh
 
@@ -409,7 +423,7 @@ the line above.
 |---|---|
 | Draft | The pull request is not a draft. |
 | Risk | The pull request has a `risk:*` label, and every `risk:*` label on it and the issue is one of `risk:low`, `risk:medium`, `risk:high` and `risk:critical`, in that case. |
-| AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
+| AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:medium`, `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
 | CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. The check named exactly `review` is the AI review and is left out. No check at all is green. |
 | Review threads | No review thread is unresolved. |
 | Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
@@ -619,6 +633,7 @@ sh scripts/tests/conflicts_test.sh
 sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
 sh scripts/tests/skill_trial_test.sh
+sh scripts/tests/record_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/ci_test.sh
 sh scripts/tests/merge-check_test.sh
@@ -665,7 +680,10 @@ repositories with a remote on disk.
 `pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
 a `gh` stub that holds one body. Its cases run in groups side by side.
 `skill_trial_test.sh` checks [`skill_trial.sh`](#skill-trials) with stand-ins for
-`gh` and `claude` and an origin on disk. `merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
+`gh` and `claude` and an origin on disk.
+`record_test.sh` checks [`record.sh`](#recordsh) in a small repository, with a
+`gh` stub that answers from recorded files. Its cases run in groups side by side.
+`merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
 stub and a git remote on disk. Its cases for the `--jq` filters need `jq` too.
 `outdated_test.sh` checks [`outdated.sh`](#outdatedsh) on scratch repositories
 with a remote on disk.
@@ -729,6 +747,50 @@ scripts/pr-section.sh 6 "## Documentation" docs.md    # replace it
 | 2 | Usage error, a file that cannot be read or holds no text, or a text with the at-sign followed by claude. `gh` is not called |
 | 3 | `gh` failed, or `lib.sh` is not next to the script |
 | 4 | Something outside the section read back differently; the old body is restored, or in the file the message names |
+## record.sh
+
+Turn a green CI run into the records of Test and Evidence. `/gimli:test` and
+`/gimli:evidence` run it when CI covers every test command. The caller judges and
+writes the words; the script does the rest the same way each time.
+
+```sh
+scripts/record.sh test 5 6 <folder>   # post the "## Test" comment on pull request 6 of issue 5
+scripts/record.sh body 5 6 <folder>   # fill the sections of its body
+```
+
+Run it in the change's worktree. The folder lies outside the repository.
+
+| Command | Files | What the script adds |
+|---|---|---|
+| `test` | `commands`: a line `<command> \| <check> \| <text of its output>` per command under `## Testing`; `criteria.md`: a line `- AC<n>: ...` per criterion; optional `notes.md` and `scenarios` (IDs) | The head commit, the run link per command and per check, and the lines of `trace.sh` for the scenarios the diff changes, `criteria.md` names or `scenarios` lists. It prints the comment's URL and writes `test-output.md` in the folder. |
+| `body` | `summary.md`, `evidence.md`, `documentation.md`, `test-output.md`, `limitations.md`, `deviations.md` | Each goes into its section with [`pr-section.sh`](#pr-sectionsh). The Risk assessment section is Assess's. |
+
+It checks everything before the first write, and refuses when:
+
+- a check but `review` is not `pass` or `skipping`, or none passed;
+- the pull request's head is not the commit checked out, or moves during the run;
+- a file is missing or empty, a criterion of the issue has no line or row, or its
+  evidence begins with `missing`;
+- `commands` and `## Testing` do not name the same commands, a named check did not
+  pass, or its log does not hold the text. The lines in which GitHub repeats the
+  step's script do not count;
+- a file, or the whole comment with the lines of the log in it, holds the trigger
+  text;
+- a file would end its section, or leaves a code fence open.
+
+A touched scenario without a line in the log, such as a removed one, is named in the
+comment.
+
+Known limit: that the named check runs the command on the change's code is the
+caller's judgement, by section 7 of the skill preamble.
+
+| Exit | Meaning |
+|---|---|
+| 0 | Written |
+| 1 | Refused, nothing written; standard error says why |
+| 2 | Usage error |
+| 3 | A read or a write failed. For `body`, standard output names the sections written before that |
+
 ### Merge fixtures
 
 A change to `/gimli:merge` is proved by running the skill on an issue and pull
@@ -874,7 +936,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `merge-check.sh`, `pr-section.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

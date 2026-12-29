@@ -127,7 +127,8 @@ has log 'pr create --base fixture/base-a --head fixture/a' && ! has log '--draft
   has pr.body 'Closes #41' && has log 'issue edit 41 --add-label risk:low' &&
   has log 'issue edit 42 --add-label risk:low' && has log 'issue edit 41 --add-label stage:merge' &&
   has log 'pr comment 42' && has pr.comment "Head: $(o rev-parse fixture/a)." &&
-  [ "$(head -n 1 "$T/pr.comment")" = '## AI review' ]
+  [ "$(head -n 1 "$T/pr.comment")" = '## AI review' ] &&
+  ! has pr.comment 'Round 2: local review, whole diff.'
 report "a ready pull request with the tier, the review of its head and the stage" $?
 
 run make a
@@ -143,7 +144,8 @@ run make b --adr --tier high --base fixture/base-a
 report "an ADR at risk:high on a base that is there" $?
 for _tier in medium critical; do
   run make "t-$_tier" --tier $_tier --base fixture/base-a
-  [ "$RC" -eq 0 ] && has log "issue edit 41 --add-label risk:$_tier" && has log "issue edit 42 --add-label risk:$_tier"
+  [ "$RC" -eq 0 ] && has log "issue edit 41 --add-label risk:$_tier" && has log "issue edit 42 --add-label risk:$_tier" &&
+    has pr.comment 'Round 2: local review, whole diff.'
   report "risk:$_tier" $?
 done
 

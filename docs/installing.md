@@ -69,8 +69,9 @@ Then add the project's own sections to `CLAUDE.md`, outside the
 
 The AI review and `@claude` mentions work once the Claude GitHub App is
 installed on the repository and the secret `CLAUDE_CODE_OAUTH_TOKEN` is set;
-setup does neither. When the workflow's review does not count,
-`/gimli:review` runs Claude Code's own `/code-review` locally.
+setup does neither. When the workflow's review does not count, and from
+`risk:medium` up always, `/gimli:review` runs Claude Code's own `/code-review`
+locally.
 
 ## Everyone else on the team
 
@@ -116,11 +117,25 @@ rules in natural language, in your own `~/.claude/settings.json`:
 ## Pin, update and see what changed
 
 The pin is the `ref` in `.claude/settings.json`, in the CI and the review
-workflow, and in the links to Gimli in the issue and pull request templates. To
-move to a newer release, run `/gimli:setup --ref <new-tag>` in Claude Code. In
-the settings it moves the ref and nothing else, also in a
-`.claude/settings.json` that you or `claude plugin marketplace add` wrote.
-Commit that change.
+workflow, and in the links to Gimli in the issue and pull request templates. An
+update is one setup run and one commit. The setup script of the new release has
+to write the files, because each release writes its own workflows and its own Gimli
+block in `CLAUDE.md`. Get that release in a folder outside your repository, and run
+its script from your repository, with `<new-tag>` the release and `<folder>` a
+new folder:
+
+```sh
+git clone -q --depth 1 --branch <new-tag> https://github.com/schalkje/Gimli.git <folder>
+sh <folder>/scripts/setup.sh --ref <new-tag>
+```
+
+On Windows, run them in Git Bash. In the settings setup moves the ref and nothing
+else, also in a `.claude/settings.json` that you or `claude plugin marketplace add`
+wrote. Commit what it changed; `<folder>` can go. Another run changes nothing.
+
+`/gimli:setup --ref <new-tag>` in Claude Code does the same in releases after
+v0.4.1. In v0.4.1 and before, it runs the setup script of the release you
+still have, so use the two commands.
 
 The pull request that moves the ref changes the review workflow, so the action
 skips its AI review ([AI review](ai-review.md), Workflow changes). That review
@@ -135,15 +150,11 @@ claude plugin update gimli@gimli --scope project
 
 Adding the marketplace again moves it to the new ref; the update then
 installs that commit, and takes effect at the next session.
+Until then a stage skill says that this clone runs another release than the
+settings name, and goes on ([`outdated.sh`](../scripts/README.md#outdatedsh)).
 `claude plugin marketplace update gimli` is not enough: it refreshes the
 marketplace at the ref recorded when it was added, not at the ref in
 `.claude/settings.json`.
-
-Last, once per repository, start a new session, so the new release is loaded,
-run `/gimli:setup --ref <new-tag>` again and commit what it changes. The first
-run still used the old release, so it left the old release's Gimli block in
-`CLAUDE.md`, whose rules, such as which pull requests merge without you, can
-differ from the new skills.
 
 To see what changed between two releases, read the release notes of the tags on
 [GitHub](https://github.com/schalkje/Gimli/releases), or run
