@@ -153,14 +153,28 @@ comment names (SKILL-4.4, design decision 9 of #74):
 ## 5. The body
 
 Write the content of each section below to a file of its own in the
-scratchpad. Step 6 or 7 puts them in the body, in the template's order, with
-one call per section:
+scratchpad. The files are, in the template's order, `summary.md`, `evidence.md`,
+`documentation.md`, `test-output.md`, `limitations.md` and `deviations.md`, all in
+one folder. When `/gimli:test` ran `record.sh` in this session, its folder has
+`test-output.md` already; use that only when it links the newest `## Test` comment. Step 7 puts them in the body with:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh" body <n> <pr> <folder>
+```
+
+Exit 1: it wrote nothing and says why; put right what a file lacks, or add a missing
+section as below, and run it again. When it refuses because the pull request has no check, or one that is not
+green, such as after a push of images or with a check that never ran, and in step 6,
+put them in with one call per section:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## <heading>" <path>
 ```
 
-The script keeps the heading, the template's HTML comment under it and every
+Any other refusal, such as a head that moved or a heading that is there twice, and any
+other status of `record.sh`: go to step 6 with what it printed.
+
+`pr-section.sh` keeps the heading, the template's HTML comment under it and every
 other byte, so the Risk assessment section and the attribution lines stay as
 they are. Without a file it prints a section's content. When it says that the
 body has no such heading, first add the missing section to the body as the
@@ -210,7 +224,7 @@ In a non-interactive run, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "##
 and not an image, and quote its `skip:` line in the report; any other status
 but 0, write nothing and report the error. Exit 0, or an interactive run:
 commit the images that exist (step 4), write the sections (step 5) unless
-step 2 said not to or `pr-section.sh` is what failed, then post the comment, so
+step 2 said not to or `record.sh` or `pr-section.sh` is what failed, then post the comment, so
 it is newer than the body edit.
 
 Either way the pull request stays as it is (a draft is not marked ready),

@@ -1,0 +1,2 @@
+test/SKILL.md|says|/scripts/record.sh" test <n> <pr> <folder>
+evidence/SKILL.md|says|/scripts/record.sh" body <n> <pr> <folder>

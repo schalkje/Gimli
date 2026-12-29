@@ -69,8 +69,9 @@ Then add the project's own sections to `CLAUDE.md`, outside the
 
 The AI review and `@claude` mentions work once the Claude GitHub App is
 installed on the repository and the secret `CLAUDE_CODE_OAUTH_TOKEN` is set;
-setup does neither. When the workflow's review does not count,
-`/gimli:review` runs Claude Code's own `/code-review` locally.
+setup does neither. When the workflow's review does not count, and from
+`risk:medium` up always, `/gimli:review` runs Claude Code's own `/code-review`
+locally.
 
 ## Everyone else on the team
 
@@ -149,6 +150,8 @@ claude plugin update gimli@gimli --scope project
 
 Adding the marketplace again moves it to the new ref; the update then
 installs that commit, and takes effect at the next session.
+Until then a stage skill says that this clone runs another release than the
+settings name, and goes on ([`outdated.sh`](../scripts/README.md#outdatedsh)).
 `claude plugin marketplace update gimli` is not enough: it refreshes the
 marketplace at the ref recorded when it was added, not at the ref in
 `.claude/settings.json`.

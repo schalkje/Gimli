@@ -190,7 +190,7 @@ function answer(   i, by) {
   criterion("Risk")
 
   if (!(named && reviewed > committed)) missing("AI review: no ## AI review comment newer than and naming the head commit " head)
-  if ((tier == "high" || tier == "critical") && !whole_diff)
+  if ((tier == "medium" || tier == "high" || tier == "critical") && !whole_diff)
     missing("AI review: no local review of the whole diff, which risk:" tier " needs")
   criterion("AI review")
 
