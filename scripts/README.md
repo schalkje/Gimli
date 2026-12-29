@@ -187,7 +187,8 @@ with the last `origin/main` fetched.
 An installed release is no git checkout, or one at a tag. For that it compares
 the `version` in the plugin's `.claude-plugin/plugin.json` with the release the
 project names: the `ref` of the `gimli` marketplace in `.claude/settings.json` on the
-default branch of the project's `origin`, fetched first. A checkout can be behind that,
+default branch of the project's `origin`, fetched first and kept in the ref
+`refs/gimli/origin-head` for a run without a network. A checkout can be behind that,
 so its own copy counts only when `origin` cannot be read or names no ref.
 
 When the two differ, older or newer, the notice names both and the commands of

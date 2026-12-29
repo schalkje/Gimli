@@ -18,7 +18,8 @@
 # no ref, or cannot be read, the checkout's own copy counts. When the ref is no release
 # tag it prints nothing.
 #
-# It changes no checkout, and always exits 0: a notice never stops a skill.
+# It changes no checkout; in the project it keeps what it fetched in the ref
+# refs/gimli/origin-head. A fetch asks nothing and opens no login window. It always exits 0: a notice never stops a skill.
 # See scripts/README.md; the test is scripts/tests/outdated_test.sh.
 
 set -u
@@ -41,6 +42,18 @@ ref_in() {
     sed -n 's/.*[{,] *"ref" *: *"\([^"]*\)".*/\1/p'
 }
 
+# fetch <folder> <argument>...: git fetch without a word, a question or a login window,
+# that gives up on a server that does not answer. A failure is no error here.
+fetch() {
+  _in=$1
+  shift
+  _ssh=${GIT_SSH_COMMAND:-$(git -C "$_in" config core.sshCommand 2>/dev/null || echo ssh)}
+  GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=true SSH_ASKPASS=true \
+    GIT_SSH_COMMAND="$_ssh -o BatchMode=yes -o ConnectTimeout=5" \
+    git -C "$_in" -c http.lowSpeedLimit=1 -c http.lowSpeedTime=10 fetch -q "$@" \
+    < /dev/null > /dev/null 2>&1 || :
+}
+
 # release: compare an installed release with the one the project names, and exit.
 release() {
   _project=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
@@ -48,13 +61,13 @@ release() {
     sed -n 's/^[^{]*{\(.*[,{]\)\{0,1\} *"version" *: *"\([^"]*\)".*/\2/p')
   is_release "$_loaded" || exit 0
   # The remote's own HEAD, so that it needs no name for the default branch and no
-  # remote-tracking branch; without a network, the default branch last fetched.
-  if GIT_TERMINAL_PROMPT=0 git -C "$_project" fetch -q origin HEAD < /dev/null > /dev/null 2>&1; then
-    _main=$(git -C "$_project" rev-parse -q --verify FETCH_HEAD 2>/dev/null)
-  else
-    _main=$(git -C "$_project" rev-parse -q --verify refs/remotes/origin/HEAD 2>/dev/null) ||
-      _main=refs/remotes/origin/main
-  fi
+  # remote-tracking branch. It is kept in a ref, for when there is no network. The
+  # user can have fetched since: of the two, the one with the newest commit counts.
+  fetch "$_project" --no-tags origin +HEAD:refs/gimli/origin-head
+  _known=refs/remotes/origin/HEAD
+  git -C "$_project" rev-parse -q --verify "$_known" > /dev/null 2>&1 || _known=refs/remotes/origin/main
+  _main=$(git -C "$_project" for-each-ref --format='%(objectname)' refs/gimli/origin-head "$_known" 2>/dev/null |
+    git -C "$_project" rev-list -1 --topo-order --stdin 2>/dev/null)
   # MSYS_NO_PATHCONV: Git Bash would take <ref>:<path> for a list of paths.
   _ref=$(MSYS_NO_PATHCONV=1 git -C "$_project" show "$_main:.claude/settings.json" 2>/dev/null | ref_in)
   [ -n "$_ref" ] || _ref=$({ ref_in < "$_project/.claude/settings.json"; } 2>/dev/null)
@@ -68,7 +81,7 @@ TOP=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || release
 [ "$TOP" -ef "$ROOT" ] || release
 BRANCH=$(git -C "$ROOT" symbolic-ref -q --short HEAD) || release
 
-GIT_TERMINAL_PROMPT=0 git -C "$ROOT" fetch -q origin main < /dev/null > /dev/null 2>&1 || :
+fetch "$ROOT" origin main
 
 # Three dots: what origin/main has and this branch lacks, so that a branch
 # with changes of its own is not called outdated.
