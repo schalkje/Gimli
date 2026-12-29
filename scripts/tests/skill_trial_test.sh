@@ -128,7 +128,7 @@ group_summary() {
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"echo '{\"type\":\"text\",\"text\":\"not a message\"}'"}}]},"parent_tool_use_id":null}
 {"type":"assistant","message":{"content":[{"type":"text","text":"from a subagent"}]},"parent_tool_use_id":"t9"}
 {"type":"user","message":{"content":[{"type":"tool_result","content":"#41: plan → build\n#40: plan → build\n#41: low"}]},"parent_tool_use_id":null}
-{"type":"user","message":{"content":[{"type":"tool_result","content":"#41: build \u2192 test"}]},"parent_tool_use_id":null}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"#41: build \u2192 test"}]},"parent_tool_use_id":null,"tool_use_result":{"stdout":"#41: build \u2192 test"}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t3","name":"Skill","input":{"skill":"simplify"}}]},"parent_tool_use_id":null}
 EVENTS
   run
@@ -186,7 +186,7 @@ group_time() {
   chmod 755 "$T/fast/date"
   (PATH="$T/fast:$PATH"; export PATH; run --minutes 1; echo "$RC" > "$T/rc")
   RC=$(cat "$T/rc")
-  [ "$RC" -eq 124 ] && out 'more than 1 minutes' && called '^issue close 41' && dead claude && gone
+  [ "$RC" -eq 124 ] && ! grep -qi killed "$T/err" && out 'more than 1 minutes' && called '^issue close 41' && dead claude && gone
   report "a run over the time limit is stopped, and everything is gone" $?
 }
 

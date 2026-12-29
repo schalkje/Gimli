@@ -229,7 +229,7 @@ echo "transcript: $LOG"
     --disallowedTools "PowerShell,Skill(gimli:merge),Bash(gh pr merge*),Bash(*pulls/*/merge*),Bash(*mergePullRequest*),Bash(git push --force*)" \
     2> "$T/err"
   echo $? > "$T/rc"
-} | while IFS= read -r _line; do
+} 2> /dev/null | while IFS= read -r _line; do
   printf '%s\t%s\n' "$(date +%H:%M:%S)" "$_line"
 done > "$LOG" &
 PID=$!
@@ -291,12 +291,15 @@ line ~ /^\{"type":"assistant"/ {
     }
   }
 }
-line ~ /^\{"type":"user"/ {
-  mark = "#" issue ": "
+line ~ /^\{"type":"user"/ { # one event can hold the output of a command twice
+  mark = "#" issue ": "; last = ""
   while (i = index(line, mark)) {
     line = substr(line, i + length(mark))
     gsub(/\\u2192/, "→", line)
-    if (match(line, /^[a-z]+ → [a-z]+/)) print time "  stage: " substr(line, 1, RLENGTH)
+    if (!match(line, /^[a-z]+ → [a-z]+/)) continue
+    move = substr(line, 1, RLENGTH)
+    if (move != last) print time "  stage: " move
+    last = move
   }
 }
 ' "$LOG"
