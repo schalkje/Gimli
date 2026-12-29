@@ -31,6 +31,8 @@ follow it with:
   thing again; it does not apply to these two headings, which report what
   this run did.
 
+  An interactive run may also post one comment headed `## Build: trial` (step 1a).
+
 In a non-interactive session on an issue whose risk label is neither
 `risk:low` nor `risk:medium`, or that has no `risk:*` label, say that Build for
 this tier needs an interactive session and stop. Do this before touching git: no
@@ -72,6 +74,40 @@ branch, no worktree, no comment, no label change.
 
 The dirty-tree check comes in step 2, in the change's worktree: the state of
 the checkout the session started in does not matter.
+
+## 1a. The trial
+
+Only when the newest `## Plan` has a `### Trial` section. Read its answer:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: trial"
+```
+
+Any exit status but 0 is a failed read: say so and stop. A record `created` after
+that plan is the answer: go on with step 2, and follow it. Without one:
+
+- **Non-interactive:** nobody can judge the trial. Say that Build waits for a person
+  to try it in an interactive `/gimli:build <n>`, and stop before touching git: no
+  branch, no worktree, no comment, no label change.
+- **Interactive, at every tier:**
+  1. Do step 2, then make the trial, before every step or task of the plan. It may be
+     as rough as the plan says. Write no test or document for it, and commit and push
+     nothing of it.
+  2. Say how to try it, and ask the plan's question with `AskUserQuestion`. When the
+     person wants something else, change the trial and ask again, until they decide.
+     Without an answer, stop: the issue stays at `stage:build`.
+  3. Post a comment headed `## Build: trial` on the issue: what was tried, the
+     question, the person's answer in their words with their login
+     (`gh api user --jq .login`), and what was settled on the way.
+  4. When the answer changes the scope or an acceptance criterion, or the plan no
+     longer fits it, propose to return the issue; only on the person's word run
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> plan "Returned from Build: the trial showed <what>."`,
+     or the same with `refine` when scope or a criterion changes, and stop.
+  5. Otherwise go on with step 3. What a step of the plan does not take over from the
+     trial is removed from the worktree first.
+
+  Whenever the run stops here, move the trial's files out of the worktree to the
+  scratchpad, and say where they are, so that the next run finds a clean worktree.
 
 ## 2. Find or create the branch and its worktree
 

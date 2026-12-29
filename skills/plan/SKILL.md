@@ -252,6 +252,26 @@ nothing about it.
 | Way around the check | Proof |
 ```
 
+A trial: when only a person can judge an acceptance criterion, such as how
+something looks, sounds or feels in use, the plan has a section between `## Plan`
+and `### Steps`, for a change folder in the comment too, before `### Tests`:
+
+```
+### Trial
+What is tried for AC<n>, each such criterion named; how rough it may be; how the
+person tries it; and the exact question they are asked.
+```
+
+Build makes the trial before every step and task, so nothing is built, tested or
+written down in a direction the person turns out not to want. The criterion's row in
+the Tests table stays: the person's final check before the merge is not replaced. A
+criterion that a person only confirms, such as a setting on a device, gets no trial.
+A trial that a `## Build: trial` comment has answered is not planned again, unless
+the new plan changes what was tried; read them with
+`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: trial"`, and let the
+plan's steps follow the answer. Without such a criterion, leave the section out and
+say nothing about it.
+
 Slow checks: a check you expect to take longer than 10 minutes has its
 expected duration in its Tests row. Plan a baseline above that limit, a run
 of the check on the old behaviour, only when an acceptance criterion requires

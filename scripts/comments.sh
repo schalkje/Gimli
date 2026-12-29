@@ -38,7 +38,7 @@ TAB=$(printf '\t')
 
 # The first lines the skills and scripts write, besides those that is_record()
 # below takes apart. The stages are those of stage.sh, the tiers of risk.sh.
-HEADINGS='## Refine: proposals|## Plan|## Plan: draft|## Plan: not ready|## Build: deviation|## Build: incomplete|## Test|## Test: blocked|## Evidence: blocked|## AI review|## Review: blocked|## Review: answered|## Merge: blocked|## Merge: waiting|## Retro|## Retro: range'
+HEADINGS='## Refine: proposals|## Plan|## Plan: draft|## Plan: not ready|## Build: deviation|## Build: incomplete|## Build: trial|## Test|## Test: blocked|## Evidence: blocked|## AI review|## Review: blocked|## Review: answered|## Merge: blocked|## Merge: waiting|## Retro|## Retro: range'
 STAGES='refine|plan|build|test|evidence|assess|review|merge'
 TIERS='low|medium|high|critical'
 
