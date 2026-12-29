@@ -3,6 +3,7 @@ _shared/preamble.md|says|It is a message in the session, never a write to GitHub
 _shared/preamble.md|says|At a hand-on it is the text in front of the Skill call, after the stage moved
 refine/SKILL.md|says|tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill gimli:
 plan/SKILL.md|says|tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill gimli:
+plan/SKILL.md|says|hand on. First tell the user in a sentence what was finished and what comes next
 build/SKILL.md|says|tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill gimli:
 test/SKILL.md|says|tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill gimli:
 evidence/SKILL.md|says|tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill gimli:

@@ -350,12 +350,14 @@ completed; the next run repeats them and skips what is done. Then:
    `risk:*` label on the issue and is a no-op when the tier already matches.
 3. By tier:
    - **low or medium:** `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Plan posted, risk:<tier>."`
-     If it posted the `Stage: plan → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the
-     Skill tool with skill `gimli:build` and arguments `<n>`, the number alone.
    - **high or critical:** leave the issue at `stage:plan`, start no skill,
      and tell the user that a human must acknowledge the plan on the issue,
      with a comment or reaction, before Build starts. The next `/gimli:plan <n>`
      finds the acknowledgement (step 0) and moves the issue to Build.
+4. When step 3 posted the `Stage: plan → build` comment, hand on. First tell the user
+   in a sentence what was finished and what comes next, such as "The plan is on #12
+   at risk:low; Build starts now.", then invoke the Skill tool with skill
+   `gimli:build` and arguments `<n>`, the number alone.
 
 ## 6. Report
 
