@@ -22,6 +22,11 @@ that tag ([installing](installing.md)). Cutting a release is the owner's call.
    gh release create v<version> --generate-notes
    ```
 
+   For the update, they link to
+   [Pin, update and see what changed](installing.md#pin-update-and-see-what-changed):
+   one run of the new release's setup script and one commit. They ask for no
+   second run.
+
 The tag must equal `v` plus the `version` of the commit it points to;
 `scripts/setup.sh` defaults its pin to that name.
 
