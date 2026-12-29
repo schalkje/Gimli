@@ -4,7 +4,8 @@ Part of the [Gimli documentation](../README.md#documentation).
 
 Gimli's lifecycle (`lifecycle.md`) delivers every change as a pull request.
 This document records the GitHub settings that enforce that on `main`, the
-exact calls that apply them, and what they do not enforce.
+exact calls that apply them, and what they do not enforce. Gimli's own repository
+also protects its [release tags](#release-tags).
 
 Apply or re-apply them with:
 
@@ -122,6 +123,47 @@ repository whose default branch has another name.
 Because the lookup is by name and the update is a `PUT`, a second run leaves
 exactly one ruleset with the same id and the same settings.
 
+## Release tags
+
+Repositories that use Gimli pin a release tag, and run the scripts and the review
+plugin of that tag. So a release tag of Gimli must stay where it is. A second
+ruleset, `protect-tags`, sees to that. It is for a repository whose tags others
+pin, so setup does not apply it. Apply it with:
+
+```sh
+scripts/protect-tags.sh [<owner>/<repo>]
+```
+
+It is active on every tag `v*`, with an empty bypass list:
+
+| Rule | Effect |
+|---|---|
+| `update` | A tag cannot be moved, also not with force. |
+| `deletion` | A tag cannot be deleted. |
+
+A new tag can still be made, so a release works as before. A wrong tag stays: the
+next version corrects it. The limit above holds here too: an admin can switch the
+ruleset off.
+
+The script finds the ruleset by name and creates or replaces it with the calls
+above and this body:
+
+```json
+{
+  "name": "protect-tags",
+  "target": "tag",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/tags/v*"], "exclude": [] }
+  },
+  "rules": [
+    { "type": "update" },
+    { "type": "deletion" }
+  ],
+  "bypass_actors": []
+}
+```
+
 ## Checking the result
 
 ```sh
@@ -139,6 +181,8 @@ the web UI (Settings, Rules, Rulesets, `protect-main`), or deletes it:
 ```sh
 gh api -X DELETE repos/<r>/rulesets/<id>
 ```
+
+The same goes for `protect-tags` and `scripts/protect-tags.sh`.
 
 Restore other merge settings with the same `PATCH` call and different values.
 Re-running `scripts/protect-main.sh` puts everything back as recorded here.
