@@ -1,0 +1,8 @@
+_shared/preamble.md|never|removed by hand after merge
+merge/SKILL.md|says|--ignored=matching
+merge/SKILL.md|says|.env
+merge/SKILL.md|says|git worktree remove
+merge/SKILL.md|says|git update-ref -d
+merge/SKILL.md|never|git branch -D
+merge/SKILL.md|never|worktree remove --force
+merge/SKILL.md|says|no other entry of that list lies inside <path>

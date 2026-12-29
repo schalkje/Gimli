@@ -1,0 +1,2 @@
+build/delegating.md|says|scripts/task-commit.sh" --record <record>
+build/delegating.md|never|git diff --cached --name-only

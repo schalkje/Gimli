@@ -1,0 +1,4 @@
+build/SKILL.md|says|without a question
+build/SKILL.md|says|risk:low or risk:medium
+build/SKILL.md|never|anything other than risk:low
+build/SKILL.md|never|Runs unattended only for risk:low issues

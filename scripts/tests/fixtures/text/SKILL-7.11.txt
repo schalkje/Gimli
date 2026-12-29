@@ -1,0 +1,3 @@
+review/SKILL.md|says|## Review: answered
+review/SKILL.md|says|addPullRequestReviewThreadReply
+review/SKILL.md|never|settles it once a reply in the thread says so

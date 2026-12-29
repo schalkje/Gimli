@@ -1,0 +1,9 @@
+_shared/preamble.md|says|scripts/ci.sh" never-ran <pr>
+_shared/preamble.md|says|They do not block the skill
+_shared/preamble.md|says|Never ran: <name>: cancelled before any step ran, again after its re-run, <run link>.
+_shared/preamble.md|says|gives both lines, that of rerun and the no: line
+_shared/preamble.md|says|or the job never ran (section 11)
+test/SKILL.md|says|Where it says that the check never ran, go on
+test/SKILL.md|says|A command that only such a job runs is run locally now
+test/SKILL.md|says|its Never ran: line
+evidence/SKILL.md|says|each Never ran: line of the ## Test comment
