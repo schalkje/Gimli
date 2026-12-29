@@ -13,7 +13,9 @@
 # detached HEAD). For that it prints one notice when the ref of the gimli
 # marketplace in .claude/settings.json, in the repository of the working
 # directory, is a release tag other than the loaded version; it names both and
-# how to update. A ref that is no release tag, or one it cannot read, gives none.
+# how to bring the clone to the ref. The settings can be the outdated side, so it
+# says to pull or merge a later ref first. A ref that is no release tag, or one it
+# cannot read, gives none.
 #
 # It changes no checkout, and always exits 0: a notice never stops a skill.
 # See scripts/README.md; the test is scripts/tests/outdated_test.sh.
@@ -44,7 +46,7 @@ release() {
     sed -n 's/^[^{]*{\(.*[,{]\)\{0,1\} *"version" *: *"\([^"]*\)".*/\2/p')
   is_release "$_ref" && is_release "$_loaded" || exit 0
   [ "$_ref" != "$_loaded" ] || exit 0
-  echo "Another Gimli release: this session runs $_loaded, and .claude/settings.json of this repository names $_ref. To update this clone: claude plugin marketplace add schalkje/Gimli#$_ref --scope project, then claude plugin update gimli@gimli --scope project, then a new session."
+  echo "Another Gimli release: this session runs $_loaded, and .claude/settings.json of this repository names $_ref. If this checkout lacks a later change of that ref, as an older branch can, pull or merge that first. Otherwise, to bring this clone to $_ref: claude plugin marketplace add schalkje/Gimli#$_ref --scope project, then claude plugin update gimli@gimli --scope project, then a new session."
   exit 0
 }
 

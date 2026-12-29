@@ -190,7 +190,9 @@ the `version` in the plugin's `.claude-plugin/plugin.json` with the `ref` of the
 directory. When they differ, older or newer, the notice names both and the
 commands of
 [installing](../docs/installing.md#pin-update-and-see-what-changed) that bring
-the clone to the ref. It prints nothing when the ref is no release tag
+the clone to the ref. The settings can be the outdated side, such as on a branch
+from before the ref moved, so the notice says to pull or merge that change first.
+It prints nothing when the ref is no release tag
 (`v<x>.<y>.<z>`), or when one of the two cannot be read. A release from before
 this check gives no such notice.
 
