@@ -415,7 +415,9 @@ Code's permission mode refuses the merge, it waits for the owner
 
 [A check that never ran](#5-test) does not change which tiers Merge merges.
 Where Merge asks the owner, the question names the check
-([SKILL-8.20](specs/stage-skills/spec.md#scenario-skill-820-merge-with-a-check-that-never-ran)).
+([SKILL-8.20](specs/stage-skills/spec.md#scenario-skill-820-merge-with-a-check-that-never-ran)),
+and each finding that the owner accepted in Review
+([SKILL-8.4](specs/stage-skills/spec.md#scenario-skill-84-high-or-an-adr-at-low-or-medium-interactive)).
 The note that closes the stage then also says what became of the missing result
 ([SKILL-8.21](specs/stage-skills/spec.md#scenario-skill-821-the-missing-result-after-the-merge),
 [Gimli's ADR 0016](adr/0016-a-check-that-never-ran.md)).

@@ -93,8 +93,8 @@ of its model provider; a reviewer from another provider is tracked in #1.
 
 ## A finding in a file that setup writes
 
-`/gimli:setup` writes files into a repository, among them the workflows and the
-issue and pull request templates
+`/gimli:setup` writes files into a repository, such as the workflows, which say so in
+their first lines
 ([INSTALL-2](specs/installation/spec.md#requirement-install-2-setup-a-target-repository)).
 A review there can find something wrong in one of them. A hand edit does not
 help: the next run of setup writes the file again from Gimli's copy, and the fix

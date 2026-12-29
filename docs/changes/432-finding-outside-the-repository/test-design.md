@@ -82,8 +82,11 @@ Code marks, bold and line breaks are free; the text checks remove them.
   run, a finding that nobody accepted is `open: outside this repository,
   <why>`.`` The rest of the bullet stays, and its last words become ``fixed,
   dismissed, moved or accepted``.
-- Step 11, after the `stage.sh` block: ``Add `, <a> accepted` after `<m> moved`
-  when a finding was accepted.``
+- Step 11, before the `stage.sh` block: ``Then move the stage, with `, <a> accepted`
+  after `<m> moved` when a finding was accepted:``
+- Step 2, the unresolved threads: each finding that the newest `## AI review` records
+  as `open:` is a finding of round 1 too, so that a blocked run's finding cannot
+  vanish when the next review does not see it.
 
 `skills/review/SKILL.md` has 499 lines, the most `skills_test.sh` allows. T3
 frees as many lines as it adds, and every existing text row still holds.
@@ -135,7 +138,7 @@ Take over an acceptance only when all of this holds:
 
 - it is an `accepted by` line of a `## AI review` record, or an
   `Accepted in Review:` line of a `Stage:` record, and the record is one whose
-  `edited` is `null`;
+  `edited` is `null` and, for the first kind, whose `login` is the one in the line;
 - it is about the same finding: the same file and the same problem, whatever the
   line number or the wording; in doubt it is not;
 - its issue is open (section 5).
@@ -148,7 +151,8 @@ place of an older such ending. Ask nothing.
 
 A run without a person accepts nothing. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
-to Build and starts no further round: post `## Review: blocked` (step 10 of
+to Build and starts no further round, except for a check that its own pushed fix
+broke, which returns as step 5 of `SKILL.md` says: post `## Review: blocked` (step 10 of
 `SKILL.md`) with, per such finding,
 `- Outside this repository: <finding>, <why>`, and stop. `<why>` names
 `<other>` and says that a fix here would be overwritten, or which criterion it
@@ -168,7 +172,8 @@ gh issue list --repo <other> --state open --search "<file name>" --json number,t
 
 It is an issue of `<other>`, not of this repository, that asks for the fix of
 this finding; read it before you offer it (`gh issue view <url> --json
-title,body`). None: write the title and body of a new one: the file, what is
+title,body`). When the list cannot be read, offer no new issue: say so in the question,
+and that the owner can name one. None: write the title and body of a new one: the file, what is
 wrong, and why it cannot be fixed here.
 
 Ask with `AskUserQuestion`, naming the file, the finding, why it is outside this
@@ -182,13 +187,15 @@ yes with that one.
   that the owner did not accept it.
 - **Make the issue:** check the title and body as section 6 of
   `../_shared/preamble.md` says, then
-  `gh issue create --repo <other> --title "<title>" --body-file <path>`.
+  `gh issue create --repo <other> --title "<title>" --body-file <path>`, and go on
+  as for a yes.
 - **Yes:** read that the issue is open (section 5), then write the record
   (section 6).
 
 ## 5. An open issue
 
-An issue is open only when this exits 0 and prints `OPEN`:
+An issue is open only when its link has `/issues/` in it, as a pull request is no
+issue, and this exits 0 and prints `OPEN`:
 
 ```sh
 gh issue view <link> --json state --jq .state
@@ -224,7 +231,8 @@ review/SKILL.md|says|Accepted in Review: <finding>: <record>
 review/SKILL.md|says|recorded its finding as fixed, dismissed, moved or accepted
 review/SKILL.md|never|dismissed or moved
 review/SKILL.md|says|the accepted by record of outside.md
-review/SKILL.md|says|Add , <a> accepted after <m> moved when a finding was accepted.
+review/SKILL.md|says|with , <a> accepted after <m> moved when a finding was accepted
+review/SKILL.md|says|each finding that the newest ## AI review (read as in step 6) records as open:
 review/outside.md|says|A finding is outside this repository only when all of this holds
 review/outside.md|says|a fix here would be overwritten or break an acceptance criterion
 review/outside.md|says|A finding this repository can fix, however hard, is not outside.
@@ -278,7 +286,7 @@ The check for SKILL-14.1 reads every `.md` of a skill's folder, so
 
 ### Trial break
 
-The new rows on the skills of `origin/main` give 35 `FAIL text` lines, 28 for
+The new rows on the skills of `origin/main` give 36 `FAIL text` lines, 29 for
 SKILL-7.18 and 7 for SKILL-7.19, and no `ok` line for either ID.
 
 ## Fixture runs (Test stage)

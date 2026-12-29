@@ -26,7 +26,10 @@ Part of the [change folder for #432](../../design.md). Changes the
 - **WHEN** `/gimli:review <issue>` runs without a person
 - **THEN** it posts `## Review: blocked` with a line that names the finding and why its
   fix is outside this repository
-- **AND** it accepts nothing, and the issue stays at `stage:review`
+- **AND** it accepts nothing, returns nothing to Build, and the issue stays at
+  `stage:review`
+- **AND** the next run judges every finding that was left open, also when its own
+  review does not find it again
 
 **Verified by:** not yet: a fixture run in the Test stage of #432.
 
@@ -36,7 +39,8 @@ Part of the [change folder for #432](../../design.md). Changes the
 
 - **GIVEN** an AI review finding whose fix touches a file the change does not
   touch, or changes a spec, the plan, an acceptance criterion or a test
-  expectation, and that is not accepted as in SKILL-7.18
+  expectation, and that is not accepted as in SKILL-7.18, in a run that SKILL-7.19
+  does not block
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Returned from Review: <finding> needs Build, <why>.`
@@ -60,6 +64,20 @@ Part of the [change folder for #432](../../design.md). Changes the
 
 The text of SKILL-7.17 is the one of #440, which is merged before this change is
 built.
+
+#### Scenario SKILL-8.4: High, or an ADR at low or medium, interactive
+
+- **GIVEN** a pull request that meets the Review exit criteria and is labelled
+  `risk:high`, or is labelled `risk:low` or `risk:medium` and adds an ADR
+  whose number `main` has not taken, in an interactive session
+- **WHEN** `/gimli:merge <issue>` runs
+- **THEN** it asks the owner whether to merge, naming each comment and
+  thumbs-down of a person that may still object, and each finding accepted as in
+  SKILL-7.18 with its issue
+- **AND** on the owner's instruction it posts
+  `Human approval: <owner> instructed the merge on <date>.`, then
+  squash-merges and closes the stage
+- **AND** without it, it merges nothing and the issue stays at `stage:merge`
 
 ## REMOVED
 

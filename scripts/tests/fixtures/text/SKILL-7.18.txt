@@ -6,7 +6,8 @@ review/SKILL.md|says|Accepted in Review: <finding>: <record>
 review/SKILL.md|says|recorded its finding as fixed, dismissed, moved or accepted
 review/SKILL.md|never|dismissed or moved
 review/SKILL.md|says|the accepted by record of outside.md
-review/SKILL.md|says|Add , <a> accepted after <m> moved when a finding was accepted.
+review/SKILL.md|says|with , <a> accepted after <m> moved when a finding was accepted
+review/SKILL.md|says|each finding that the newest ## AI review (read as in step 6) records as open:
 review/outside.md|says|A finding is outside this repository only when all of this holds
 review/outside.md|says|a fix here would be overwritten or break an acceptance criterion
 review/outside.md|says|A finding this repository can fix, however hard, is not outside.

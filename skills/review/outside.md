@@ -33,7 +33,7 @@ Take over an acceptance only when all of this holds:
 
 - it is an `accepted by` line of a `## AI review` record, or an
   `Accepted in Review:` line of a `Stage:` record, and the record is one whose
-  `edited` is `null`;
+  `edited` is `null` and, for the first kind, whose `login` is the one in the line;
 - it is about the same finding: the same file and the same problem, whatever the
   line number or the wording; in doubt it is not;
 - its issue is open (section 5).
@@ -46,7 +46,8 @@ place of an older such ending. Ask nothing.
 
 A run without a person accepts nothing. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
-to Build and starts no further round: post `## Review: blocked` (step 10 of
+to Build and starts no further round, except for a check that its own pushed fix
+broke, which returns as step 5 of `SKILL.md` says: post `## Review: blocked` (step 10 of
 `SKILL.md`) with, per such finding,
 `- Outside this repository: <finding>, <why>`, and stop. `<why>` names
 `<other>` and says that a fix here would be overwritten, or which criterion it
@@ -66,7 +67,8 @@ gh issue list --repo <other> --state open --search "<file name>" --json number,t
 
 It is an issue of `<other>`, not of this repository, that asks for the fix of
 this finding; read it before you offer it (`gh issue view <url> --json
-title,body`). None: write the title and body of a new one: the file, what is
+title,body`). When the list cannot be read, offer no new issue: say so in the question,
+and that the owner can name one. None: write the title and body of a new one: the file, what is
 wrong, and why it cannot be fixed here.
 
 Ask with `AskUserQuestion`, naming the file, the finding, why it is outside this
@@ -80,13 +82,15 @@ yes with that one.
   that the owner did not accept it.
 - **Make the issue:** check the title and body as section 6 of
   `../_shared/preamble.md` says, then
-  `gh issue create --repo <other> --title "<title>" --body-file <path>`.
+  `gh issue create --repo <other> --title "<title>" --body-file <path>`, and go on
+  as for a yes.
 - **Yes:** read that the issue is open (section 5), then write the record
   (section 6).
 
 ## 5. An open issue
 
-An issue is open only when this exits 0 and prints `OPEN`:
+An issue is open only when its link has `/issues/` in it, as a pull request is no
+issue, and this exits 0 and prints `OPEN`:
 
 ```sh
 gh issue view <link> --json state --jq .state

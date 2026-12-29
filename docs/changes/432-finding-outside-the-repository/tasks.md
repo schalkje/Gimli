@@ -81,7 +81,7 @@ edit does not help.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** SKILL-7.3, SKILL-7.18, SKILL-7.19
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the issue's criteria, the delta and `design.md`. Look for
 a way to accept a finding without the owner, or one that is not outside, and for places

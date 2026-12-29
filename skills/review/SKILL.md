@@ -141,9 +141,10 @@ posted. Then it is round 1, and its findings are its inline comments and
 summary; a "No issues found" summary has none.
 
 **Unresolved Claude threads** from any earlier review, read as in step 9,
-are findings of round 1 too, whether or not the workflow's review counts, and
-so is each request in one by a person with `role` true. Judge each against the current code and
-record it like any finding, so step 9 can answer and resolve the thread.
+are findings of round 1 too, whether or not the workflow's review counts, and so is each
+request in one by a person with `role` true, and each finding that the newest `## AI review`
+(read as in step 6) records as `open:`. Judge each against the current code and record it like
+any finding, so step 9 can answer and resolve the thread.
 
 Otherwise it does not count. Keep one line for `## AI review` that contains
 `workflow` and says why, from the first that applies:
@@ -477,13 +478,11 @@ Post on the pull request a comment whose first line is `## AI review`:
 - the review threads this run resolved, and that none is open;
 - CI: per check but `review` its state or its `Never ran:` line; no CI; jobs re-run.
 
-Then move the stage:
+Then move the stage, with `, <a> accepted` after `<m> moved` when a finding was accepted:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge "Review complete on PR #<pr>: <workflow review, local review, or workflow and local review>, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
 ```
-
-Add `, <a> accepted` after `<m> moved` when a finding was accepted.
 
 If it posted the `Stage: review → merge` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:merge` and arguments `<n>`, the number alone. Hand on only
