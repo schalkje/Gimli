@@ -78,7 +78,7 @@ list of scripts in its header changes.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `docs/architecture/README.md`, `docs/workflow-dependencies.md`, `scripts/README.md`, `CLAUDE.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 As "Where it lands" in `design.md` says, with the interface of `test-design.md`, and
 in `scripts/README.md` the rule of `never-ran` on the job `systems`.
