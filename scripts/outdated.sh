@@ -1,15 +1,21 @@
 #!/usr/bin/env sh
-# Say when the plugin a session loaded is behind Gimli's main.
+# Say when the plugin a session loaded is behind Gimli's main, or is another
+# release than the project names.
 #
 #   outdated.sh
 #
 # Prints one notice when the plugin's folder is a git checkout on a branch and
 # origin/main has changes to a skill, agent, script or process document that
-# the checkout lacks; it names both commits and how to update. Prints nothing
-# when there is no such change, and for an installed release: a folder that is
-# no git checkout, or one at a tag (a detached HEAD). It fetches origin/main
-# first; without a network it compares with the last one fetched. It changes
-# no checkout, and always exits 0: a notice never stops a skill.
+# the checkout lacks; it names both commits and how to update. It fetches
+# origin/main first; without a network it compares with the last one fetched.
+#
+# An installed release is a folder that is no git checkout, or one at a tag (a
+# detached HEAD). For that it prints one notice when the ref of the gimli
+# marketplace in .claude/settings.json, in the repository of the working
+# directory, is a release tag other than the loaded version; it names both and
+# how to update. A ref that is no release tag, or one it cannot read, gives none.
+#
+# It changes no checkout, and always exits 0: a notice never stops a skill.
 # See scripts/README.md; the test is scripts/tests/outdated_test.sh.
 
 set -u
@@ -20,10 +26,32 @@ case $0 in
 esac
 ROOT=$(cd "$ROOT" && pwd) || exit 0
 
+# text <file>: the file on one line, or nothing.
+text() { tr '\r\n\t' '   ' < "$1" 2>/dev/null; }
+
+# is_release <text>: is it v<x>.<y>.<z>?
+is_release() { printf '%s\n' "$1" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+'; }
+
+# release: compare an installed release with the ref of the project, and exit.
+release() {
+  _project=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+  [ -r "$_project/.claude/settings.json" ] && [ -r "$ROOT/.claude-plugin/plugin.json" ] || exit 0
+  # The ref inside the source of the marketplace gimli, not one of another.
+  _ref=$(text "$_project/.claude/settings.json" |
+    grep -Eo '"gimli" *: *\{[^{}]*"source" *: *\{[^{}]*\}' |
+    sed -n 's/.*[{,] *"ref" *: *"\([^"]*\)".*/\1/p')
+  _loaded=v$(text "$ROOT/.claude-plugin/plugin.json" |
+    sed -n 's/^[^{]*{\(.*[,{]\)\{0,1\} *"version" *: *"\([^"]*\)".*/\2/p')
+  is_release "$_ref" && is_release "$_loaded" || exit 0
+  [ "$_ref" != "$_loaded" ] || exit 0
+  echo "Another Gimli release: this session runs $_loaded, and .claude/settings.json of this repository names $_ref. To update this clone: claude plugin marketplace add schalkje/Gimli#$_ref --scope project, then claude plugin update gimli@gimli --scope project, then a new session."
+  exit 0
+}
+
 # A folder inside another repository is not a checkout of its own.
-TOP=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || exit 0
-[ "$TOP" -ef "$ROOT" ] || exit 0
-BRANCH=$(git -C "$ROOT" symbolic-ref -q --short HEAD) || exit 0
+TOP=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || release
+[ "$TOP" -ef "$ROOT" ] || release
+BRANCH=$(git -C "$ROOT" symbolic-ref -q --short HEAD) || release
 
 GIT_TERMINAL_PROMPT=0 git -C "$ROOT" fetch -q origin main < /dev/null > /dev/null 2>&1 || :
 

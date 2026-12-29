@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Test outdated.sh, which says when the plugin's checkout is behind origin/main.
+# Test outdated.sh, which says when the plugin's checkout is behind origin/main,
+# or an installed release is another than the one the project names.
 #
 #   sh scripts/tests/outdated_test.sh
 #
@@ -30,7 +31,10 @@ bad() {
   FAIL=$((FAIL + 1))
 }
 
-run() { OUT=$(sh "$1/scripts/outdated.sh" 2>&1); RC=$?; }
+# run <plugin folder>: from the project folder $IN.
+IN=$T
+run() { OUT=$(cd "$IN" && sh "$1/scripts/outdated.sh" 2>&1); RC=$?; }
+START="Outdated plugin: "
 quiet() { run "$2"; if [ "$RC" -eq 0 ] && [ -z "$OUT" ]; then ok "$1"; else bad "$1"; fi; }
 # notice <case> <checkout> <text>...: exit 0 and one line that holds each text.
 notice() {
@@ -39,7 +43,7 @@ notice() {
   shift 2
   _good=1
   [ "$RC" -eq 0 ] || _good=0
-  case "$OUT" in ("Outdated plugin: "*) ;; (*) _good=0 ;; esac
+  case "$OUT" in ("$START"*) ;; (*) _good=0 ;; esac
   case "$OUT" in (*"
 "*) _good=0 ;; esac
   for _t in "$@"; do
@@ -107,6 +111,62 @@ git -C "$T/pinned" switch -q -c main 2> /dev/null || git -C "$T/pinned" switch -
 git -C "$T/pinned" remote set-url origin "$T/gone"
 git -C "$T/pinned" update-ref -d refs/remotes/origin/main
 quiet "no origin/main to compare with" "$T/pinned"
+
+# --- An installed release and the ref of the project ---
+
+START="Another Gimli release: "
+RUN_UPDATE="claude plugin update gimli@gimli --scope project"
+git init -q "$T/app"
+mkdir -p "$T/app/.claude" "$T/app/sub/folder" "$T/copy/.claude-plugin"
+IN=$T/app
+# loaded <version>, names <ref>: the two sides that are compared.
+loaded() { printf '{\n  "name": "gimli",\n  "version": "%s"\n}\n' "$1" > "$T/copy/.claude-plugin/plugin.json"; }
+names() { sed "s/__GIMLI_REF__/$1/" "$HERE/../../templates/settings.json" > "$T/app/.claude/settings.json"; }
+
+quiet "a project without settings" "$T/copy"
+loaded 0.3.0
+names v0.4.0
+notice "an older release names both and the commands" "$T/copy" v0.3.0 v0.4.0 \
+  "claude plugin marketplace add schalkje/Gimli#v0.4.0 --scope project" "$RUN_UPDATE"
+IN=$T/app/sub/folder
+notice "from a folder inside the project" "$T/copy" v0.3.0 v0.4.0
+IN=$T/app
+loaded 0.5.0
+notice "a newer release" "$T/copy" v0.5.0 v0.4.0 "$RUN_UPDATE"
+loaded 0.4.0
+quiet "the same release" "$T/copy"
+
+loaded 0.3.0
+awk '{ printf "%s\r\n", $0 }' "$T/app/.claude/settings.json" > "$T/crlf"
+cp "$T/crlf" "$T/app/.claude/settings.json"
+notice "settings with CRLF" "$T/copy" v0.3.0 v0.4.0
+printf '%s' '{"extraKnownMarketplaces":{"other":{"source":{"ref":"v9.9.9"}},"gimli":{"autoUpdate":false,"source":{"ref":"v0.4.0","repo":"schalkje/Gimli"}}}}' > "$T/app/.claude/settings.json"
+notice "settings on one line, with another marketplace" "$T/copy" v0.3.0 v0.4.0
+
+for _r in main feature/x 0123456789abcdef0123456789abcdef01234567 v0.4 v0.4.0-rc1; do
+  names "$(printf '%s' "$_r" | sed 's/\//\\\//g')"
+  quiet "the ref $_r is no release tag" "$T/copy"
+done
+printf '%s' '{"extraKnownMarketplaces":{"other":{"source":{"ref":"v9.9.9"}},"gimli":{"source":{"repo":"schalkje/Gimli"}}}}' > "$T/app/.claude/settings.json"
+quiet "gimli without a ref, beside a marketplace that has one" "$T/copy"
+echo 'no json' > "$T/app/.claude/settings.json"
+quiet "settings that cannot be read" "$T/copy"
+names v0.4.0
+echo '{"name": "gimli"}' > "$T/copy/.claude-plugin/plugin.json"
+quiet "a plugin without a version" "$T/copy"
+loaded 0.3.0
+IN=$T/copy
+quiet "a folder that is no repository" "$T/copy"
+
+# A release at a tag, and a checkout on a branch, which is not compared.
+IN=$T/app
+git clone -q --branch v1 "$T/src" "$T/tagged" 2> /dev/null
+mkdir "$T/tagged/.claude-plugin" "$T/work/.claude-plugin"
+cp "$T/copy/.claude-plugin/plugin.json" "$T/tagged/.claude-plugin/"
+cp "$T/copy/.claude-plugin/plugin.json" "$T/work/.claude-plugin/"
+notice "a release at a tag" "$T/tagged" v0.3.0 v0.4.0
+run "$T/work"
+case "$OUT" in (*"Another Gimli release"*) bad "a checkout on a branch is not compared" ;; (*) ok "a checkout on a branch is not compared" ;; esac
 
 echo "outdated_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

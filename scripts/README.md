@@ -167,8 +167,9 @@ at-sign and control characters are printed as `?` in names. Merge drivers of a
 
 ## outdated.sh
 
-Say that this session's Gimli plugin is behind Gimli's `main`. The shared
-preamble runs it at the start of every skill; the notice stops nothing.
+Say that this session's Gimli plugin is behind Gimli's `main`, or is another
+release than the project names. The shared preamble runs it at the start of every
+skill; the notice stops nothing.
 
 ```sh
 scripts/outdated.sh   # one notice, or nothing; always exits 0
@@ -180,10 +181,18 @@ and `origin/main` has a change under `skills/`, `agents/`, `scripts/` or
 to update. `docs/changes/`, `docs/evidence/` and `docs/specs/` do not count:
 they are records and requirements, and nearly every merge changes them.
 
-It prints nothing for an installed release, which is no git checkout or one at
-a tag: [installing](../docs/installing.md#pin-update-and-see-what-changed) says
-how to update that. It fetches `origin/main` and changes no checkout. Without
-a network it compares with the last `origin/main` fetched.
+It fetches `origin/main` and changes no checkout. Without a network it compares
+with the last `origin/main` fetched.
+
+An installed release is no git checkout, or one at a tag. For that it compares
+the `version` in the plugin's `.claude-plugin/plugin.json` with the `ref` of the
+`gimli` marketplace in `.claude/settings.json`, in the repository of the working
+directory. When they differ, older or newer, the notice names both and the
+commands of
+[installing](../docs/installing.md#pin-update-and-see-what-changed) that bring
+the clone to the ref. It prints nothing when the ref is no release tag
+(`v<x>.<y>.<z>`), or when one of the two cannot be read. A release from before
+this check gives no such notice.
 
 ## comments.sh
 
