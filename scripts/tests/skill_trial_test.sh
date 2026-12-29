@@ -290,6 +290,15 @@ group_holder() {
   report "a process that holds the output open does not keep the script waiting" $?
 }
 
+group_noproc() {
+  fresh
+  SKILL_TRIAL_PROC=$T/none
+  export SKILL_TRIAL_PROC
+  run
+  [ "$RC" -eq 2 ] && [ ! -s "$STUB/log" ] && grep -q 'needs /proc' "$T/err"
+  report "refused before any write: a system without /proc" $?
+}
+
 group_early() {
   fresh
   : > "$STUB/nonumber"
@@ -318,7 +327,11 @@ group_early() {
   done
 }
 
-GROUPS_="run summary failed stopped time others cut launch pipe holder early"
+GROUPS_="run summary failed stopped time others cut launch pipe holder early noproc"
+if [ ! -r /proc/self/environ ]; then
+  echo "skip skill_trial: every other case: skill_trial.sh does not run without /proc"
+  GROUPS_=noproc
+fi
 for _g in $GROUPS_; do
   (
     T=$TOP/$_g

@@ -844,9 +844,9 @@ sh scripts/tests/skill_trial.sh build build body.md --comment plan.md --minutes 
 - It refuses a file with the trigger text of `claude.yml`.
 
 Known limits: anything else the run makes on GitHub, such as a follow-up issue or a
-comment elsewhere, stays. A process of the run is not found
-on macOS when it left the clone's folder, and on Windows when it is a native program
-whose parent, a native program too, has ended. A `kill -9` of the script itself leaves everything.
+comment elsewhere, stays. It runs on Linux and in Git Bash; on macOS, without
+`/proc`, it refuses to start. On Windows a native program whose parent, a native program
+too, has ended is not found. A `kill -9` of the script itself leaves everything.
 
 ## protect-main.sh
 
