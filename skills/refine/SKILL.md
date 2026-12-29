@@ -186,7 +186,7 @@ untouched, say so in the note. For a lesson, the note starts with the words
 step 0a gives.
 
 If `${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh` posted the `Stage: refine → plan` comment, hand on:
-invoke the Skill tool with skill `gimli:plan` and arguments `<n>`, the number
+tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill `gimli:plan` and arguments `<n>`, the number
 alone. Hand on only after a stage move this run made; a non-interactive run
 never moves the stage, so it never hands on.
 

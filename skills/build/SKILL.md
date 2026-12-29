@@ -290,7 +290,7 @@ issue and not only in a transcript; then report the same to the user. The
 next run of this skill resumes from the existing branch and does not repeat
 the completed steps.
 
-If step 4 posted the `Stage: build → test` comment, hand on: invoke the Skill
+If step 4 posted the `Stage: build → test` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:test` and arguments `<n>`, the number alone. Hand on only
 after a stage move this run made, in an interactive and a non-interactive run
 alike. A declined publish confirmation, a

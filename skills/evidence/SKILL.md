@@ -231,7 +231,7 @@ Then, in this order:
    "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess "Evidence complete on PR #<pr>; marked ready for review."
    ```
 
-3. If it posted the `Stage: evidence → assess` comment, hand on: invoke the
+3. If it posted the `Stage: evidence → assess` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the
    Skill tool with skill `gimli:assess` and arguments `<n>`, the number alone.
    Hand on only after a stage move this run made.
 

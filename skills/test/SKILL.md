@@ -271,7 +271,7 @@ issue to Build with one note line per check that needs Build:
 
 `<why>` is the cause and what the fix must touch. With two checks, the note
 has two lines, one per check, inside the one quoted argument. If it posted
-the `Stage: test → build` comment, hand on: invoke the Skill tool with skill
+the `Stage: test → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill
 `gimli:build` and arguments `<n>`, the number alone. If `stage.sh` fails, post
 `## Test: blocked` with the error (step 8) and stop.
 
@@ -309,7 +309,7 @@ Then move the stage:
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence "Test passed on PR #<pr>: <commands and CI, or the exception>."
 ```
 
-If it posted the `Stage: test → evidence` comment, hand on: invoke the Skill
+If it posted the `Stage: test → evidence` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:evidence` and arguments `<n>`, the number alone. Hand on
 only after a stage move this run made.
 

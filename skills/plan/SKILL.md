@@ -83,7 +83,7 @@ Classify the most recent comments from this skill:
   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Plan acknowledged by <login> (<reaction or comment>, <date>)."
   ```
 
-  Then, if it posted the `Stage: plan → build` comment, hand on: invoke the
+  Then, if it posted the `Stage: plan → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the
   Skill tool with skill `gimli:build` and arguments `<n>`, the number alone, and
   go to the report (step 6). Exactly one such comment is posted, however many
   reactions and comments there are.
@@ -350,7 +350,7 @@ completed; the next run repeats them and skips what is done. Then:
    `risk:*` label on the issue and is a no-op when the tier already matches.
 3. By tier:
    - **low or medium:** `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Plan posted, risk:<tier>."`
-     If it posted the `Stage: plan → build` comment, hand on: invoke the
+     If it posted the `Stage: plan → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the
      Skill tool with skill `gimli:build` and arguments `<n>`, the number alone.
    - **high or critical:** leave the issue at `stage:plan`, start no skill,
      and tell the user that a human must acknowledge the plan on the issue,

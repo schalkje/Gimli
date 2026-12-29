@@ -327,7 +327,7 @@ for example that the fix changes a test's expectation, a workflow, a spec or
 an acceptance criterion, or touches a file the change does not. Leave out a
 line that would be empty. Post no `## AI review`.
 
-If it posted the `Stage: review → build` comment, hand on: invoke the Skill
+If it posted the `Stage: review → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:build` and arguments `<n>`, the number alone. If `stage.sh`
 fails, post `## Review: blocked` with the error (step 10) and stop.
 
@@ -485,7 +485,7 @@ Then move the stage:
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge "Review complete on PR #<pr>: <workflow review, local review, or workflow and local review>, <rounds> rounds, <k> fixed, <d> dismissed, <m> moved."
 ```
 
-If it posted the `Stage: review → merge` comment, hand on: invoke the Skill
+If it posted the `Stage: review → merge` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:merge` and arguments `<n>`, the number alone. Hand on only
 after a stage move this run made. Never run `gh pr merge` yourself.
 

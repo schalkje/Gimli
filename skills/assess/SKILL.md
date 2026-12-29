@@ -187,7 +187,7 @@ what it printed and stop.
 
 3. Hand on only if that posted the `Stage: assess → review` comment. If
    `../review/SKILL.md`, relative to this skill's base directory, exists,
-   invoke the Skill tool with skill `gimli:review` and arguments `<n>`, the number
+   tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill `gimli:review` and arguments `<n>`, the number
    alone. Otherwise start no skill: the chain ends here until Review has a
    skill (SKILL-1.9), and the report says `Review is next`.
 
