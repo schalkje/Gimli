@@ -870,6 +870,10 @@ review_pinned() {
         with:
           fetch-depth: 1
 
+      # A pull request can have a link at .gimli, which the checkout would follow.
+      - name: Remove what the repository has at .gimli
+        run: rm -rf \"\$GITHUB_WORKSPACE/.gimli\"
+
       - name: Check out Gimli at the pinned ref
         uses: $_co
         with:
@@ -892,6 +896,31 @@ review_pinned() {
     esac
   done < "$1"
   [ "$_n" -eq 1 ]
+}
+
+# clears_gimli <file>: the step right before the checkout of Gimli, run as the
+# workflow has it, removes a link, a folder and a file at .gimli, and leaves the
+# target of the link alone.
+clears_gimli() {
+  _run=$(awk '{ sub(/\r$/, "") }
+    /^      - name: Check out Gimli at the pinned ref$/ { print step; exit }
+    /^      - / { step = "" }
+    /^        run: / { step = substr($0, 14) }' "$1")
+  [ -n "$_run" ] || return 1
+  _ws=$T/ws
+  for _kind in link folder file; do
+    rm -rf "$_ws"
+    mkdir -p "$_ws/.claude-pr/evil" || return 1
+    echo keep > "$_ws/.claude-pr/evil/f"
+    case $_kind in
+      (link) (cd "$_ws" && MSYS=winsymlinks:nativestrict ln -s .claude-pr/evil .gimli) 2> /dev/null || continue ;;
+      (folder) mkdir "$_ws/.gimli" && echo x > "$_ws/.gimli/f" ;;
+      (file) echo x > "$_ws/.gimli" ;;
+    esac
+    GITHUB_WORKSPACE=$_ws sh -c "$_run" || return 1
+    if [ -e "$_ws/.gimli" ] || [ -L "$_ws/.gimli" ]; then return 1; fi
+    [ -f "$_ws/.claude-pr/evil/f" ] || return 1
+  done
 }
 
 # --- Sanity of the sources ---
@@ -2386,6 +2415,14 @@ t28_34() {
   chk 'the copy takes the default branch' holds "$T/unpinned.yml" 'plugin_marketplaces: "https://github.com/schalkje/Gimli.git"'
   chk 'the copy is refused' fails review_pinned "$T/unpinned.yml"
   verdict INSTALL-3.4 b "trial break: a marketplace of the default branch is refused"
+
+  # INSTALL-3.4 c: a pull request with its own .gimli
+  for _wf in claude-code-review ci; do
+    chk "$_wf.yml clears .gimli right before the checkout" clears_gimli "$REPO/.github/workflows/$_wf.yml"
+  done
+  sed 's|/\.gimli"|/.gimli/"|' "$_rv" > "$T/slash.yml"
+  if [ "$(uname -s)" = Linux ]; then chk 'trial break: with a slash the link stays' fails clears_gimli "$T/slash.yml"; fi
+  verdict INSTALL-3.4 c "a link, folder or file at .gimli is gone before the checkout of Gimli"
 }
 group t28_34 'INSTALL-2.8 a'
 

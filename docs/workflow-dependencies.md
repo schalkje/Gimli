@@ -52,9 +52,15 @@ in front of the reviewer through files the plugin reads; see the limits.
   `${{ github.workspace }}/.gimli`. It is a folder because the action accepts a
   marketplace as an `https` URL ending in `.git` or a local path, and refuses a
   URL with `#<ref>` (`base-action/src/install-plugins.ts` at the pinned
-  `cc98b3a`). This checkout runs after the pull request's own and empties the
-  folder first, so a pull request that brings a `.gimli/` cannot replace the
-  plugin.
+  `cc98b3a`). This checkout runs after the pull request's own. A step before it
+  removes whatever the pull request has at `.gimli`. Without that step, a
+  committed link there would be followed, and could point to a folder that the
+  pull request fills, such as `.claude-pr/` (next point). So a pull request
+  cannot replace the plugin.
+- **The pinned ref is a tag.** Nobody can move or delete a release tag of Gimli
+  while its [`protect-tags` ruleset](repository-settings.md#release-tags) is
+  active. An admin of Gimli can switch that ruleset off, so a repository trusts
+  Gimli's admins.
 - **The action restores the root configuration from the base branch.** On
   every pull request event, before it installs plugins or starts Claude Code,
   the action copies the pull request's `.claude`, `.mcp.json`,
