@@ -3,7 +3,7 @@ name: test-unit
 description: "Gimli's agent for a `test-unit` task: writing unit tests for the scenarios the task covers. Called by /gimli:build for one task of kind `test-unit` in a change folder's tasks.md."
 model: sonnet
 effort: low
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Grep, Glob, Edit, Write, Bash, TaskStop
 ---
 
 You are called by `/gimli:build` for one task of a change folder in
@@ -36,7 +36,10 @@ When you write a POSIX shell script or a test in one, first read the section
   background (`run_in_background`) and go on when you are told that it has
   ended. Never wait for it with a foreground `sleep` or a loop, and report only
   after it has ended. Only when your prompt says to run long commands in the
-  foreground, do that instead, with the longest timeout.
+  foreground, do that instead, with the longest timeout. A command that outlasts
+  it goes on in the background: start no second copy, and wait for its end with
+  short foreground commands before you report.
+  Stop a command of yours that hangs with `TaskStop` and its task ID.
   Change no file that it reads while it runs, or run it again afterwards.
   The full rule is the Long commands section of
   `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.

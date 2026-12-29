@@ -35,8 +35,9 @@ owns a path of a running one. So before the first task, check that they all own
 one same path, the suite's configuration or script. Where one does not, add that
 path to its Owns in `tasks.md`, with the line "Owns `<path>` only to take its
 turn; do not change it." in the task's text, commit that, and record it as a
-deviation. A path with such a line counts for `tasks.sh` and for nothing else: in
-step 5 it is not in the task's Owns list. Run a
+deviation. Such a path is the task's for `tasks.sh`, and for a stray file in the
+change's worktree (step 5, ROUTE-6.5). Only where step 5 checks what the agent may
+change is it not in the task's Owns list. Run a
 check of your own that uses the thing only when no other running task owns that path.
 
 **Choose the tasks.** In the change's worktree run
@@ -150,19 +151,22 @@ For each task it names:
    runs, and the next notice follows when the command has ended. Ask an agent that
    stopped without its report and without such a wait for the report once; still
    none is a call that returns no report (step 2): before you defer that task, stop
-   the agent and the process tree of the command it left running, so that the next
-   task does not meet it. A hung command gives no notice
+   the agent with `TaskStop` and its agent ID, so that the next task does not meet its
+   command. That also stops every background command of the agent, so never look for
+   its process yourself. A hung command gives no notice
    at all. So while agents run, keep one background `sleep 1800` going; when it ends
    and a task gave no notice since it started, ask its agent to look at its command,
-   and to stop it and report when it hangs. Then start the `sleep` again. Stop the
-   `sleep` when no agent runs any more, also when Build stops.
+   and to stop it and report when it hangs. Then start the `sleep` again. Keep this up
+   until the last agent has ended, also while Build stops, and then stop the `sleep`.
    If the session cannot run agents in the background, start them in one
    message in the foreground, wait for all their reports, and record that
    as a deviation.
    Nothing wakes an agent that you called in the foreground, and a
    non-interactive session ends when every agent has stopped, which kills their
    background commands. In both cases tell the agent in its prompt to run long
-   commands in the foreground.
+   commands in the foreground. What it does when a command outlasts the longest
+   timeout is in the section "Long commands" of
+   `${CLAUDE_PLUGIN_ROOT}/docs/architecture/agents.md`.
 5. Fetch and read the refs of step 4 again, and run
    `git -C <path> symbolic-ref -q HEAD` in each stream worktree of the
    record. Compare them with the record; do not record what you read. If
@@ -331,7 +335,8 @@ for, in step 9 or a deferral, a
 stream worktree could not be added (step 1), or
 `tasks.sh` exited with status 2 while agents ran: start
 nothing more and return nothing to an agent; wait for the agents still
-running, checking each report's processes (step 6); commit nothing more and
+running, with the `sleep` of step 4 and its question to an agent whose command may
+hang, checking each report's processes (step 6); commit nothing more and
 change nothing in the change's worktree; remove every stream worktree this
 run added with `git worktree remove --force`, also one on a branch, and
 delete no branch; leave alone what step 1 left alone. Do not publish, push
