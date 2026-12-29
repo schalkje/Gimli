@@ -66,7 +66,7 @@ its question.
 - **Complexity:** medium
 - **Owns:** `docs/lifecycle.md`, `docs/ai-review.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In the lifecycle, Review: the activity and the exit criteria name the accepted finding,
 who accepts it and what a run without a person does. In `docs/ai-review.md`, a short

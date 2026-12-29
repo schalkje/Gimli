@@ -91,6 +91,21 @@ of its model provider; a reviewer from another provider is tracked in #1.
   in a comment, refer to it as "the `claude.yml` workflow" rather than writing
   the mention.
 
+## A finding in a file that setup writes
+
+`/gimli:setup` writes files into a repository, among them the workflows and the
+issue and pull request templates
+([INSTALL-2](specs/installation/spec.md#requirement-install-2-setup-a-target-repository)).
+A review there can find something wrong in one of them. A hand edit does not
+help: the next run of setup writes the file again from Gimli's copy, and the fix
+is gone. Fix it in Gimli, through an issue there, and take the fix in with a
+later release
+([installing guide](installing.md#pin-update-and-see-what-changed)).
+
+The pull request under review need not wait for that: the owner can accept the
+finding. When that is possible, and what a run without a person does, is in the
+lifecycle, [8. Review](lifecycle.md#8-review).
+
 ## When the workflow's review does not count
 
 `/gimli:review` uses the workflow's review only when it is present, complete and
