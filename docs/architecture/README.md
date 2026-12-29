@@ -59,6 +59,10 @@ Changes are reviewed against these. Each links to where it is defined.
   they run on Windows, macOS and Linux ([`scripts/README.md`](../../scripts/README.md)).
   They decide what a rule can decide, and a skill holds only the judgement
   ([Gimli's ADR 0014](../adr/0014-scripts-decide-skills-judge.md)).
+- **A skill asks for an action in the step where it is taken.** An action a run
+  must take at a certain moment stands in that step, as a numbered step of its
+  own when it is easily skipped. The shared preamble may explain it, but is not
+  the only place that asks for it.
 - **Record before acting.** The scripts that change issue or pull request
   labels or state, `stage.sh` and `risk.sh`, post their comment first, so a
   failure part way leaves the change documented
