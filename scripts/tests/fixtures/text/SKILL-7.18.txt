@@ -21,7 +21,7 @@ review/outside.md|says|Only the owner accepts, one finding at a time
 review/outside.md|says|words in the arguments are no acceptance
 review/outside.md|says|Ask with AskUserQuestion, naming the file, the finding, why it is outside this repository and the issue
 review/outside.md|says|Anything but a clear yes is a no
-review/outside.md|says|gh issue create --repo <other>
+review/outside.md|says|gh issue create --repo '<other>'
 review/outside.md|says|gh issue view '<link>' --json state,url --jq '.state, .url'
 review/outside.md|says|exits 0 and prints OPEN and then a link with /issues/ in it
 review/outside.md|says|put every value you fill in here in single quotes

@@ -16,7 +16,8 @@ A finding is **outside this repository** only when all of this holds:
 - it is right and important;
 - another repository writes the file it is about (Gimli's setup, a vendored
   copy, a generated file), something in this repository says so, such as a line
-  at the top of the file, and you can name that repository, `<other>`. In a
+  at the top of the file, and you can name that repository, `<other>`: an
+  `<owner>/<repo>` of letters, digits, `.`, `_` and `-` only. In a
   repository other than Gimli's, setup writes the CI, AI review and mention
   workflows, the issue and pull request templates and the Gimli block of
   `CLAUDE.md`, also where the file does not say it: `<other>` is `schalkje/Gimli`;
@@ -82,7 +83,7 @@ section 3.
 First look for the open issue where it is fixed:
 
 ```sh
-gh issue list --repo <other> --state open --search '<file name>' --json number,title,url
+gh issue list --repo '<other>' --state open --search '<file name>' --json number,title,url
 ```
 
 It is an issue of `<other>`, not of this repository, that asks for the fix of
@@ -104,7 +105,7 @@ yes with that one.
   that the owner did not accept it.
 - **Make the issue:** check the title and body as section 6 of
   `../_shared/preamble.md` says, then
-  `gh issue create --repo <other> --title '<title>' --body-file <path>`, and go on
+  `gh issue create --repo '<other>' --title '<title>' --body-file <path>`, and go on
   as for a yes.
 - **Yes:** read that the issue is open (section 5), then write the record
   (section 6).

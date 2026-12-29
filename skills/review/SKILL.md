@@ -322,6 +322,7 @@ Accepted in Review: <finding>: <record>
 Dismissed in Review: <finding>: <reason>."
 ```
 
+In the note, leave out every `"`, `$`, backquote and `\` that is not of the command: a pull request chooses its file names.
 `<finding>` names the file and, for a gap in an earlier fix,
 `(gap in the fix <sha>)`; `<why>` says in words why it is not in place,
 for example that the fix changes a test's expectation, a workflow, a spec or
