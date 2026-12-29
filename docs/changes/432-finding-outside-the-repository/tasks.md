@@ -47,7 +47,7 @@ Apply the delta. Keep the `Verified by` paragraph of SKILL-7.3.
 - **Depends on:** T1
 - **Kind:** implement
 - **Complexity:** high
-- **Owns:** `skills/review/SKILL.md`, `skills/review/outside.md`, `skills/merge/SKILL.md`, `scripts/tests/fixtures/text/SKILL-7.18.txt`, `scripts/tests/fixtures/text/SKILL-7.19.txt`
+- **Owns:** `skills/review/SKILL.md`, `skills/review/outside.md`, `skills/merge/SKILL.md`, `scripts/tests/fixtures/text/SKILL-7.18.txt`, `scripts/tests/fixtures/text/SKILL-7.19.txt`, `scripts/tests/skills_test.sh`
 - **Covers:** SKILL-7.3, SKILL-7.18, SKILL-7.19
 - **Status:** todo
 
