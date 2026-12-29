@@ -53,7 +53,7 @@ Apply the delta. Keep both `Verified by` paragraphs.
 `since-ready` says `no: run <id> of <path> on <head> has not finished` while a run
 since the mark is not `completed`. Its other answers stay. `never-ran` counts the job
 `systems` as the passed job of its run only as `test-design.md` says (SKILL-3.18). In
-step 9 of the Review skill the wait for `since-ready` becomes 30 minutes, as it now
+step 9 of the Review skill the wait for `since-ready` becomes 45 minutes, as it now
 lasts until the run has ended.
 
 ### T4: Choose the systems

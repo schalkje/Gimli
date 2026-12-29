@@ -16,7 +16,8 @@
 # So marking a pull request ready starts a run on the same commit, with macOS alone
 # when the draft's run passed. A push after that is a new commit: all three. When all
 # three have passed on a commit, "trace" is skipped. scripts/ci.sh checks before a
-# merge that the run exists and has finished.
+# merge that the run exists and has finished, and scripts/merge-check.sh that its
+# job "systems" is among the checks.
 # On Windows the steps run in Git Bash.
 #
 # The tests run offline and without gh, so "trace" needs no secrets and only
@@ -24,7 +25,7 @@
 # workflow, so it alone has "actions: read", and only its last step gets the token.
 # Checkout keeps no credentials.
 #
-# The check names are systems, trace (ubuntu-latest), trace (macos-latest) and
+# The check names are systems, or systems (draft), trace (ubuntu-latest), trace (macos-latest) and
 # trace (windows-latest); a run has only those of its systems. They are not
 # required by the protect-main ruleset (docs/repository-settings.md).
 #
@@ -51,6 +52,9 @@ concurrency:
 
 jobs:
   systems:
+    # A draft's job has a name of its own. GitHub shows one check per name, the newest,
+    # so a draft's run that starts late would hide the failed check of a ready one.
+    name: systems${{ github.event.pull_request.draft && ' (draft)' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

@@ -830,6 +830,21 @@ new SKILL-7.15 "n: one system failed"
 checks systems_checks fail FAILURE https://ci/1
 w_ci="- CI: trace (windows-latest) FAILURE, https://ci/1"
 ok
+# The failed job of the ready run is hidden or was never made, and macOS has no check.
+draft_checks() { # [<name of a further job>]
+  check pass SUCCESS https://ci/0 'trace (ubuntu-latest)'
+  check pass SUCCESS https://ci/0 'trace (windows-latest)'
+  check pass SUCCESS https://ci/0 'systems (draft)'
+  [ $# -eq 0 ] || check "$@"
+}
+new SKILL-7.15 "o: only a draft run chose the systems"
+checks draft_checks
+w_ci="- CI: only a draft run chose the systems on $H"
+ok
+new SKILL-7.15 "p: the ready run's job failed beside a draft's that passed"
+checks draft_checks fail FAILURE https://ci/2 systems
+w_ci="- CI: systems FAILURE, https://ci/2"
+ok
 
 usage_case "7 7" "merge-check.sh: issue and pull request are both #7" 7 7
 

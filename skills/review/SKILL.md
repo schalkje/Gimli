@@ -378,7 +378,7 @@ still different: say so and stop. Then:
 - **CI** is as `/gimli:test` defines it in its step 4: every check on the head
   commit except the job `review`. Green checks can be the draft's, so before you
   read the checks, run `"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" since-ready <pr>`
-  in a background loop, every 30 seconds for up to 30 minutes, until it exits 0.
+  in a background loop, every 30 seconds for up to 45 minutes, until it exits 0.
   Still exit 1: unmet, with the line
   `- CI: no run on <sha> since the pull request was marked ready`, and below the
   list, without a `- `, the line the script printed. Still another

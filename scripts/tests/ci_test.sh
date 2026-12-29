@@ -752,6 +752,10 @@ w_checks() { v_checks; c pass 200/1 lint; }
 systems_case w_checks v_jobs 8
 never_no "w: a passed check of another run does not count for it" "no: no job of run 201 passed" "$READS201"
 
+vd_checks() { c pass 201/11 'systems (draft)'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
+vd_jobs() { job 1 success 5 'systems (draft)'; lost 2 "$M"; lost 3 "$W"; lost 4 "$L"; }
+systems_case vd_checks vd_jobs 8
+never_no "v: the same with a draft's job" "no: no job of run 201 passed" "$READS201"
 x_checks() { c pass 200/8 "$L"; c pass 201/11 systems; c cancel 201/12 "$M"; c cancel 201/13 "$W"; }
 x_jobs() { chosen; lost 2 "$M"; lost 3 "$W"; }
 systems_case x_checks x_jobs 6

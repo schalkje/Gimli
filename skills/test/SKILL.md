@@ -152,8 +152,9 @@ while [ $(( $(date +%s) - start )) -lt 1800 ]; do
   s=$(gh pr checks <pr> --json name,bucket --jq '[.[] | select(.name != "review")] | "\(length) \(map(select(.bucket == "pending")) | length)"' 2>/dev/null)
   case ${s:-0 0} in
     "0 0") [ $(( $(date +%s) - start )) -ge 180 ] && break ;;
-    *" 0") break ;;
+    *" 0") [ "$s" = "${last:-}" ] && break ;; # twice: a job can still follow another
   esac
+  last=$s
   sleep 30
 done
 gh pr checks <pr> --json name,bucket,state,link,workflow

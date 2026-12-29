@@ -242,7 +242,7 @@ function rest_of_run(   i, id, judged, passed, tested) {
     if (job_run[i] != which || attempt_of[which, id] != attempt + 0) continue
     if (id in judged || job_name[which, id] == "review") continue
     if (conclusion[which, id] != "success") return job_name[which, id] " of run " which " did not pass"
-    if (job_name[which, id] != "systems" || tested) passed = 1
+    if (job_name[which, id] !~ /^systems( \(draft\))?$/ || tested) passed = 1
   }
   return passed ? "" : "no job of run " which " passed"
 }

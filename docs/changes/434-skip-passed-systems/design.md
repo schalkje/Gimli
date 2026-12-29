@@ -41,7 +41,11 @@ ran on this head commit and hands the matrix only the systems without a pass.
    never ran it is not enough as the passed job of that run
    ([SKILL-3.18](../../specs/stage-skills/spec.md)); a check that runs the tests must
    have passed too.
-11. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
+11. **A draft's job is named `systems (draft)`.** GitHub shows one check per name, the
+   newest. With one name, a draft's run that starts late could hide that the ready
+   run's job failed, and macOS would have no check at all. `merge-check.sh` therefore
+   also asks for `systems` when it sees `systems (draft)`.
+12. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
     proves what CI runs; which run it was does not matter there.
 
 ## Where it lands

@@ -317,6 +317,18 @@ Implemented by: T3.
 
 `merge-check.sh` itself does not change.
 
+## Added after the final review
+
+The job is named `systems (draft)` in a draft's run (`ci.yml`, y6), so that such a run
+cannot hide the job of a ready one. Everything this file says of the job `systems` in
+`ci-systems.sh` and `never-ran` holds for both names (`ci_systems_test.sh` m,
+`ci_test.sh` v).
+
+| Case | Kind | Given (`merge-check_test.sh`) | Expected |
+|---|---|---|---|
+| o | failure | `L`, `W` and `systems (draft)` pass, no `systems`, `since-ready` says yes | `- CI: only a draft run chose the systems on H`, exit 1 |
+| p | failure | As o, with `systems` failed | `- CI: systems FAILURE, https://ci/2`, exit 1 |
+
 ## Not covered by a script case
 
 GitHub's own behaviour: that a skipped `trace` job is listed under a name that hides no
