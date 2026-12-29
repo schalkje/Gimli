@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/434-skip-passed-systems/test-design.md`
 - **Covers:** SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Write the cases for `ci_systems_test.sh` (new), `ci_test.sh` and
 `merge-check_test.sh` with their recorded answers, the interface of
