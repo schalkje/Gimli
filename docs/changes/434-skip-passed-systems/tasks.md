@@ -91,7 +91,7 @@ in `scripts/README.md` the rule of `never-ran` on the job `systems`.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the issue's criteria, the delta and `design.md`. Look for
 a way in which Merge's check is met while a system did not pass on the head commit.
