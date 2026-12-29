@@ -329,6 +329,18 @@ cannot hide the job of a ready one. Everything this file says of the job `system
 | o | failure | `L`, `W` and `systems (draft)` pass, no `systems`, `since-ready` says yes | `- CI: only a draft run chose the systems on H`, exit 1 |
 | p | failure | As o, with `systems` failed | `- CI: systems FAILURE, https://ci/2`, exit 1 |
 
+## Added in Review: the age of a pass
+
+A run row has a fifth field, `recent` or `old`: old from 24 hours after `created_at`.
+Cases in `ci_systems_test.sh`:
+
+| Case | Kind | Given | Expected |
+|---|---|---|---|
+| o1 | edge | Run 101, with `L` and `W` passed, is old | all three |
+| o2 | edge | Run 101 recent as in the base; run 100 old, `L` passed, `W` failed | macOS and Windows |
+| F2 | failure | A run row with an empty age | all three, could not read the runs |
+| J3 | happy | A run created in 2020, through the real filter | its row says `old` |
+
 ## Not covered by a script case
 
 GitHub's own behaviour: that a skipped `trace` job is listed under a name that hides no

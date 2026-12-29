@@ -34,8 +34,12 @@ ran on this head commit and hands the matrix only the systems without a pass.
    listens, this only delays a yes that pending checks blocked already.
 7. **All systems can be left out,** when a pull request was ready, a draft and ready
    again on one commit. The `trace` job is then skipped, as an empty matrix is an error.
-8. **`main` may have moved** between the two runs. That is not counted, as it is not
-   counted between the ready run and the merge. The run on `main` tests the result.
+8. **A pass counts for 24 hours.** A run tests the head merged with `main` as it was
+   when the run was created. So a system is only left out for a pass in a run of the
+   last 24 hours, and a draft that waited longer runs all three. Within the 24 hours a
+   move of `main` is not counted, as it is not counted between the ready run and the
+   merge. The run on `main` tests the result. Counting only while `main` stands still
+   would skip almost nothing on a busy day.
 9. **Setup's `ci.yml` stays as it is.** It has no draft rule, so it repeats nothing.
 10. **The job `systems` proves no test.** It passes in every run, so for a check that
    never ran it is not enough as the passed job of that run

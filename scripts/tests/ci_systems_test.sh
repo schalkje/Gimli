@@ -159,7 +159,7 @@ NO_RUNS="$ME: could not read the runs on $H$END"
 no_jobs() { echo "$ME: could not read the jobs of run $1$END"; }
 
 reset() { rm -f "$D"/*; }
-r() { printf 'run\t%s\t%s\t%s\n' "$1" "${2-$H}" "${3-pull_request}"; } # <id> [head] [event]
+r() { printf 'run\t%s\t%s\t%s\t%s\n' "$1" "${2-$H}" "${3-pull_request}" "${4-recent}"; } # <id> [head] [event] [age]
 j() { printf 'job\t%s\t%s\n' "$1" "$2"; }                              # <name> <conclusion>
 ok() { j "$1" success; }                                               # <name>
 page() { printf 'page\t%s\n' "$1"; }                                   # <total_count>
@@ -351,6 +351,16 @@ group_unknown() {
   expect "s: a run of another commit or event is not read" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
 
   base
+  { r 102; r 101 "$H" pull_request old; page 2; } > "$D/runs_$H"
+  ready
+  expect "o1: a pass of more than a day ago does not count" 0 "$ALL" "" "runs $H" "jobs 101"
+  base
+  { r 102; r 101; r 100 "$H" pull_request old; page 3; } > "$D/runs_$H"
+  { ok "$L"; j "$W" failure; page 2; } > "$D/jobs_100"
+  ready
+  expect "o2: an old pass takes nothing from a recent one, an old failure does" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101" "jobs 100"
+
+  base
   { r 102; page 2; r 101; page 2; } > "$D/runs_$H"
   { ok systems; ok "$L"; page 3; j "$W" failure; page 3; } > "$D/jobs_101"
   ready
@@ -380,6 +390,7 @@ group_bad_runs() {
   { r x; r 101; page 2; } | bad_runs "an id that is no number"
   { r 102 main; r 101; page 2; } | bad_runs "a head that is no sha"
   { printf 'run\t102\t%s\n' "$H"; r 101; page 2; } | bad_runs "a run row of three fields"
+  { r 102 "$H" pull_request ''; r 101; page 2; } | bad_runs "a run without an age"
 
   base
   OLD_PATH=$PATH
@@ -430,7 +441,8 @@ group_filters() {
     return 0
   fi
   json_run() {
-    printf '{"id":%s,"head_sha":"%s","event":"pull_request","path":".github/workflows/ci.yml"}' "$1" "$H"
+    printf '{"id":%s,"head_sha":"%s","event":"pull_request","path":".github/workflows/ci.yml","created_at":"%s"}' \
+      "$1" "$H" "${2-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
   }
   json_job() { printf '{"id":1,"name":"%s","conclusion":%s,"steps":[]}' "$1" "$2"; }
 
@@ -444,6 +456,13 @@ group_filters() {
   { base_jobs; page 3; } > "$T/want"
   rows "J1: filter: a page of jobs" jobs_101
   expect "J1: filter: those rows are read" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
+
+  base
+  printf '{"total_count":2,"workflow_runs":[%s,%s]}\n' "$(json_run 102)" \
+    "$(json_run 101 2020-01-01T00:00:00Z)" > "$D/runs_$H.json"
+  ready
+  { r 102; r 101 "$H" pull_request old; page 2; } > "$T/want"
+  rows "J3: filter: a run of long ago is old" "runs_$H"
 
   base
   printf '{"total_count":2,"jobs":[%s,%s]}\n' "$(json_job "$L" '"success"')" \

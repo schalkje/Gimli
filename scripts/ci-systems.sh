@@ -14,6 +14,8 @@
 # the systems that have not passed on the head commit, "[]" when all three have. A
 # system has passed when the pull_request runs of ci.yml on that commit have a job
 # "trace (<system>)" and every such job, of every attempt, has the result success.
+# A success counts for 24 hours after its run was created: a run tests the head merged
+# with the base of that moment, and the base moves on.
 # What cannot be read, or a job that is not known, gives all three.
 #
 # Only reads, with gh, and only for a ready pull request. Standard error says which
@@ -47,7 +49,8 @@ DRAFT='["ubuntu-latest", "windows-latest"]'
 # The filters only make rows, with a TAB between the fields; the rules on them
 # are in awk below. @tsv escapes a TAB or newline inside a field, so no name can
 # make a field or a row of its own.
-FILTER_RUNS='(.workflow_runs[] | ["run", .id, .head_sha, .event] | @tsv),
+FILTER_RUNS='(.workflow_runs[] | ["run", .id, .head_sha, .event,
+  (if now - (.created_at | fromdate) < 86400 then "recent" else "old" end)] | @tsv),
 (["page", .total_count] | @tsv)'
 FILTER_JOBS='(.jobs[] | ["job", .name, .conclusion] | @tsv),
 (["page", .total_count] | @tsv)'
@@ -74,8 +77,8 @@ function is_sha(s) { return (length(s) == 40 || length(s) == 64) && s !~ /[^0-9a
 function read_job(name, conclusion,   i) {
   for (i = 1; i <= systems; i++) {
     if (name != "trace (" os[i] ")") continue
-    if (conclusion == "success") passed[i] = 1
-    else kept[i] = 1
+    if (conclusion != "success") kept[i] = 1
+    else if (!(which in old)) passed[i] = 1
     return
   }
   if (name == "systems" || name == "systems (draft)") return
@@ -108,7 +111,7 @@ BEGIN {
 { sub(/\r$/, "") }
 
 $1 == "read" && NF == 3 {
-  query = $2
+  query = $2; which = $3 ""
   unfinished = 1; rows = 0; total = 0
   next
 }
@@ -118,8 +121,9 @@ $1 == "page" && NF == 2 && is_number($2) { total = $2; unfinished = 0; next }
 
 { unfinished = 1; rows++ }
 
-query == "runs" && $1 == "run" && NF == 4 && is_number($2) && is_sha($3) && $4 != "" {
+query == "runs" && $1 == "run" && NF == 5 && is_number($2) && is_sha($3) && $4 != "" && $5 ~ /^(recent|old)$/ {
   # As text: awk compares long numbers with a loss.
+  if ($5 == "old") old[$2 ""]
   if ($3 == head "" && $4 == "pull_request" && $2 "" != self "") run_id[++runs] = $2
   next
 }

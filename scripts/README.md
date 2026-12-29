@@ -409,8 +409,9 @@ It prints one line, a JSON list in the order `ubuntu-latest`, `macos-latest`,
 - A ready pull request: the systems that have not passed on the head commit.
   A system is left out when the `pull_request` runs of `ci.yml` on that commit
   have a job `trace (<system>)`, and every such job, of every attempt, has the
-  result `success`. When all three are left out it prints `[]`, and `trace` is
-  skipped.
+  result `success`. A success counts for 24 hours after its run was created: a run
+  tests the head merged with the base of that moment, and the base moves on. When
+  all three are left out it prints `[]`, and `trace` is skipped.
 - What it cannot read or does not know, such as a failed call, an answer that
   breaks off or a job with another name: all three.
 
