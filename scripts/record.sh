@@ -49,16 +49,32 @@ W=$(mktemp -d) || exit 3
 trap 'rm -rf "$W"' EXIT
 trap 'exit 3' HUP INT TERM
 
+# FENCE: an awk function that is true for a line of a code fence, its borders
+# included. A heading or a bullet in a fence is none.
+FENCE='function fenced(line,   mark, rest) {
+  if (match(line, /^ ? ? ?(```+|~~~+)/)) {
+    mark = substr(line, RSTART, RLENGTH); sub(/^ */, "", mark)
+    rest = substr(line, RSTART + RLENGTH)
+    if (fence == "") {
+      if (substr(mark, 1, 1) == "`" && index(rest, "`")) return 0
+      fence = mark
+    } else if (substr(mark, 1, 1) == substr(fence, 1, 1) && length(mark) >= length(fence) && rest ~ /^[ \t]*$/) fence = ""
+    return 1
+  }
+  return fence != ""
+}'
+
 # need <file>: it is in the folder and holds text that may go to GitHub.
 need() {
   [ -f "$IN/$1" ] || refuse "the file $1 is missing"
   grep -q '[^[:space:]]' "$IN/$1" || refuse "the file $1 is empty"
   clean "$1"
 }
-clean() {
+clean() { triggers_nothing "$IN/$1" "the file $1"; }
+triggers_nothing() { # <path> <what it is>
   _at='@'
-  ! grep -qi "${_at}claude" "$IN/$1" ||
-    refuse "the file $1 contains the at-sign followed by claude, which starts the claude.yml workflow"
+  ! grep -qi "${_at}claude" "$1" ||
+    refuse "$2 contains the at-sign followed by claude, which starts the claude.yml workflow"
 }
 
 # head_is <sha>: that is still the pull request's head commit.
@@ -71,6 +87,8 @@ head_is() {
 # --- What both commands ask ---------------------------------------------------
 
 HEAD=$(git rev-parse HEAD 2>/dev/null) || broken "not in a git repository"
+IN=$(cd "$IN" && pwd) || broken "could not enter $IN"
+cd "$(git rev-parse --show-toplevel)" || broken "could not enter the top folder of the worktree"
 head_is "$HEAD"
 
 # One row "<bucket> TAB <link> TAB <name>" per check but the AI review. gh exits
@@ -99,24 +117,45 @@ awk '
 # --- test ---------------------------------------------------------------------
 
 # listed: the commands under "## Testing" in CLAUDE.md, the first text between
-# backticks of each bullet.
+# backticks of each bullet, also when it is on a later line of the bullet.
 listed() {
-  tr -d '\r' < "$(git rev-parse --show-toplevel)/CLAUDE.md" | awk '
-    /^##? / { on = ($0 ~ /^## Testing *$/); next }
-    on && /^ *[-*] / && match($0, /`[^`]+`/) { print substr($0, RSTART + 1, RLENGTH - 2) }'
+  tr -d '\r' < CLAUDE.md | awk "$FENCE"'
+    fenced($0) { next }
+    /^##? / { on = ($0 ~ /^## Testing *$/); bullet = 0; next }
+    !on { next }
+    /^ *[-*] / { bullet = 1 }
+    /^[ \t]*$/ { gap = 1; next }
+    gap && /^[^ \t*-]/ { bullet = 0 }
+    { gap = 0 }
+    bullet && match($0, /`[^`]+`/) { print substr($0, RSTART + 1, RLENGTH - 2); bullet = 0 }'
 }
 
-# changed: the IDs of the scenarios in specs and spec deltas that the diff changes.
-changed() {
-  git diff -U100000 "origin/$BASE...HEAD" -- docs/specs docs/changes | tr -d '\r' | awk '
-    /^diff / { spec = ($0 ~ /\/(spec|delta)\.md$/); id = ""; next }
-    /^(\+\+\+|---) / { next }
-    !spec { next }
-    /^[ +-]#+ / {
+# scenarios_of <commit> <path>: each line of a scenario in that file, with its ID in
+# front. A file that is not in the commit has none.
+scenarios_of() {
+  [ -n "$(git ls-tree --name-only "$1" -- "$2")" ] || return 0
+  git show "$1:$2" > "$W/version" || return 1
+  tr -d '\r' < "$W/version" | awk "$FENCE"'
+    !fenced($0) && /^#+ / {
       id = ""
       if (match($0, /Scenario [A-Z]+-[0-9]+\.[0-9]+:/)) id = substr($0, RSTART + 9, RLENGTH - 10)
     }
-    /^[+-]/ && id != "" { print id }'
+    id != "" { print id "\t" $0 }'
+}
+
+# changed: the IDs of the scenarios in specs and spec deltas that the change adds,
+# edits or removes.
+changed() {
+  _from=$(git merge-base "origin/$BASE" HEAD) || broken "could not compare with origin/$BASE"
+  git -c core.quotePath=false diff --no-renames --name-only "$_from" HEAD -- docs/specs docs/changes > "$W/paths" ||
+    broken "could not compare with origin/$BASE"
+  : > "$W/changed"
+  while IFS= read -r _path; do
+    case $_path in */spec.md|*/delta.md) ;; *) continue ;; esac
+    { scenarios_of "$_from" "$_path" > "$W/old" && scenarios_of HEAD "$_path" > "$W/new"; } < /dev/null ||
+      broken "could not read $_path"
+    diff "$W/old" "$W/new" | sed -n 's/^[<>] \([^	]*\)	.*/\1/p' >> "$W/changed"
+  done < "$W/paths"
 }
 
 test_record() {
@@ -152,8 +191,13 @@ test_record() {
   _odd=$(comm -3 "$W/want" "$W/given" | tr -d '\t' | head -n 1)
   [ -z "$_odd" ] || refuse "commands and the '## Testing' section differ on: $_odd"
 
+  changed
+  { cat "$W/changed"; grep -Eo '[A-Z]+-[0-9]+\.[0-9]+' "$IN/criteria.md"
+    [ ! -f "$IN/scenarios" ] || grep -Eo '[A-Z]+-[0-9]+\.[0-9]+' "$IN/scenarios"; } | sort -u > "$W/ids"
+
   : > "$W/lines"
-  : > "$W/trace"
+  : > "$W/found"
+  TRACED=""
   while IFS='	' read -r _ok _command _check _text; do
     _link=$(awk -F '\t' -v name="$_check" '$1 == "pass" && $3 == name { print $2; exit }' "$W/checks")
     [ -n "$_link" ] || refuse "no check named '$_check' passed"
@@ -164,23 +208,26 @@ test_record() {
     _run=${_link%/job/*}
     gh run view "${_run##*/}" --job "${_link##*/}" --log > "$W/raw" < /dev/null ||
       broken "could not read the log of '$_check'"
-    # Without the job, the step and the time in front, and without the groups, in
-    # which GitHub repeats the script of the step whether or not it ran.
+    # Without the job, the step and the time in front, and without the group in which
+    # GitHub repeats the script of the step whether or not it ran.
     tr -d '\r' < "$W/raw" | LC_ALL=C sed 's/^[^	]*	[^	]*	[^ ]* //' | awk '
-      /^##\[group\]/ { group = 1; next }
+      /^##\[group\]Run / { group = 1; next }
       /^##\[endgroup\]/ { group = 0; next }
       !group' > "$W/log"
     grep -qF -- "$_text" "$W/log" || refuse "the log of '$_check' does not have '$_text', so nothing shows that $_command ran"
     printf -- '- `%s`: passed in CI, job %s, %s\n' "$_command" "$_check" "$_run" >> "$W/lines"
     case $_command in
       *trace.sh*)
-        { changed; grep -Eo '[A-Z]+-[0-9]+\.[0-9]+' "$IN/criteria.md"
-          [ ! -f "$IN/scenarios" ] || grep -Eo '[A-Z]+-[0-9]+\.[0-9]+' "$IN/scenarios"; } | sort -u > "$W/ids"
         awk 'NR == FNR { want[$1]; next } ($1 in want) && $2 ~ /^(tested|evidence|not-yet|failing|uncovered)$/' \
-          "$W/ids" "$W/log" > "$W/trace"
-        TRACED=$_check ;;
+          "$W/ids" "$W/log" >> "$W/found"
+        TRACED="$TRACED${TRACED:+, }$_check" ;;
     esac
   done < "$W/commands"
+  awk '!seen[$0]++' "$W/found" > "$W/trace"
+  awk -v found="$W/trace" '
+    BEGIN { while ((getline line < found) > 0) { split(line, f, " "); seen[f[1]] } }
+    !($1 in seen) { printf "%s%s", (n++ ? ", " : ""), $1 }
+    END { if (n) print "" }' "$W/ids" > "$W/missing"
 
   {
     printf '**Commands**\n\n'
@@ -191,8 +238,11 @@ test_record() {
       printf '\n**Scenarios this change touches**, from the log of %s:\n\n```text\n' "$TRACED"
       cat "$W/trace"
       printf '```\n'
-    elif [ -n "${TRACED:-}" ]; then
+    fi
+    if [ -n "$TRACED" ] && [ ! -s "$W/ids" ]; then
       printf '\nThe change touches no scenario.\n'
+    elif [ -n "$TRACED" ] && [ -s "$W/missing" ]; then
+      printf '\nTouched, but without a line in the log of %s, such as a removed scenario: %s\n' "$TRACED" "$(cat "$W/missing")"
     fi
   } > "$W/results"
   {
@@ -205,6 +255,9 @@ test_record() {
       tr -d '\r' < "$IN/notes.md"
     fi
   } > "$W/comment"
+
+  # The names of the checks and the lines of the log are in it now too.
+  triggers_nothing "$W/comment" "the comment, with the names of the checks and the lines of the log,"
 
   # A push during the run would make all of it about another commit.
   head_is "$HEAD"
@@ -231,6 +284,8 @@ body_record() {
     if tr -d '\r' < "$IN/$_file" | grep -Eq '^(## |<!--)|Generated with \[Claude Code\]'; then
       refuse "the file $_file has a level-2 heading, a comment at the start of a line or an attribution line"
     fi
+    tr -d '\r' < "$IN/$_file" | awk "$FENCE"'{ fenced($0) } END { exit fence != "" }' ||
+      refuse "the file $_file has a code fence that is not closed"
   done < "$W/sections"
   while IFS= read -r _ac; do
     tr -d '\r' < "$IN/evidence.md" | grep -Eq "^\| *$_ac *\| *[^| ]" || refuse "evidence.md has no evidence for $_ac"

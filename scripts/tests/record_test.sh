@@ -42,7 +42,10 @@ case "$1 $2 $3" in
     [ ! -f "$STUB/said" ] || { cat "$STUB/said" >&2; exit 1; }
     cat "$STUB/checks" ;;
   "issue view 5") cat "$STUB/issue" ;;
-  "run view 90") cat "$STUB/log" ;;
+  "run view 90")
+    # log2, when it is there, is the log of the second job.
+    case "$*" in *902*) [ ! -f "$STUB/log2" ] || { cat "$STUB/log2"; exit; } ;; esac
+    cat "$STUB/log" ;;
   "pr comment 7")
     echo comment >> "$STUB/writes"
     cat "$5" > "$STUB/comment"
@@ -224,6 +227,78 @@ git checkout -q CLAUDE.md
 
 }
 
+# A record that says less than the truth.
+group_truth() {
+start
+git update-ref -d refs/remotes/origin/main
+refused test 3 "could not compare with origin/main" "a base that is not there"
+git update-ref refs/remotes/origin/main HEAD~1
+
+start
+cd docs/specs || exit 1
+run test
+cd "$T/repo" || exit 1
+[ "$RC" -eq 0 ] && has 'CAP-1.2 tested a_test.sh'
+report "test: from a subfolder" $?
+
+start
+sed 's/| npm test .*//; s/^npm test.*/sh other trace.sh | trace (windows-latest) | unit tests/' "$T/in/commands" > "$T/new"; cat "$T/new" > "$T/in/commands"
+sed 's/`npm test | tee log`/`sh other trace.sh`/' CLAUDE.md > "$T/new"; cat "$T/new" > CLAUDE.md
+grep -v 'CAP-' "$STUB/log" > "$STUB/log2"
+run test
+[ "$RC" -eq 0 ] && has 'CAP-1.2 tested a_test.sh' && [ "$(grep -c '^CAP-1.2' "$STUB/comment")" -eq 1 ]
+report "test: a second command with trace.sh in it keeps the lines of the first" $?
+git checkout -q CLAUDE.md
+
+start
+grep -v 'CAP-1.2' "$STUB/log" > "$T/new"; cat "$T/new" > "$STUB/log"
+run test
+[ "$RC" -eq 0 ] && grep -q '^Touched, but without a line .*: CAP-1.2$' "$STUB/comment" && ! grep -q 'touches no scenario' "$STUB/comment"
+report "test: a touched scenario without a line is named" $?
+
+start
+echo '- AC1: x' > "$T/in/criteria.md"; echo '- AC2: y' >> "$T/in/criteria.md"
+git update-ref refs/remotes/origin/main HEAD
+run test
+[ "$RC" -eq 0 ] && has 'The change touches no scenario.' && ! grep -q 'Touched, but' "$STUB/comment"
+report "test: a change that touches no scenario" $?
+git update-ref refs/remotes/origin/main HEAD~1
+
+}
+
+group_text() {
+start
+log "CAP-1.2 tested ask @""claude" >> "$STUB/log"
+refused test 1 "the lines of the log, contains the at-sign" "the trigger text in the log"
+
+start
+{ log '##[group]Results'; log 'grouped passed'; log '##[endgroup]'; } >> "$STUB/log"
+sed 's/a_test.sh finished/grouped passed/' "$T/in/commands" > "$T/new"; cat "$T/new" > "$T/in/commands"
+run test
+[ "$RC" -eq 0 ]
+report "test: a text in a group of the command's own" $?
+
+start
+printf '# P\n\n## Testing\n\n```sh\n# install first\n- `no command`\n```\n\n- Runs everything,\n  from the root: `sh scripts/trace.sh`, not `x`.\n- `npm test | tee log`\n\nThen `not one`.\n' > CLAUDE.md
+run test
+[ "$RC" -eq 0 ]
+report "test: a bullet of two lines, after a code block with a comment" $?
+git checkout -q CLAUDE.md
+
+# The change is after a code block with a comment, and removes another scenario.
+start
+printf '# A\n\n#### Scenario CAP-1.1: One\n\n```sh\n# comment\n```\n\nold\n\n#### Scenario CAP-1.2: Two\n\ntext\n' > docs/specs/a/spec.md
+git commit -q -a -m fence
+git update-ref refs/remotes/origin/main HEAD
+printf '# A\n\n#### Scenario CAP-1.1: One\n\n```sh\n# comment\n```\n\nnew\n' > docs/specs/a/spec.md
+git commit -q -a -m fence2
+git rev-parse HEAD > "$STUB/head"
+grep -v 'CAP-1.2' "$STUB/log" > "$T/new"; cat "$T/new" > "$STUB/log"
+run test
+[ "$RC" -eq 0 ] && has 'CAP-1.1 tested a_test.sh' && grep -q '^Touched, but .*: CAP-1.2$' "$STUB/comment"
+report "test: a change after a code block, and a removed scenario" $?
+}
+
 group_body() {
 start
 run body
@@ -251,6 +326,8 @@ done
 group_content() {
 start; echo ' ' > "$T/in/limitations.md"
 refused body 1 "limitations.md is empty" "an empty file"
+start; printf 'x\n\n```text\ny\n' > "$T/in/limitations.md"
+refused body 1 "limitations.md has a code fence that is not closed" "an open code fence"
 start; sed '/AC2/d' "$T/in/evidence.md" > "$T/new"; cat "$T/new" > "$T/in/evidence.md"
 refused body 1 "no evidence for AC2" "a criterion without a row"
 start; sed 's/the log/missing: a run/' "$T/in/evidence.md" > "$T/new"; cat "$T/new" > "$T/in/evidence.md"
@@ -275,7 +352,7 @@ done
 
 }
 
-GROUPS_="test shared_test shared_body folder log body files content usage"
+GROUPS_="test shared_test shared_body folder log truth text body files content usage"
 for _g in $GROUPS_; do
   (
     T=$TOP/$_g

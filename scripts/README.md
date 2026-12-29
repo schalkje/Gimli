@@ -757,7 +757,12 @@ It checks everything before the first write, and refuses when:
 - `commands` and `## Testing` do not name the same commands, a named check did not
   pass, or its log does not hold the text. The lines in which GitHub repeats the
   step's script do not count;
-- a file holds the trigger text, or would end its section.
+- a file, or the whole comment with the lines of the log in it, holds the trigger
+  text;
+- a file would end its section, or leaves a code fence open.
+
+A touched scenario without a line in the log, such as a removed one, is named in the
+comment.
 
 Known limit: that the named check runs the command on the change's code is the
 caller's judgement, by section 7 of the skill preamble.
