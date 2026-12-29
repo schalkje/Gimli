@@ -6,7 +6,9 @@
 #
 # Covers the script cases of SKILL-8.18 and SKILL-8.19; they are in
 # docs/changes/376-merge-check/test-design.md. Those of SKILL-8.20 are in
-# docs/changes/375-check-never-ran/test-design.md. The script runs from a folder of
+# docs/changes/375-check-never-ran/test-design.md, and those for the systems of
+# ci.yml and a run that has not finished in
+# docs/changes/434-skip-passed-systems/test-design.md. The script runs from a folder of
 # copies, against a stub named gh and stubs of ci.sh and comments.sh, so no
 # network and no real gh is used; the R cases run the real two siblings. The
 # stubs print recorded rows; where jq is installed, the filter cases make the gh
@@ -812,12 +814,29 @@ usage_case "one argument" "$USAGE" 5
 usage_case "three arguments" "$USAGE" 5 7 8
 usage_case "x 7" "merge-check.sh: issue must be a number, got 'x'" x 7
 usage_case "5 x" "merge-check.sh: issue must be a number, got 'x'" 5 x
+# A ready run that left out what passed: a system is one check, whichever run
+# it passed in.
+systems_checks() { # <bucket> <state> <link of the Windows check>
+  check pass SUCCESS https://ci/0 'trace (ubuntu-latest)'
+  check pass SUCCESS https://ci/0 'trace (macos-latest)'
+  check "$1" "$2" "$3" 'trace (windows-latest)'
+  check pass SUCCESS https://ci/0 systems
+  check skipping SKIPPED https://ci/0 'trace (${{ matrix.os }})'
+}
+new SKILL-7.15 "m: every system passed and the skipped placeholder"
+checks systems_checks pass SUCCESS https://ci/0
+ok
+new SKILL-7.15 "n: one system failed"
+checks systems_checks fail FAILURE https://ci/1
+w_ci="- CI: trace (windows-latest) FAILURE, https://ci/1"
+ok
+
 usage_case "7 7" "merge-check.sh: issue and pull request are both #7" 7 7
 
 # --- With the real ci.sh and comments.sh ------------------------------------
 
 # The rows of the reads of ci.sh and comments.sh in folder $D.
-ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run>
+ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run> [status]
   printf 'false\t%s\t%s\t%s\t%s\n' "${P}09:00:00Z" "${P}10:$1:00Z" "$H" "$O" > "$D/ready_7"
   for _sha in "$H" "$O"; do
     {
@@ -825,7 +844,8 @@ ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run>
       echo end
     } > "$D/workflows_$_sha"
   done
-  printf 'run\t102\t.github/workflows/ci.yml\t%s\t%s\tpull_request\npage\t1\n' "${P}10:$2:00Z" "$H" > "$D/runs_$H"
+  printf 'run\t102\t.github/workflows/ci.yml\t%s\t%s\tpull_request\t%s\npage\t1\n' \
+    "${P}10:$2:00Z" "$H" "${3-completed}" > "$D/runs_$H"
   echo 3 > "$D/count_102"
 }
 page() { printf '"page"\t"%s"\t%s\tfalse\n' "$1" "$2"; } # <query> <number>
@@ -865,6 +885,13 @@ exits "runs_$H" 1
 WANT="" ST=3 w_err="ci.sh: could not read the runs on $H"
 save
 start "$T/real" 5 7
+
+new SKILL-8.17 "R4: a run since ready that has not finished"
+ready_at 05 06 in_progress
+no_texts
+{ text 7 comment C1 null "## AI review" "$BODY"; page comments 7; } > "$D/comments_7"
+w_ci="$RUN$NL  no: run 102 of .github/workflows/ci.yml on $H has not finished"
+ok "$T/real"
 
 # --- SKILL-8.20: a check that never ran -------------------------------------
 

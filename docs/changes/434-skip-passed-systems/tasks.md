@@ -48,7 +48,7 @@ Apply the delta. Keep both `Verified by` paragraphs.
 - **Complexity:** medium
 - **Owns:** `scripts/ci.sh`, `scripts/tests/ci_test.sh`, `scripts/tests/merge-check_test.sh`, `skills/review/SKILL.md`
 - **Covers:** SKILL-3.18, SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 `since-ready` says `no: run <id> of <path> on <head> has not finished` while a run
 since the mark is not `completed`. Its other answers stay. `never-ran` counts the job

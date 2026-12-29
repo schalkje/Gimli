@@ -378,7 +378,7 @@ still different: say so and stop. Then:
 - **CI** is as `/gimli:test` defines it in its step 4: every check on the head
   commit except the job `review`. Green checks can be the draft's, so before you
   read the checks, run `"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" since-ready <pr>`
-  in a background loop, every 30 seconds for up to 10 minutes, until it exits 0.
+  in a background loop, every 30 seconds for up to 30 minutes, until it exits 0.
   Still exit 1: unmet, with the line
   `- CI: no run on <sha> since the pull request was marked ready`, and below the
   list, without a `- `, the line the script printed. Still another
@@ -441,8 +441,8 @@ makes CI unmet; `- Unresolved review thread: <path>:<line>, started by <login>`;
 `- Documentation: <document> is stale and outside the change, <what>`; or
 the error that stopped the run. A criterion that holds has no line. What section
 11 of the preamble adds has no `- `. End with what would unblock it; for no run
-since ready: make the pull request a draft and ready again, or push; when CI
-starts no run for it at all, the owner merges it by hand.
+since ready: make the pull request a draft and ready again, or push; for one not
+finished: wait; when CI starts no run at all, the owner merges it by hand.
 
 In a non-interactive run, when this run pushed no commit, edited no body,
 created no issue, re-ran no job and answered or resolved no thread, first follow
