@@ -144,13 +144,14 @@ cut_off() {
     [ -n "$(git rev-list -1 "$2" --not --remotes=origin)" ]
 }
 
-# pushed <branch> <commit>: this clone pushed that commit, and made the branch: it was
-# not on origin before the run, and the first the clone knew of it was its own push.
+# pushed <branch> <commit>: this clone pushed that commit, and all that was ever on the
+# branch: it was not on origin before the run, and each change the clone knows of was
+# its own push.
 pushed() {
   ! grep -qxF "$1" "$T/before" || return 1
   [ "$(git rev-parse -q --verify "refs/remotes/origin/$1")" = "$2" ] &&
     git reflog show --format=%gs "refs/remotes/origin/$1" 2> /dev/null |
-      awk 'NR == 1 { first = $0 } END { exit !(first == "update by push" && $0 == first) }'
+      awk '$0 != "update by push" { other = 1 } END { exit !NR || other }'
 }
 
 clean_up() {
@@ -178,6 +179,12 @@ clean_up() {
       done < "$T/prs.lf"
     else
       left "the pull requests of #$ISSUE: they could not be read"
+    fi
+    if gh pr list --state merged --limit 50 --json number,body \
+      --jq ".[] | select(.body | test(\"Closes #$ISSUE([^0-9]|\$)\")) | .number" > "$T/merged"; then
+      for _pr in $(tr -d '\r' < "$T/merged"); do left "pull request #$_pr, which the run MERGED"; done
+    else
+      left "the merged pull requests of #$ISSUE: they could not be read"
     fi
   fi
 

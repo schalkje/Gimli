@@ -43,7 +43,8 @@ case "$1 $2" in
   "issue comment") [ -z "$file" ] || cat "$file" >> "$STUB/comments" ;;
   "issue view") case $filter in (*state*) echo "OPEN " ;; (*) echo ;; esac ;;
   "issue list") echo 41 ;;
-  "pr list") [ ! -f "$STUB/prs" ] || while read -r n b; do
+  "pr list") case "$*" in *"--state merged"*) cat "$STUB/merged" 2> /dev/null; exit 0 ;; esac
+    [ ! -f "$STUB/prs" ] || while read -r n b; do
       echo "$n $(git ls-remote origin "refs/heads/$b" < /dev/null | cut -f1) $b"
     done < "$STUB/prs" ;;
 esac
@@ -205,6 +206,12 @@ git -C "$T/clone" push -q -f origin main:refs/heads/feature/moved
 git -C "$T/clone" push -q origin main:refs/heads/other/new
 git fetch -q origin
 git push -q origin w:refs/heads/other/new
+git push -q origin main:refs/heads/feature/shared
+git fetch -q origin && git -C "$T/clone" commit -q --allow-empty -m theirs
+git -C "$T/clone" push -q origin HEAD:refs/heads/feature/shared
+git fetch -q origin && git checkout -q -b shared origin/feature/shared && git commit -q --allow-empty -m s
+git push -q origin shared:refs/heads/feature/shared
+echo 46 > "\$STUB/merged"
 printf '42 other/theirs\n43 feature/before\n44 feature/moved\n45 other/made\n' > "\$STUB/prs"
 ACT
   run
@@ -214,6 +221,10 @@ ACT
   report "a branch that somebody else pushed stays" $?
   branch other/new && out 'left: branch other/new'
   report "a branch that somebody else made and the run pushed to stays" $?
+  branch feature/shared && out 'left: branch feature/shared'
+  report "a branch of the run that somebody else pushed to in between stays" $?
+  out 'left: pull request #46, which the run MERGED'
+  report "a pull request that the run merged is named" $?
   branch feature/moved && out 'left: branch feature/moved'
   report "a branch that moved since the run pushed it stays" $?
   ! called '^pr close 4[234]' && out 'left: pull request #42' && out 'left: pull request #43' && out 'left: pull request #44'
