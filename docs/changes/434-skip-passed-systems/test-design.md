@@ -326,8 +326,9 @@ cannot hide the job of a ready one. Everything this file says of the job `system
 
 | Case | Kind | Given (`merge-check_test.sh`) | Expected |
 |---|---|---|---|
-| o | failure | `L`, `W` and `systems (draft)` pass, no `systems`, `since-ready` says yes | `- CI: only a draft run chose the systems on H`, exit 1 |
-| p | failure | As o, with `systems` failed | `- CI: systems FAILURE, https://ci/2`, exit 1 |
+| o | failure | `L`, `W` and `systems (draft)` pass, no `systems`, `since-ready` says yes | `- CI: no check trace (macos-latest) on H`, exit 1 |
+| p | failure | As o, with `systems` failed | the line of o, then `- CI: systems FAILURE, https://ci/2`, exit 1 |
+| q | failure | As o, with a skipped placeholder of the matrix | the line of o, exit 1 |
 
 ## Added in Review: the age of a pass
 

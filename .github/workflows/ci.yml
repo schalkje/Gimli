@@ -16,8 +16,8 @@
 # So marking a pull request ready starts a run on the same commit, with macOS alone
 # when the draft's run passed. A push after that is a new commit: all three. When all
 # three have passed on a commit, "trace" is skipped. scripts/ci.sh checks before a
-# merge that the run exists and has finished, and scripts/merge-check.sh that its
-# job "systems" is among the checks.
+# merge that the run exists and has finished, and scripts/merge-check.sh that each of
+# the three systems has a check.
 # On Windows the steps run in Git Bash.
 #
 # The tests run offline and without gh, so "trace" needs no secrets and only

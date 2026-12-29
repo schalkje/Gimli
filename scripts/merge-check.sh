@@ -198,9 +198,10 @@ function answer(   i, by) {
     missing("CI: no run on " head " since the pull request was marked ready")
     say("  " no_run)
   }
-  # In the CI of Gimli itself a ready run chooses the systems that still need a pass. Without
-  # its job nothing chose, so a system can be missing among the checks.
-  if (drafted && !chosen) missing("CI: only a draft run chose the systems on " head)
+  # In the CI of Gimli itself a job "systems" chooses the systems to test on. One that no
+  # run tested on, whatever the reason, has no check that could be red.
+  if (chosen) for (i = 1; i <= split("ubuntu-latest macos-latest windows-latest", os, " "); i++)
+    if (!(("trace (" os[i] ")") in checked)) missing("CI: no check trace (" os[i] ") on " head)
   # Then every red check is a cancelled one.
   if (never_ran()) reds = 0
   for (i = 1; i <= reds; i++) missing("CI: " red[i])
@@ -284,8 +285,8 @@ query == "newest" && index($0, "record {") == 1 {
 query == "checks" && $1 == "check" && NF == 5 && ($2 in buckets) && $3 != "" && $5 != "" {
   # The AI review has its own criterion.
   if ($5 == "review") next
-  if ($5 == "systems (draft)") drafted = 1
-  if ($5 == "systems") chosen = 1
+  if ($5 == "systems (draft)" || $5 == "systems") chosen = 1
+  checked[$5]
   count[$2]++
   if ($2 != "pass" && $2 != "skipping") red[++reds] = $5 " " $3 ($4 == "" ? "" : ", " $4)
   if ($2 != "cancel") next

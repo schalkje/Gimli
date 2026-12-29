@@ -45,10 +45,12 @@ ran on this head commit and hands the matrix only the systems without a pass.
    never ran it is not enough as the passed job of that run
    ([SKILL-3.18](../../specs/stage-skills/spec.md)); a check that runs the tests must
    have passed too.
-11. **A draft's job is named `systems (draft)`.** GitHub shows one check per name, the
-   newest. With one name, a draft's run that starts late could hide that the ready
-   run's job failed, and macOS would have no check at all. `merge-check.sh` therefore
-   also asks for `systems` when it sees `systems (draft)`.
+11. **Each system needs a check of its own.** When `merge-check.sh` sees the job that
+   chooses, each of the three `trace (<system>)` must be among the checks. A run whose
+   job `systems` failed, or that was cancelled before its matrix, leaves a system
+   without a check, and nothing is red. A draft's job is also named `systems (draft)`:
+   GitHub shows one check per name, the newest, so a draft's run that starts late would
+   hide the failed job of a ready one.
 12. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
     proves what CI runs; which run it was does not matter there.
 
