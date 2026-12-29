@@ -98,7 +98,9 @@ ours() {
 
 # stop_all: stop the run's processes. In Git Bash a stopped parent leaves its
 # children running and native ones are not in /proc, so there Windows stops the tree.
+# It leaves the clone first: a process in there is one of the run, on macOS.
 stop_all() {
+  cd /
   for _try in 1 2 3 4 5; do
     _pids=$(ours)
     [ -n "$_pids" ] || return 0
@@ -116,11 +118,25 @@ stop_all() {
 # tip <branch>: its commit on origin, or nothing.
 tip() { git ls-remote origin "refs/heads/$1" | cut -f1; }
 
+# by_push <branch>: this clone pushed to it at some time. Only a push writes "update
+# by push" in the reflog.
+by_push() { git reflog show --format=%gs "refs/remotes/origin/$1" 2> /dev/null | grep -qx 'update by push'; }
+
+# cut_off <branch> <commit>: a push of this clone that was stopped after origin had it
+# and before the clone noted it: a local branch is at that commit, and the clone knows
+# it from no branch of origin.
+cut_off() {
+  ! git rev-parse -q --verify "refs/remotes/origin/$1" > /dev/null &&
+    [ -n "$(git for-each-ref --points-at "$2" refs/heads 2> /dev/null)" ] &&
+    [ -n "$(git rev-list -1 "$2" --not --remotes=origin)" ]
+}
+
 # pushed <branch> <commit>: this clone pushed that commit, and the branch was not
-# on origin before the run. Only a push writes "update by push" in the reflog.
+# on origin before the run.
 pushed() {
-  ! grep -qxF "$1" "$T/before" &&
-    [ "$(git rev-parse -q --verify "refs/remotes/origin/$1")" = "$2" ] &&
+  ! grep -qxF "$1" "$T/before" || return 1
+  cut_off "$1" "$2" && return 0
+  [ "$(git rev-parse -q --verify "refs/remotes/origin/$1")" = "$2" ] &&
     git reflog show --format=%gs -1 "refs/remotes/origin/$1" 2> /dev/null | grep -qx 'update by push'
 }
 
@@ -155,8 +171,8 @@ clean_up() {
   if git ls-remote --heads origin > "$T/after"; then
     sed 's#^[^	]*	refs/heads/##' "$T/after" > "$T/names"
     while read -r _branch; do
-      git reflog show --format=%gs "refs/remotes/origin/$_branch" 2> /dev/null | grep -qx 'update by push' || continue
       _tip=$(tip "$_branch" < /dev/null)
+      by_push "$_branch" || cut_off "$_branch" "$_tip" || continue
       if ! pushed "$_branch" "$_tip"; then
         left "branch $_branch, which was there before the run or moved since its push"
       elif git push -q --no-verify --force-with-lease="refs/heads/$_branch:$_tip" origin ":refs/heads/$_branch" < /dev/null; then
@@ -293,10 +309,11 @@ line ~ /^\{"type":"assistant"/ {
 }
 line ~ /^\{"type":"user"/ { # one event can hold the output of a command twice
   mark = "#" issue ": "; last = ""
+  name = "(refine|plan|build|test|evidence|assess|review|merge|none|close|parent)"
   while (i = index(line, mark)) {
     line = substr(line, i + length(mark))
     gsub(/\\u2192/, "→", line)
-    if (!match(line, /^[a-z]+ → [a-z]+/)) continue
+    if (!match(line, "^" name " → " name)) continue # risk.sh prints such a line for a tier
     move = substr(line, 1, RLENGTH)
     if (move != last) print time "  stage: " move
     last = move

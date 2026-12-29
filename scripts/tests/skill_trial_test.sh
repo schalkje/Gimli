@@ -127,7 +127,7 @@ group_summary() {
 {"type":"assistant","message":{"content":[{"type":"text","text":"I read \"the plan\".\nNow \\ I go on."},{"type":"tool_use","id":"t1","name":"Skill","input":{"skill":"gimli:build","args":"41"}}]},"parent_tool_use_id":null}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t2","name":"Bash","input":{"command":"echo '{\"type\":\"text\",\"text\":\"not a message\"}'"}}]},"parent_tool_use_id":null}
 {"type":"assistant","message":{"content":[{"type":"text","text":"from a subagent"}]},"parent_tool_use_id":"t9"}
-{"type":"user","message":{"content":[{"type":"tool_result","content":"#41: plan → build\n#40: plan → build\n#41: low"}]},"parent_tool_use_id":null}
+{"type":"user","message":{"content":[{"type":"tool_result","content":"#41: plan → build\n#40: plan → build\n#41: low → medium"}]},"parent_tool_use_id":null}
 {"type":"user","message":{"content":[{"type":"tool_result","content":"#41: build \u2192 test"}]},"parent_tool_use_id":null,"tool_use_result":{"stdout":"#41: build \u2192 test"}}
 {"type":"assistant","message":{"content":[{"type":"tool_use","id":"t3","name":"Skill","input":{"skill":"simplify"}}]},"parent_tool_use_id":null}
 EVENTS
@@ -218,6 +218,21 @@ ACT
   report "what the run made is gone, and the exit status is 1" $?
 }
 
+group_cut() {
+  fresh
+  # origin has the branch, and the clone has no note of the push. Of another branch,
+  # at a commit that main has, nothing says who made it.
+  cat > "$STUB/act" <<ACT
+git checkout -q -b feature/cut && git commit -q --allow-empty -m cut && git push -q origin feature/cut
+git update-ref -d refs/remotes/origin/feature/cut
+git -C "$T/clone" push -q origin main:refs/heads/other/same
+echo '42 feature/cut' > "\$STUB/prs"
+ACT
+  run
+  [ "$RC" -eq 0 ] && ! branch feature/cut && called '^pr close 42' && branch other/same
+  report "a branch whose push was cut off is found" $?
+}
+
 group_early() {
   fresh
   : > "$STUB/nonumber"
@@ -241,7 +256,7 @@ group_early() {
   done
 }
 
-GROUPS_="run summary failed stopped time others early"
+GROUPS_="run summary failed stopped time others cut early"
 for _g in $GROUPS_; do
   (
     T=$TOP/$_g
