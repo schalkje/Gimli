@@ -268,7 +268,7 @@ group_passed() {
   expect "l: all three passed" 0 "[]" "$OUT_ALL" "runs $H" "jobs 101" "jobs 100"
 
   base
-  { ok "$L"; ok "$W"; j systems failure; j "$P" skipped; j trace skipped; page 5; } > "$D/jobs_101"
+  { ok "$L"; ok "$W"; j systems failure; ok "systems (draft)"; j "$P" skipped; j trace skipped; page 6; } > "$D/jobs_101"
   ready
   expect "m: a skipped placeholder and the job systems say nothing" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
 }
@@ -485,6 +485,7 @@ group_yml() {
   has y2 'DRAFT: ${{ github.event.pull_request.draft }}'
   has y2 'HEAD_SHA: ${{ github.event.pull_request.head.sha }}'
   has y3 'needs: systems'
+  has y6 "name: systems\${{ github.event.pull_request.draft && ' (draft)' || '' }}"
   has y3 "if: needs.systems.outputs.os != '[]'"
   has y3 'os: ${{ fromJSON(needs.systems.outputs.os) }}'
   counts y4 1 '^      actions: read'
