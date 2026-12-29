@@ -1,0 +1,5 @@
+review/SKILL.md|says|At risk:medium, risk:high and risk:critical, when round 1 is the workflow's review
+review/SKILL.md|says|at risk:medium and above, a line of its own per round
+review/SKILL.md|says|The loop ends, unless the round of "Medium and above" above is still owed
+review/SKILL.md|never|At risk:low and risk:medium no round is added.
+review/SKILL.md|never|High and critical

@@ -277,9 +277,33 @@ the `Stage: test → build` comment, hand on: tell the user in a sentence what w
 
 ## 7. Pass
 
-When every command passed, in CI or locally, and CI is green, also with a check
-beside it that never ran, or the exception applies (step 5), post on the pull
-request a comment whose first line is `## Test`:
+**When CI covers every command** (sign (a) and (b)) and every check but `review`
+is `pass` or `skipping`, a script writes the comment. Make a folder in the
+scratchpad with:
+
+- `commands`: a line `<command> | <check> | <text>` per command, the check as
+  `gh pr checks` names it, and a text of the command's own output, as sign (b)
+  asks;
+- `criteria.md`: a line `- AC<n>: <check and result>` per criterion, as the last
+  item below says;
+- `notes.md`, only when there is more to say: a manual check's result, a job this
+  run re-ran, a `Note: CI seems to run` line;
+- `scenarios`, only when the Tests table names a scenario that neither the diff
+  changes nor `criteria.md` names: their IDs.
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh" test <n> <pr> <folder>
+```
+
+Exit 0: it posted the comment and printed its URL; go on with the stage move. Exit
+1: it wrote nothing and says why. Put right what the folder lacks, and run it
+again; when it says that CI is not green or the head moved, go back to step 4. When
+nothing in the folder can put it right, write the comment yourself, as below.
+Any other status: post `## Test: blocked` with what it printed and stop.
+
+**Otherwise,** when every command passed, in CI or locally, and CI is green, also
+with a check beside it that never ran, or the exception applies (step 5), post on
+the pull request yourself a comment whose first line is `## Test`:
 
 - the head commit it tested;
 - one line per command: `` `<command>`: passed in CI, job <job>, <run link> ``
@@ -303,7 +327,7 @@ request a comment whose first line is `## Test`:
   exploratory check the plan calls for is run now if you can, and its
   result given; one that needs a person is listed as left for Evidence.
 
-Then move the stage:
+Either way, then move the stage:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence "Test passed on PR #<pr>: <commands and CI, or the exception>."
