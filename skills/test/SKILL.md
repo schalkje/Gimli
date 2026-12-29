@@ -297,7 +297,8 @@ scratchpad with:
 
 Exit 0: it posted the comment and printed its URL; go on with the stage move. Exit
 1: it wrote nothing and says why. Put right what the folder lacks, and run it
-again; when it says that CI is not green or the head moved, go back to step 4.
+again; when it says that CI is not green or the head moved, go back to step 4. When
+nothing in the folder can put it right, write the comment yourself, as below.
 Any other status: post `## Test: blocked` with what it printed and stop.
 
 **Otherwise,** when every command passed, in CI or locally, and CI is green, also

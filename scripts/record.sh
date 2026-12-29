@@ -30,6 +30,9 @@ set -u
 DIR=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 [ -r "$DIR/lib.sh" ] || { echo "record.sh: lib.sh not found next to the script" >&2; exit 3; }
 . "$DIR/lib.sh"
+# A log can hold any byte, and BSD tr stops at one that is no UTF-8.
+LC_ALL=C
+export LC_ALL
 
 refuse() { echo "$PROG: $1; nothing written" >&2; exit 1; }
 broken() { echo "$PROG: $1" >&2; exit 3; }
@@ -110,9 +113,10 @@ grep -q '^pass' "$W/checks" || refuse "no check of #$PR passed"
 gh issue view "$ISSUE" --json body --jq .body | tr -d '\r' > "$W/issue"
 [ -s "$W/issue" ] || broken "could not read issue #$ISSUE"
 # A criterion starts a bullet or a line; a mention further on in the text is none.
-awk '
+awk "$FENCE"'
+  fenced($0) { next }
   /^### / { on = /^### Acceptance criteria/; next }
-  on && /^( *[-*+] +(\[[ xX]\] +)?)?(\*\*)?AC[0-9]+:/ && match($0, /AC[0-9]+:/) { print substr($0, RSTART, RLENGTH - 1) }
+  on && /^( *[-*+] +(\[[ xX]\] +)?)?(\*\*)?AC[0-9]+(\*\*)?:/ && match($0, /AC[0-9]+/) { print substr($0, RSTART, RLENGTH) }
 ' "$W/issue" > "$W/criteria"
 [ -s "$W/criteria" ] || refuse "issue #$ISSUE has no acceptance criteria"
 
@@ -125,9 +129,9 @@ listed() {
     fenced($0) { next }
     /^##? / { on = ($0 ~ /^## Testing *$/); bullet = 0; next }
     !on { next }
-    /^ *[-*] / { bullet = 1 }
     /^[ \t]*$/ { gap = 1; next }
-    gap && /^[^ \t*-]/ { bullet = 0 }
+    /^[ \t]*[-*+][ \t]/ { bullet = 1; gap = 0 }
+    gap && /^[^ \t]/ { bullet = 0 }
     { gap = 0 }
     bullet && match($0, /`[^`]+`/) { print substr($0, RSTART + 1, RLENGTH - 2); bullet = 0 }'
 }
@@ -160,16 +164,29 @@ changed() {
   done < "$W/paths"
 }
 
-# log_of <job link>: its log, without the job, the step and the time in front, and
-# without the group in which GitHub repeats the script of the step whether or not it ran.
+# log_of <job link>: its log, without the job, the step and the time in front, without
+# colours, and without the group in which GitHub repeats the script of the step whether
+# or not it ran. That is the first group "Run ..." of a step, and any other that names
+# its shell or its inputs; one that the command prints itself stays. Where gh does not
+# know the step, every such group goes.
 log_of() {
   _id=${1%/job/*}
   gh run view "${_id##*/}" --job "${1##*/}" --log > "$W/raw" < /dev/null ||
     broken "could not read the log of '$_check'"
-  tr -d '\r' < "$W/raw" | LC_ALL=C sed 's/^[^	]*	[^	]*	[^ ]* //' | awk '
-    /^##\[group\]Run / { group = 1; next }
-    /^##\[endgroup\]/ { group = 0; next }
-    !group' > "$W/log"
+  tr -d '\r' < "$W/raw" | awk -F '\t' '
+    function flush(   i) { if (!echoed) for (i = 1; i <= n; i++) print kept[i]; group = n = 0 }
+    {
+      step = $2; line = $0
+      sub(/^[^\t]*\t[^\t]*\t[^ ]* /, "", line)
+      gsub(/\033\[[0-9;]*m/, "", line)
+    }
+    line ~ /^##\[group\]Run / {
+      flush(); group = 1; echoed = (step == "UNKNOWN STEP" || !(step in seen)); seen[step]; next
+    }
+    line ~ /^##\[endgroup\]/ { flush(); next }
+    group { if (line ~ /^(shell: |with:$)/) echoed = 1; kept[++n] = line; next }
+    { print line }
+    END { flush() }' > "$W/log"
 }
 
 test_record() {
@@ -308,7 +325,12 @@ body_record() {
   case $_doc in None|none) refuse "documentation.md says None without a reason" ;; esac
 
   while read -r _file _heading; do
-    sh "$DIR/pr-section.sh" "$PR" "$_heading" > /dev/null || refuse "cannot read the section '$_heading' of #$PR"
+    sh "$DIR/pr-section.sh" "$PR" "$_heading" > /dev/null
+    case $? in
+      0) ;;
+      1) refuse "cannot read the section '$_heading' of #$PR" ;;
+      *) broken "could not read the section '$_heading' of #$PR; nothing written" ;;
+    esac
   done < "$W/sections"
   head_is "$HEAD"
   while read -r _file _heading; do

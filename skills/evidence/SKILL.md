@@ -162,8 +162,8 @@ one folder. When `/gimli:test` ran `record.sh` in this session, its folder has
 "${CLAUDE_PLUGIN_ROOT}/scripts/record.sh" body <n> <pr> <folder>
 ```
 
-Exit 1: it wrote nothing and says why; put right what a file lacks and run it
-again. When it refuses because the pull request has no check, or one that is not
+Exit 1: it wrote nothing and says why; put right what a file lacks, or add a missing
+section as below, and run it again. When it refuses because the pull request has no check, or one that is not
 green, such as after a push of images or with a check that never ran, and in step 6,
 put them in with one call per section:
 
@@ -223,7 +223,7 @@ In a non-interactive run, run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "##
 and not an image, and quote its `skip:` line in the report; any other status
 but 0, write nothing and report the error. Exit 0, or an interactive run:
 commit the images that exist (step 4), write the sections (step 5) unless
-step 2 said not to or `pr-section.sh` is what failed, then post the comment, so
+step 2 said not to or `record.sh` or `pr-section.sh` is what failed, then post the comment, so
 it is newer than the body edit.
 
 Either way the pull request stays as it is (a draft is not marked ready),
