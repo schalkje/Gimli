@@ -775,7 +775,8 @@ sh scripts/tests/skill_trial.sh build build body.md --comment plan.md --minutes 
 - Afterwards, also when the run failed or was stopped with Ctrl+C, it stops the
   run's processes, closes the issue and its pull request, and deletes the branch and
   the clone. A branch that was there before, or whose last commit the run did not
-  push, stays, and so does its pull request. It names what stays and exits 1.
+  push, stays, and so does its pull request; and so does one whose push was stopped
+  half way. It names what stays and exits 1.
 - It refuses `merge`, and denies the run the Merge skill and the known commands that
   merge or force a push. Those are patterns, so no guarantee.
 - It refuses a file with the trigger text of `claude.yml`.

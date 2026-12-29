@@ -236,9 +236,9 @@ git fetch -q origin pull/50/head:pr50 && git checkout -q pr50
 echo '42 feature/cut' > "\$STUB/prs"
 ACT
   run
-  [ "$RC" -eq 0 ] && ! branch feature/cut && called '^pr close 42' && branch other/same
-  report "a branch whose push was cut off is found" $?
-  branch other/pr
+  [ "$RC" -eq 1 ] && branch feature/cut && out 'left: branch feature/cut' && out 'left: pull request #42' && ! out other/same
+  report "a branch whose push was cut off is named" $?
+  branch other/pr && branch other/same
   report "a branch whose pull request the run fetched stays" $?
 }
 

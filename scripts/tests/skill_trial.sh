@@ -133,13 +133,14 @@ tip() { git ls-remote origin "refs/heads/$1" | cut -f1; }
 # by push" in the reflog.
 by_push() { git reflog show --format=%gs "refs/remotes/origin/$1" 2> /dev/null | grep -qx 'update by push'; }
 
-# cut_off <branch> <commit>: a push of this clone that was stopped after origin had it
-# and before the clone noted it: the commit was made in this clone, not fetched, and the
-# clone knows it from no branch of origin.
+# cut_off <branch> <commit>: maybe a push of this clone that was stopped after origin
+# had it and before the clone noted it: a local branch is at that commit, and the clone
+# knows it from no branch of origin. A fetched pull request looks the same, so such a
+# branch is named and never deleted.
 cut_off() {
-  ! git rev-parse -q --verify "refs/remotes/origin/$1" > /dev/null &&
-    git reflog show --all --format='%H %gs' 2> /dev/null |
-      grep -Eq "^$2 (commit|cherry-pick|revert|rebase|merge .*Merge made)" &&
+  ! grep -qxF "$1" "$T/before" &&
+    ! git rev-parse -q --verify "refs/remotes/origin/$1" > /dev/null &&
+    [ -n "$(git for-each-ref --points-at "$2" refs/heads 2> /dev/null)" ] &&
     [ -n "$(git rev-list -1 "$2" --not --remotes=origin)" ]
 }
 
@@ -147,7 +148,6 @@ cut_off() {
 # not on origin before the run, and the first the clone knew of it was its own push.
 pushed() {
   ! grep -qxF "$1" "$T/before" || return 1
-  cut_off "$1" "$2" && return 0
   [ "$(git rev-parse -q --verify "refs/remotes/origin/$1")" = "$2" ] &&
     git reflog show --format=%gs "refs/remotes/origin/$1" 2> /dev/null |
       awk 'NR == 1 { first = $0 } END { exit !(first == "update by push" && $0 == first) }'
@@ -185,7 +185,10 @@ clean_up() {
     sed 's#^[^	]*	refs/heads/##' "$T/after" > "$T/names"
     while read -r _branch; do
       _tip=$(tip "$_branch" < /dev/null)
-      by_push "$_branch" || cut_off "$_branch" "$_tip" || continue
+      if ! by_push "$_branch"; then
+        ! cut_off "$_branch" "$_tip" || left "branch $_branch, which this run maybe pushed when it was stopped"
+        continue
+      fi
       if ! pushed "$_branch" "$_tip"; then
         left "branch $_branch, which somebody else made or moved"
       elif git push -q --no-verify --force-with-lease="refs/heads/$_branch:$_tip" origin ":refs/heads/$_branch" < /dev/null; then
