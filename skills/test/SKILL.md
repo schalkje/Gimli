@@ -110,7 +110,7 @@ Which commands run locally is set by section 7, "Test commands and CI", of
 Run each of them from the root of the change's worktree with the Bash tool,
 saving its full output and exit status to the scratchpad. A command that runs
 for minutes, such as `trace.sh` on Windows, gets the tool's longest timeout or
-runs in the background.
+runs in the background, with a `timeout` above the time it needs.
 
 A command that fails because a process this run did not start holds a file
 or a port (`address already in use`, `EADDRINUSE`, `being used by another
@@ -142,7 +142,8 @@ First make sure GitHub has the head you have:
 `gh pr view <pr> --json headRefOid` equals `git rev-parse HEAD`. If not, the
 branch and the pull request differ: say so and stop. Then wait,
 never with a foreground `sleep`: run this loop with the Bash tool's
-`run_in_background` (or a Monitor until-loop where that tool exists) and
+`run_in_background` and `timeout` 2400000, as the tool stops a command after 10
+minutes otherwise (or a Monitor until-loop where that tool exists), and
 continue when it exits. It waits up to 30 minutes for every check but
 `review` to finish, and up to 3 minutes for checks to appear at all:
 

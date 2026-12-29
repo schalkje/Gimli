@@ -412,8 +412,8 @@ started and no other check failed or is pending. It leaves alone a run that was
 re-run before.
 
 - **Exit 0:** it printed `re-run: run <id>, job <job id>, <name>` per job. The
-  old result can stay listed for a moment, so first wait, in the background, for
-  each run it names:
+  old result can stay listed for a moment, so first wait, in the background with
+  `timeout` 2400000, for each run it names:
 
   ```sh
   start=$(date +%s)
