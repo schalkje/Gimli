@@ -153,14 +153,27 @@ comment names (SKILL-4.4, design decision 9 of #74):
 ## 5. The body
 
 Write the content of each section below to a file of its own in the
-scratchpad. Step 6 or 7 puts them in the body, in the template's order, with
-one call per section:
+scratchpad. The files are, in the template's order, `summary.md`, `evidence.md`,
+`documentation.md`, `test-output.md`, `limitations.md` and `deviations.md`, all in
+one folder. When `/gimli:test` ran `record.sh` in this session, its folder has
+`test-output.md` already. Step 7 puts them in the body with:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/record.sh" body <n> <pr> <folder>
+```
+
+Exit 1: it wrote nothing and says why; put right what a file lacks and run it
+again. When it refuses for a check that is not green, such as after a push of
+images or with a check that never ran, and in step 6, put them in with one call
+per section:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## <heading>" <path>
 ```
 
-The script keeps the heading, the template's HTML comment under it and every
+Any other status of `record.sh`: go to step 6 with what it printed.
+
+`pr-section.sh` keeps the heading, the template's HTML comment under it and every
 other byte, so the Risk assessment section and the attribution lines stay as
 they are. Without a file it prints a section's content. When it says that the
 body has no such heading, first add the missing section to the body as the
