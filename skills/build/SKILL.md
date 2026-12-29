@@ -84,7 +84,9 @@ Only when the newest `## Plan` has a `### Trial` section. Read its answer:
 ```
 
 Any exit status but 0 is a failed read: say so and stop. A record `created` after
-that plan is the answer: go on with step 2, and follow it. Without one:
+that plan is the answer: go on with step 2, and follow it. But when it changes the
+scope or an acceptance criterion, or the plan does not fit it, build nothing: do
+item 4 below, or, in a non-interactive run, say so and stop. Without a record:
 
 - **Non-interactive:** nobody can judge the trial. Say that Build waits for a person
   to try it in an interactive `/gimli:build <n>`, and stop before touching git: no
