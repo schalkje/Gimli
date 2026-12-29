@@ -36,7 +36,7 @@ Write the cases for `ci_systems_test.sh` (new), `ci_test.sh` and
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.15, SKILL-8.17
-- **Status:** todo
+- **Status:** done
 
 Apply the delta. Keep both `Verified by` paragraphs.
 

@@ -732,7 +732,8 @@ merge.
   `ready_for_review`
 - **WHEN** `/gimli:review <issue>` checks CI
 - **THEN** it waits until CI has started on the head commit since the pull request
-  was marked ready, and then for that run's checks
+  was marked ready and every such run has finished, and then reads the checks
+- **AND** a check that passed on the head commit in an earlier run counts
 - **AND** it re-runs a job that never started, once per run on a head commit, as
   in SKILL-3.13
 
@@ -933,7 +934,7 @@ the session not to merge SHALL hold at every tier.
 
 - **GIVEN** a pull request whose checks are green, in a project whose CI listens
   for `ready_for_review`, and no CI run started on its head commit since it was
-  last marked ready
+  last marked ready, or one that has not finished
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming that, and merges nothing
 - **AND** it does the same when it cannot read whether such a run exists
