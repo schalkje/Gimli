@@ -472,7 +472,7 @@ transitions. The skills hand on to each other
 | Test | `/gimli:test <issue>` skill in `skills/test/` |
 | Evidence | `/gimli:evidence <issue>` skill in `skills/evidence/`, filling the pull request template `.github/PULL_REQUEST_TEMPLATE.md` |
 | Assess | `/gimli:assess <issue>` skill in `skills/assess/` |
-| Review | `/gimli:review <issue>` skill in `skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/gimli:review` falls back to the local `/code-review <pr>`. See [`ai-review.md`](ai-review.md) |
+| Review | `/gimli:review <issue>` skill in `skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/gimli:review` runs the local `/code-review <pr>` when that review does not count, and from `risk:medium` up always. See [`ai-review.md`](ai-review.md) |
 | Merge | `/gimli:merge <issue>` skill in `skills/merge/` |
 | (not a stage) | `/gimli:retro <issue>` skill in `skills/retro/`, run after Merge; see [After Merge: retro](#after-merge-retro) |
 

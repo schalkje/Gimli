@@ -95,7 +95,7 @@ becomes wrong.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-7.1, SKILL-7.3, SKILL-7.14, SKILL-7.17, SKILL-8.18
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the issue's criteria, the delta and `design.md`. Search
 `skills/`, `docs/` and `scripts/` for a place that still says only high and critical

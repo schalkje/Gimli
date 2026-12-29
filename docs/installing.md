@@ -69,8 +69,9 @@ Then add the project's own sections to `CLAUDE.md`, outside the
 
 The AI review and `@claude` mentions work once the Claude GitHub App is
 installed on the repository and the secret `CLAUDE_CODE_OAUTH_TOKEN` is set;
-setup does neither. When the workflow's review does not count,
-`/gimli:review` runs Claude Code's own `/code-review` locally.
+setup does neither. When the workflow's review does not count, and from
+`risk:medium` up always, `/gimli:review` runs Claude Code's own `/code-review`
+locally.
 
 ## Everyone else on the team
 

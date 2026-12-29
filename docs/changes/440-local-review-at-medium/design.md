@@ -45,6 +45,7 @@ This section is the plan's Documentation entry.
   the paragraph on `/gimli:review`.
 - `docs/ai-review.md`: section "When the workflow's review does not count".
 - `scripts/README.md`: `merge-check.sh`, the criterion AI review.
+- `README.md` and `docs/installing.md`: when the local review runs.
 - `skills/review/SKILL.md`: step 4 and step 11.
 
 ## Risks
