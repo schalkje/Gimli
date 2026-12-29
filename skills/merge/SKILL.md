@@ -158,7 +158,7 @@ per taken number, `<number>` being the four digits of the pull request's file:
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Returned from Merge: ADR <number> is taken on main; renumber it."
 ```
 
-If it posted the `Stage: merge → build` comment, hand on: invoke the Skill
+If it posted the `Stage: merge → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:build` and arguments `<n>`, the number alone. Hand on only
 after that move. If `stage.sh` fails, post `## Merge: blocked` with the
 error (step 9) and stop.
@@ -431,7 +431,7 @@ merge stands, and the hand-on follows.
 
 **Hand on to Retro (SKILL-8.8).** Merge is the last stage, and Retro follows
 it without being one (`${CLAUDE_PLUGIN_ROOT}/docs/adr/0011-retro-after-merge.md`). When this run
-merged the pull request and `stage.sh` closed the stage, hand on: invoke the
+merged the pull request and `stage.sh` closed the stage, hand on: tell the user in a sentence what was finished and what comes next, then invoke the
 Skill tool with skill `gimli:retro` and arguments `<n>`, the number alone.
 Only then: never after `## Merge: blocked` or `## Merge: waiting`, a return
 to Build, a declined or unanswered question, or a pull request found already

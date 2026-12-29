@@ -56,6 +56,14 @@ Gimli's `main`, with the command to update. Show the user the notice as it is,
 repeat it in the report, and go on: it never stops a skill, and you do not run
 the update yourself.
 
+**Status lines.** In either mode, tell the user in one or two sentences what was
+finished and what comes next, right before every hand-on to another skill and
+before a step you expect to take more than about two minutes, such as a wait for CI,
+a review, or a long stretch of reading or writing. At a hand-on it is the text in
+front of the Skill call, after the stage moved: an earlier message does not replace
+it. It is a message in the session, never a write to GitHub, and not a question or a
+pause: go on in the same turn.
+
 ## 3. Stage check
 
 Read the issue:
@@ -353,7 +361,7 @@ change's worktree:
   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Conflict: <the line it printed> Found in <stage>."
   ```
 
-  If it posted the `Stage: <stage> → build` comment, hand on: invoke the Skill
+  If it posted the `Stage: <stage> → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
   tool with skill `gimli:build` and arguments `<n>`, the number alone. If
   `stage.sh` fails, say so and stop, with no hand-on. Either way the skill does
   nothing further but its report.
