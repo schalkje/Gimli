@@ -189,7 +189,8 @@ the `version` in the plugin's `.claude-plugin/plugin.json` with the release the
 project names: the `ref` of the `gimli` marketplace in `.claude/settings.json` on the
 default branch of the project's `origin`, fetched first and kept in the ref
 `refs/gimli/origin-head` for a run without a network. A checkout can be behind that,
-so its own copy counts only when `origin` cannot be read or names no ref.
+so its own copy counts only when `origin`'s cannot be read. A shallow clone is not
+fetched into. A fetch gets 10 seconds, asks nothing and opens no login window.
 
 When the two differ, older or newer, the notice names both and the commands of
 [installing](../docs/installing.md#pin-update-and-see-what-changed) that bring the

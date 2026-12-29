@@ -14,12 +14,13 @@
 # of the working directory, names another release than the loaded version; it
 # names both and how to bring the clone to it. The release the project names is the
 # ref of the gimli marketplace in .claude/settings.json on origin's default branch,
-# fetched first, as above, because a checkout can be behind it. Only when that names
-# no ref, or cannot be read, the checkout's own copy counts. When the ref is no release
+# fetched first, as above, because a checkout can be behind it. Only when that
+# cannot be read, the checkout's own copy counts. When the ref is no release
 # tag it prints nothing.
 #
 # It changes no checkout; in the project it keeps what it fetched in the ref
-# refs/gimli/origin-head. A fetch asks nothing and opens no login window. It always exits 0: a notice never stops a skill.
+# refs/gimli/origin-head. A fetch asks nothing, opens no login window
+# and gets 10 seconds. It always exits 0: a notice never stops a skill.
 # See scripts/README.md; the test is scripts/tests/outdated_test.sh.
 
 set -u
@@ -42,16 +43,15 @@ ref_in() {
     sed -n 's/.*[{,] *"ref" *: *"\([^"]*\)".*/\1/p'
 }
 
-# fetch <folder> <argument>...: git fetch without a word, a question or a login window,
-# that gives up on a server that does not answer. A failure is no error here.
-fetch() {
-  _in=$1
-  shift
-  _ssh=${GIT_SSH_COMMAND:-$(git -C "$_in" config core.sshCommand 2>/dev/null || echo ssh)}
-  GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never GIT_ASKPASS=true SSH_ASKPASS=true \
-    GIT_SSH_COMMAND="$_ssh -o BatchMode=yes -o ConnectTimeout=5" \
-    git -C "$_in" -c http.lowSpeedLimit=1 -c http.lowSpeedTime=10 fetch -q "$@" \
-    < /dev/null > /dev/null 2>&1 || :
+# limited <git argument>...: git without its errors, a question or a login window, for
+# at most 10 seconds. The user's own way to reach the server is left as it is.
+limited() {
+  GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git "$@" < /dev/null 2> /dev/null &
+  _job=$!
+  (sleep 10; kill "$_job") > /dev/null 2>&1 &
+  _guard=$!
+  { wait "$_job"; _status=$?; kill "$_guard"; wait "$_guard"; } 2> /dev/null
+  return "$_status"
 }
 
 # release: compare an installed release with the one the project names, and exit.
@@ -62,15 +62,24 @@ release() {
   is_release "$_loaded" || exit 0
   # The remote's own HEAD, so that it needs no name for the default branch and no
   # remote-tracking branch. It is kept in a ref, for when there is no network. The
-  # user can have fetched since: of the two, the one with the newest commit counts.
-  fetch "$_project" --no-tags origin +HEAD:refs/gimli/origin-head
-  _known=refs/remotes/origin/HEAD
-  git -C "$_project" rev-parse -q --verify "$_known" > /dev/null 2>&1 || _known=refs/remotes/origin/main
-  _main=$(git -C "$_project" for-each-ref --format='%(objectname)' refs/gimli/origin-head "$_known" 2>/dev/null |
-    git -C "$_project" rev-list -1 --topo-order --stdin 2>/dev/null)
+  # user can have fetched since: then, of the two, the newest commit counts. A shallow
+  # clone is not fetched into: that could bring in the whole history.
+  _main=refs/gimli/origin-head
+  if [ "$(git -C "$_project" rev-parse --is-shallow-repository 2>/dev/null)" = true ] ||
+    ! limited -C "$_project" fetch -q --no-tags --no-recurse-submodules origin "+HEAD:$_main"; then
+    _known=refs/remotes/origin/HEAD
+    git -C "$_project" rev-parse -q --verify "$_known" > /dev/null 2>&1 || _known=refs/remotes/origin/main
+    _main=$(git -C "$_project" for-each-ref --format='%(objectname)' "$_main" "$_known" 2>/dev/null |
+      git -C "$_project" rev-list -1 --topo-order --stdin 2>/dev/null)
+  fi
+  # Settings that can be read there count alone, also when they name no ref.
   # MSYS_NO_PATHCONV: Git Bash would take <ref>:<path> for a list of paths.
-  _ref=$(MSYS_NO_PATHCONV=1 git -C "$_project" show "$_main:.claude/settings.json" 2>/dev/null | ref_in)
-  [ -n "$_ref" ] || _ref=$({ ref_in < "$_project/.claude/settings.json"; } 2>/dev/null)
+  if [ -n "$_main" ] &&
+    _settings=$(MSYS_NO_PATHCONV=1 limited -C "$_project" show "$_main:.claude/settings.json"); then
+    _ref=$(printf '%s' "$_settings" | ref_in)
+  else
+    _ref=$({ ref_in < "$_project/.claude/settings.json"; } 2>/dev/null)
+  fi
   is_release "$_ref" && [ "$_ref" != "$_loaded" ] || exit 0
   echo "Another Gimli release: this session runs $_loaded, and .claude/settings.json of this project names $_ref. To bring this clone to $_ref, unless this branch is the one that moves the project to another release: pull or merge the default branch, then claude plugin marketplace add schalkje/Gimli#$_ref --scope project, then claude plugin update gimli@gimli --scope project, then a new session."
   exit 0
@@ -81,7 +90,7 @@ TOP=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || release
 [ "$TOP" -ef "$ROOT" ] || release
 BRANCH=$(git -C "$ROOT" symbolic-ref -q --short HEAD) || release
 
-fetch "$ROOT" origin main
+limited -C "$ROOT" fetch -q --no-recurse-submodules origin main
 
 # Three dots: what origin/main has and this branch lacks, so that a branch
 # with changes of its own is not called outdated.
