@@ -15,8 +15,9 @@
 # A repository with no docs/specs/ or no scripts/tests/ yet has nothing to
 # trace: the job prints a notice and passes.
 #
-# Gimli's scripts run on Windows, macOS and Linux, so the job runs on all
-# three unless the project chose fewer with /gimli:setup --ci-systems <list>.
+# The job runs on the systems in the os line below. Setup writes Linux and
+# Windows, the systems Gimli is tested on, unless it finds a file it wrote itself:
+# then it keeps the systems of that file. Choose others with /gimli:setup --ci-systems <list>.
 # On Windows the steps run in Git Bash.
 #
 # The job needs no secrets and only read access; checkout keeps no
@@ -44,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:

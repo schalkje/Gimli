@@ -9,24 +9,24 @@
 #   <head>   github.event.pull_request.head.sha, empty on a push; not
 #            GITHUB_SHA, which is the merge commit
 #
-# Prints one line, a JSON list in the order ubuntu, macos, windows. An event that
-# is no pull_request: all three. A draft: Linux and Windows. A ready pull request:
-# the systems that have not passed on the head commit, "[]" when all three have. A
+# Prints one line, a JSON list in the order ubuntu, windows: Gimli is tested on Linux
+# and Windows. An event that is no pull_request, and a draft: both. A ready pull
+# request: the systems that have not passed on the head commit, "[]" when both have. A
 # system has passed when the pull_request runs of ci.yml on that commit have a job
 # "trace (<system>)" and every such job, of every attempt, has the result success.
 # A success counts for 24 hours after its run was created: a run tests the head merged
 # with the base of that moment, and the base moves on.
-# What cannot be read, or a job that is not known, gives all three.
+# What cannot be read, or a job that is not known, gives both.
 #
 # Only reads, with gh, and only for a ready pull request. Standard error says which
-# systems are left out, or why all three run. In Actions, GITHUB_RUN_ID and
+# systems are left out, or why both run. In Actions, GITHUB_RUN_ID and
 # GITHUB_RUN_ATTEMPT say which run asks: its first attempt has no result yet.
 #
 # Exit 0: the list is printed, also after a failed read. Exit 2: usage error.
 # Exit 3: lib.sh is not next to the script, or the list cannot be written.
 # See scripts/README.md.
 
-# No set -e: a failed read must give all three systems, never end the script.
+# No set -e: a failed read must give both systems, never end the script.
 set -u
 
 LIB="$(dirname "$0")/lib.sh"
@@ -41,8 +41,7 @@ NL='
 '
 TAB=$(printf '\t')
 
-ALL='["ubuntu-latest", "macos-latest", "windows-latest"]'
-DRAFT='["ubuntu-latest", "windows-latest"]'
+ALL='["ubuntu-latest", "windows-latest"]'
 
 # --- What gh asks -----------------------------------------------------------
 
@@ -104,7 +103,7 @@ function verdict(   i) {
 
 BEGIN {
   FS = "\t"
-  systems = split("ubuntu-latest macos-latest windows-latest", os, " ")
+  systems = split("ubuntu-latest windows-latest", os, " ")
 }
 
 # gh can end its lines with a CR on Windows.
@@ -141,15 +140,15 @@ give() {
   exit 0
 }
 
-# all_because <why>: all three systems, with the reason on standard error.
+# all_because <why>: both systems, with the reason on standard error.
 all_because() {
-  printf '%s: %s; all three systems run\n' "$PROG" "$1" >&2
+  printf '%s: %s; both systems run\n' "$PROG" "$1" >&2
   give "$ALL"
 }
 
 # fetch <what> <query> <which> <address> <filter>: add the rows of this read to ROWS
 # and judge them. On "go on" it sets OUT and returns; every other verdict ends the
-# script with all three systems. ROWS can be too long for an argument, so it only
+# script with both systems. ROWS can be too long for an argument, so it only
 # goes through a pipe.
 ROWS=""
 fetch() {
@@ -171,7 +170,7 @@ HEAD=$3
 
 [ "$1" = pull_request ] || give "$ALL"
 case "$2" in
-  true) give "$DRAFT" ;;
+  true) give "$ALL" ;;
   false) ;;
   *) all_because "draft is neither true nor false: '$2'" ;;
 esac

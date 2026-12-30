@@ -56,7 +56,7 @@ Changes are reviewed against these. Each links to where it is defined.
 - **Progressive disclosure.** Short layers that link down to detail
   ([Gimli's ADR 0001](../adr/0001-progressive-disclosure.md)).
 - **Scripts are small, deterministic, and use only `gh` and POSIX shell,** so
-  they run on Windows, macOS and Linux ([`scripts/README.md`](../../scripts/README.md)).
+  they run on Windows and Linux, the systems CI tests on ([`scripts/README.md`](../../scripts/README.md)).
   They decide what a rule can decide, and a skill holds only the judgement
   ([Gimli's ADR 0014](../adr/0014-scripts-decide-skills-judge.md)).
 - **A skill asks for an action in the step where it is taken.** An action a run

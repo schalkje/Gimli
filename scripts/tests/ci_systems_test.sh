@@ -5,7 +5,8 @@
 #   sh scripts/tests/ci_systems_test.sh
 #
 # Covers the cases of docs/changes/434-skip-passed-systems/test-design.md for this
-# file: those of SKILL-3.17 and SKILL-7.15. The script runs against a stub named gh
+# file: those of SKILL-3.17 and SKILL-7.15, less macOS, which #485 took out: where
+# that design wants a macOS job, such as in case l, these want Linux and Windows. The script runs against a stub named gh
 # in a temporary directory, so no network and no real gh is used. The stub prints
 # recorded rows; where jq is installed, the filter cases make it run the script's own
 # filters on the JSON below instead. The cases do not prove a scenario, only the runs
@@ -143,18 +144,14 @@ L='trace (ubuntu-latest)'
 M='trace (macos-latest)'
 W='trace (windows-latest)'
 P='trace (${{ matrix.os }})'
-ALL='["ubuntu-latest", "macos-latest", "windows-latest"]'
-TWO='["ubuntu-latest", "windows-latest"]'
-MAC='["macos-latest"]'
-MAC_WIN='["macos-latest", "windows-latest"]'
+ALL='["ubuntu-latest", "windows-latest"]'
+WIN='["windows-latest"]'
 
 ME=ci-systems.sh
-END='; all three systems run'
+END='; both systems run'
 OUT_L="$ME: ubuntu-latest passed on $H; left out"
-OUT_M="$ME: macos-latest passed on $H; left out"
 OUT_W="$ME: windows-latest passed on $H; left out"
 OUT_LW="$OUT_L$NL$OUT_W"
-OUT_ALL="$OUT_L$NL$OUT_M$NL$OUT_W"
 NO_RUNS="$ME: could not read the runs on $H$END"
 no_jobs() { echo "$ME: could not read the jobs of run $1$END"; }
 
@@ -164,7 +161,7 @@ j() { printf 'job\t%s\t%s\n' "$1" "$2"; }                              # <name> 
 ok() { j "$1" success; }                                               # <name>
 page() { printf 'page\t%s\n' "$1"; }                                   # <total_count>
 base_jobs() { ok 'Gimli systems'; ok "$L"; ok "$W"; }
-three() { ok "$L"; ok "$M"; ok "$W"; page 3; }
+both() { ok "$L"; ok "$W"; page 2; }
 
 base() {
   reset
@@ -186,15 +183,15 @@ group_unread() {
   K=SKILL-3.17
   base
   run pull_request true "$H"
-  expect "d1: a draft gives Linux and Windows" 0 "$TWO" ""
+  expect "d1: a draft gives Linux and Windows" 0 "$ALL" ""
   run pull_request true ''
-  expect "d2: a draft needs no head" 0 "$TWO" ""
+  expect "d2: a draft needs no head" 0 "$ALL" ""
 
   K=SKILL-7.15
   run push '' ''
-  expect "b: a push gives all three" 0 "$ALL" ""
+  expect "b: a push gives both" 0 "$ALL" ""
   run workflow_dispatch false "$H"
-  expect "b: another event gives all three" 0 "$ALL" ""
+  expect "b: another event gives both" 0 "$ALL" ""
   for _draft in '' x; do
     run pull_request "$_draft" "$H"
     expect "c: draft is '$_draft'" 0 "$ALL" "$ME: draft is neither true nor false: '$_draft'$END"
@@ -234,13 +231,13 @@ group_passed() {
   K=SKILL-7.15
   base
   ready
-  expect "a: Linux and Windows passed, macOS is left" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
+  expect "a: Linux and Windows passed, nothing is left" 0 "[]" "$OUT_LW" "runs $H" "jobs 101"
 
   # Trial break: with Windows failed, case a must no longer hold.
   { ok 'Gimli systems'; ok "$L"; j "$W" failure; page 3; } > "$D/jobs_101"
   rm -f "$D/log"
   ready
-  differs 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
+  differs 0 "[]" "$OUT_LW" "runs $H" "jobs 101"
   if [ -n "$WHY" ]; then WHY=""; else WHY="  it still holds"; fi
   report "trial break: case a does not hold when Windows failed" "$WHY"
 
@@ -261,16 +258,17 @@ group_passed() {
   { ok "$L"; page 1; } > "$D/jobs_101"
   { ok "$W"; page 1; } > "$D/jobs_100"
   ready
-  expect "k: passes of two runs count together" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101" "jobs 100"
+  expect "k: passes of two runs count together" 0 "[]" "$OUT_LW" "runs $H" "jobs 101" "jobs 100"
   earlier
   { ok "$M"; page 1; } > "$D/jobs_100"
   ready
-  expect "l: all three passed" 0 "[]" "$OUT_ALL" "runs $H" "jobs 101" "jobs 100"
+  expect "l: an earlier run has a macOS job, which is not known" 0 "$ALL" \
+    "$ME: run 100 has a job that is not known: $M$END" "runs $H" "jobs 101" "jobs 100"
 
   base
   { ok "$L"; ok "$W"; j 'Gimli systems' failure; ok 'Gimli systems (draft)'; j "$P" skipped; j trace skipped; page 6; } > "$D/jobs_101"
   ready
-  expect "m: a skipped placeholder and the job systems say nothing" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
+  expect "m: a skipped placeholder and the job systems say nothing" 0 "[]" "$OUT_LW" "runs $H" "jobs 101"
 }
 
 group_kept() {
@@ -279,7 +277,7 @@ group_kept() {
     base
     { ok "$L"; j "$W" "$_c"; page 2; } > "$D/jobs_101"
     ready
-    expect "h: Windows has the result '$_c'" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101"
+    expect "h: Windows has the result '$_c'" 0 "$WIN" "$OUT_L" "runs $H" "jobs 101"
   done
 }
 
@@ -290,7 +288,7 @@ group_attempts() {
     { base_jobs; page 3; } > "$D/jobs_100"
     { ok "$L"; j "$W" failure; page 2; } > "$D/jobs_$_bad"
     ready
-    expect "i: Windows failed in run $_bad only" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101" "jobs 100"
+    expect "i: Windows failed in run $_bad only" 0 "$WIN" "$OUT_L" "runs $H" "jobs 101" "jobs 100"
   done
 
   j_case() { # <case> <row> <row>
@@ -308,16 +306,16 @@ group_attempts() {
   GITHUB_RUN_ATTEMPT=2
   { j "$W" failure; page 1; } > "$D/jobs_102"
   ready
-  expect "p: a re-run reads its earlier attempts" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 102" "jobs 101"
-  { ok "$M"; page 1; } > "$D/jobs_102"
+  expect "p: a re-run reads its earlier attempts" 0 "$WIN" "$OUT_L" "runs $H" "jobs 102" "jobs 101"
+  { ok "$W"; page 1; } > "$D/jobs_102"
   rm -f "$D/log"
   ready
-  expect "q: a re-run leaves out what passed in it" 0 "[]" "$OUT_ALL" "runs $H" "jobs 102" "jobs 101"
+  expect "q: a re-run leaves out what passed in it" 0 "[]" "$OUT_LW" "runs $H" "jobs 102" "jobs 101"
   GITHUB_RUN_ATTEMPT=1
   unset GITHUB_RUN_ID
   rm -f "$D/log"
   ready
-  expect "r: without GITHUB_RUN_ID every run is read" 0 "[]" "$OUT_ALL" "runs $H" "jobs 102" "jobs 101"
+  expect "r: without GITHUB_RUN_ID every run is read" 0 "[]" "$OUT_LW" "runs $H" "jobs 102" "jobs 101"
 }
 
 group_unknown() {
@@ -345,10 +343,10 @@ group_unknown() {
 
   base
   { r 90 "$O"; r 91 "$H" push; r 102; r 101; page 4; } > "$D/runs_$H"
-  three > "$D/jobs_90"
-  three > "$D/jobs_91"
+  both > "$D/jobs_90"
+  both > "$D/jobs_91"
   ready
-  expect "s: a run of another commit or event is not read" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
+  expect "s: a run of another commit or event is not read" 0 "[]" "$OUT_LW" "runs $H" "jobs 101"
 
   base
   { r 102; r 101 "$H" pull_request old; page 2; } > "$D/runs_$H"
@@ -358,13 +356,13 @@ group_unknown() {
   { r 102; r 101; r 100 "$H" pull_request old; page 3; } > "$D/runs_$H"
   { ok "$L"; j "$W" failure; page 2; } > "$D/jobs_100"
   ready
-  expect "o2: an old pass takes nothing from a recent one, an old failure does" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101" "jobs 100"
+  expect "o2: an old pass takes nothing from a recent one, an old failure does" 0 "$WIN" "$OUT_L" "runs $H" "jobs 101" "jobs 100"
 
   base
   { r 102; page 2; r 101; page 2; } > "$D/runs_$H"
   { ok 'Gimli systems'; ok "$L"; page 3; j "$W" failure; page 3; } > "$D/jobs_101"
   ready
-  expect "t: the second page counts" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101"
+  expect "t: the second page counts" 0 "$WIN" "$OUT_L" "runs $H" "jobs 101"
 }
 
 # --- A read that fails or is not whole --------------------------------------
@@ -403,8 +401,8 @@ group_bad_runs() {
 group_bad_jobs() {
   K=SKILL-7.15
   earlier
-  three > "$D/jobs_101"
-  three > "$D/jobs_100"
+  both > "$D/jobs_101"
+  both > "$D/jobs_100"
   echo 1 > "$D/jobs_100.rc"
   ready
   expect "F3: the jobs of the second run cannot be read" 0 "$ALL" "$(no_jobs 100)" \
@@ -455,7 +453,7 @@ group_filters() {
   rows "J1: filter: a page of runs" "runs_$H"
   { base_jobs; page 3; } > "$T/want"
   rows "J1: filter: a page of jobs" jobs_101
-  expect "J1: filter: those rows are read" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
+  expect "J1: filter: those rows are read" 0 "[]" "$OUT_LW" "runs $H" "jobs 101"
 
   base
   printf '{"total_count":2,"workflow_runs":[%s,%s]}\n' "$(json_run 102)" \
@@ -470,7 +468,7 @@ group_filters() {
   ready
   { ok "$L"; j "$W" ''; page 2; } > "$T/want"
   rows "J2: filter: a job without a result gives an empty field" jobs_101
-  expect "J2: filter: that job keeps its system" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101"
+  expect "J2: filter: that job keeps its system" 0 "$WIN" "$OUT_L" "runs $H" "jobs 101"
 }
 
 # --- The text of ci.yml -----------------------------------------------------

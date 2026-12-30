@@ -14,8 +14,8 @@
 #
 # The CI job of ci.yml runs on the systems of --ci-systems, a comma-separated
 # list of linux, macos and windows. Without the option setup keeps the systems
-# of the os: line in the ci.yml it wrote there before, or takes all three if
-# there is none; an os: line it cannot read makes ci.yml failed, and it is not written.
+# of the os: line in the ci.yml it wrote there before, or takes linux and
+# windows if there is none; an os: line it cannot read makes ci.yml failed, and it is not written.
 #
 # The templates link to Gimli's files on main; setup pins those links to the
 # ref, so schalkje/Gimli/blob/main/ is written as schalkje/Gimli/blob/<ref>/.
@@ -61,8 +61,8 @@ ref_ok() {
   return 0
 }
 
-# The os: list of templates/workflows/ci.yml.
-ALL_OS='ubuntu-latest, macos-latest, windows-latest'
+# The os: list of templates/workflows/ci.yml, for a project that chose no systems.
+DEFAULT_OS='ubuntu-latest, windows-latest'
 # How a ci.yml that setup wrote says so, in every release.
 WRITTEN="# Written by Gimli's setup (/gimli:setup)"
 
@@ -92,13 +92,13 @@ os_list() {
   OS_LIST=${OS_LIST#, }
 }
 
-# read_os <file>: set OS_LIST to the systems of the file's os: line, or to all
-# three if it has none or setup did not write the file. A line counts when, without spaces, tabs and quotes, it
+# read_os <file>: set OS_LIST to the systems of the file's os: line, or to the
+# default if it has none or setup did not write the file. A line counts when, without spaces, tabs and quotes, it
 # is no comment and starts with os: or -os:, or holds {os: or ,os:. Status 1 if
 # the choice cannot be taken back: more than one line counts, or the one that
 # does is not os: [<labels>]; 2 if the file cannot be read.
 read_os() {
-  OS_LIST=$ALL_OS
+  OS_LIST=$DEFAULT_OS
   _os=''
   _ours=''
   _count=0
@@ -377,7 +377,7 @@ fi
 put_ci() {
   _f=$TOP/$1
   if [ -z "$HAVE_CI" ]; then
-    OS_LIST=$ALL_OS
+    OS_LIST=$DEFAULT_OS
     if [ -f "$_f" ]; then
       _st=0
       read_os "$_f" 2>/dev/null || _st=$?
@@ -390,7 +390,7 @@ put_ci() {
       fi
     fi
   fi
-  replace "$2" "os: [$ALL_OS]" "os: [$OS_LIST]"
+  replace "$2" "os: [$DEFAULT_OS]" "os: [$OS_LIST]"
   put "$1" "$REPLACED"
 }
 

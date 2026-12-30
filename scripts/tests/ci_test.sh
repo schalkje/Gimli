@@ -82,8 +82,8 @@ case "$1 ${2-}" in
         [ -n "$paged" ] || bad "runs without --paginate"
         id=${url#*head_sha=}
         call="runs ${id%%"&"*}" ;;
-      "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=1")
-        [ "$filter" = .total_count ] || bad "$url $filter"
+      "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=100")
+        [ -n "$paged" ] || bad "count without --paginate"
         id=${url%/jobs*}
         call="count ${id##*/}" ;;
       "repos/{owner}/{repo}/actions/runs/"*"/jobs?filter=all&per_page=100")
@@ -115,7 +115,7 @@ else
   case $call in
     "workflows "*) echo end ;;
     "runs "*) printf 'page\t0\n' ;;
-    "count "*) echo 3 ;;
+    "count "*) printf '3\t0\n' ;;
     "run "*) echo 1 ;;
     "rerun "*) ;;
     *) rc=1 ;;
@@ -247,8 +247,8 @@ with_lint() { on ci.yml; on lint.yml; on claude-code-review.yml; }
 
 # A finished run of the pull request on the head commit, unless the case says
 # otherwise.
-r() { # <id> <path> <mm:ss> [head] [event] [status]
-  printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}" "${6-completed}"
+r() { # <id> <path> <mm:ss> [head] [event] [status] [conclusion]
+  printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}" "${6-completed}" "${7-success}"
 }
 page() { printf 'page\t%s\n' "$1"; } # <total_count>
 
@@ -260,6 +260,7 @@ base() {
 }
 # The rows of case a of SKILL-7.15.
 two_runs() { { r 102 "$CI" 30:04; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"; }
+jobs() { printf '%s\t%s\n' "$2" "$3" > "$D/count_$1"; } # <run> <jobs> <jobs that show a problem>
 one_run() { { r "$1" "$CI" "$2"; page 1; } > "$D/runs_$H"; } # <id> <mm:ss>
 
 # A check of gh pr checks, and a job of a run.
@@ -741,7 +742,7 @@ u_checks() { c pass 200/8 "$L"; c pass 200/9 "$W"; c pass 201/11 'Gimli systems'
 u_jobs() { chosen; lost 2 "$M"; }
 systems_case u_checks u_jobs 4
 run never-ran 7
-expect $K "u: a ready run with macOS alone" 0 "never ran: run 201, job 12, $M" "" \
+expect $K "u: a ready run with one system alone" 0 "never ran: run 201, job 12, $M" "" \
   "checks 7" "run 201" "jobs 201"
 
 v_checks() { c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
@@ -893,17 +894,64 @@ no "f: only the AI review ran" "$OLD"
 
 base
 one_run 102 30:04
-echo 0 > "$D/count_102"
+jobs 102 0 0
 run since-ready 7
 since $K "g: the run has no job" 1 "no: run 102 of $CI on $H has no job" "count 102"
+
+# #485: a run that ended before all its jobs were there. Its checks look green.
+UNSHOWN="no: run 102 of $CI on $H did not succeed, and no job of it shows that"
+ended() { { r 102 "$CI" 30:04 "$H" pull_request completed "$1"; page 1; } > "$D/runs_$H"; } # <conclusion>
+for _s in cancelled failure timed_out ''; do
+  base
+  ended "$_s"
+  jobs 102 1 0
+  run since-ready 7
+  since $K "ae: a run that ended as '$_s' and whose jobs all look well" 1 "$UNSHOWN" "count 102"
+done
+base
+{ r 103 "$CI" 30:06 "$H" pull_request completed failure; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+jobs 103 3 1
+run since-ready 7
+since $K "ae: not only the newest run since ready" 1 "$UNSHOWN" "count 103" "count 102"
+base
+{ r 103 "$CI" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "ah: a later run that succeeded does not make up for it: it can be a draft's" 1 "$UNSHOWN" "count 103" "count 102"
+base
+{ r 102 "$CI" 30:04 "$H" pull_request completed cancelled; r 101 "$CI" 30:03; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "ah: nor does an earlier run that succeeded" 1 "$UNSHOWN" "count 102"
+base
+both with_lint
+{ r 104 "$LINT" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "ah: nor does a later run of another workflow" 1 "$UNSHOWN" "count 102"
+base
+ended failure
+printf '120\t0\n120\t1\n' > "$D/count_102"
+run since-ready 7
+since $K "ai: the failed job is on the second page of jobs" 0 "yes: $CI run 102 on $H since $S" "count 102"
+base
+ended cancelled
+jobs 102 3 1
+run since-ready 7
+since $K "af: a cancelled run with a cancelled job counts: its check shows it" 0 "yes: $CI run 102 on $H since $S" "count 102"
+for _s in success skipped neutral; do
+  base
+  ended "$_s"
+  jobs 102 2 0
+  run since-ready 7
+  since $K "ag: a run that ended as '$_s' counts" 0 "yes: $CI run 102 on $H since $S" "count 102"
+done
+
 # A push just before ready: the draft's run 103 started last and has its two jobs.
 base
 { r 103 "$CI" 30:06; r 102 "$CI" 30:04; r 101 "$CI" 05:00; page 3; } > "$D/runs_$H"
-echo 2 > "$D/count_103"
-echo 0 > "$D/count_102"
+jobs 103 2 0
+jobs 102 0 0
 run since-ready 7
 since $K "g: an older run since ready has no job" 1 "no: run 102 of $CI on $H has no job" "count 103" "count 102"
-echo 3 > "$D/count_102"
+jobs 102 3 0
 rm -f "$D/log"
 run since-ready 7
 since $K "g: every run since ready has jobs, and the one before is not asked" 0 "yes: $CI run 103 on $H since $S" "count 103" "count 102"
@@ -954,7 +1002,7 @@ no "x: not only the newest run since ready" "$OPEN102"
 
 base
 { open 102 30:04 queued; page 1; } > "$D/runs_$H"
-echo 0 > "$D/count_102"
+jobs 102 0 0
 no "y: not finished is said before no job" "$OPEN102"
 
 base
@@ -1082,6 +1130,10 @@ base
 one_run 102 30:04
 : > "$D/count_102"
 no_count "t: no output for the count"
+base
+one_run 102 30:04
+echo 3 > "$D/count_102"
+no_count "t: the count without the jobs that show a problem"
 
 base
 two_runs
@@ -1179,19 +1231,26 @@ filters() {
   done
 
   base
-  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request","status":"completed"}]}\n' \
+  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request","status":"completed","conclusion":"success"}]}\n' \
     "$CI" "${P}30:04Z" "$H" > "$D/runs_$H.json"
   run since-ready 7
   { r 102 "$CI" 30:04; page 1; } > "$T/want"
   rows $K "filter: a page of runs" "runs_$H"
   expect $K "filter: the rows of the runs are read" 0 "$YES" ""
 
+  base
+  one_run 102 30:04
+  printf '{"total_count":7,"jobs":[{"conclusion":"success"},{"conclusion":"skipped"},{"conclusion":"neutral"},{"conclusion":null},{"conclusion":"cancelled"},{"conclusion":"failure"},{"conclusion":"timed_out"}]}\n' > "$D/count_102.json"
+  run since-ready 7
+  printf '7\t3\n' > "$T/want"
+  rows $K "filter: the jobs, and those that show a problem" count_102
+
   K=SKILL-8.17
   base
   printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request","status":null}]}\n' \
     "$CI" "${P}30:04Z" "$H" > "$D/runs_$H.json"
   run since-ready 7
-  { open 102 30:04 ''; page 1; } > "$T/want"
+  { r 102 "$CI" 30:04 "$H" pull_request "" ""; page 1; } > "$T/want"
   rows $K "ad: filter: a run without a status gives an empty field" "runs_$H"
   expect $K "ad: that run has not finished" 1 "$OPEN102" ""
 
@@ -1210,7 +1269,7 @@ filters() {
 }
 
 # Gimli's own ci.yml: the draft's run has a group of its own, so it never cancels
-# the run that has macOS.
+# the run of the ready pull request.
 K=SKILL-3.17
 YML=$HERE/../../.github/workflows/ci.yml
 in_yml() { # <case> <fixed text>

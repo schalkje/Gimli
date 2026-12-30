@@ -22,9 +22,9 @@ Do not write any of its files yourself.
   release is a run with the new `--ref`.
 - **The CI systems.** Pass `--ci-systems <list>`, a comma-separated list of
   `linux`, `macos` and `windows`, only when the user asked for it; do not ask
-  about it. Without it, setup keeps the systems `ci.yml` already has, or
-  writes all three. When the list drops a system, tell the user about required
-  checks, as `${CLAUDE_PLUGIN_ROOT}/docs/installing.md` says under "Install".
+  about it. Without it, setup keeps the systems of a `ci.yml` that it
+  wrote, and otherwise writes Linux and Windows. Note the systems in the `os:` line of the present
+  `ci.yml`, if any: step 3 compares with them.
 - **The ruleset.** `--ruleset` applies the `protect-main` ruleset and the
   squash-only merge settings to the repository on GitHub, through
   `${CLAUDE_PLUGIN_ROOT}/scripts/protect-main.sh`. That changes the
@@ -91,7 +91,9 @@ The statuses:
   means edits made to it in this repository are gone, except the choice of
   systems in `ci.yml`; for the settings and `ci.yml` after a new `--ref`, the
   pinned ref moved; for `ci.yml` after `--ci-systems`, the systems may have
-  changed.
+  changed. When the new `ci.yml` lacks a system that you noted in step 1, by the
+  list or by the default, tell the user now about required checks, as
+  `${CLAUDE_PLUGIN_ROOT}/docs/installing.md` says under "Install".
 - `unchanged`: it already matched; nothing was written.
 - `skipped`: the ruleset, without `--ruleset`.
 - `failed`: the item could not be brought into shape; the reason is on

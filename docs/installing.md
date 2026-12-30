@@ -43,12 +43,13 @@ header of [`scripts/setup.sh`](../scripts/setup.sh).
   `ci.yml` setup keeps your choice of systems, not your other edits. It does
   not replace a `ci.yml` of its own whose `os:` line it cannot read; it reports it
   `failed`, unless you give `--ci-systems`.
-- CI runs on Linux, macOS and Windows unless you choose with
+- CI runs on Linux and Windows unless you choose with
   `--ci-systems <list>`, a comma-separated list of `linux`, `macos` and
-  `windows`, such as `/gimli:setup --ci-systems windows`. Later runs, also for
-  another release, keep the choice: setup reads it back from the `ci.yml` it
-  wrote. A
-  required check named after a system you drop, such as `trace (macos-latest)`,
+  `windows`, such as `/gimli:setup --ci-systems windows`. Gimli itself is not
+  tested on macOS. Later runs, also for another release, keep the systems: setup
+  reads them back from the `ci.yml` it wrote. So a project set up when macOS was
+  in the default keeps it until you choose. A
+  required check named after a system you drop, such as `trace (windows-latest)`,
   must also be removed from your ruleset, or pull requests wait for it for
   ever; setup does not do that (`protect-main` requires no check).
 

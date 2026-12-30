@@ -18,8 +18,8 @@
 # since-ready prints one line. Exit 0: "yes: ..." with the runs, or "not
 # applicable: ..." when no workflow of the project, besides the AI review,
 # listens for ready_for_review. Exit 1: "no: ..." with the reason, also while a
-# run since then has not finished. It says nothing about the results of the runs
-# or their jobs: read the checks for that.
+# run since then has not finished, or one did not succeed while no job of it shows
+# that. It says nothing else about results: read the checks for that.
 # rerun, exit 0: re-run, one line "re-run: run <id>, job <id>, <name>" per job.
 # Exit 1: nothing was re-run, one line says why.
 # never-ran, exit 0: yes, one line "never ran: run <id>, job <id>, <name>" per
@@ -71,8 +71,10 @@ FILTER_WORKFLOWS='.data.repository
    | @tsv),
   (select(.commit.__typename == "Commit") | "end")'
 
-FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event, .status] | @tsv),
+FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event, .status, .conclusion] | @tsv),
 (["page", .total_count] | @tsv)'
+# The number of jobs, and of those that show in their check that not all is well.
+FILTER_COUNT='[.total_count, ([.jobs[] | select(.conclusion != null and .conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral")] | length)] | @tsv'
 FILTER_CHECKS='(.[] | ["check", .bucket, .link, .name] | @tsv), "end"'
 FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length), .name, .run_attempt, .started_at] | @tsv),
 (["page", .total_count] | @tsv)'
@@ -152,7 +154,7 @@ function find_newest(   i, path, n) {
 
 # Every run since then is counted, not only the newest: a push just before the pull
 # request was marked ready can start the run of the draft last. One that
-# was cancelled before it had a job counts too: it can be the one that has macOS.
+# was cancelled before it had a job counts too: it can be the one that has the tests.
 # Each must have ended: a job that waits for another has no check yet.
 function since_ready(   i, k) {
   find_newest()
@@ -171,7 +173,11 @@ function since_ready(   i, k) {
 }
 
 # A run without a job has not started. Its checks are not in the list, so green
-# checks would be those of an older run.
+# checks would be those of an older run. The same goes for a run that ended before
+# all its jobs were there, such as one cancelled after the job that chooses the
+# systems and before the jobs that run on them: it did not succeed, and none of its
+# jobs shows that. A later green run does not make up for it: GitHub does not say
+# whether that was the run of a draft, which can test less.
 function counted(   i, k, list) {
   find_newest()
   for (i = 1; i <= news; i++) {
@@ -180,6 +186,8 @@ function counted(   i, k, list) {
       if (!(run_id[k] in jobs_of)) return 9
       if (jobs_of[run_id[k]] + 0 == 0)
         return answer("no: run " run_id[k] " of " new_path[i] " on " head " has no job", 10)
+      if (run_end[k] !~ /^(success|skipped|neutral)$/ && shown_of[run_id[k]] + 0 == 0)
+        return answer("no: run " run_id[k] " of " new_path[i] " on " head " did not succeed, and no job of it shows that", 10)
     }
     list = list (list == "" ? "" : ", ") new_path[i] " run " new_id[i]
   }
@@ -311,10 +319,16 @@ query == "ready" {
   unfinished = 0
   next
 }
-query == "count" || query == "run" {
+query == "count" {
+  # One row per page of jobs.
+  if (NF != 2 || !is_number($1) || !is_number($2)) broken = 1
+  jobs_of[which] = $1; shown_of[which] += $2
+  unfinished = 0
+  next
+}
+query == "run" {
   if (!unfinished || NF != 1 || !is_number($1)) broken = 1
-  if (query == "count") jobs_of[which] = $1
-  else attempt = $1
+  attempt = $1
   unfinished = 0
   next
 }
@@ -335,9 +349,9 @@ query == "checks" && $1 == "status" && NF == 2 { status = $2; has_status = 1; ne
 { unfinished = 1; rows++ }
 
 query == "workflows" && $1 == "line" && NF == 3 && $2 != "" { read_line($2, $3); next }
-query == "runs" && $1 == "run" && NF == 7 && is_number($2) && $3 != "" && is_time($4) && is_sha($5) && $6 != "" {
+query == "runs" && $1 == "run" && NF == 8 && is_number($2) && $3 != "" && is_time($4) && is_sha($5) && $6 != "" {
   if ($5 != head || $6 != "pull_request") next
-  run_id[++runs] = $2; run_path[runs] = $3; run_at[runs] = $4; run_state[runs] = $7
+  run_id[++runs] = $2; run_path[runs] = $3; run_at[runs] = $4; run_state[runs] = $7; run_end[runs] = $8
   next
 }
 query == "checks" && $1 == "check" && NF == 4 && ($2 in known) {
@@ -466,7 +480,7 @@ case "$COMMAND" in
       --jq "$FILTER_RUNS"
     for _id in $OUT; do
       fetch "the jobs of run $_id" count "$_id" \
-        gh api "repos/{owner}/{repo}/actions/runs/$_id/jobs?per_page=1" --jq .total_count
+        gh api --paginate "repos/{owner}/{repo}/actions/runs/$_id/jobs?per_page=100" --jq "$FILTER_COUNT"
     done
     # The last count ends in an answer, so this is never reached.
     unexpected ;;

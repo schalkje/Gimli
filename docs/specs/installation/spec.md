@@ -140,18 +140,19 @@ already matches.
 - **AND** with several systems it lists them in the order linux, macos, windows,
   whatever the order given
 
-#### Scenario INSTALL-2.10: Setup keeps the chosen systems
+#### Scenario INSTALL-2.10: Setup keeps the systems
 
-- **GIVEN** a repository where setup ran with `--ci-systems`
+- **GIVEN** a repository with a `ci.yml` that setup wrote, with `--ci-systems` or
+  with the default of that time
 - **WHEN** setup runs again without that option, with the same or another `--ref`
-- **THEN** `ci.yml` keeps the chosen systems
+- **THEN** `ci.yml` keeps its systems
 
-#### Scenario INSTALL-2.11: No choice gives the three systems
+#### Scenario INSTALL-2.11: No choice gives Linux and Windows
 
 - **GIVEN** a repository without a `ci.yml`, or with one that setup did not write or
   that has no `os:` line
 - **WHEN** setup runs without `--ci-systems`
-- **THEN** `ci.yml` runs on Linux, macOS and Windows
+- **THEN** `ci.yml` runs on Linux and Windows
 
 #### Scenario INSTALL-2.12: A system that is not supported
 
