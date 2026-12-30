@@ -20,7 +20,8 @@ skill reads only when it meets such a finding: `SKILL.md` is at its length limit
 1. **What is outside.** The finding is right and important, the file it is about is
    written by another repository (Gimli's setup, a vendored copy, a generated file),
    and a fix here would be overwritten or break an acceptance criterion. A finding
-   this repository can fix, however hard, is not outside. In doubt it is not.
+   this repository can fix, however hard, is not outside, and neither is one in lines
+   that differ from what the other repository writes. In doubt it is not.
 2. **Only the owner accepts, per finding.** Review asks with `AskUserQuestion`,
    naming the file, the finding, why it is outside and the issue. This is the one
    question Review asks during its rounds. No answer is a no.

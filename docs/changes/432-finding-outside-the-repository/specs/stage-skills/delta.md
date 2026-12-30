@@ -8,8 +8,8 @@ Part of the [change folder for #432](../../design.md). Changes the
 
 #### Scenario SKILL-7.18: The owner accepts a finding that only another repository can fix
 
-- **GIVEN** an important finding in a file that another repository writes, where a fix
-  here would be overwritten or break an acceptance criterion
+- **GIVEN** an important finding in a file that another repository writes, about lines
+  that are as that repository writes them, where a fix here would be overwritten or break an acceptance criterion
 - **WHEN** `/gimli:review <issue>` runs with a person
 - **THEN** it asks the owner whether to accept that finding, naming the file, the reason
   and the open issue where it is fixed
