@@ -16,15 +16,20 @@ A finding is **outside this repository** only when all of this holds:
 - it is right and important;
 - another repository writes the file it is about, such as a vendored copy or a
   generated file, and the file as it is on the base branch says so, or a document
-  there does; a line that the pull request adds does not count, except in the files
-  of Gimli's setup named below, whose repository is fixed;
+  there does; a line that the pull request adds does not count;
 - you can name that repository, `<other>`: an `<owner>/<repo>` of letters, digits,
-  `.`, `_` and `-` only, and not this one. For what Gimli's setup writes it is
-  `schalkje/Gimli`: a workflow in `.github/workflows/` that says at its top that it is
-  written by Gimli's setup and, when `CLAUDE.md` has the lines `<!-- gimli:begin -->`
-  and `<!-- gimli:end -->`, the block between them, `.github/ISSUE_TEMPLATE/work-item.yml`
-  and `.github/PULL_REQUEST_TEMPLATE.md`;
+  `.`, `_` and `-` only, and not this one;
+- the lines it is about are as `<other>` writes them. What this repository or the pull
+  request made different there is its own, and so is what you cannot compare;
 - a fix here would be overwritten or break an acceptance criterion.
+
+For the files of Gimli's setup `<other>` is `schalkje/Gimli`, also when the pull request
+adds them, as the comparison is what counts: `ci.yml`, `claude-code-review.yml` and
+`claude.yml` in `.github/workflows/` are in its folder `templates/workflows/`, the block
+between `<!-- gimli:begin -->` and `<!-- gimli:end -->` in `CLAUDE.md` is its
+`templates/CLAUDE.gimli.md`, and `.github/ISSUE_TEMPLATE/work-item.yml` and
+`.github/PULL_REQUEST_TEMPLATE.md` have the same path there. Read them at the release
+this repository names, where setup fills in the `__GIMLI_` words.
 
 A finding this repository can fix, however hard, is not outside. A file that
 this repository generates from its own source is not either: fix the source.
