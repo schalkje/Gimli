@@ -14,13 +14,15 @@ every quote, `$`, backquote and `\` out of a title and a search.
 A finding is **outside this repository** only when all of this holds:
 
 - it is right and important;
-- another repository writes the file it is about (Gimli's setup, a vendored
-  copy, a generated file), something on the base branch says so, such as a line
-  at the top of the file, never a line that the pull request adds, and you can name that repository, `<other>`: an
-  `<owner>/<repo>` of letters, digits, `.`, `_` and `-` only. In a
-  repository other than Gimli's, setup writes the CI, AI review and mention
-  workflows, the issue and pull request templates and the Gimli block of
-  `CLAUDE.md`, also where the file does not say it: `<other>` is `schalkje/Gimli`;
+- another repository writes the file it is about, such as a vendored copy or a
+  generated file, and the file as it is on the base branch says so, or a document
+  there does; a line that the pull request adds does not count;
+- you can name that repository, `<other>`: an `<owner>/<repo>` of letters, digits,
+  `.`, `_` and `-` only, and not this one. For what Gimli's setup writes it is
+  `schalkje/Gimli`: a workflow in `.github/workflows/` that says at its top that it is
+  written by Gimli's setup and, when `CLAUDE.md` has the lines `<!-- gimli:begin -->`
+  and `<!-- gimli:end -->`, the block between them, `.github/ISSUE_TEMPLATE/work-item.yml`
+  and `.github/PULL_REQUEST_TEMPLATE.md`;
 - a fix here would be overwritten or break an acceptance criterion.
 
 A finding this repository can fix, however hard, is not outside. A file that
@@ -61,7 +63,9 @@ This is a run without a person, or one whose person is no owner (section 4).
 A run without a person accepts nothing, and neither does the other. With a finding that nobody accepted,
 whatever the other findings are, it makes no fix in that round, returns nothing
 to Build and starts no further round. It blocks as step 10 of `SKILL.md` says. When
-that step calls for the duplicate guard, as this run wrote nothing, run it first: when
+that step calls for the duplicate guard, as this run wrote nothing, run it first, but
+only when the newest `## AI review` names this head and has every finding that is open
+now, as the guard sees no commit and no finding: when
 that prints `skip:`, post neither comment. Otherwise post
 `## AI review` (step 11), where the finding is `open:`, and `## Review: blocked` with,
 per such finding, `- Outside this repository: <finding>, <why>`, and stop. `<why>`

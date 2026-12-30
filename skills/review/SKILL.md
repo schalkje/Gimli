@@ -445,8 +445,8 @@ interactive session, where the owner is asked.
 In a non-interactive run, when this run pushed no commit, edited no body,
 created no issue, re-ran no job and answered or resolved no thread, first follow
 section 4, "Duplicate guard", of the preamble with
-`"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"`. Otherwise
-post without the guard, which reads only comments and would miss those writes.
+`"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"`. Otherwise,
+and where `outside.md` says so, post without the guard, which reads only comments.
 When the loop had findings or this run committed, post the `## AI review`
 comment (step 11) first, so they are recorded. Either way the issue stays at
 `stage:review` and no skill is started.
