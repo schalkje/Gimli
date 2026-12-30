@@ -6,3 +6,8 @@ merge/SKILL.md|says|git update-ref -d
 merge/SKILL.md|never|git branch -D
 merge/SKILL.md|never|worktree remove --force
 merge/SKILL.md|says|no other entry of that list lies inside <path>
+merge/SKILL.md|says|as a call of its own, in each shell tool you used
+merge/SKILL.md|says|no entry is <path> any more, and ls shows that the folder is empty or says that it does not exist: do 3
+merge/SKILL.md|says|rmdir <path>
+merge/SKILL.md|says|In any other case leave the folder and the branch
+merge/SKILL.md|never|rm -rf
