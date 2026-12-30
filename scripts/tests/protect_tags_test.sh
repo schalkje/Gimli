@@ -16,8 +16,12 @@ cat > "$T/bin/gh" <<'STUB'
 #!/bin/sh
 echo "$*" >> "$STUB/log"
 case "$*" in
+  *'"protect-tag-names"'*) [ ! -f "$STUB/list-fails" ] || exit 1; cat "$STUB/ids2" ;;
   *"rulesets?includes_parents=false"*) [ ! -f "$STUB/list-fails" ] || exit 1; cat "$STUB/ids" ;;
-  *"--input -"*) cat > "$STUB/body"; [ ! -f "$STUB/write-fails" ] || exit 1; echo 7 ;;
+  *"--input -"*)
+    cat > "$STUB/new"; [ ! -f "$STUB/write-fails" ] || exit 1
+    if grep -q '"protect-tag-names"' "$STUB/new"; then mv "$STUB/new" "$STUB/body2"; echo 8
+    else mv "$STUB/new" "$STUB/body"; echo 7; fi ;;
   "repo view"*) echo here/repo ;;
   *) echo '{"name":"protect-tags"}' ;;
 esac
@@ -26,6 +30,8 @@ chmod +x "$T/bin/gh"
 STUB=$T
 export STUB
 PATH=$T/bin:$PATH
+
+: > "$T/ids2"
 
 PASS=0
 FAIL=0
@@ -40,7 +46,7 @@ report() {
 # run <ids> [<argument>...]
 run() {
   printf '%s' "$1" > "$T/ids"; shift
-  : > "$T/log"; rm -f "$T/body"
+  : > "$T/log"; rm -f "$T/body" "$T/body2"
   sh "$SCRIPT" "$@" > "$T/out" 2> "$T/err"
   RC=$?
 }
@@ -54,14 +60,19 @@ report "none yet: created" $?
 [ "$(flat < "$T/body")" = '{"name":"protect-tags","target":"tag","enforcement":"active","conditions":{"ref_name":{"include":["refs/tags/v*"],"exclude":[]}},"rules":[{"type":"update"},{"type":"deletion"}],"bypass_actors":[]}' ]
 report "the ruleset refuses to move and delete a tag v*, for everyone" $?
 
-flat < "$DOC" | grep -qF "$(flat < "$T/body")"
-report "docs/repository-settings.md shows the same ruleset" $?
+[ "$(flat < "$T/body2")" = '{"name":"protect-tag-names","target":"branch","enforcement":"active","conditions":{"ref_name":{"include":["refs/heads/v*"],"exclude":[]}},"rules":[{"type":"creation"},{"type":"update"}],"bypass_actors":[]}' ] &&
+  grep -q '^Created ruleset protect-tag-names (id 8) on o/r\.$' "$T/out"
+report "the second ruleset refuses to make and change a branch v*, for everyone" $?
+
+flat < "$DOC" | grep -qF "$(flat < "$T/body")" && flat < "$DOC" | grep -qF "$(flat < "$T/body2")"
+report "docs/repository-settings.md shows the same rulesets" $?
 
 ! grep -q PATCH "$T/log"
 report "no merge setting is changed" $?
 
-run '42' o/r
-[ "$RC" -eq 0 ] && grep -q '^api -X PUT repos/o/r/rulesets/42 --input' "$T/log" && ! grep -q POST "$T/log" &&
+printf 43 > "$T/ids2"; run '42' o/r; : > "$T/ids2"
+[ "$RC" -eq 0 ] && grep -q '^api -X PUT repos/o/r/rulesets/42 --input' "$T/log" &&
+  grep -q '^api -X PUT repos/o/r/rulesets/43 --input' "$T/log" && ! grep -q POST "$T/log" &&
   grep -q '^Updated ruleset' "$T/out"
 report "one: updated in place" $?
 
@@ -69,6 +80,10 @@ run '42
 43' o/r
 [ "$RC" -eq 1 ] && [ ! -f "$T/body" ] && grep -q '42 43' "$T/err"
 report "two: exit 1, both named, nothing sent" $?
+
+printf '44\n45' > "$T/ids2"; run '' o/r; : > "$T/ids2"
+[ "$RC" -eq 1 ] && [ ! -f "$T/body" ] && [ ! -f "$T/body2" ] && grep -q '44 45' "$T/err"
+report "two of the second name: exit 1, both named, nothing sent" $?
 
 run ''
 [ "$RC" -eq 0 ] && grep -q 'POST repos/here/repo/rulesets' "$T/log"

@@ -119,7 +119,7 @@ refuses.
   fallback and `claude.yml` behave.
 - `docs/workflow-dependencies.md`: what the workflows pin and load, and how to
   update a pin or re-vendor the plugin.
-- `docs/repository-settings.md`: the `protect-main` and `protect-tags` rulesets and
+- `docs/repository-settings.md`: the `protect-main`, `protect-tags` and `protect-tag-names` rulesets and
   merge settings.
 - `docs/installing.md`: how to install the plugin, set up a repository and
   update to a release.

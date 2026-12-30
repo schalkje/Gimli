@@ -161,7 +161,7 @@ The documentation is layered: start here and follow the links down. The
 |---|---|
 | [`docs/ai-review.md`](docs/ai-review.md) | How the AI review workflow behaves, the local `/code-review` fallback, asking Claude on a pull request, and the cases where the workflow skips. |
 | [`docs/workflow-dependencies.md`](docs/workflow-dependencies.md) | The pinned actions and vendored plugin the workflows run, what the review loads from `main` and from the pull request, its limits, and how to update a pin or re-vendor the plugin. |
-| [`docs/repository-settings.md`](docs/repository-settings.md) | The `protect-main` ruleset, the `protect-tags` ruleset for release tags, and the merge settings, what they enforce and what stays a process rule, the exact API calls, and recovery. |
+| [`docs/repository-settings.md`](docs/repository-settings.md) | The `protect-main` ruleset, the `protect-tags` and `protect-tag-names` rulesets for release tags, and the merge settings, what they enforce and what stays a process rule, the exact API calls, and recovery. |
 | [`vendor/claude-plugins/README.md`](vendor/claude-plugins/README.md) | Provenance of the vendored `code-review` plugin: upstream commit, tree hash, version. |
 
 ### Tooling

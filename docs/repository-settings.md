@@ -126,32 +126,39 @@ exactly one ruleset with the same id and the same settings.
 ## Release tags
 
 Repositories that use Gimli pin a release tag, and run the scripts and the review
-plugin of that tag. So a release tag of Gimli must stay where it is. A second
-ruleset, `protect-tags`, sees to that. It is for a repository whose tags others
-pin, so setup does not apply it. Apply it with:
+plugin of that tag. So a release tag of Gimli must stay where it is, and no branch
+may take its name, as git and GitHub's checkout action take a branch first. Two more
+rulesets, `protect-tags` and `protect-tag-names`, see to that. They are for a
+repository whose tags others pin, so setup does not apply them. Apply them with:
 
 ```sh
 scripts/protect-tags.sh [<owner>/<repo>]
 ```
 
-It is active on every tag `v*`, with an empty bypass list:
+`protect-tags` is active on every tag `v*`, with an empty bypass list:
 
 | Rule | Effect |
 |---|---|
 | `update` | A tag cannot be moved, also not with force. |
 | `deletion` | A tag cannot be deleted. |
 
+`protect-tag-names` is active on every branch `v*` without a `/`, with an empty
+bypass list:
+
+| Rule | Effect |
+|---|---|
+| `creation` | Such a branch cannot be made. |
+| `update` | One that is there already cannot be changed. It can be deleted. |
+
 A new tag can still be made, so a release works as before. A wrong tag stays: the
 next version corrects it. What it does not stop:
 
-- An admin can switch the ruleset off, as above.
-- Whoever can push can make a new tag `v*`, or a branch with the name of a release.
-  The workflows that setup writes name a release as `refs/tags/`, so they never take
-  such a branch, but `git clone --branch v<version>` does, and the short name in
-  `.claude/settings.json` may. So give push access only to people who may release.
+- An admin can switch the rulesets off, as above.
+- Whoever can push can make a new tag `v*`. So give push access only to people who
+  may release.
 
-The script finds the ruleset by name and creates or replaces it with the calls
-above and this body:
+The script finds each ruleset by name and creates or replaces it with the calls
+above and these bodies:
 
 ```json
 {
@@ -164,6 +171,22 @@ above and this body:
   "rules": [
     { "type": "update" },
     { "type": "deletion" }
+  ],
+  "bypass_actors": []
+}
+```
+
+```json
+{
+  "name": "protect-tag-names",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": { "include": ["refs/heads/v*"], "exclude": [] }
+  },
+  "rules": [
+    { "type": "creation" },
+    { "type": "update" }
   ],
   "bypass_actors": []
 }
@@ -187,7 +210,7 @@ the web UI (Settings, Rules, Rulesets, `protect-main`), or deletes it:
 gh api -X DELETE repos/<r>/rulesets/<id>
 ```
 
-The same goes for `protect-tags` and `scripts/protect-tags.sh`.
+The same goes for `protect-tags`, `protect-tag-names` and `scripts/protect-tags.sh`.
 
 Restore other merge settings with the same `PATCH` call and different values.
 Re-running `scripts/protect-main.sh` puts everything back as recorded here.

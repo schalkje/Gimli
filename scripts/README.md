@@ -882,8 +882,9 @@ Behaviour worth knowing:
 
 ## protect-tags.sh
 
-Apply the ruleset `protect-tags`, which refuses to move or delete a release tag
-`v*`. Why, and what it does not stop, is in `docs/repository-settings.md`, section
+Apply two rulesets: `protect-tags`, which refuses to move or delete a release tag
+`v*`, and `protect-tag-names`, which refuses to make or change a branch `v*`, as git
+takes a branch before a tag of the same name. Why, and what they do not stop, is in `docs/repository-settings.md`, section
 "Release tags".
 
 ```sh
@@ -892,8 +893,9 @@ scripts/protect-tags.sh schalkje/Gimli    # a named repository
 ```
 
 It changes live repository settings, so run it only when the owner asks. It changes
-no merge setting. Otherwise it works as `protect-main.sh`: it finds the ruleset by
-name, creates or replaces it, and prints the result, with the same exit statuses.
+no merge setting. Otherwise it works as `protect-main.sh`: it finds each ruleset by
+name, creates or replaces it, and prints the result, with the same exit statuses. A
+name that is there more than once stops it before it changes anything.
 
 ## setup.sh
 
