@@ -103,6 +103,9 @@ another session has checked out. The rules ([Gimli's ADR
   ignored dependency, build and cache folders do not keep the worktree; any
   other ignored folder, an ignored single file, such as `.env`, or another
   worktree inside it does. Otherwise it leaves both and its report says why.
+  On Windows a process that has the worktree as its working directory can keep
+  the emptied folder: the branch is removed all the same, and the report names
+  the folder.
 - Each worktree needs its own dependency install, for a project that has one.
   A test suite sensitive to CPU contention, such as a browser end-to-end
   suite, may need to run in one session at a time.

@@ -430,15 +430,30 @@ entry: remove nothing, the branch included. Remove only when all of this holds:
 
 Then, each only after the one before succeeded:
 
+1. Move the session's shell out of the worktree: `cd <main worktree's root>` as a
+   call of its own, in each shell tool you used. Windows keeps a folder that is the
+   working directory of a running process, and a `cd` in the command that removes
+   it comes too late.
+2. `git worktree remove <path>`. When it fails, do what is below.
+3. `git update-ref -d refs/heads/<head> <sha>`, which refuses a branch that moved.
+
+**When `git worktree remove` fails**, it may have emptied the folder and dropped the
+registration all the same. Look, changing nothing:
+
 ```sh
-git worktree remove <path>
-git update-ref -d refs/heads/<head> <sha>
+git worktree list --porcelain
+ls -A <path>
 ```
 
-The second refuses a branch that moved. Never use force, delete the folder
-another way, or update local `main`. When a condition does not hold or a
-command fails, leave the rest as it is and keep the reason for the report. The
-merge stands, and the hand-on follows.
+Only when the list can be read, no entry is `<path>` any more, and `ls` shows that the
+folder is empty or says that it does not exist: do 3, and then, when the folder is
+there, `rmdir <path>`, which removes only an empty folder. When that fails, the
+empty folder stays for the report. In any other case leave the folder and the branch.
+
+Never use force, delete the folder another way, stop a process that holds it, or
+update local `main`. When a condition does not hold or another command fails, leave
+the rest as it is and keep the reason for the report. The merge stands, and the
+hand-on follows.
 
 **Hand on to Retro (SKILL-8.8).** Merge is the last stage, and Retro follows
 it without being one (`${CLAUDE_PLUGIN_ROOT}/docs/adr/0011-retro-after-merge.md`). When this run
@@ -476,6 +491,7 @@ that none was found, the comment posted (or the guard's `skip:` line), and the
 stage the issue is now at, or that it is closed. After a merge, also: whether
 the worktree and branch were removed, or their path and name and why they
 stayed (the files or folders, a worktree inside it, the differing tip, the main worktree, this session's own
-checkout, or the error), to remove by hand as `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, section
+checkout, or the error; for an empty folder that stayed, its path, the error, and
+that the branch is gone), to remove by hand as `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, section
 "Parallel sessions and worktrees", describes; and whether it handed on to
 `/gimli:retro <n>`.
