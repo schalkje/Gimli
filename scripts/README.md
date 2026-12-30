@@ -342,9 +342,12 @@ the jobs passed: read the checks for that.
   (`gh run rerun <id>`) gives it jobs.
 - A run since that time that did not succeed must have a job that shows it, such as
   a cancelled or a failed one. Otherwise it ended before all its jobs were there,
-  such as when it is cancelled while `Gimli systems` chooses the systems: nothing of
-  it is red, and the green checks are those of an older run. The answer is
-  `no: run <id> of <path> on <head> did not succeed, and no job of it shows that`.
+  such as when it is cancelled after `Gimli systems` passed and before the `trace`
+  jobs are there: nothing of it is red, and the green checks are those of an older
+  run. The answer is
+  `no: run <id> of <path> on <head> did not succeed, and no job of it shows that`,
+  and waiting does not change it; `gh run rerun <id>` does. A later run of the
+  workflow on the head commit that succeeded makes up for it.
 - With no listening workflow the answer is `not applicable`.
 
 Known limit: GitHub does not say whether a run was started for a draft. When a push
@@ -415,7 +418,9 @@ It prints one line, a JSON list in the order `ubuntu-latest`,
   have a job `trace (<system>)`, and every such job, of every attempt, has the
   result `success`. A success counts for 24 hours after its run was created: a run
   tests the head merged with the base of that moment, and the base moves on. When
-  both are left out it prints `[]`, and `trace` is skipped.
+  both are left out it prints `[]`, and `trace` is skipped. So marking a pull request
+  ready can test nothing again, and a clash with a change that reached `main` in those
+  hours shows only in the run on `main` after the merge.
 - What it cannot read or does not know, such as a failed call, an answer that
   breaks off or a job with another name: both.
 

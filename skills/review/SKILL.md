@@ -380,14 +380,13 @@ still different: say so and stop. Then:
 - **CI** is as `/gimli:test` defines it in its step 4: every check on the head
   commit except the job `review`. Green checks can be the draft's, so before you
   read the checks, run `"${CLAUDE_PLUGIN_ROOT}/scripts/ci.sh" since-ready <pr>`
-  in a background loop with `timeout` 3000000, every 30 seconds for up to 45 minutes, until it exits 0.
-  Still exit 1: unmet, with the line
+  in a background loop with `timeout` 3000000, every 30 seconds for up to 45 minutes, until it exits 0
+  or its line ends in `no job of it shows that`, which waiting does not change. Still exit 1: unmet, with the line
   `- CI: no run on <sha> since the pull request was marked ready`, and below the
-  list, without a `- `, the line the script printed. Still another
-  status: a failed read, unmet, with `- <the last line of its error output>`.
-  After exit 0, wait for the checks with the loop of that step 4. Follow section
-  11, "A CI job that never started", of `../_shared/preamble.md` for a cancelled
-  one. A check that never ran, as section 11 says, does not make CI unmet. CI is
+  list, without a `- `, the line the script printed. Still another status: a failed read, unmet,
+  with `- <the last line of its error output>`. After exit 0, wait for the checks with the loop
+  of that step 4. Follow section 11, "A CI job that never started", of `../_shared/preamble.md`
+  for a cancelled one. A check that never ran, as section 11 says, does not make CI unmet. CI is
   green when no other check is failing, cancelled, timed out or pending after the
   wait, also with no check but `review`. When this run pushed a fix, "After the
   push" of step 5 applies first: a check it breaks is a return to Build, not step 10.
@@ -437,10 +436,11 @@ makes CI unmet; `- Unresolved review thread: <path>:<line>, started by <login>`;
 `- Outside this repository: <finding>, <why>` per finding that `outside.md` left
 open without a person; or the error that stopped the run. A criterion that holds
 has no line. What section 11 of the preamble adds has no `- `. End with what would
-unblock it; for no run since ready: make the pull request a draft and ready again,
-or push; for one not finished: wait; when CI starts no run at all, the owner merges
-it by hand; for a finding outside this repository: run `/gimli:review <n>` in an
-interactive session, where the owner is asked.
+unblock it; for no run since ready: make the pull request a draft and ready again, or
+push; for one not finished: wait; for one of which `no job of it shows that`:
+`gh run rerun <id>`; when CI starts no run at all, the owner merges it by hand; for a finding
+outside this repository: run `/gimli:review <n>` in an interactive session, where the
+owner is asked.
 
 In a non-interactive run, when this run pushed no commit, edited no body,
 created no issue, re-ran no job and answered or resolved no thread, first follow

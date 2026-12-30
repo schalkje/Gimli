@@ -736,6 +736,8 @@ merge.
 - **THEN** it waits until CI has started on the head commit since the pull request
   was marked ready and every such run has finished, and then reads the checks
 - **AND** a check that passed on the head commit in an earlier run counts
+- **AND** a run that ended before all its jobs were there does not count, and Review
+  does not wait for it
 - **AND** it re-runs a job that never started, once per run on a head commit, as
   in SKILL-3.13
 

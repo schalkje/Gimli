@@ -854,7 +854,7 @@ new SKILL-7.15 "p: the ready run's job failed beside a draft's that passed"
 checks draft_checks fail FAILURE https://ci/2 'Gimli systems'
 w_ci="- CI: Gimli systems FAILURE, https://ci/2"
 ok
-new SKILL-7.15 "q: the ready run ended before its matrix, nothing is red"
+new SKILL-7.15 "q: no matrix and nothing is red; that the run ended well is for ci.sh, see R5"
 checks draft_checks skipping SKIPPED https://ci/2 'trace (${{ matrix.os }})'
 ok
 new SKILL-7.15 "r: another project has a job called systems, and no trace"
@@ -867,7 +867,7 @@ usage_case "7 7" "merge-check.sh: issue and pull request are both #7" 7 7
 # --- With the real ci.sh and comments.sh ------------------------------------
 
 # The rows of the reads of ci.sh and comments.sh in folder $D.
-ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run> [status]
+ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run> [status] [conclusion]
   printf 'false\t%s\t%s\t%s\t%s\n' "${P}09:00:00Z" "${P}10:$1:00Z" "$H" "$O" > "$D/ready_7"
   for _sha in "$H" "$O"; do
     {
@@ -875,8 +875,8 @@ ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run> [status]
       echo end
     } > "$D/workflows_$_sha"
   done
-  printf 'run\t102\t.github/workflows/ci.yml\t%s\t%s\tpull_request\t%s\tsuccess\npage\t1\n' \
-    "${P}10:$2:00Z" "$H" "${3-completed}" > "$D/runs_$H"
+  printf 'run\t102\t.github/workflows/ci.yml\t%s\t%s\tpull_request\t%s\t%s\npage\t1\n' \
+    "${P}10:$2:00Z" "$H" "${3-completed}" "${4-success}" > "$D/runs_$H"
   printf '3\t0\n' > "$D/count_102"
 }
 page() { printf '"page"\t"%s"\t%s\tfalse\n' "$1" "$2"; } # <query> <number>
@@ -922,6 +922,13 @@ ready_at 05 06 in_progress
 no_texts
 { text 7 comment C1 null "## AI review" "$BODY"; page comments 7; } > "$D/comments_7"
 w_ci="$RUN$NL  no: run 102 of .github/workflows/ci.yml on $H has not finished"
+ok "$T/real"
+
+new SKILL-8.17 "R5: a run since ready that was cancelled before its matrix, beside green checks"
+ready_at 05 06 completed cancelled
+no_texts
+{ text 7 comment C1 null "## AI review" "$BODY"; page comments 7; } > "$D/comments_7"
+w_ci="$RUN$NL  no: run 102 of .github/workflows/ci.yml on $H did not succeed, and no job of it shows that"
 ok "$T/real"
 
 # --- SKILL-8.20: a check that never ran -------------------------------------

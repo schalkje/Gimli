@@ -83,6 +83,7 @@ case "$1 ${2-}" in
         id=${url#*head_sha=}
         call="runs ${id%%"&"*}" ;;
       "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=100")
+        [ -n "$paged" ] || bad "count without --paginate"
         id=${url%/jobs*}
         call="count ${id##*/}" ;;
       "repos/{owner}/{repo}/actions/runs/"*"/jobs?filter=all&per_page=100")
@@ -908,9 +909,28 @@ for _s in cancelled failure timed_out ''; do
   since $K "ae: a run that ended as '$_s' and whose jobs all look well" 1 "$UNSHOWN" "count 102"
 done
 base
-{ r 103 "$CI" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+{ r 103 "$CI" 30:06 "$H" pull_request completed failure; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+jobs 103 3 1
 run since-ready 7
 since $K "ae: not only the newest run since ready" 1 "$UNSHOWN" "count 103" "count 102"
+base
+{ r 103 "$CI" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "ah: a later run that succeeded makes up for it" 0 "yes: $CI run 103 on $H since $S" "count 103" "count 102"
+base
+{ r 102 "$CI" 30:04 "$H" pull_request completed cancelled; r 101 "$CI" 30:03; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "ah: an earlier run that succeeded does not" 1 "$UNSHOWN" "count 102"
+base
+both with_lint
+{ r 104 "$LINT" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
+run since-ready 7
+since $K "ah: nor does a later run of another workflow" 1 "$UNSHOWN" "count 102"
+base
+ended failure
+printf '120\t0\n120\t1\n' > "$D/count_102"
+run since-ready 7
+since $K "ai: the failed job is on the second page of jobs" 0 "yes: $CI run 102 on $H since $S" "count 102"
 base
 ended cancelled
 jobs 102 3 1

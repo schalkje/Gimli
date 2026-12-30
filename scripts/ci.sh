@@ -174,8 +174,14 @@ function since_ready(   i, k) {
 
 # A run without a job has not started. Its checks are not in the list, so green
 # checks would be those of an older run. The same goes for a run that ended before
-# all its jobs were there, such as one cancelled while a first job chose what the
-# others run on: it did not succeed, and none of its jobs shows that.
+# all its jobs were there, such as one cancelled after the job that chooses the
+# systems and before the jobs that run on them: it did not succeed, and none of its
+# jobs shows that. A later run of the workflow that succeeded makes up for it.
+function made_up(k, path,   i) {
+  for (i = 1; i <= runs; i++)
+    if (is_of(i, path) && run_end[i] == "success" && (run_at[i] > run_at[k] || (run_at[i] == run_at[k] && run_id[i] + 0 > run_id[k] + 0))) return 1
+  return 0
+}
 function counted(   i, k, list) {
   find_newest()
   for (i = 1; i <= news; i++) {
@@ -184,7 +190,7 @@ function counted(   i, k, list) {
       if (!(run_id[k] in jobs_of)) return 9
       if (jobs_of[run_id[k]] + 0 == 0)
         return answer("no: run " run_id[k] " of " new_path[i] " on " head " has no job", 10)
-      if (run_end[k] !~ /^(success|skipped|neutral)$/ && shown_of[run_id[k]] + 0 == 0)
+      if (run_end[k] !~ /^(success|skipped|neutral)$/ && shown_of[run_id[k]] + 0 == 0 && !made_up(k, new_path[i]))
         return answer("no: run " run_id[k] " of " new_path[i] " on " head " did not succeed, and no job of it shows that", 10)
     }
     list = list (list == "" ? "" : ", ") new_path[i] " run " new_id[i]
@@ -318,8 +324,9 @@ query == "ready" {
   next
 }
 query == "count" {
-  if (!unfinished || NF != 2 || !is_number($1) || !is_number($2)) broken = 1
-  jobs_of[which] = $1; shown_of[which] = $2
+  # One row per page of jobs.
+  if (NF != 2 || !is_number($1) || !is_number($2)) broken = 1
+  jobs_of[which] = $1; shown_of[which] += $2
   unfinished = 0
   next
 }
@@ -477,7 +484,7 @@ case "$COMMAND" in
       --jq "$FILTER_RUNS"
     for _id in $OUT; do
       fetch "the jobs of run $_id" count "$_id" \
-        gh api "repos/{owner}/{repo}/actions/runs/$_id/jobs?per_page=100" --jq "$FILTER_COUNT"
+        gh api --paginate "repos/{owner}/{repo}/actions/runs/$_id/jobs?per_page=100" --jq "$FILTER_COUNT"
     done
     # The last count ends in an answer, so this is never reached.
     unexpected ;;
