@@ -276,17 +276,32 @@ replace() {
   REPLACED=$REPLACED$_rest
 }
 
+# is_release <ref>: the ref has the form of a release tag, v<n>.<n>.<n>.
+is_release() {
+  case $1 in
+    v*[!0-9.]*|v.*|*.|*..*|*.*.*.*) return 1 ;;
+    v*.*.*) return 0 ;;
+  esac
+  return 1
+}
+
 # load <file> [<ref>]: set TEXT to the file without carriage returns, every
 # __GIMLI_REF__ replaced by <ref> if one is given. Fails, with TEXT empty, if
-# the file cannot be read.
+# the file cannot be read. In a workflow a release is written as refs/tags/<ref>:
+# the checkout action takes a branch before a tag of the same name.
 load() {
   TEXT=''
+  _tag=''
+  if [ -n "${2:-}" ] && is_release "$2"; then _tag=refs/tags/$2; fi
   _end=$NL
   while [ -n "$_end" ]; do
     # read fails on the text after the last newline, which it still sets.
     IFS= read -r _line || _end=''
     replace "$_line" "$CR" ''
     if [ -n "${2:-}" ]; then
+      if [ -n "$_tag" ]; then
+        replace "$REPLACED" ' ref: "__GIMLI_REF__"' " ref: \"$_tag\""
+      fi
       replace "$REPLACED" __GIMLI_REF__ "$2"
     fi
     TEXT=$TEXT$REPLACED$_end

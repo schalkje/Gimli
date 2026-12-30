@@ -726,6 +726,7 @@ repositories with a remote on disk.
 a `gh` stub that holds one body. Its cases run in groups side by side.
 `skill_trial_test.sh` checks [`skill_trial.sh`](#skill-trials) with stand-ins for
 `gh` and `claude` and an origin on disk.
+`protect_tags_test.sh` checks [`protect-tags.sh`](#protect-tagssh) with a `gh` stub.
 `record_test.sh` checks [`record.sh`](#recordsh) in a small repository, with a
 `gh` stub that answers from recorded files. Its cases run in groups side by side.
 `merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
@@ -925,6 +926,23 @@ Behaviour worth knowing:
 | 1 | More than one ruleset named `protect-main`, with the ids on stderr; delete the extras by hand. Or a `gh` call failed, with its error on stderr |
 | 2 | Usage error: more than one argument, or not `<owner>/<repo>`. `gh` is not called |
 
+## protect-tags.sh
+
+Apply two rulesets: `protect-tags`, which refuses to move or delete a release tag
+`v*`, and `protect-tag-names`, which refuses to make or change a branch `v*`, as git
+takes a branch before a tag of the same name. Why, and what they do not stop, is in `docs/repository-settings.md`, section
+"Release tags".
+
+```sh
+scripts/protect-tags.sh                   # the repository of the current directory
+scripts/protect-tags.sh schalkje/Gimli    # a named repository
+```
+
+It changes live repository settings, so run it only when the owner asks. It changes
+no merge setting. Otherwise it works as `protect-main.sh`: it finds each ruleset by
+name, creates or replaces it, and prints the result, with the same exit statuses. A
+name that is there more than once stops it before it changes anything.
+
 ## setup.sh
 
 Set up the repository of the working directory for the Gimli lifecycle; what
@@ -982,7 +1000,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `protect-tags.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

@@ -27,6 +27,10 @@ that tag ([installing](installing.md)). Cutting a release is the owner's call.
    one run of the new release's setup script and one commit. They ask for no
    second run.
 
+A tag is final: the ruleset [`protect-tags`](repository-settings.md#release-tags)
+refuses to move or delete it. So check the commit before you push the tag. A
+mistake is corrected with the next version.
+
 The tag must equal `v` plus the `version` of the commit it points to;
 `scripts/setup.sh` defaults its pin to that name.
 

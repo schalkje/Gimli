@@ -91,6 +91,6 @@ they are. This table places each one in a layer; a new one is added here.
 | [`risk-assessment.md`](../risk-assessment.md) | Specs | The functional specification of risk tiers, not yet in capability format. A candidate for conversion. |
 | [`ai-review.md`](../ai-review.md) | Architecture | How the AI review workflow and its fallback behave. |
 | [`workflow-dependencies.md`](../workflow-dependencies.md) | Architecture | What the workflows pin and load, and how to update them. |
-| [`repository-settings.md`](../repository-settings.md) | Architecture | The `protect-main` ruleset and merge settings. |
+| [`repository-settings.md`](../repository-settings.md) | Architecture | The `protect-main`, `protect-tags` and `protect-tag-names` rulesets and merge settings. |
 | [`installing.md`](../installing.md) | Architecture | How to install the plugin, set a repository up with `/gimli:setup` and update to a release. |
 | [`releasing.md`](../releasing.md) | Architecture | How a Gimli release is made. |

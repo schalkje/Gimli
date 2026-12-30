@@ -204,7 +204,10 @@ SHALL come from Gimli at the same ref.
 
 - **WHEN** `scripts/setup.sh --ref v0.1.0` runs
 - **THEN** the review workflow checks out `schalkje/Gimli` at `v0.1.0` into
-  `.gimli`, after the checkout of the repository itself
+  `.gimli`, after the checkout of the repository itself and a step that removes what
+  that repository has at `.gimli`
+- **AND** each workflow names a release `v<n>.<n>.<n>` as `refs/tags/v<n>.<n>.<n>`,
+  so a branch of that name is not taken for it
 - **AND** its `plugin_marketplaces` is that folder and nothing else
 
 ### Requirement INSTALL-4: One source for shared text
