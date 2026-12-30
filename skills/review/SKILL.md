@@ -296,8 +296,8 @@ that round. Not for a pull request that edits the review workflow (step 2).
 
 **The bound (SKILL-7.8).** A finished Review always posts `## AI review`, a
 return never does. Read the newest one with
-`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"` (when it has a finding
-`open: outside this repository`, `all`, and count from the newest without one), then the issue's stage moves with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`.
+`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## AI review"`. For the count alone, when it has a finding
+`open: outside this repository`, `all`, and count from the newest without one. Then read the issue's stage moves with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`.
 Count the moves `created` after that `## AI review` (all of them when there is
 none) whose note starts `Returned from Review:`. With two or more, do not
 return a third time: post `## Review: blocked` (step 10) naming the finding or
@@ -468,8 +468,8 @@ Post on the pull request a comment whose first line is `## AI review`:
 - one line per finding, with file and line: `fixed in <sha>` (at least seven
   digits), `dismissed: <reason>`, `moved to #<m>`, the `accepted by` record of
   `outside.md` or, for a person's question, `answered: <answer>`. In a blocked run,
-  a finding that nobody accepted is `open: outside this repository, <why>`, and any
-  other not handled `open: <why>`. A gap in an earlier fix ends with `(gap in the fix <sha>)`
+  a finding that had no owner to ask is `open: outside this repository, <why>`, and any
+  other not handled, one that the owner refused included, `open: <why>`. A gap in an earlier fix ends with `(gap in the fix <sha>)`
   and, fixed by Review, the record of step 5 of section 8 of the preamble. The findings
   that a `Returned from Review:` note since the last `## AI review` names are listed too,
   each once, with its gap mark and what became of it since. Or, without any, the
