@@ -61,8 +61,10 @@ in front of the reviewer through files the plugin reads; see the limits.
   `refs/tags/v<version>`, because the checkout action takes a branch before a tag
   of the same name. Nobody can move or delete a release tag of Gimli
   while its [`protect-tags` ruleset](repository-settings.md#release-tags) is
-  active. An admin of Gimli can switch that ruleset off, so a repository trusts
-  Gimli's admins. Any other ref given to `--ref`, such as a branch, moves with
+  active. `.claude/settings.json`, the clone command of the installing guide and a tag
+  that is no plain `v<n>.<n>.<n>` use the short name; that no branch takes it rests on
+  the ruleset `protect-tag-names` in the same section. An admin of Gimli can switch
+  both rulesets off, so a repository trusts Gimli's admins. Any other ref given to `--ref`, such as a branch, moves with
   whoever can push to it.
 - **The action restores the root configuration from the base branch.** On
   every pull request event, before it installs plugins or starts Claude Code,
