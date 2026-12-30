@@ -16,7 +16,8 @@ A finding is **outside this repository** only when all of this holds:
 - it is right and important;
 - another repository writes the file it is about, such as a vendored copy or a
   generated file, and the file as it is on the base branch says so, or a document
-  there does; a line that the pull request adds does not count;
+  there does; a line that the pull request adds does not count, except in the files
+  of Gimli's setup named below, whose repository is fixed;
 - you can name that repository, `<other>`: an `<owner>/<repo>` of letters, digits,
   `.`, `_` and `-` only, and not this one. For what Gimli's setup writes it is
   `schalkje/Gimli`: a workflow in `.github/workflows/` that says at its top that it is
@@ -123,7 +124,8 @@ An issue is open only when this exits 0 and prints `OPEN` and then a link with
 gh issue view '<link>' --json state,url --jq '.state, .url'
 ```
 
-Anything else, a failed read or a failed `gh issue create` included, is no open
+Try a call that fails once more, but look for the issue with section 4's search before
+you make it again. Anything else, a failed read or a failed `gh issue create` included, is no open
 issue: take over and record no acceptance. After the owner's yes the finding then
 needs Build, and the note says why.
 

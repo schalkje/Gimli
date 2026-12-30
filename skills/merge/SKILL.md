@@ -287,6 +287,8 @@ its login and link: the owner may merge over it, but must know of it. Name too e
 check that never ran, from its `never ran:` line, and that it has no result. Name too
 each finding that a `## AI review` records as accepted, with its file and its issue
 link: the `accepted by` lines of every record this prints, also an older one.
+When the record's `edited` is not `null`, or its `login` is not the one in the line,
+say that this acceptance is not certain.
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <pr> "## AI review"
