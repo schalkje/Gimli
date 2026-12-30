@@ -1566,6 +1566,7 @@ own_case() {
 }
 own_ok() { echo "ok text SKILL-14.1: $1/SKILL.md reads no record or objection with gh itself"; }
 OWN_MORE='ok text SKILL-14.1: build/delegating.md reads no record or objection with gh itself'
+OWN_OUTSIDE='ok text SKILL-14.1: review/outside.md reads no record or objection with gh itself'
 
 # a: the real folder; its own lines are counted, then the whole result.
 _o=0
@@ -1573,11 +1574,12 @@ own_case 0 "$SKILLS_DIR" "$T/own.real" || _o=1
 cat "$T/own.real"
 PASS=$((PASS + N_OK))
 FAIL=$((FAIL + N_FAIL))
-stops_counts 8 0 || _o=1
+stops_counts 9 0 || _o=1
 for _s in merge review plan build test evidence assess; do
   has_lines "$T/own.real" "$(own_ok "$_s")" || _o=1
 done
 has_lines "$T/own.real" "$OWN_MORE" || _o=1
+has_lines "$T/own.real" "$OWN_OUTSIDE" || _o=1
 verdict "text SKILL-14.1" "the real skills read no record or objection with gh themselves" "$_o"
 
 # b: every string is found, one line each.
@@ -1588,13 +1590,14 @@ printf '%s\n' 'authorAssociation' 'author_association' 'lastEditedAt' '/reaction
   'commits,comments --jq' 'gh pr view <pr> --comments' > "$T/own.str"
 cat "$T/own.str" >> "$T/s-own/merge/SKILL.md"
 own_case 1 "$T/s-own" "$T/s-own.out" || _o=1
-stops_counts 7 10 || _o=1
+stops_counts 8 10 || _o=1
 {
   while IFS= read -r _str; do
     printf 'FAIL text SKILL-14.1: merge/SKILL.md reads with "%s"\n' "$_str"
   done < "$T/own.str"
   for _s in review plan build test evidence assess; do own_ok "$_s"; done
   echo "$OWN_MORE"
+  echo "$OWN_OUTSIDE"
 } | LC_ALL=C sort > "$T/own.want"
 LC_ALL=C sort "$T/s-own.out" | cmp -s "$T/own.want" - || _o=1
 verdict "text SKILL-14.1" "each of the ten own reads in a skill is rejected with its line" "$_o"
@@ -1604,14 +1607,14 @@ _o=0
 cp -R "$T/s-ok" "$T/s-own2"
 printf 'gh issue view <n> --json comments\n' > "$T/s-own2/build/delegating.md"
 own_case 1 "$T/s-own2" "$T/s-own2.out" || _o=1
-stops_counts 7 1 || _o=1
+stops_counts 8 1 || _o=1
 has_lines "$T/s-own2.out" 'FAIL text SKILL-14.1: build/delegating.md reads with "--json comments"' || _o=1
 verdict "text SKILL-14.1" "an own read in another file of a skill's folder is rejected" "$_o"
 
 # c: a missing file.
 _o=0
 own_case 1 "$T/s-nofile" "$T/s-own-nofile.out" || _o=1
-stops_counts 7 1 || _o=1
+stops_counts 8 1 || _o=1
 has_lines "$T/s-own-nofile.out" 'FAIL text SKILL-14.1: test/SKILL.md does not exist' || _o=1
 verdict "text SKILL-14.1" "a missing skill file is rejected, the others pass" "$_o"
 

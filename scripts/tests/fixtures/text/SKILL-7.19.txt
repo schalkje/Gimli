@@ -1,0 +1,10 @@
+review/outside.md|says|A run without a person accepts nothing
+review/outside.md|says|it makes no fix in that round, returns nothing to Build and starts no further round
+review/SKILL.md|says|without an owner to ask, blocks the run there
+review/outside.md|says|when that prints skip:, post neither comment
+review/outside.md|says|Open in Review: <finding>: outside this repository, <why>
+review/SKILL.md|says|open: outside this repository, all, and count from the newest without one
+review/SKILL.md|says|- Outside this repository: <finding>, <why>
+review/SKILL.md|says|open: outside this repository, <why>
+review/SKILL.md|says|in an interactive session, where the owner is asked
+review/SKILL.md|says|A non-interactive run never does

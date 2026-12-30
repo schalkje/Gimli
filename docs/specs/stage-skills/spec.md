@@ -145,7 +145,8 @@ reserves the next step for a human or the next stage has no skill.
 
 - **GIVEN** an AI review finding whose fix touches a file the change does not
   touch, or changes a spec, the plan, an acceptance criterion or a test
-  expectation
+  expectation, and that is not accepted as in SKILL-7.18, in a run that SKILL-7.19
+  does not block
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it runs `scripts/stage.sh <issue> build` with the note
   `Returned from Review: <finding> needs Build, <why>.`
@@ -597,9 +598,9 @@ merge.
   round of SKILL-7.14 and SKILL-7.17
 - **AND** it stops when a round finds nothing important, above `risk:low` not
   before the round of SKILL-7.14 or SKILL-7.17, without asking the owner between
-  rounds
+  rounds, other than SKILL-7.18
 - **AND** its `## AI review` comment lists every finding as fixed, with its
-  commit, or dismissed, with the reason
+  commit, dismissed, with the reason, or accepted as in SKILL-7.18
 
 **Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939): round 1's finding fixed in place in 24c26ac, round 2 a local review of `8ede707..24c26ac`, no question to the owner.
 
@@ -761,6 +762,35 @@ merge.
 
 **Verified by:** issue #439 at `risk:medium`: the workflow's [review of PR #443](https://github.com/schalkje/Gimli/pull/443#issuecomment-8186928144) found nothing, `claude -p "/gimli:review 439"` then ran `/code-review high 443` on the whole diff, and its findings [returned the issue to Build](https://github.com/schalkje/Gimli/issues/439#issuecomment-8192471390). The run ended before an `## AI review` comment; its lines are checked in the skill's text.
 
+#### Scenario SKILL-7.18: The owner accepts a finding that only another repository can fix
+
+- **GIVEN** an important finding in a file that another repository writes, about lines
+  that are as that repository writes them, where a fix here would be overwritten or break an acceptance criterion
+- **WHEN** `/gimli:review <issue>` runs with a person
+- **THEN** it asks the owner whether to accept that finding, naming the file, the reason
+  and the open issue where it is fixed
+- **AND** on a yes its `## AI review` comment records the finding as accepted, with who,
+  when and the link of that issue, and the rounds go on without a return to Build
+- **AND** a later run does not ask again for the same finding while that issue is open
+- **AND** on a no, or without an open issue, the finding returns to Build as before
+
+**Verified by:** fixture PR #469: the owner accepted the finding in a session that followed the skill's text ([record](https://github.com/schalkje/Gimli/pull/469#issuecomment-8218543949)), and `claude -p "/gimli:review 468"` on a later commit took that over without a question and moved the issue to Merge ([record](https://github.com/schalkje/Gimli/pull/469#issuecomment-8218664141)).
+
+#### Scenario SKILL-7.19: Such a finding without a person
+
+- **GIVEN** a finding as in SKILL-7.18 that nobody accepted
+- **WHEN** `/gimli:review <issue>` runs without a person, or with one who has no admin
+  permission on the repository
+- **THEN** it posts `## Review: blocked` with a line that names the finding and why its
+  fix is outside this repository
+- **AND** it accepts nothing, returns nothing to Build, other than for a check its own
+  fix broke (SKILL-7.9), and the issue stays at `stage:review`
+- **AND** its `## AI review` comment does not start the count of SKILL-7.8 again
+- **AND** the next run judges every finding that was left open, also when its own
+  review does not find it again
+
+**Verified by:** fixture PR #469: `claude -p "/gimli:review 468"` posted [`## Review: blocked`](https://github.com/schalkje/Gimli/pull/469#issuecomment-8218484497) with the finding, made no commit and left the issue at `stage:review`.
+
 ### Requirement SKILL-8: Merge
 
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
@@ -803,7 +833,8 @@ the session not to merge SHALL hold at every tier.
   whose number `main` has not taken, in an interactive session
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it asks the owner whether to merge, naming each comment and
-  thumbs-down of a person that may still object
+  thumbs-down of a person that may still object, and each finding accepted as in
+  SKILL-7.18 with its issue
 - **AND** on the owner's instruction it posts
   `Human approval: <owner> instructed the merge on <date>.`, then
   squash-merges and closes the stage
