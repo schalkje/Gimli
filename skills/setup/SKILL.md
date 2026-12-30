@@ -23,8 +23,8 @@ Do not write any of its files yourself.
 - **The CI systems.** Pass `--ci-systems <list>`, a comma-separated list of
   `linux`, `macos` and `windows`, only when the user asked for it; do not ask
   about it. Without it, setup keeps the systems `ci.yml` already has, or
-  writes Linux and Windows. When the list drops a system, tell the user about required
-  checks, as `${CLAUDE_PLUGIN_ROOT}/docs/installing.md` says under "Install".
+  writes Linux and Windows. When the `ci.yml` it writes lacks a system the project had
+  before, by the list or by the default, tell the user about required checks, as `${CLAUDE_PLUGIN_ROOT}/docs/installing.md` says under "Install".
 - **The ruleset.** `--ruleset` applies the `protect-main` ruleset and the
   squash-only merge settings to the repository on GitHub, through
   `${CLAUDE_PLUGIN_ROOT}/scripts/protect-main.sh`. That changes the

@@ -5,7 +5,8 @@
 #   sh scripts/tests/ci_systems_test.sh
 #
 # Covers the cases of docs/changes/434-skip-passed-systems/test-design.md for this
-# file: those of SKILL-3.17 and SKILL-7.15. The script runs against a stub named gh
+# file: those of SKILL-3.17 and SKILL-7.15, less macOS, which #485 took out: where
+# that design wants a macOS job, such as in case l, these want Linux and Windows. The script runs against a stub named gh
 # in a temporary directory, so no network and no real gh is used. The stub prints
 # recorded rows; where jq is installed, the filter cases make it run the script's own
 # filters on the JSON below instead. The cases do not prove a scenario, only the runs
