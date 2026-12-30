@@ -200,7 +200,7 @@ function answer(   i, by) {
   }
   # In the CI of Gimli itself a job "Gimli systems" chooses the systems to test on. One that no
   # run tested on, whatever the reason, has no check that could be red.
-  if (chosen) for (i = 1; i <= split("ubuntu-latest macos-latest windows-latest", os, " "); i++)
+  if (chosen) for (i = 1; i <= split("ubuntu-latest windows-latest", os, " "); i++)
     if (!(("trace (" os[i] ")") in checked)) missing("CI: no check trace (" os[i] ") on " head)
   # Then every red check is a cancelled one.
   if (never_ran()) reds = 0

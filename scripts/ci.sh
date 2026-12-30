@@ -152,7 +152,7 @@ function find_newest(   i, path, n) {
 
 # Every run since then is counted, not only the newest: a push just before the pull
 # request was marked ready can start the run of the draft last. One that
-# was cancelled before it had a job counts too: it can be the one that has macOS.
+# was cancelled before it had a job counts too: it can be the one that has the tests.
 # Each must have ended: a job that waits for another has no check yet.
 function since_ready(   i, k) {
   find_newest()

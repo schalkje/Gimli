@@ -741,7 +741,7 @@ u_checks() { c pass 200/8 "$L"; c pass 200/9 "$W"; c pass 201/11 'Gimli systems'
 u_jobs() { chosen; lost 2 "$M"; }
 systems_case u_checks u_jobs 4
 run never-ran 7
-expect $K "u: a ready run with macOS alone" 0 "never ran: run 201, job 12, $M" "" \
+expect $K "u: a ready run with one system alone" 0 "never ran: run 201, job 12, $M" "" \
   "checks 7" "run 201" "jobs 201"
 
 v_checks() { c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
@@ -1210,7 +1210,7 @@ filters() {
 }
 
 # Gimli's own ci.yml: the draft's run has a group of its own, so it never cancels
-# the run that has macOS.
+# the run of the ready pull request.
 K=SKILL-3.17
 YML=$HERE/../../.github/workflows/ci.yml
 in_yml() { # <case> <fixed text>

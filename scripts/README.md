@@ -4,7 +4,7 @@ Part of the [Gimli documentation](../README.md#documentation).
 
 Small, deterministic helpers for running the lifecycle in `docs/lifecycle.md`.
 They use the `gh` CLI and POSIX shell only, so they run from Claude Code's
-Bash tool on Windows (Git Bash), macOS, and Linux.
+Bash tool on Windows (Git Bash) and Linux. Nothing is tested on macOS.
 
 ## Portability traps
 
@@ -338,7 +338,7 @@ results of the jobs: read the checks for that.
 - Every run since that time must have a job, not only the newest: a push just
   before the pull request was marked ready can start the draft's run last. One
   without a job has not started, and the answer is no. That holds
-  for a cancelled run too, because it can be the one with macOS; re-running it
+  for a cancelled run too, because it can be the one with the tests; re-running it
   (`gh run rerun <id>`) gives it jobs.
 - With no listening workflow the answer is `not applicable`.
 
@@ -401,22 +401,21 @@ The `ci.yml` that [`setup.sh`](#setupsh) writes does not use it.
 sh scripts/ci-systems.sh <event> <draft> <head>   # github.event_name, pull_request.draft, pull_request.head.sha
 ```
 
-It prints one line, a JSON list in the order `ubuntu-latest`, `macos-latest`,
+It prints one line, a JSON list in the order `ubuntu-latest`,
 `windows-latest`:
 
-- An event other than `pull_request`, such as a push to `main`: all three.
-- A draft: Linux and Windows.
+- An event other than `pull_request`, such as a push to `main`, and a draft: both.
 - A ready pull request: the systems that have not passed on the head commit.
   A system is left out when the `pull_request` runs of `ci.yml` on that commit
   have a job `trace (<system>)`, and every such job, of every attempt, has the
   result `success`. A success counts for 24 hours after its run was created: a run
   tests the head merged with the base of that moment, and the base moves on. When
-  all three are left out it prints `[]`, and `trace` is skipped.
+  both are left out it prints `[]`, and `trace` is skipped.
 - What it cannot read or does not know, such as a failed call, an answer that
-  breaks off or a job with another name: all three.
+  breaks off or a job with another name: both.
 
 It only reads, with `gh`, and only for a ready pull request. Standard error says
-which systems it left out, or why all three run. "Re-run failed jobs" and
+which systems it left out, or why both run. "Re-run failed jobs" and
 [`ci.sh rerun`](#cish) do not run a passed `systems` again, so the list stays;
 "Re-run all jobs" chooses again.
 
@@ -466,7 +465,7 @@ the line above.
 | Draft | The pull request is not a draft. |
 | Risk | The pull request has a `risk:*` label, and every `risk:*` label on it and the issue is one of `risk:low`, `risk:medium`, `risk:high` and `risk:critical`, in that case. |
 | AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:medium`, `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
-| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. With a check `Gimli systems` or `Gimli systems (draft)`, which only Gimli's own CI has ([`ci-systems.sh`](#ci-systemssh)), each of the three systems must have its check `trace (<system>)`: one that no run tested on has nothing that could be red. The check named exactly `review` is the AI review and is left out. No check at all is green. |
+| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. With a check `Gimli systems` or `Gimli systems (draft)`, which only Gimli's own CI has ([`ci-systems.sh`](#ci-systemssh)), Linux and Windows must each have their check `trace (<system>)`: one that no run tested on has nothing that could be red. The check named exactly `review` is the AI review and is left out. No check at all is green. |
 | Review threads | No review thread is unresolved. |
 | Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
 
@@ -745,8 +744,8 @@ Starting a process is slow on Windows, so a test there reads a file with the
 shell's own `read` and matches with `case`, or asks one `awk` for everything,
 rather than start a pipe per question.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
-every pull request to `main` and every push to `main`, on Linux, macOS and
-Windows; a draft pull request leaves macOS out, and marking it ready starts a
+every pull request to `main` and every push to `main`, on Linux and
+Windows; marking a pull request ready starts a
 run with the systems that have not passed on that commit
 ([`ci-systems.sh`](#ci-systemssh)).
 
@@ -980,7 +979,7 @@ ruleset through `protect-main.sh`; without it the ruleset is `skipped`.
 list of `linux`, `macos` and `windows`, written in that order. Without it,
 setup reads the choice back from the `os:` line of the `ci.yml` it wrote,
 so later runs and releases keep it; with no such `ci.yml` or no `os:` line,
-the three systems run. An `os:` line it cannot read makes `ci.yml` `failed`, and
+Linux and Windows run. An `os:` line it cannot read makes `ci.yml` `failed`, and
 the file is left alone. A required check named after a dropped system is
 yours to remove, as [`docs/installing.md`](../docs/installing.md#install)
 says.

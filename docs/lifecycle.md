@@ -220,8 +220,8 @@ Automated tests are run against the change.
 `/gimli:test <issue>` does this stage; what it does is in
 [SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test).
 
-A project's CI may leave a job out while the pull request is a draft, as
-Gimli's own leaves out macOS. Test does not wait for that job
+A project's CI may leave a job out while the pull request is a draft. Test
+does not wait for that job
 ([SKILL-3.17](specs/stage-skills/spec.md#scenario-skill-317-test-passes-on-a-draft-without-every-system));
 [Review's exit criteria](#8-review) ask for the run that marking the pull
 request ready starts. In Gimli's own CI that run leaves out a system that
