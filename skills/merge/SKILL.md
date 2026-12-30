@@ -446,9 +446,9 @@ ls -A <path>
 ```
 
 Only when the list can be read, no entry is `<path>` any more, and `ls` shows that the
-folder is empty or says that it does not exist: do 3, and then, when the folder is there, `rmdir <path>`, which
-removes only an empty folder. When that fails, the empty folder stays for the
-report. In any other case leave the folder and the branch.
+folder is empty or says that it does not exist: do 3, and then, when the folder is
+there, `rmdir <path>`, which removes only an empty folder. When that fails, the
+empty folder stays for the report. In any other case leave the folder and the branch.
 
 Never use force, delete the folder another way, stop a process that holds it, or
 update local `main`. When a condition does not hold or another command fails, leave
