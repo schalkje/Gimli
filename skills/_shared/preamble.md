@@ -412,8 +412,8 @@ started and no other check failed or is pending. It leaves alone a run that was
 re-run before.
 
 - **Exit 0:** it printed `re-run: run <id>, job <job id>, <name>` per job. The
-  old result can stay listed for a moment, so first wait, in the background, for
-  each run it names:
+  old result can stay listed for a moment, so first wait, in the background with
+  `timeout` 2400000, for each run it names:
 
   ```sh
   start=$(date +%s)
@@ -439,7 +439,8 @@ and that it was re-run.
 **A check that never ran.** A cancelled check **never ran** when its job was
 cancelled before any step ran, again after its one re-run, while no other check but
 `review` failed, is pending or was cancelled in another way, and every other job
-of its run passed, at least one. After every exit 1 ask whether the cancelled checks never ran; the script
+of its run passed, at least one that is not only the job that chooses the systems.
+After every exit 1 ask whether the cancelled checks never ran; the script
 decides it, not you:
 
 ```sh

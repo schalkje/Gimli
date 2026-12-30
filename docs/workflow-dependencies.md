@@ -31,6 +31,13 @@ The upstream plugin is not pinned by pinning a marketplace: the upstream
 marketplace in `anthropics/claude-code` lists `code-review` as a `git-subdir`
 source from `anthropics/claude-plugins-official` at `ref: main`.
 
+## What CI may read
+
+`ci.yml` has `contents: read`. Its job `systems` alone also has
+`actions: read`, to read the runs and jobs of `ci.yml` on the head commit, and
+only the step that runs [`ci-systems.sh`](../scripts/README.md#ci-systemssh) is
+given the token.
+
 ## What the review loads
 
 A pull request cannot change the plugin that reviews it, or load its own

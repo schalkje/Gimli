@@ -419,7 +419,8 @@ when the Test exit criteria hold.
 - **GIVEN** a check that **never ran**: its job was cancelled before any step ran,
   again after its one re-run, and, leaving out `review`, no other check failed, is
   pending or was cancelled in another way, and every other job of its run
-  passed, at least one
+  passed, at least one, where a job that only chooses the systems counts only when
+  a check that runs the tests passed too
 - **WHEN** `/gimli:test <issue>` reads CI
 - **THEN** it goes on, and its `## Test` comment names the check as never run
 - **AND** a test command that only such a job runs is run locally
@@ -733,7 +734,8 @@ merge.
   `ready_for_review`
 - **WHEN** `/gimli:review <issue>` checks CI
 - **THEN** it waits until CI has started on the head commit since the pull request
-  was marked ready, and then for that run's checks
+  was marked ready and every such run has finished, and then reads the checks
+- **AND** a check that passed on the head commit in an earlier run counts
 - **AND** it re-runs a job that never started, once per run on a head commit, as
   in SKILL-3.13
 
@@ -964,7 +966,7 @@ the session not to merge SHALL hold at every tier.
 
 - **GIVEN** a pull request whose checks are green, in a project whose CI listens
   for `ready_for_review`, and no CI run started on its head commit since it was
-  last marked ready
+  last marked ready, or one that has not finished
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming that, and merges nothing
 - **AND** it does the same when it cannot read whether such a run exists

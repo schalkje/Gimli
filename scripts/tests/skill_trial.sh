@@ -20,7 +20,8 @@
 #
 # It touches only what this run made, and names what it leaves. The run is denied the
 # ways to merge that are known; that is no guarantee.
-# Run it inside a clone of the repository. Exits with the status of claude, or: 1
+# Run it inside a clone of the repository, on Linux or in Git Bash: without /proc, as
+# on macOS, it cannot find what to stop, and refuses. Exits with the status of claude, or: 1
 # something was left; 2 usage error, before any write; 124 the time was over; 129,
 # 130 or 143 stopped by a signal. See scripts/README.md, "Skill trials".
 
@@ -72,6 +73,9 @@ case $MINUTES in ''|0*|*[!0-9]*) die "--minutes takes a number above 0, got '$MI
 ! grep -qi '[@]claude' "$T/texts" || die "a file holds the at-sign followed by claude, which starts the claude.yml workflow" 2
 [ -f "$PLUGIN/skills/$SKILL/SKILL.md" ] || die "$PLUGIN has no skill '$SKILL'" 2
 PLUGIN=$(cd "$PLUGIN" && pwd)
+# SKILL_TRIAL_PROC is for the test.
+[ -r "${SKILL_TRIAL_PROC:-/proc}/self/environ" ] ||
+  die "it needs /proc to find the processes of a run; use Linux or Git Bash" 2
 ORIGIN=$(git remote get-url origin) || die "run it inside a clone of the repository" 2
 if [ -n "$OUT" ]; then mkdir -p "$OUT" || exit 1; else OUT=$(mktemp -d) || exit 1; fi
 OUT=$(cd "$OUT" && pwd)
@@ -89,23 +93,12 @@ RC=1
 left() { echo "left: $1"; LEFT=1; }
 
 # ours: the process IDs that belong to this run. The run gets SKILL_TRIAL in its
-# environment and works in the clone, and a process inherits both. ps has no
-# environment that works everywhere: /proc has it on Linux and in Git Bash, and
-# macOS has lsof for the folder.
-ours() {
-  if [ -r /proc/self/environ ]; then
-    grep -laF "SKILL_TRIAL=$ID" /proc/[0-9]*/environ | sed 's#^/proc/##; s#/.*##'
-  else
-    lsof -a -u "$(id -u)" -d cwd -Fpn 2> /dev/null |
-      awk -v dir="$CLONE" '/^p/ { p = substr($0, 2) } /^n/ { n = substr($0, 2) "/"; if (index(n, dir "/") == 1) print p }'
-  fi 2> /dev/null
-}
+# environment, a process inherits it, and /proc shows it.
+ours() { grep -laF "SKILL_TRIAL=$ID" /proc/[0-9]*/environ 2> /dev/null | sed 's#^/proc/##; s#/.*##'; }
 
 # stop_all: stop the run's processes. In Git Bash a stopped parent leaves its
 # children running and native ones are not in /proc, so there Windows stops the tree.
-# It leaves the clone first: a process in there is one of the run, on macOS.
 stop_all() {
-  cd /
   # First the shell that starts claude, so that nothing new starts. $! has it from the
   # start, a variable only a moment later.
   # The wait keeps the shell from saying "Killed".
