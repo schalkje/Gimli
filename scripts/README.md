@@ -331,6 +331,10 @@ results of the jobs: read the checks for that.
 - For each listening workflow, the newest `pull_request` run on the head
   commit must be from that time or later. A workflow without a run, such as
   by a filter on `paths`, is left out as long as another one has a run.
+- Every run since that time must have finished (status `completed`), whatever
+  its result: until then every check there is can be green while a job is not
+  there yet. The answer is
+  `no: run <id> of <path> on <head> has not finished`.
 - Every run since that time must have a job, not only the newest: a push just
   before the pull request was marked ready can start the draft's run last. One
   without a job has not started, and the answer is no. That holds
@@ -369,7 +373,10 @@ prints `re-run: run <id>, job <id>, <name>` per job.
   list its old jobs;
 - in the latest attempt of that run every other job passed, and there is at least
   one. GitHub skips a job that needs the cancelled one, and the checks can hide a
-  failed job behind one of the same name in another run.
+  failed job behind one of the same name in another run. The job `Gimli systems` of
+  Gimli's own CI ([`ci-systems.sh`](#ci-systemssh)) only chooses the systems, so
+  it is that one passed job only when a check whose name starts `trace (` passed
+  too.
 
 A yes prints `never ran: run <id>, job <id>, <name>` per cancelled check. A no
 prints one line, `no: <reason>`. What a yes means for a stage is in
@@ -383,6 +390,41 @@ prints one line, `no: <reason>`. What a yes means for a stage is in
 | 3 | A read or a re-run failed, or an answer was incomplete, or `lib.sh` is not next to the script; standard error says which. A `rerun` that had re-run something before that has printed its lines |
 
 A failed read is never a yes: a caller takes a yes only from exit status 0.
+
+## ci-systems.sh
+
+Choose the systems Gimli's own CI tests on. The job `systems` of
+`.github/workflows/ci.yml`, whose check is `Gimli systems`, or `Gimli systems (draft)` for a draft, runs it and gives the list to the matrix of `trace`.
+The `ci.yml` that [`setup.sh`](#setupsh) writes does not use it.
+
+```sh
+sh scripts/ci-systems.sh <event> <draft> <head>   # github.event_name, pull_request.draft, pull_request.head.sha
+```
+
+It prints one line, a JSON list in the order `ubuntu-latest`, `macos-latest`,
+`windows-latest`:
+
+- An event other than `pull_request`, such as a push to `main`: all three.
+- A draft: Linux and Windows.
+- A ready pull request: the systems that have not passed on the head commit.
+  A system is left out when the `pull_request` runs of `ci.yml` on that commit
+  have a job `trace (<system>)`, and every such job, of every attempt, has the
+  result `success`. A success counts for 24 hours after its run was created: a run
+  tests the head merged with the base of that moment, and the base moves on. When
+  all three are left out it prints `[]`, and `trace` is skipped.
+- What it cannot read or does not know, such as a failed call, an answer that
+  breaks off or a job with another name: all three.
+
+It only reads, with `gh`, and only for a ready pull request. Standard error says
+which systems it left out, or why all three run. "Re-run failed jobs" and
+[`ci.sh rerun`](#cish) do not run a passed `systems` again, so the list stays;
+"Re-run all jobs" chooses again.
+
+| Exit | Meaning |
+|---|---|
+| 0 | The list is printed, also after a failed read |
+| 2 | Usage error: not exactly three arguments; `gh` is not called |
+| 3 | `lib.sh` is not next to the script, or the list cannot be written |
 
 ## merge-check.sh
 
@@ -424,7 +466,7 @@ the line above.
 | Draft | The pull request is not a draft. |
 | Risk | The pull request has a `risk:*` label, and every `risk:*` label on it and the issue is one of `risk:low`, `risk:medium`, `risk:high` and `risk:critical`, in that case. |
 | AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:medium`, `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
-| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. The check named exactly `review` is the AI review and is left out. No check at all is green. |
+| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. With a check `Gimli systems` or `Gimli systems (draft)`, which only Gimli's own CI has ([`ci-systems.sh`](#ci-systemssh)), each of the three systems must have its check `trace (<system>)`: one that no run tested on has nothing that could be red. The check named exactly `review` is the AI review and is left out. No check at all is green. |
 | Review threads | No review thread is unresolved. |
 | Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
 
@@ -636,6 +678,7 @@ sh scripts/tests/skill_trial_test.sh
 sh scripts/tests/record_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/ci_test.sh
+sh scripts/tests/ci_systems_test.sh
 sh scripts/tests/merge-check_test.sh
 sh scripts/tests/pr_section_test.sh
 sh scripts/tests/setup_test.sh
@@ -669,6 +712,8 @@ cases for the `--jq` filters need `jq`: without it they are skipped, and they
 run in CI.
 `ci_test.sh` checks `ci.sh` with a `gh` stub. Its cases for the `--jq` filters
 need `jq` in the same way.
+`ci_systems_test.sh` checks [`ci-systems.sh`](#ci-systemssh) with a `gh` stub,
+and that `ci.yml` calls it. Its cases for the `--jq` filters need `jq` too.
 `merge-check_test.sh` checks [`merge-check.sh`](#merge-checksh) with a `gh`
 stub, mostly with stubs for `ci.sh` and `comments.sh` and in a few cases with
 the real two. Its cases for the `--jq` filters need `jq` in the same way.
@@ -701,7 +746,8 @@ rather than start a pipe per question.
 CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux, macOS and
 Windows; a draft pull request leaves macOS out, and marking it ready starts a
-run with all three.
+run with the systems that have not passed on that commit
+([`ci-systems.sh`](#ci-systemssh)).
 
 **Naming convention.** A test proves a scenario by printing
 `ok <ID>: <description>` for a passing check and `FAIL <ID>: ...` for a
@@ -936,7 +982,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

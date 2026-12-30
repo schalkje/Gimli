@@ -6,8 +6,11 @@
 #
 # Covers the script cases of SKILL-3.13, SKILL-7.15 and SKILL-8.17; they are in
 # docs/changes/268-macos-when-ready/test-design.md. Those of SKILL-3.18 are in
-# docs/changes/375-check-never-ran/test-design.md. SKILL-3.17 has two
-# cases on the text of ci.yml; its other rows are in skills_test.sh. The script runs against a stub named gh
+# docs/changes/375-check-never-ran/test-design.md. Those for the job "systems"
+# and for a run that has not finished are in
+# docs/changes/434-skip-passed-systems/test-design.md. SKILL-3.17 has one
+# case on the text of ci.yml; its other rows are in ci_systems_test.sh and
+# skills_test.sh. The script runs against a stub named gh
 # in a temporary directory, so no network and no real gh is used. The stub
 # prints recorded rows; where jq is installed, the filter cases make it run the
 # script's own filters on the JSON below instead. The cases do not prove a
@@ -242,9 +245,10 @@ both() { wf "$H" "$@"; wf "$B" "$@"; } # <command...>
 usual() { on ci.yml; on claude-code-review.yml; }
 with_lint() { on ci.yml; on lint.yml; on claude-code-review.yml; }
 
-# A run of the pull request on the head commit, unless the case says otherwise.
-r() { # <id> <path> <mm:ss> [head] [event]
-  printf 'run\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}"
+# A finished run of the pull request on the head commit, unless the case says
+# otherwise.
+r() { # <id> <path> <mm:ss> [head] [event] [status]
+  printf 'run\t%s\t%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$P$3Z" "${4-$H}" "${5-pull_request}" "${6-completed}"
 }
 page() { printf 'page\t%s\n' "$1"; } # <total_count>
 
@@ -716,6 +720,61 @@ else
   report $K "trial break: case a does not hold at attempt 1" "  it still holds"
 fi
 
+# The job "Gimli systems" passes in every run of ci.yml, so it is the one that passed
+# only beside a passed "trace (" check.
+K=SKILL-3.18
+NEVER13="never ran: run 201, job 13, $W"
+# job <id of attempt 1> <conclusion> <steps> <name>: it in both attempts.
+job() { j "$1" "$2" "$3" "$4"; j "1$1" "$2" "$3" "$4"; }
+lost() { job "$1" cancelled 0 "$2"; } # <id of attempt 1> <name>
+chosen() { job 1 success 5 'Gimli systems'; }
+
+# The checks and, in jobs_201, the jobs of run 201, which had two attempts.
+systems_case() { # <checks command> <jobs command> <number of job rows>
+  reset
+  { "$1"; echo end; } > "$D/checks_7"
+  { "$2"; page "$3"; } > "$D/jobs_201"
+  echo 2 > "$D/run_201"
+}
+
+u_checks() { c pass 200/8 "$L"; c pass 200/9 "$W"; c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; }
+u_jobs() { chosen; lost 2 "$M"; }
+systems_case u_checks u_jobs 4
+run never-ran 7
+expect $K "u: a ready run with macOS alone" 0 "never ran: run 201, job 12, $M" "" \
+  "checks 7" "run 201" "jobs 201"
+
+v_checks() { c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
+v_jobs() { chosen; lost 2 "$M"; lost 3 "$W"; lost 4 "$L"; }
+systems_case v_checks v_jobs 8
+never_no "v: no system ran" "no: no job of run 201 passed" "$READS201"
+w_checks() { v_checks; c pass 200/1 lint; }
+systems_case w_checks v_jobs 8
+never_no "w: a passed check of another run does not count for it" "no: no job of run 201 passed" "$READS201"
+
+vd_checks() { c pass 201/11 'Gimli systems (draft)'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
+vd_jobs() { job 1 success 5 'Gimli systems (draft)'; lost 2 "$M"; lost 3 "$W"; lost 4 "$L"; }
+systems_case vd_checks vd_jobs 8
+never_no "v: the same with a draft's job" "no: no job of run 201 passed" "$READS201"
+z_checks() { c pass 201/11 systems; c cancel 201/12 test; }
+z_jobs() { job 1 success 5 systems; lost 2 test; }
+systems_case z_checks z_jobs 4
+run never-ran 7
+expect $K "z: a job called systems in another project's CI is any other job" 0 \
+  "never ran: run 201, job 12, test" "" "checks 7" "run 201" "jobs 201"
+x_checks() { c pass 200/8 "$L"; c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; }
+x_jobs() { chosen; lost 2 "$M"; lost 3 "$W"; }
+systems_case x_checks x_jobs 6
+run never-ran 7
+expect $K "x: Linux passed in the draft, the two others never ran" 0 \
+  "never ran: run 201, job 12, $M${NL}$NEVER13" "" "checks 7" "run 201" "jobs 201"
+
+SKIPPED='trace (${{ matrix.os }})'
+y_checks() { c pass 200/1 lint; c cancel 201/12 'Gimli systems'; c skipping 201/13 "$SKIPPED"; }
+y_jobs() { lost 2 'Gimli systems'; job 3 skipped 0 "$SKIPPED"; }
+systems_case y_checks y_jobs 4
+never_no "y: the job Gimli systems never started" "no: $SKIPPED of run 201 did not pass" "$READS201"
+
 # --- SKILL-7.15: Review waits for the run that marking ready starts ---------
 
 K=SKILL-7.15
@@ -781,6 +840,20 @@ if [ -n "$WHY" ]; then
 else
   report $K "trial break: case a does not hold without run 102" "  it still holds"
 fi
+
+base
+{ r 102 "$CI" 30:04; r 101 "$CI" 05:00 "$H" pull_request in_progress; page 2; } > "$D/runs_$H"
+as_a "k: an unfinished run from before ready does not count"
+
+base
+{
+  r 102 "$CI" 30:04
+  r 106 "$CI" 30:05 "$H" push in_progress
+  r 105 "$CI" 30:05 "$O" pull_request queued
+  r 107 "$REV" 30:05 "$H" pull_request in_progress
+  page 4
+} > "$D/runs_$H"
+as_a "l: an unfinished run of a push, of another commit or of the AI review does not count"
 
 # --- SKILL-8.17: no CI run since the pull request became ready --------------
 
@@ -861,6 +934,53 @@ unclear "a flow mapping" 'on: {pull_request: {types: [ready_for_review]}}'
 unclear "JSON" '{"on": {"pull_request": {"types": ["ready_for_review"]}}}'
 unclear "the word in a condition" 'on: [pull_request]' "    if: github.event.action == 'ready_for_review'"
 unclear "a quote before the #" 'on:' '  pull_request:' '    types: ["opened"] # not ready_for_review'
+
+# A run since ready that has not finished: no count of jobs.
+open() { r "$1" "${4-$CI}" "$2" "$H" pull_request "$3"; } # <id> <mm:ss> <status> [path]
+OPEN102="no: run 102 of $CI on $H has not finished"
+
+base
+{ open 102 30:04 in_progress; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+no "v: the run since ready is in progress" "$OPEN102"
+for _s in queued waiting requested pending Completed ''; do
+  base
+  { open 102 30:04 "$_s"; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+  no "w: a run with the status '$_s'" "$OPEN102"
+done
+
+base
+{ r 103 "$CI" 30:06; open 102 30:04 in_progress; page 2; } > "$D/runs_$H"
+no "x: not only the newest run since ready" "$OPEN102"
+
+base
+{ open 102 30:04 queued; page 1; } > "$D/runs_$H"
+echo 0 > "$D/count_102"
+no "y: not finished is said before no job" "$OPEN102"
+
+base
+both with_lint
+{ r 102 "$CI" 30:04; open 104 30:05 in_progress "$LINT"; page 2; } > "$D/runs_$H"
+no "z: the run of the second workflow that listens" "no: run 104 of $LINT on $H has not finished"
+
+base
+both with_lint
+{ open 102 30:04 in_progress; r 101 "$LINT" 05:00; page 2; } > "$D/runs_$H"
+no "aa: a workflow that ran only before ready is said first" "no: run 101, the newest of $LINT on $H, is from before $S"
+
+base
+{ open 102 30:04 in_progress "$CI@refs/heads/x"; page 1; } > "$D/runs_$H"
+no "ab: a path with a ref is said without it" "$OPEN102"
+
+# Trial break: with run 102 in progress, case j of SKILL-7.15 must no longer hold.
+base
+{ open 102 30:04 in_progress; r 101 "$CI" 05:00; page 2; } > "$D/runs_$H"
+run since-ready 7
+differs 0 "$YES" "" "$SINCE" "count 102"
+if [ -n "$WHY" ]; then
+  report $K "trial break: the yes does not hold with run 102 in progress" ""
+else
+  report $K "trial break: the yes does not hold with run 102 in progress" "  it still holds"
+fi
 
 # Not applicable: exit 0, and no runs call.
 not_applicable() { # <case>
@@ -947,6 +1067,9 @@ no_runs "s: no page row"
 base
 { r 102 "$CI" 30:04; page 2; } > "$D/runs_$H"
 no_runs "s: fewer runs than the total"
+base
+{ printf 'run\t102\t%s\t%s\t%s\tpull_request\n' "$CI" "${P}30:04Z" "$H"; page 1; } > "$D/runs_$H"
+no_runs "ac: a run row without a status"
 
 no_count() {
   no_read "$1" "the jobs of run 102" "ready 7" "workflows $H" "workflows $B" "runs $H" "count 102"
@@ -1056,12 +1179,21 @@ filters() {
   done
 
   base
-  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request"}]}\n' \
+  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request","status":"completed"}]}\n' \
     "$CI" "${P}30:04Z" "$H" > "$D/runs_$H.json"
   run since-ready 7
   { r 102 "$CI" 30:04; page 1; } > "$T/want"
   rows $K "filter: a page of runs" "runs_$H"
   expect $K "filter: the rows of the runs are read" 0 "$YES" ""
+
+  K=SKILL-8.17
+  base
+  printf '{"total_count":1,"workflow_runs":[{"id":102,"path":"%s","created_at":"%s","head_sha":"%s","event":"pull_request","status":null}]}\n' \
+    "$CI" "${P}30:04Z" "$H" > "$D/runs_$H.json"
+  run since-ready 7
+  { open 102 30:04 ''; page 1; } > "$T/want"
+  rows $K "ad: filter: a run without a status gives an empty field" "runs_$H"
+  expect $K "ad: that run has not finished" 1 "$OPEN102" ""
 
   K=SKILL-3.13
   reset
@@ -1077,8 +1209,8 @@ filters() {
   expect $K "filter: those rows are read" 0 "$LINE12" ""
 }
 
-# Gimli's own ci.yml: the draft's run has two systems and a group of its own, so it
-# never cancels the run that has macOS.
+# Gimli's own ci.yml: the draft's run has a group of its own, so it never cancels
+# the run that has macOS.
 K=SKILL-3.17
 YML=$HERE/../../.github/workflows/ci.yml
 in_yml() { # <case> <fixed text>
@@ -1088,8 +1220,6 @@ in_yml() { # <case> <fixed text>
     FAIL=$((FAIL + 1)); echo "FAIL text $K: $1"
   fi
 }
-in_yml "ci.yml: a draft runs Linux and Windows only" \
-  "github.event.pull_request.draft && '[\"ubuntu-latest\", \"windows-latest\"]' ||"
 in_yml "ci.yml: a draft's run cannot cancel a full one" \
   "group: ci-\${{ github.ref }}-\${{ github.event.pull_request.draft && 'draft' || 'full' }}"
 
