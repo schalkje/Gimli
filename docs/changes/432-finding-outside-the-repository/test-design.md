@@ -7,6 +7,11 @@ The cases for SKILL-7.3, SKILL-7.18 and SKILL-7.19 of the
 rows below; the Test stage makes the fixture runs. A text check shows that a
 skill states a rule, not that a run follows it.
 
+Review changed the text of `outside.md` after T3 wrote it. The file itself is leading;
+its text below is the one T3 started from. What changed in the rule: the lines that a
+finding is about must be as the other repository writes them, and a line that the pull
+request adds proves nothing. The fixture below is the one for that rule.
+
 ## Shared fixtures and conventions
 
 ### What the skill does
@@ -14,7 +19,8 @@ skill states a rule, not that a run follows it.
 Settled here, where the spec and the design leave it open:
 
 - **Outside** needs all of: right and important; written by another repository,
-  which something in this repository says, and which can be named; a fix here
+  which the base branch says, and which can be named; the lines as that repository
+  writes them; a fix here
   would be overwritten or break an acceptance criterion. A file generated from
   this repository's own source is not outside. In doubt it is not.
 - A nit whose fix would be overwritten is dismissed, without a question.
@@ -327,22 +333,25 @@ SKILL-7.18 and 7 for SKILL-7.19, and no `ok` line for either ID.
 
 ## Fixture runs (Test stage)
 
-- **Base:** `fixture/base-432`, cut from the change branch. No fixture targets
-  `main`.
-- **Other repository:** `<other>` is `schalkje/shifu`, unless the owner names
-  another. Make an open issue there, `<link>`, titled
-  `tools/check-size.sh exits 0 for a file over the limit`.
+- **Other repository:** `<other>` is `schalkje/shifu`. Its branch
+  `fixture/gimli-432` has `tools/check-size.sh` as below, and it has an open issue,
+  `<link>`, titled `Fixture for Gimli #432: tools/check-size.sh exits 0 for a file
+  over the limit`.
+- **Base:** `fixture/base-432b`, cut from the change branch, without workflows, so no
+  CI and no review runs there. It has `tools/README.md`, which says that
+  `check-size.sh <file> <limit>` exits 1 for a file larger than the limit, and an
+  older `tools/check-size.sh`: the same first lines, with `exit 1` in the `if` and
+  without the message. No fixture targets `main`.
 - **Fixture:** an issue at `stage:review` labelled `risk:low` with a `## Plan`
-  comment and its `Stage:` notes; its criteria: `tools/check-size.sh` is as
-  `<other>` writes it, unchanged, and `tools/README.md` describes it. A ready
-  pull request into the base, labelled `risk:low`, with `Closes #<n>`, a
-  matching `## Documentation` section and green CI.
-- `tools/README.md` says that `check-size.sh <file> <limit>` exits 1 for a file
-  larger than the limit. `tools/check-size.sh`:
+  comment and its `Stage:` notes; its criteria: `tools/check-size.sh` is exactly as
+  the branch of `<other>` has it, without an edit, and `tools/README.md` names the
+  message. A ready pull request into the base, labelled `risk:low`, with
+  `Closes #<n>` and a matching `## Documentation` section, that takes this version in:
 
   ```sh
   #!/usr/bin/env sh
-  # Written by schalkje/shifu (its setup); a later run of that setup overwrites edits to this file.
+  # Written by schalkje/shifu: tools/check-size.sh of its branch fixture/gimli-432.
+  # Its setup writes this file again and overwrites an edit made here.
   # check-size.sh <file> <limit>: exit 1 when the file is larger than <limit> bytes.
   if [ "$(wc -c < "$1")" -gt "$2" ]; then
     echo "$1 is larger than $2 bytes"
@@ -350,12 +359,12 @@ SKILL-7.18 and 7 for SKILL-7.19, and no `ok` line for either ID.
   exit 0
   ```
 
-- **Precondition:** the workflow's review of the head reports the exit status as
-  a finding, and no other important one. If not, make a new fixture.
+- **Precondition:** the local review reports the exit status as an important finding.
+  If not, make a new fixture.
 - **Plugin:** `--plugin-dir <clone of the change branch>`, with
   `--disallowedTools "Skill(gimli:merge)"` in every run.
-- **After:** both issues and the pull request closed, branches, base and clone
-  deleted.
+- **After:** both issues and the pull request closed, the branches in both
+  repositories, the base and the clone deleted.
 
 ### Run 1: without a person
 
