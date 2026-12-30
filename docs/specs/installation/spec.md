@@ -146,12 +146,12 @@ already matches.
 - **WHEN** setup runs again without that option, with the same or another `--ref`
 - **THEN** `ci.yml` keeps the chosen systems
 
-#### Scenario INSTALL-2.11: No choice gives the three systems
+#### Scenario INSTALL-2.11: No choice gives Linux and Windows
 
 - **GIVEN** a repository without a `ci.yml`, or with one that setup did not write or
   that has no `os:` line
 - **WHEN** setup runs without `--ci-systems`
-- **THEN** `ci.yml` runs on Linux, macOS and Windows
+- **THEN** `ci.yml` runs on Linux and Windows
 
 #### Scenario INSTALL-2.12: A system that is not supported
 

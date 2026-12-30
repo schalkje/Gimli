@@ -2517,9 +2517,8 @@ group t29b 'INSTALL-2.9 b'
 
 t29c() {
   ci_set 29c windows,macos,linux
-  chk 'ci.yml equals the rendered template' same_as_render "$REPO/$CI" "$ROOT/templates/workflows/ci.yml" v0.1.0
   chk 'the three systems' ci_is v0.1.0 "$UMW"
-  verdict INSTALL-2.9 c "all three give the template"
+  verdict INSTALL-2.9 c "all three can be chosen, macOS included"
 }
 group t29c 'INSTALL-2.9 c'
 
@@ -2597,16 +2596,28 @@ t210d() {
 }
 group t210d 'INSTALL-2.10 d'
 
+# The systems setup wrote by default before #485.
+t210e() {
+  ci_set 210e linux,macos,windows
+  ci_run --ref v0.2.0
+  exp_update
+  chk 'new ref: updated' out_is_exp
+  chk 'macOS is kept' ci_is v0.2.0 "$UMW"
+  verdict INSTALL-2.10 e "a project that has macOS keeps it"
+}
+group t210e 'INSTALL-2.10 e'
+
 t211a() {
   newrepo 211a
   ci_run --ref v0.1.0
   exp created
   chk 'every item created' out_is_exp
-  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  chk 'Linux and Windows' ci_is v0.1.0 "$U, $W"
+  chk 'ci.yml equals the rendered template' same_as_render "$REPO/$CI" "$ROOT/templates/workflows/ci.yml" v0.1.0
   ci_run --ref v0.1.0
   exp unchanged
   chk 'second run unchanged' out_is_exp
-  verdict INSTALL-2.11 a "without a choice the three systems run"
+  verdict INSTALL-2.11 a "without a choice Linux and Windows run"
 }
 group t211a 'INSTALL-2.11 a'
 
@@ -2618,8 +2629,8 @@ t211b() {
   ci_run --ref v0.1.0
   exp created "$CI" updated
   chk 'ci.yml updated' out_is_exp
-  chk 'the three systems' ci_is v0.1.0 "$UMW"
-  verdict INSTALL-2.11 b "a ci.yml without an os: line gets the three systems"
+  chk 'Linux and Windows' ci_is v0.1.0 "$U, $W"
+  verdict INSTALL-2.11 b "a ci.yml without an os: line gets Linux and Windows"
 }
 group t211b 'INSTALL-2.11 b'
 
@@ -2630,7 +2641,7 @@ t211c() {
   ci_run --ref v0.1.0
   exp unchanged "$CI" updated
   chk 'ci.yml updated' out_is_exp
-  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  chk 'Linux and Windows' ci_is v0.1.0 "$U, $W"
   CTX=''
   first_run 211c2
   : > "$REPO/$CI"
@@ -2638,7 +2649,7 @@ t211c() {
   ci_run --ref v0.1.0
   exp unchanged "$CI" updated
   chk 'ci.yml updated' out_is_exp
-  chk 'the three systems' ci_is v0.1.0 "$UMW"
+  chk 'Linux and Windows' ci_is v0.1.0 "$U, $W"
   verdict INSTALL-2.11 c "a comment or an empty file is no choice"
 }
 group t211c 'INSTALL-2.11 c'
@@ -2652,7 +2663,7 @@ t211d() {
     ci_run --ref v0.1.0
     exp created "$CI" updated
     chk 'ci.yml updated' out_is_exp
-    chk 'the three systems' ci_is v0.1.0 "$UMW"
+    chk 'Linux and Windows' ci_is v0.1.0 "$U, $W"
   done
   verdict INSTALL-2.11 d "a ci.yml that setup did not write is no choice"
 }
