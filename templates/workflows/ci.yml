@@ -16,8 +16,8 @@
 # trace: the job prints a notice and passes.
 #
 # The job runs on the systems in the os line below. Setup writes Linux and
-# Windows, the systems Gimli is tested on, for a new project, and keeps what a
-# project already has. Choose others with /gimli:setup --ci-systems <list>.
+# Windows, the systems Gimli is tested on, unless it finds a file it wrote itself:
+# then it keeps the systems of that file. Choose others with /gimli:setup --ci-systems <list>.
 # On Windows the steps run in Git Bash.
 #
 # The job needs no secrets and only read access; checkout keeps no

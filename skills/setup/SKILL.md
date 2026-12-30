@@ -22,8 +22,8 @@ Do not write any of its files yourself.
   release is a run with the new `--ref`.
 - **The CI systems.** Pass `--ci-systems <list>`, a comma-separated list of
   `linux`, `macos` and `windows`, only when the user asked for it; do not ask
-  about it. Without it, setup keeps the systems `ci.yml` already has, or
-  writes Linux and Windows. Note the systems in the `os:` line of the present
+  about it. Without it, setup keeps the systems of a `ci.yml` that it
+  wrote, and otherwise writes Linux and Windows. Note the systems in the `os:` line of the present
   `ci.yml`, if any: step 3 compares with them.
 - **The ruleset.** `--ruleset` applies the `protect-main` ruleset and the
   squash-only merge settings to the repository on GitHub, through
