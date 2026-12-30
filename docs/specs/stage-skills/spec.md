@@ -969,7 +969,8 @@ the session not to merge SHALL hold at every tier.
 
 - **GIVEN** a pull request whose checks are green, in a project whose CI listens
   for `ready_for_review`, and no CI run started on its head commit since it was
-  last marked ready, or one that has not finished
+  last marked ready, or one that has not finished, or one that ended before all
+  its jobs were there
 - **WHEN** `/gimli:merge <issue>` runs
 - **THEN** it posts `## Merge: blocked` naming that, and merges nothing
 - **AND** it does the same when it cannot read whether such a run exists

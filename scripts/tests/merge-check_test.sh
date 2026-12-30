@@ -8,7 +8,8 @@
 # docs/changes/376-merge-check/test-design.md. Those of SKILL-8.20 are in
 # docs/changes/375-check-never-ran/test-design.md, and those for the systems of
 # ci.yml and a run that has not finished in
-# docs/changes/434-skip-passed-systems/test-design.md. The script runs from a folder of
+# docs/changes/434-skip-passed-systems/test-design.md, less macOS, which #485 took
+# out: there o and q want its check, here they do not. The script runs from a folder of
 # copies, against a stub named gh and stubs of ci.sh and comments.sh, so no
 # network and no real gh is used; the R cases run the real two siblings. The
 # stubs print recorded rows; where jq is installed, the filter cases make the gh
@@ -140,7 +141,7 @@ case $url in
     id=${url#*head_sha=}
     id=${id%%"&"*}
     answer "runs $id" "runs_$id" ;;
-  "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=1")
+  "repos/{owner}/{repo}/actions/runs/"*"/jobs?per_page=100")
     id=${url%/jobs*}
     id=${id##*/}
     answer "count $id" "count_$id" ;;
@@ -874,9 +875,9 @@ ready_at() { # <mm of hour 10 when it was marked ready> <mm of the run> [status]
       echo end
     } > "$D/workflows_$_sha"
   done
-  printf 'run\t102\t.github/workflows/ci.yml\t%s\t%s\tpull_request\t%s\npage\t1\n' \
+  printf 'run\t102\t.github/workflows/ci.yml\t%s\t%s\tpull_request\t%s\tsuccess\npage\t1\n' \
     "${P}10:$2:00Z" "$H" "${3-completed}" > "$D/runs_$H"
-  echo 3 > "$D/count_102"
+  printf '3\t0\n' > "$D/count_102"
 }
 page() { printf '"page"\t"%s"\t%s\tfalse\n' "$1" "$2"; } # <query> <number>
 # text <number> <type> <id> <thread, as JSON> <first line> <body, as in JSON>

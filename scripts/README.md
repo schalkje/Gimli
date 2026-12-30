@@ -314,8 +314,8 @@ scripts/ci.sh rerun 6         # re-run the cancelled jobs that never started
 scripts/ci.sh never-ran 6     # did every cancelled check never run, also after its re-run?
 ```
 
-**`since-ready`** only reads, and prints one line. It says nothing about the
-results of the jobs: read the checks for that.
+**`since-ready`** only reads, and prints one line. It does not say whether
+the jobs passed: read the checks for that.
 
 - The time that counts is the last time the pull request was marked ready, or,
   for one that was never a draft, when it was opened. A draft is a no.
@@ -340,6 +340,11 @@ results of the jobs: read the checks for that.
   without a job has not started, and the answer is no. That holds
   for a cancelled run too, because it can be the one with the tests; re-running it
   (`gh run rerun <id>`) gives it jobs.
+- A run since that time that did not succeed must have a job that shows it, such as
+  a cancelled or a failed one. Otherwise it ended before all its jobs were there,
+  such as when it is cancelled while `Gimli systems` chooses the systems: nothing of
+  it is red, and the green checks are those of an older run. The answer is
+  `no: run <id> of <path> on <head> did not succeed, and no job of it shows that`.
 - With no listening workflow the answer is `not applicable`.
 
 Known limit: GitHub does not say whether a run was started for a draft. When a push
