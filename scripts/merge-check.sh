@@ -198,7 +198,7 @@ function answer(   i, by) {
     missing("CI: no run on " head " since the pull request was marked ready")
     say("  " no_run)
   }
-  # In the CI of Gimli itself a job "systems" chooses the systems to test on. One that no
+  # In the CI of Gimli itself a job "Gimli systems" chooses the systems to test on. One that no
   # run tested on, whatever the reason, has no check that could be red.
   if (chosen) for (i = 1; i <= split("ubuntu-latest macos-latest windows-latest", os, " "); i++)
     if (!(("trace (" os[i] ")") in checked)) missing("CI: no check trace (" os[i] ") on " head)
@@ -285,7 +285,7 @@ query == "newest" && index($0, "record {") == 1 {
 query == "checks" && $1 == "check" && NF == 5 && ($2 in buckets) && $3 != "" && $5 != "" {
   # The AI review has its own criterion.
   if ($5 == "review") next
-  if ($5 == "systems (draft)" || $5 == "systems") chosen = 1
+  if ($5 == "Gimli systems (draft)" || $5 == "Gimli systems") chosen = 1
   checked[$5]
   count[$2]++
   if ($2 != "pass" && $2 != "skipping") red[++reds] = $5 " " $3 ($4 == "" ? "" : ", " $4)

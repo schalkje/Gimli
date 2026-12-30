@@ -48,10 +48,14 @@ ran on this head commit and hands the matrix only the systems without a pass.
 11. **Each system needs a check of its own.** When `merge-check.sh` sees the job that
    chooses, each of the three `trace (<system>)` must be among the checks. A run whose
    job `systems` failed, or that was cancelled before its matrix, leaves a system
-   without a check, and nothing is red. A draft's job is also named `systems (draft)`:
+   without a check, and nothing is red. A draft's check is `Gimli systems (draft)`, another
+   name than that of a ready one, `Gimli systems`:
    GitHub shows one check per name, the newest, so a draft's run that starts late would
    hide the failed job of a ready one.
-12. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
+12. **The checks of the job have a name that only Gimli's CI has.** `merge-check.sh` and
+   `ci.sh` also run in other projects, and one with a job of its own called `systems`
+   must be judged as before.
+13. **No ADR.** [ADR 0013](../../adr/0013-ci-proves-what-ci-runs.md) says that CI
     proves what CI runs; which run it was does not matter there.
 
 ## Where it lands

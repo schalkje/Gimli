@@ -81,7 +81,7 @@ function read_job(name, conclusion,   i) {
     else if (!(which in old)) passed[i] = 1
     return
   }
-  if (name == "systems" || name == "systems (draft)") return
+  if (name == "Gimli systems" || name == "Gimli systems (draft)") return
   if ((name == "trace (${{ matrix.os }})" || name == "trace") && conclusion == "skipped") return
   if (!strange) { strange = 1; stranger = name }
 }

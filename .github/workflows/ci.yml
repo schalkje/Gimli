@@ -25,8 +25,8 @@
 # workflow, so it alone has "actions: read", and only its last step gets the token.
 # Checkout keeps no credentials.
 #
-# The check names are systems, or systems (draft), trace (ubuntu-latest), trace (macos-latest) and
-# trace (windows-latest); a run has only those of its systems. They are not
+# The check names are Gimli systems, or Gimli systems (draft), trace (ubuntu-latest),
+# trace (macos-latest) and trace (windows-latest); a run has only those of its systems. They are not
 # required by the protect-main ruleset (docs/repository-settings.md).
 #
 # The action is pinned to a commit SHA, the same one the other workflows use.
@@ -54,7 +54,9 @@ jobs:
   systems:
     # A draft's job has a name of its own. GitHub shows one check per name, the newest,
     # so a draft's run that starts late would hide the failed check of a ready one.
-    name: systems${{ github.event.pull_request.draft && ' (draft)' || '' }}
+    # No other project has a check of this name, and scripts/merge-check.sh and
+    # scripts/ci.sh know Gimli's own CI by it.
+    name: Gimli systems${{ github.event.pull_request.draft && ' (draft)' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

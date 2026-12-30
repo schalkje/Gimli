@@ -163,7 +163,7 @@ r() { printf 'run\t%s\t%s\t%s\t%s\n' "$1" "${2-$H}" "${3-pull_request}" "${4-rec
 j() { printf 'job\t%s\t%s\n' "$1" "$2"; }                              # <name> <conclusion>
 ok() { j "$1" success; }                                               # <name>
 page() { printf 'page\t%s\n' "$1"; }                                   # <total_count>
-base_jobs() { ok systems; ok "$L"; ok "$W"; }
+base_jobs() { ok 'Gimli systems'; ok "$L"; ok "$W"; }
 three() { ok "$L"; ok "$M"; ok "$W"; page 3; }
 
 base() {
@@ -237,7 +237,7 @@ group_passed() {
   expect "a: Linux and Windows passed, macOS is left" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
 
   # Trial break: with Windows failed, case a must no longer hold.
-  { ok systems; ok "$L"; j "$W" failure; page 3; } > "$D/jobs_101"
+  { ok 'Gimli systems'; ok "$L"; j "$W" failure; page 3; } > "$D/jobs_101"
   rm -f "$D/log"
   ready
   differs 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
@@ -268,7 +268,7 @@ group_passed() {
   expect "l: all three passed" 0 "[]" "$OUT_ALL" "runs $H" "jobs 101" "jobs 100"
 
   base
-  { ok "$L"; ok "$W"; j systems failure; ok "systems (draft)"; j "$P" skipped; j trace skipped; page 6; } > "$D/jobs_101"
+  { ok "$L"; ok "$W"; j 'Gimli systems' failure; ok 'Gimli systems (draft)'; j "$P" skipped; j trace skipped; page 6; } > "$D/jobs_101"
   ready
   expect "m: a skipped placeholder and the job systems say nothing" 0 "$MAC" "$OUT_LW" "runs $H" "jobs 101"
 }
@@ -362,7 +362,7 @@ group_unknown() {
 
   base
   { r 102; page 2; r 101; page 2; } > "$D/runs_$H"
-  { ok systems; ok "$L"; page 3; j "$W" failure; page 3; } > "$D/jobs_101"
+  { ok 'Gimli systems'; ok "$L"; page 3; j "$W" failure; page 3; } > "$D/jobs_101"
   ready
   expect "t: the second page counts" 0 "$MAC_WIN" "$OUT_L" "runs $H" "jobs 101"
 }
@@ -448,7 +448,7 @@ group_filters() {
 
   base
   printf '{"total_count":2,"workflow_runs":[%s,%s]}\n' "$(json_run 102)" "$(json_run 101)" > "$D/runs_$H.json"
-  printf '{"total_count":3,"jobs":[%s,%s,%s]}\n' "$(json_job systems '"success"')" \
+  printf '{"total_count":3,"jobs":[%s,%s,%s]}\n' "$(json_job 'Gimli systems' '"success"')" \
     "$(json_job "$L" '"success"')" "$(json_job "$W" '"success"')" > "$D/jobs_101.json"
   ready
   { r 102; r 101; page 2; } > "$T/want"
@@ -504,7 +504,7 @@ group_yml() {
   has y2 'DRAFT: ${{ github.event.pull_request.draft }}'
   has y2 'HEAD_SHA: ${{ github.event.pull_request.head.sha }}'
   has y3 'needs: systems'
-  has y6 "name: systems\${{ github.event.pull_request.draft && ' (draft)' || '' }}"
+  has y6 "name: Gimli systems\${{ github.event.pull_request.draft && ' (draft)' || '' }}"
   has y3 "if: needs.systems.outputs.os != '[]'"
   has y3 'os: ${{ fromJSON(needs.systems.outputs.os) }}'
   counts y4 1 '^      actions: read'

@@ -373,7 +373,7 @@ prints `re-run: run <id>, job <id>, <name>` per job.
   list its old jobs;
 - in the latest attempt of that run every other job passed, and there is at least
   one. GitHub skips a job that needs the cancelled one, and the checks can hide a
-  failed job behind one of the same name in another run. The job `systems` of
+  failed job behind one of the same name in another run. The job `Gimli systems` of
   Gimli's own CI ([`ci-systems.sh`](#ci-systemssh)) only chooses the systems, so
   it is that one passed job only when a check whose name starts `trace (` passed
   too.
@@ -394,7 +394,7 @@ A failed read is never a yes: a caller takes a yes only from exit status 0.
 ## ci-systems.sh
 
 Choose the systems Gimli's own CI tests on. The job `systems` of
-`.github/workflows/ci.yml`, whose check is `systems (draft)` for a draft, runs it and gives the list to the matrix of `trace`.
+`.github/workflows/ci.yml`, whose check is `Gimli systems`, or `Gimli systems (draft)` for a draft, runs it and gives the list to the matrix of `trace`.
 The `ci.yml` that [`setup.sh`](#setupsh) writes does not use it.
 
 ```sh
@@ -466,7 +466,7 @@ the line above.
 | Draft | The pull request is not a draft. |
 | Risk | The pull request has a `risk:*` label, and every `risk:*` label on it and the issue is one of `risk:low`, `risk:medium`, `risk:high` and `risk:critical`, in that case. |
 | AI review | The newest `## AI review` record ([`comments.sh`](#commentssh)) was created after the head commit and names it, as below. At `risk:medium`, `risk:high` and `risk:critical` that comment, whatever its age, also has a line `Round <n>: local review, whole diff.` |
-| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. With a check `systems` or `systems (draft)`, as in Gimli's own CI ([`ci-systems.sh`](#ci-systemssh)), each of the three systems must have its check `trace (<system>)`: one that no run tested on has nothing that could be red. The check named exactly `review` is the AI review and is left out. No check at all is green. |
+| CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. With a check `Gimli systems` or `Gimli systems (draft)`, which only Gimli's own CI has ([`ci-systems.sh`](#ci-systemssh)), each of the three systems must have its check `trace (<system>)`: one that no run tested on has nothing that could be red. The check named exactly `review` is the AI review and is left out. No check at all is green. |
 | Review threads | No review thread is unresolved. |
 | Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
 

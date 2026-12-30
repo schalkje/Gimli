@@ -10,8 +10,9 @@
 #                            before is left alone
 #   ci.sh never-ran <pr>     did every cancelled check never run, also after its
 #                            re-run, is no other check red, and did the rest of
-#                            its run pass? The job "systems" alone is no such
-#                            rest: a "trace (" check must have passed too.
+#                            its run pass? The job "Gimli systems" of
+#                            Gimli's own CI alone is no such rest: a "trace ("
+#                            check must have passed too.
 #                            Only reads.
 #
 # since-ready prints one line. Exit 0: "yes: ..." with the runs, or "not
@@ -230,7 +231,7 @@ function never_in_any_attempt(id,   k, part) {
 # In the latest attempt, which has every job of the run, each job but the judged
 # ones must have passed, and at least one did. The checks do not show this: a
 # skipped one is not red, and one of another run can hide a failed one. The job
-# "systems" of ci.yml only chooses the systems and passes in every run, so it is
+# "Gimli systems", which only the CI of Gimli has, chooses the systems and passes, so it is
 # the one that passed only when a "trace (" check passed too.
 function rest_of_run(   i, id, judged, passed, tested) {
   for (i = 1; i <= checks; i++) {
@@ -242,7 +243,7 @@ function rest_of_run(   i, id, judged, passed, tested) {
     if (job_run[i] != which || attempt_of[which, id] != attempt + 0) continue
     if (id in judged || job_name[which, id] == "review") continue
     if (conclusion[which, id] != "success") return job_name[which, id] " of run " which " did not pass"
-    if (job_name[which, id] !~ /^systems( \(draft\))?$/ || tested) passed = 1
+    if (job_name[which, id] !~ /^Gimli systems( \(draft\))?$/ || tested) passed = 1
   }
   return passed ? "" : "no job of run " which " passed"
 }

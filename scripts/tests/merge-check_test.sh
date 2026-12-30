@@ -820,7 +820,7 @@ systems_checks() { # <bucket> <state> <link of the Windows check>
   check pass SUCCESS https://ci/0 'trace (ubuntu-latest)'
   check pass SUCCESS https://ci/0 'trace (macos-latest)'
   check "$1" "$2" "$3" 'trace (windows-latest)'
-  check pass SUCCESS https://ci/0 systems
+  check pass SUCCESS https://ci/0 'Gimli systems'
   check skipping SKIPPED https://ci/0 'trace (${{ matrix.os }})'
 }
 new SKILL-7.15 "m: every system passed and the skipped placeholder"
@@ -834,7 +834,7 @@ ok
 draft_checks() { # [<name of a further job>]
   check pass SUCCESS https://ci/0 'trace (ubuntu-latest)'
   check pass SUCCESS https://ci/0 'trace (windows-latest)'
-  check pass SUCCESS https://ci/0 'systems (draft)'
+  check pass SUCCESS https://ci/0 'Gimli systems (draft)'
   [ $# -eq 0 ] || check "$@"
 }
 new SKILL-7.15 "o: only a draft run chose the systems"
@@ -842,13 +842,17 @@ checks draft_checks
 w_ci="- CI: no check trace (macos-latest) on $H"
 ok
 new SKILL-7.15 "p: the ready run's job failed beside a draft's that passed"
-checks draft_checks fail FAILURE https://ci/2 systems
+checks draft_checks fail FAILURE https://ci/2 'Gimli systems'
 w_ci="- CI: no check trace (macos-latest) on $H
-- CI: systems FAILURE, https://ci/2"
+- CI: Gimli systems FAILURE, https://ci/2"
 ok
 new SKILL-7.15 "q: the ready run ended before its matrix, nothing is red"
 checks draft_checks skipping SKIPPED https://ci/2 'trace (${{ matrix.os }})'
 w_ci="- CI: no check trace (macos-latest) on $H"
+ok
+new SKILL-7.15 "r: another project has a job called systems, and no trace"
+foreign_checks() { check pass SUCCESS https://ci/0 systems; check pass SUCCESS https://ci/0 test; }
+checks foreign_checks
 ok
 
 usage_case "7 7" "merge-check.sh: issue and pull request are both #7" 7 7

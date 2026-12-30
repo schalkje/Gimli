@@ -720,14 +720,14 @@ else
   report $K "trial break: case a does not hold at attempt 1" "  it still holds"
 fi
 
-# The job "systems" passes in every run of ci.yml, so it is the one that passed
+# The job "Gimli systems" passes in every run of ci.yml, so it is the one that passed
 # only beside a passed "trace (" check.
 K=SKILL-3.18
 NEVER13="never ran: run 201, job 13, $W"
 # job <id of attempt 1> <conclusion> <steps> <name>: it in both attempts.
 job() { j "$1" "$2" "$3" "$4"; j "1$1" "$2" "$3" "$4"; }
 lost() { job "$1" cancelled 0 "$2"; } # <id of attempt 1> <name>
-chosen() { job 1 success 5 systems; }
+chosen() { job 1 success 5 'Gimli systems'; }
 
 # The checks and, in jobs_201, the jobs of run 201, which had two attempts.
 systems_case() { # <checks command> <jobs command> <number of job rows>
@@ -737,14 +737,14 @@ systems_case() { # <checks command> <jobs command> <number of job rows>
   echo 2 > "$D/run_201"
 }
 
-u_checks() { c pass 200/8 "$L"; c pass 200/9 "$W"; c pass 201/11 systems; c cancel 201/12 "$M"; }
+u_checks() { c pass 200/8 "$L"; c pass 200/9 "$W"; c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; }
 u_jobs() { chosen; lost 2 "$M"; }
 systems_case u_checks u_jobs 4
 run never-ran 7
 expect $K "u: a ready run with macOS alone" 0 "never ran: run 201, job 12, $M" "" \
   "checks 7" "run 201" "jobs 201"
 
-v_checks() { c pass 201/11 systems; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
+v_checks() { c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
 v_jobs() { chosen; lost 2 "$M"; lost 3 "$W"; lost 4 "$L"; }
 systems_case v_checks v_jobs 8
 never_no "v: no system ran" "no: no job of run 201 passed" "$READS201"
@@ -752,11 +752,17 @@ w_checks() { v_checks; c pass 200/1 lint; }
 systems_case w_checks v_jobs 8
 never_no "w: a passed check of another run does not count for it" "no: no job of run 201 passed" "$READS201"
 
-vd_checks() { c pass 201/11 'systems (draft)'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
-vd_jobs() { job 1 success 5 'systems (draft)'; lost 2 "$M"; lost 3 "$W"; lost 4 "$L"; }
+vd_checks() { c pass 201/11 'Gimli systems (draft)'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; c cancel 201/14 "$L"; }
+vd_jobs() { job 1 success 5 'Gimli systems (draft)'; lost 2 "$M"; lost 3 "$W"; lost 4 "$L"; }
 systems_case vd_checks vd_jobs 8
 never_no "v: the same with a draft's job" "no: no job of run 201 passed" "$READS201"
-x_checks() { c pass 200/8 "$L"; c pass 201/11 systems; c cancel 201/12 "$M"; c cancel 201/13 "$W"; }
+z_checks() { c pass 201/11 systems; c cancel 201/12 test; }
+z_jobs() { job 1 success 5 systems; lost 2 test; }
+systems_case z_checks z_jobs 4
+run never-ran 7
+expect $K "z: a job called systems in another project's CI is any other job" 0 \
+  "never ran: run 201, job 12, test" "" "checks 7" "run 201" "jobs 201"
+x_checks() { c pass 200/8 "$L"; c pass 201/11 'Gimli systems'; c cancel 201/12 "$M"; c cancel 201/13 "$W"; }
 x_jobs() { chosen; lost 2 "$M"; lost 3 "$W"; }
 systems_case x_checks x_jobs 6
 run never-ran 7
@@ -764,10 +770,10 @@ expect $K "x: Linux passed in the draft, the two others never ran" 0 \
   "never ran: run 201, job 12, $M${NL}$NEVER13" "" "checks 7" "run 201" "jobs 201"
 
 SKIPPED='trace (${{ matrix.os }})'
-y_checks() { c pass 200/1 lint; c cancel 201/12 systems; c skipping 201/13 "$SKIPPED"; }
-y_jobs() { lost 2 systems; job 3 skipped 0 "$SKIPPED"; }
+y_checks() { c pass 200/1 lint; c cancel 201/12 'Gimli systems'; c skipping 201/13 "$SKIPPED"; }
+y_jobs() { lost 2 'Gimli systems'; job 3 skipped 0 "$SKIPPED"; }
 systems_case y_checks y_jobs 4
-never_no "y: the job systems never started" "no: $SKIPPED of run 201 did not pass" "$READS201"
+never_no "y: the job Gimli systems never started" "no: $SKIPPED of run 201 did not pass" "$READS201"
 
 # --- SKILL-7.15: Review waits for the run that marking ready starts ---------
 

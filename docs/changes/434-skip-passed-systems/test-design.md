@@ -319,16 +319,17 @@ Implemented by: T3.
 
 ## Added after the final review
 
-The job is named `systems (draft)` in a draft's run (`ci.yml`, y6), so that such a run
+The check of the job `systems` is named `Gimli systems`, and `Gimli systems (draft)` in a draft's run (`ci.yml`, y6), so that such a run
 cannot hide the job of a ready one. Everything this file says of the job `systems` in
 `ci-systems.sh` and `never-ran` holds for both names (`ci_systems_test.sh` m,
 `ci_test.sh` v).
 
 | Case | Kind | Given (`merge-check_test.sh`) | Expected |
 |---|---|---|---|
-| o | failure | `L`, `W` and `systems (draft)` pass, no `systems`, `since-ready` says yes | `- CI: no check trace (macos-latest) on H`, exit 1 |
-| p | failure | As o, with `systems` failed | the line of o, then `- CI: systems FAILURE, https://ci/2`, exit 1 |
+| o | failure | `L`, `W` and `Gimli systems (draft)` pass, no `Gimli systems`, `since-ready` says yes | `- CI: no check trace (macos-latest) on H`, exit 1 |
+| p | failure | As o, with `systems` failed | the line of o, then `- CI: Gimli systems FAILURE, https://ci/2`, exit 1 |
 | q | failure | As o, with a skipped placeholder of the matrix | the line of o, exit 1 |
+| r | edge | Checks `pass` `systems` and `test`, as another project has them | `met: CI`, exit 0 |
 
 ## Added in Review: the age of a pass
 
