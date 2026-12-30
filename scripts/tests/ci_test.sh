@@ -916,11 +916,11 @@ since $K "ae: not only the newest run since ready" 1 "$UNSHOWN" "count 103" "cou
 base
 { r 103 "$CI" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"
 run since-ready 7
-since $K "ah: a later run that succeeded makes up for it" 0 "yes: $CI run 103 on $H since $S" "count 103" "count 102"
+since $K "ah: a later run that succeeded does not make up for it: it can be a draft's" 1 "$UNSHOWN" "count 103" "count 102"
 base
 { r 102 "$CI" 30:04 "$H" pull_request completed cancelled; r 101 "$CI" 30:03; page 2; } > "$D/runs_$H"
 run since-ready 7
-since $K "ah: an earlier run that succeeded does not" 1 "$UNSHOWN" "count 102"
+since $K "ah: nor does an earlier run that succeeded" 1 "$UNSHOWN" "count 102"
 base
 both with_lint
 { r 104 "$LINT" 30:06; r 102 "$CI" 30:04 "$H" pull_request completed cancelled; page 2; } > "$D/runs_$H"

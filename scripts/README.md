@@ -346,8 +346,9 @@ the jobs passed: read the checks for that.
   jobs are there: nothing of it is red, and the green checks are those of an older
   run. The answer is
   `no: run <id> of <path> on <head> did not succeed, and no job of it shows that`,
-  and waiting does not change it; `gh run rerun <id>` does. A later run of the
-  workflow on the head commit that succeeded makes up for it.
+  and waiting does not change it; `gh run rerun <id>` does. A later green run
+  does not make up for it: GitHub does not say whether that was a draft's, which can
+  test less.
 - With no listening workflow the answer is `not applicable`.
 
 Known limit: GitHub does not say whether a run was started for a draft. When a push

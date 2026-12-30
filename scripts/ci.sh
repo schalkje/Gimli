@@ -176,12 +176,8 @@ function since_ready(   i, k) {
 # checks would be those of an older run. The same goes for a run that ended before
 # all its jobs were there, such as one cancelled after the job that chooses the
 # systems and before the jobs that run on them: it did not succeed, and none of its
-# jobs shows that. A later run of the workflow that succeeded makes up for it.
-function made_up(k, path,   i) {
-  for (i = 1; i <= runs; i++)
-    if (is_of(i, path) && run_end[i] == "success" && (run_at[i] > run_at[k] || (run_at[i] == run_at[k] && run_id[i] + 0 > run_id[k] + 0))) return 1
-  return 0
-}
+# jobs shows that. A later green run does not make up for it: GitHub does not say
+# whether that was the run of a draft, which can test less.
 function counted(   i, k, list) {
   find_newest()
   for (i = 1; i <= news; i++) {
@@ -190,7 +186,7 @@ function counted(   i, k, list) {
       if (!(run_id[k] in jobs_of)) return 9
       if (jobs_of[run_id[k]] + 0 == 0)
         return answer("no: run " run_id[k] " of " new_path[i] " on " head " has no job", 10)
-      if (run_end[k] !~ /^(success|skipped|neutral)$/ && shown_of[run_id[k]] + 0 == 0 && !made_up(k, new_path[i]))
+      if (run_end[k] !~ /^(success|skipped|neutral)$/ && shown_of[run_id[k]] + 0 == 0)
         return answer("no: run " run_id[k] " of " new_path[i] " on " head " did not succeed, and no job of it shows that", 10)
     }
     list = list (list == "" ? "" : ", ") new_path[i] " run " new_id[i]

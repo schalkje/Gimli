@@ -121,7 +121,8 @@ For these lines the comment ends with the way out:
   which runs that review. Name no path of this machine.
 - `- CI: no run on <sha> since the pull request was marked ready`, or `- CI: no
   check <name> on <sha>`: when the line below says that a run has not
-  finished, wait and run this skill again. Otherwise make the pull
+  finished, wait and run this skill again; when it ends in `no job of it shows that`,
+  a person re-runs that run on GitHub first. Otherwise make the pull
   request a draft and ready again, or push. When CI starts no run for it at all, the
   owner merges it by hand.
 
