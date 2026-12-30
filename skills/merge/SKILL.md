@@ -119,7 +119,9 @@ For these lines the comment ends with the way out:
   or `- AI review: no local review of the whole diff, which <tier> needs`: move the
   issue back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`,
   which runs that review. Name no path of this machine.
-- `- CI: no run on <sha> since the pull request was marked ready`: make the pull
+- `- CI: no run on <sha> since the pull request was marked ready`, or `- CI: no
+  check <name> on <sha>`: when the line below says that a run has not
+  finished, wait and run this skill again. Otherwise make the pull
   request a draft and ready again, or push. When CI starts no run for it at all, the
   owner merges it by hand.
 

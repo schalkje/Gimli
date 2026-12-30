@@ -3,18 +3,23 @@
 # never started, and say whether it never ran after that either.
 #
 #   ci.sh since-ready <pr>   did CI start on the head commit since the pull
-#                            request was last marked ready? Only reads.
+#                            request was last marked ready, and has every run
+#                            since then finished? Only reads.
 #   ci.sh rerun <pr>         re-run the cancelled jobs that never started, once
 #                            per run on the head commit; a run that was re-run
 #                            before is left alone
 #   ci.sh never-ran <pr>     did every cancelled check never run, also after its
 #                            re-run, is no other check red, and did the rest of
-#                            its run pass? Only reads.
+#                            its run pass? The job "Gimli systems" of
+#                            Gimli's own CI alone is no such rest: a "trace ("
+#                            check must have passed too.
+#                            Only reads.
 #
 # since-ready prints one line. Exit 0: "yes: ..." with the runs, or "not
 # applicable: ..." when no workflow of the project, besides the AI review,
-# listens for ready_for_review. Exit 1: "no: ..." with the reason. It says
-# nothing about the results of the jobs: read the checks for that.
+# listens for ready_for_review. Exit 1: "no: ..." with the reason, also while a
+# run since then has not finished. It says nothing about the results of the runs
+# or their jobs: read the checks for that.
 # rerun, exit 0: re-run, one line "re-run: run <id>, job <id>, <name>" per job.
 # Exit 1: nothing was re-run, one line says why.
 # never-ran, exit 0: yes, one line "never ran: run <id>, job <id>, <name>" per
@@ -66,7 +71,7 @@ FILTER_WORKFLOWS='.data.repository
    | @tsv),
   (select(.commit.__typename == "Commit") | "end")'
 
-FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event] | @tsv),
+FILTER_RUNS='(.workflow_runs[] | ["run", .id, .path, .created_at, .head_sha, .event, .status] | @tsv),
 (["page", .total_count] | @tsv)'
 FILTER_CHECKS='(.[] | ["check", .bucket, .link, .name] | @tsv), "end"'
 FILTER_JOBS='(.jobs[] | ["job", .id, .conclusion, (.steps // [] | length), .name, .run_attempt, .started_at] | @tsv),
@@ -148,12 +153,17 @@ function find_newest(   i, path, n) {
 # Every run since then is counted, not only the newest: a push just before the pull
 # request was marked ready can start the run of the draft last. One that
 # was cancelled before it had a job counts too: it can be the one that has macOS.
+# Each must have ended: a job that waits for another has no check yet.
 function since_ready(   i, k) {
   find_newest()
   if (!news) return answer("no: no run of " paths " on " head, 10)
   for (i = 1; i <= news; i++)
     if (new_at[i] < since)
       return answer("no: run " new_id[i] ", the newest of " new_path[i] " on " head ", is from before " since, 10)
+  for (i = 1; i <= news; i++)
+    for (k = 1; k <= runs; k++)
+      if (is_of(k, new_path[i]) && run_at[k] >= since && run_state[k] != "completed")
+        return answer("no: run " run_id[k] " of " new_path[i] " on " head " has not finished", 10)
   for (i = 1; i <= news; i++)
     for (k = 1; k <= runs; k++)
       if (is_of(k, new_path[i]) && run_at[k] >= since) print run_id[k]
@@ -220,15 +230,20 @@ function never_in_any_attempt(id,   k, part) {
 
 # In the latest attempt, which has every job of the run, each job but the judged
 # ones must have passed, and at least one did. The checks do not show this: a
-# skipped one is not red, and one of another run can hide a failed one.
-function rest_of_run(   i, id, judged, passed) {
-  for (i = 1; i <= checks; i++) if (bucket[i] == "cancel" && of_run[i] == which) judged[of_job[i]] = 1
+# skipped one is not red, and one of another run can hide a failed one. The job
+# "Gimli systems", which only the CI of Gimli has, chooses the systems and passes, so it is
+# the one that passed only when a "trace (" check passed too.
+function rest_of_run(   i, id, judged, passed, tested) {
+  for (i = 1; i <= checks; i++) {
+    if (bucket[i] == "cancel" && of_run[i] == which) judged[of_job[i]] = 1
+    if (bucket[i] == "pass" && index(check[i], "trace (") == 1) tested = 1
+  }
   for (i = 1; i <= jobs; i++) {
     id = job_id[i]
     if (job_run[i] != which || attempt_of[which, id] != attempt + 0) continue
     if (id in judged || job_name[which, id] == "review") continue
     if (conclusion[which, id] != "success") return job_name[which, id] " of run " which " did not pass"
-    passed = 1
+    if (job_name[which, id] !~ /^Gimli systems( \(draft\))?$/ || tested) passed = 1
   }
   return passed ? "" : "no job of run " which " passed"
 }
@@ -320,9 +335,9 @@ query == "checks" && $1 == "status" && NF == 2 { status = $2; has_status = 1; ne
 { unfinished = 1; rows++ }
 
 query == "workflows" && $1 == "line" && NF == 3 && $2 != "" { read_line($2, $3); next }
-query == "runs" && $1 == "run" && NF == 6 && is_number($2) && $3 != "" && is_time($4) && is_sha($5) && $6 != "" {
+query == "runs" && $1 == "run" && NF == 7 && is_number($2) && $3 != "" && is_time($4) && is_sha($5) && $6 != "" {
   if ($5 != head || $6 != "pull_request") next
-  run_id[++runs] = $2; run_path[runs] = $3; run_at[runs] = $4
+  run_id[++runs] = $2; run_path[runs] = $3; run_at[runs] = $4; run_state[runs] = $7
   next
 }
 query == "checks" && $1 == "check" && NF == 4 && ($2 in known) {

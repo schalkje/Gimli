@@ -125,7 +125,7 @@ refuses.
   update to a release.
 - `docs/releasing.md`: how a Gimli release is made.
 - `scripts/`: the stage, risk, guard, comment reading, merge check, record, routing, tasks,
-  traceability and setup helpers and the ruleset setup, documented in
+  CI systems, traceability and setup helpers and the ruleset setup, documented in
   `scripts/README.md`; their tests in `scripts/tests/`. `scripts/setup.sh` is what `/gimli:setup` runs.
 - `.github/workflows/`: the AI review (`claude-code-review.yml`), the
   mention workflow (`claude.yml`), and CI (`ci.yml`), which runs
