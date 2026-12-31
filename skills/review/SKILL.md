@@ -244,8 +244,8 @@ Commit each fix with an imperative message, `Refs #<n>`, and the session's attri
 only the test commands under `## Testing` in `CLAUDE.md` that lack its sign (a), judged from the
 workflow files; on a pull request without CI that is every command. Find and run them as
 `/gimli:test` does in its steps 2 and 3. If one fails, the fix is not in place: `git reset --hard`
-to the head before this round's fixes (only those commits, never pushed) and return to Build (step
-6). Then `git push`, never forced. If the push fails, post `## Review: blocked` with the error (step
+to the head before this round's fixes (only those commits, never pushed) and go through the cases of
+step 4 again with that. Then `git push`, never forced. If the push fails, post `## Review: blocked` with the error (step
 10) and stop.
 
 **After the push,** CI proves the rest. The next round may start while CI runs, but push nothing
@@ -281,7 +281,7 @@ return a third time: post `## Review: blocked` (step 10) naming the finding or
 the failed check, with lines starting `Return 1:` and `Return 2:` quoting the
 earlier notes, and stop. The issue stays at `stage:review` for the owner.
 
-When a finding's fix is not in place, make no fix in this round, not even the in-place ones: Build
+When an important finding's fix is not in place, make no fix in this round, not even the in-place ones: Build
 makes them all, and the review runs again after it. Return with one note line per finding that needs
 Build, one line for the round's other findings that Build must fix, one line per fix an earlier
 round of this run pushed, and one line per finding that this run dismissed, which is in no other
