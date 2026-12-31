@@ -79,7 +79,7 @@ Add `--documents` and `--not-documents` and the status `not-run`. Put the line
 - **Complexity:** medium
 - **Owns:** `scripts/tests/trace_test.sh`
 - **Covers:** TRACE-6.1, TRACE-6.2, TRACE-6.3
-- **Status:** todo
+- **Status:** done
 
 The cases of T1, beside those that are there.
 
