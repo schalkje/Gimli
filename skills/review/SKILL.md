@@ -189,7 +189,8 @@ diff, whatever round 1 found; it is not narrowed to the commits since the previo
 loop does not end before it. It counts towards the cap. At `risk:low` no round is added.
 
 **Each round's findings.** Read each against the code, and judge it by the words below, whatever severity the review gave
-it and however old the code is. One that is wrong is **dismissed** with the reason. The rest are **important** (a bug, a
+it and however old the code is. A stale document that the change does not touch is no finding: step 8 judges it, and it
+blocks the merge. One that is wrong is **dismissed** with the reason. The rest are **important** (a bug, a
 security problem, a broken project rule or document, an acceptance criterion not met) or **nits** (wording, style or
 formatting with no effect on behaviour or on what a document says). Mark a finding that is a **gap in an earlier fix**, as
 section 8, "A second finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that
@@ -348,8 +349,7 @@ record's lists of documents and criteria stand in for the section and the eviden
   ```
 - **A document the change touches is stale on a point the diff changes:** a
   finding; fix it in place (step 5), or return it to Build when it is a spec.
-- **A document the change does not touch is stale:** not a finding, also when a
-  round reports it, and not a return to Build. The Documentation criterion is unmet (step 10).
+- **A document the change does not touch is stale,** also one a round reported: no return to Build. The Documentation criterion is unmet (step 10).
 
 ## 9. The other exit criteria
 
