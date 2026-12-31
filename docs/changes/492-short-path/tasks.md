@@ -194,3 +194,48 @@ The trial of the design, on the code with the review's fixes. Saves its links, t
 and its times beside those of #490 in `trial.md`, then puts them in the Verified by lines of
 the three scenarios. Also adds a commit with a script to the trial's pull request at the
 end, and saves the line with which the merge check refuses it.
+
+### T14: Restate the rule for the files
+
+- **Stream:** A
+- **Depends on:** T13
+- **Kind:** implement
+- **Complexity:** high
+- **Owns:** `scripts/short-path.sh`, `scripts/tests/short_path_test.sh`, `scripts/README.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/492-short-path/specs/stage-skills/delta.md`, `docs/changes/492-short-path/design.md`, `docs/changes/492-short-path/test-design.md`, `docs/changes/492-short-path/evidence/trial.md`
+- **Covers:** SKILL-15.1, SKILL-15.2
+- **Status:** todo
+
+Review found that `REVIEW.md` and `output-styles/x.md` qualify, a gap in the fix of the
+final review for `CLAUDE.local.md` and `GEMINI.md`. So the rule is restated as a whole, by
+section 8 of `skills/_shared/preamble.md`. What it must do:
+
+1. Files that instruct an agent, a tool or a person's process never qualify: those of the
+   folders and names left out today, and `REVIEW.md`, `output-styles/x.md` and any other
+   such file outside `docs/`, without naming each.
+2. `README.md` and the documents of #490 still qualify: `docs/ai-review.md`,
+   `docs/installing.md`; so do `docs/repository-settings.md` and
+   `docs/workflow-dependencies.md`.
+3. Names that are escaped or do not start in the top folder, links, executable files, an
+   empty list and a failed read do not.
+4. Both names of a renamed file and the name of a removed one count.
+
+The new rule: a file can qualify only as `README.md` in the top folder or as an `.md` file
+under the top folder `docs`, both spelled so. Within that, everything left out today stays
+left out. SKILL-15.8 also says that Review asks when it starts. `trial.md` says which commit
+it covers and what changed since.
+
+### T15: Ask earlier, and write the record anew
+
+- **Stream:** E
+- **Depends on:** T13
+- **Kind:** implement
+- **Complexity:** high
+- **Owns:** `skills/review/SKILL.md`, `skills/test/SKILL.md`, `docs/lifecycle.md`, `scripts/tests/fixtures/text/SKILL-15.4.txt`, `scripts/tests/fixtures/text/SKILL-15.8.txt`
+- **Covers:** SKILL-15.4, SKILL-15.8
+- **Status:** todo
+
+Two findings of Review. A change that left the short path is sent back in the entry checks,
+before any round, and not only at the end; and a follow-up issue that a `Short path left:`
+note names is used again, not made twice. A run of Test that goes on after a stop does not
+use an earlier record again: it writes a new one, so that the criteria the issue has now are
+all proven.
