@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** low
 - **Owns:** `docs/changes/483-review-sees-nits/test-design.md`
 - **Covers:** SKILL-1.12, SKILL-7.20
-- **Status:** todo
+- **Status:** done
 
 Write the exact sentence that step 4 of the Review skill gets, and the exact rows of
 the new file `scripts/tests/fixtures/text/SKILL-7.20.txt`: the call has
