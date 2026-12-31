@@ -161,7 +161,7 @@ runs `short-path.sh diff` itself: the merge check cannot see a link or an execut
 - **Complexity:** high
 - **Owns:** `docs/adr/0017-one-record-on-the-short-path.md`, `docs/adr/README.md`, `docs/lifecycle.md`, `docs/architecture/README.md`, `scripts/README.md`, `README.md`, `CLAUDE.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 As "Where it lands" says. The lifecycle says which changes take the short path, what is
 combined and what stays; the exact list of files is in `scripts/README.md` only.

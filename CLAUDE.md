@@ -125,11 +125,12 @@ refuses.
   update to a release.
 - `docs/releasing.md`: how a Gimli release is made.
 - `scripts/`: the stage, risk, guard, comment reading, merge check, record, routing, tasks,
-  CI systems, traceability and setup helpers and the ruleset setup, documented in
+  CI systems, short path, traceability and setup helpers and the ruleset setup, documented in
   `scripts/README.md`; their tests in `scripts/tests/`. `scripts/setup.sh` is what `/gimli:setup` runs.
 - `.github/workflows/`: the AI review (`claude-code-review.yml`), the
   mention workflow (`claude.yml`), and CI (`ci.yml`), which runs
-  `scripts/trace.sh` on every pull request and push to `main`.
+  `scripts/trace.sh` on every pull request and push to `main`, for a pull
+  request of documents only with just the tests that read documents.
 - `.github/ISSUE_TEMPLATE/`: the work item template that starts the cycle.
 - `.github/PULL_REQUEST_TEMPLATE.md`: the pull request template that carries
   evidence and the final risk assessment.
@@ -160,7 +161,9 @@ The project's test commands, run from the repository root. `/gimli:test` proves
 each by CI or by a local run:
 
 - `scripts/trace.sh`: runs every `scripts/tests/*_test.sh` and reports each
-  spec scenario as tested, evidenced, not yet, failing or uncovered.
+  spec scenario as tested, evidenced, not yet, failing or uncovered. For a pull
+  request of documents only, CI runs just the tests that read documents, and that
+  counts as this command (`scripts/README.md`, section `trace.sh`).
 
 ## Conventions
 

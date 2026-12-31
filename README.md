@@ -102,7 +102,7 @@ The lifecycle above is the target. Today the stages are carried out like this (f
 | 🟦 | Refine | `/gimli:refine <issue>` skill |
 | 🟦 | Plan | `/gimli:plan <issue>` skill |
 | 🟦 | Build | `/gimli:build <issue>` skill; runs unattended only for `risk:low` and `risk:medium` issues; hands on to `/gimli:test` |
-| 🟦 | Test | `/gimli:test <issue>` skill: uses CI's result for the test commands CI runs and runs the others, fixes failures within the change or returns them to Build |
+| 🟦 | Test | `/gimli:test <issue>` skill: uses CI's result for the test commands CI runs and runs the others, fixes failures within the change or returns them to Build; for a small documentation-only change at `risk:low` it does Evidence and Assess too ([the short path](docs/lifecycle.md#the-short-path)) |
 | 🟦 | Evidence | `/gimli:evidence <issue>` skill: fills the pull request template [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md) and marks the pull request ready |
 | 🟦 | Assess | `/gimli:assess <issue>` skill: scores the diff and labels the pull request |
 | 🟦 🟨 | Review | `/gimli:review <issue>` skill: uses the AI review the workflow posts when the pull request is marked ready, the local review, or from `risk:medium` up both, fixes findings in rounds capped by the risk tier; human approval as the tier requires |
@@ -168,7 +168,7 @@ The documentation is layered: start here and follow the links down. The
 
 | Document | What it covers |
 |---|---|
-| [`scripts/README.md`](scripts/README.md) | `stage.sh`, `risk.sh`, `guard.sh`, `comments.sh`, `route.sh`, `trace.sh`, `setup.sh`, `protect-main.sh`, `protect-tags.sh`, the shared `lib.sh` and the tests: usage, behaviour and exit codes. |
+| [`scripts/README.md`](scripts/README.md) | `stage.sh`, `risk.sh`, `guard.sh`, `comments.sh`, `short-path.sh`, `route.sh`, `trace.sh`, `setup.sh`, `protect-main.sh`, `protect-tags.sh`, the shared `lib.sh` and the tests: usage, behaviour and exit codes. |
 | [`skills/_shared/preamble.md`](skills/_shared/preamble.md) | The steps every stage skill starts with: argument parsing, interactive or not, stage check, and the duplicate guard. |
 | [`skills/_shared/grilling.md`](skills/_shared/grilling.md) | The method Refine and Plan ask their questions by: which decisions are the owner's, rounds over the open ones, a recommended answer each, facts looked up. |
 | [`skills/retro/SKILL.md`](skills/retro/SKILL.md) | The `/gimli:retro` skill, run after Merge. |

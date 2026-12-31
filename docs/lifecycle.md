@@ -35,7 +35,8 @@ flowchart LR
   a human. The [Review stage](#8-review) says which pull requests merge
   without one.
 - **Each stage has explicit exit criteria.** A stage is complete only when its
-  exit criteria are met and its artifact exists. Stages are not skipped.
+  exit criteria are met and its artifact exists. Stages are not skipped. On
+  [the short path](#the-short-path) one record is the artifact of three stages.
 - **Evidence over assertion.** A claim that something works is backed by test
   output, screenshots, or logs attached to the pull request.
 - **Documentation is part of the change.** A change updates the documentation
@@ -193,6 +194,9 @@ An implementation plan is produced and recorded on the issue.
 | Exit | The plan, in the comment or in the comment and its change folder, lists concrete steps (the tasks, for a folder), files or areas affected, the documents the change updates under the documentation rule or `None, because <reason>`, including a new architecture decision record when [`adr/README.md`](adr/README.md#when-to-write-an-adr) calls for one, the tests that will prove each acceptance criterion, for a blocking check a test or an accepted limit for each way around it, and the assessed risk tier with reasoning. For `risk:high` and above, an owner, member or collaborator has acknowledged the plan before Build starts, with a reaction other than thumbs-down or confused, or a comment that does not object, ask for a change or ask a question, and no thumbs-down or objection by one of them stands ([SKILL-14.7](specs/stage-skills/spec.md#scenario-skill-147-who-acknowledges-a-plan)). |
 | Label | `risk:<tier>` applied with `scripts/risk.sh`. `stage:build` for low and medium. High and critical stay at `stage:plan` until the plan is acknowledged; the next interactive `/gimli:plan <issue>` then finds the acknowledgement and moves the issue to Build. |
 
+A small documentation-only change at `risk:low` gets a brief plan, as
+[the short path](#the-short-path) says.
+
 ### 4. Build
 
 The change is implemented on a branch.
@@ -212,13 +216,25 @@ Automated tests are run against the change.
 | | |
 |---|---|
 | Entry | Draft pull request exists with `stage:test`. A pull request that conflicts with its base goes back to Build first, with the files in the note ([SKILL-3.14](specs/stage-skills/spec.md#scenario-skill-314-test-finds-a-conflict-with-the-base)). |
-| Activity | Prove every test command: by CI where CI runs it, and by a local run otherwise ([SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test), [Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). The project's test commands are the ones listed under `## Testing` in its `CLAUDE.md`; CI means every check on the pull request's head commit except the AI review. `scripts/trace.sh`, in CI or locally, runs every test and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. Capture the output in a `## Test` comment on the pull request. Fix failures and return to Build if the fix is non-trivial. A fix is trivial, and made in place, when it touches only files the change already touches and changes no spec, plan, acceptance criterion or test expectation; it is recorded as a `## Build: deviation` comment. Any other fix returns to Build. Two failed attempts at the same check stop the stage. |
+| Activity | Prove every test command: by CI where CI runs it, and by a local run otherwise ([SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test), [Gimli's ADR 0013](adr/0013-ci-proves-what-ci-runs.md)). The project's test commands are the ones listed under `## Testing` in its `CLAUDE.md`; CI means every check on the pull request's head commit except the AI review. `scripts/trace.sh`, in CI or locally, runs every test, but for [a partial run](#5-test) in Gimli's own CI, and reports each spec scenario as tested, evidenced, not yet, failing or uncovered ([traceability spec](specs/traceability/spec.md)). Run any manual or exploratory checks the plan called for. Capture the output in a `## Test` comment on the pull request. Fix failures and return to Build if the fix is non-trivial. A fix is trivial, and made in place, when it touches only files the change already touches and changes no spec, plan, acceptance criterion or test expectation; it is recorded as a `## Build: deviation` comment. Any other fix returns to Build. Two failed attempts at the same check stop the stage. |
 | Artifact | Green CI on the pull request, and the `## Test` comment. |
 | Exit | CI is green ([a check that never ran](#5-test) aside), or, for a project's setup change only, the project has no CI yet, the full local test output is in the `## Test` comment with a `Setup-change exception:` line, and an open issue to add CI is linked; the exception is used once per repository. Every test command passed, in CI or in a local run. `scripts/trace.sh` exits 0, in CI or locally: no scenario is uncovered or failing, every test file exits 0, and every scenario heading is well formed with its own ID. Every acceptance criterion has at least one test or check that exercises it. |
 | Label | `stage:evidence` |
 
 `/gimli:test <issue>` does this stage; what it does is in
-[SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test).
+[SKILL-3](specs/stage-skills/spec.md#requirement-skill-3-test). For a small
+documentation-only change at `risk:low` it also does Evidence and Assess, as
+[the short path](#the-short-path) says.
+
+**A partial run.** A part of a test command proves nothing about the whole, with
+one exception. In Gimli's own CI, a pull request whose every file qualifies as
+documentation ([`short-path.sh`](../scripts/README.md#short-pathsh)), whatever its
+tier, runs only the tests that read documents
+([`trace.sh`](../scripts/README.md#tracesh)). That run counts as the listed
+`scripts/trace.sh`, and nothing runs locally
+([SKILL-15.11](specs/stage-skills/spec.md#scenario-skill-1511-a-partial-run-proves-the-command)).
+A scenario that only the other tests check is then `not-run`, which is neither
+uncovered nor failing. The run on `main` after the merge runs every test.
 
 A project's CI may leave a job out while the pull request is a draft. Test
 does not wait for that job
@@ -258,7 +274,8 @@ The pull request is completed with everything a reviewer needs.
 | Label | `stage:assess` |
 
 `/gimli:evidence <issue>` does this stage; what it does is in
-[SKILL-4](specs/stage-skills/spec.md#requirement-skill-4-evidence).
+[SKILL-4](specs/stage-skills/spec.md#requirement-skill-4-evidence). On
+[the short path](#the-short-path) `/gimli:test` has done it.
 
 ### 7. Assess
 
@@ -276,7 +293,8 @@ The final risk tier is determined and the review path is chosen.
 ([SKILL-5](specs/stage-skills/spec.md#requirement-skill-5-assess)). Plan
 labelled the issue; `/gimli:assess` labels the pull request with
 `scripts/risk.sh <pr>`. It never lowers a tier a person set: a lower score is
-recorded as a proposal.
+recorded as a proposal. On [the short path](#the-short-path) `/gimli:test` has
+done this stage.
 
 ### 8. Review
 
@@ -321,9 +339,9 @@ records that in a pull request comment before merging, and never writes a
 Standing approval: risk:medium merges under the project's rule when every check holds; no person instructed this merge (<date>).
 ```
 
-**Whose comments count.** A comment counts as a plan, a Test result, an AI
-review, a stage note or an approval only when someone with a role in the
-repository wrote it: an owner, member or collaborator. The stages read
+**Whose comments count.** A comment counts as a plan, a Test result, a short
+path record, an AI review, a stage note or an approval only when someone with a
+role in the repository wrote it: an owner, member or collaborator. The stages read
 comments with [`comments.sh`](../scripts/README.md#commentssh), which holds
 the exact rules, and judge only what the words mean
 ([Gimli's ADR 0014](adr/0014-scripts-decide-skills-judge.md)).
@@ -385,6 +403,8 @@ review otherwise; at `risk:medium`, `risk:high` and `risk:critical` always the l
 Only `risk:low` can finish on the workflow's review alone.
 It never merges
 ([Gimli's ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
+A change that rests on a short path record must still qualify when Review
+finishes; otherwise it goes back to Test ([the short path](#the-short-path)).
 
 ### 9. Merge
 
@@ -404,7 +424,8 @@ the Review exit criteria itself, with
 [`merge-check.sh`](../scripts/README.md#merge-checksh), and once more right
 before the merge: the `risk:*` label, a `## AI review` comment
 newer than the head commit with a line `Head: <sha>` that names it in full, green
-CI and resolved threads. The objections are read last, just before the merge. For CI
+CI and resolved threads, and that a change which rests on a short path record still
+qualifies for [the short path](#the-short-path). The objections are read last, just before the merge. For CI
 this includes the run since the pull request was marked ready: without one, or
 when it cannot read whether there is one, it merges nothing
 ([SKILL-8.17](specs/stage-skills/spec.md#scenario-skill-817-no-ci-run-since-the-pull-request-became-ready)).
@@ -429,6 +450,62 @@ The note that closes the stage then also says what became of the missing result
 [Gimli's ADR 0016](adr/0016-a-check-that-never-ran.md)).
 Merge never changes the local checkout's branch. After a merge it
 made, it hands on to `/gimli:retro`, which is not a stage (below).
+
+## The short path
+
+A small change to documentation only goes through every stage with fewer records
+([SKILL-15](specs/stage-skills/spec.md#requirement-skill-15-the-short-path),
+[Gimli's ADR 0017](adr/0017-one-record-on-the-short-path.md)).
+
+**Which changes take it.** Those for which all of this holds. In doubt a change
+takes the full path.
+
+- Every file the change adds, edits, renames or removes is a document that defines
+  no behaviour. `scripts/short-path.sh` decides that;
+  [its section](../scripts/README.md#short-pathsh) lists what is left out.
+- The issue is `risk:low`, no higher tier is on the pull request, and the diff
+  scores Low on every dimension of [`risk-assessment.md`](risk-assessment.md).
+- CI is green and covers every test command, so nothing has to run locally.
+- Every acceptance criterion has evidence, and none of it is an image, which would
+  need a commit.
+
+Plan goes by the files it expects to change. Test decides, on the diff, before it
+writes anything.
+
+**What is combined.**
+
+| Stage | On the short path |
+|---|---|
+| Plan | The `## Plan` comment is brief: it has a line `Short path: <n> documents`, and gives the tier with one sentence instead of the table of dimensions. The rest of the plan stays, the Tests table included. |
+| Test, Evidence, Assess | One run of `/gimli:test` does all three. It posts one `## Short path` record on the pull request, with the tested head, each command and check, the evidence per criterion, the documents changed, known limitations, deviations and the reason for the tier. It links the record from the pull request body, labels the pull request, marks it ready, makes the three stage moves and hands on to `/gimli:review`. |
+
+**What stays.** Refine, Build, Review and Merge are as always, and so are:
+
+- every stage move, in order, with its `Stage:` comment;
+- the exit criteria of every stage. Where they ask for the `## Test` comment or a
+  filled section of the pull request body, the record stands in for it;
+- the AI review, the check for open objections and the merge check.
+
+**A run that stopped.** When `/gimli:test` stops after it posted the record, run
+`/gimli:test <issue>` again, also when the issue is already at `stage:evidence` or
+`stage:assess`. It takes the issue back to Test, uses the record again while that is
+about the current head, and does what is left. `/gimli:evidence` and
+`/gimli:assess` do not finish a short path.
+
+**Back to the full path.**
+
+- When Test finds that one of the conditions does not hold, it goes on with the full
+  path, and nothing of the short path has been written.
+- After the record, the files or the tier can change. Review asks about both again
+  before it finishes, and moves a change that no longer qualifies back to Test
+  ([SKILL-15.8](specs/stage-skills/spec.md#scenario-skill-158-review-sends-it-back-to-test)).
+  That is no return to Build, so it is not one of the two that Review counts. The
+  merge check asks too; Merge then merges nothing and its `## Merge: blocked` comment
+  names the way back to Test.
+- `/gimli:test` then takes the full path, and its `## Test` comment replaces the short
+  path record.
+- A later commit alone, such as a fix made in Review, needs no new record while the
+  change still qualifies: CI and the AI review cover the new head.
 
 ## After Merge: retro
 
@@ -461,7 +538,8 @@ Any stage may send work back to an earlier one. When that happens:
 
 Common returns: Plan reveals the issue is underspecified (back to Refine);
 Test reveals a design problem (back to Plan); Review requests changes
-(back to Build).
+(back to Build), or finds that a change left [the short path](#the-short-path)
+(back to Test).
 
 ## What is not yet automated
 
@@ -477,7 +555,7 @@ transitions. The skills hand on to each other
 | Refine | `/gimli:refine <issue>` skill in `skills/refine/` |
 | Plan | `/gimli:plan <issue>` skill in `skills/plan/` |
 | Build | `/gimli:build <issue>` skill in `skills/build/` |
-| Test | `/gimli:test <issue>` skill in `skills/test/` |
+| Test | `/gimli:test <issue>` skill in `skills/test/`; on [the short path](#the-short-path) it does Evidence and Assess too |
 | Evidence | `/gimli:evidence <issue>` skill in `skills/evidence/`, filling the pull request template `.github/PULL_REQUEST_TEMPLATE.md` |
 | Assess | `/gimli:assess <issue>` skill in `skills/assess/` |
 | Review | `/gimli:review <issue>` skill in `skills/review/`. The AI review workflow `.github/workflows/claude-code-review.yml` still runs when the pull request is marked ready; `/gimli:review` runs the local `/code-review <pr>` when that review does not count, and from `risk:medium` up always. See [`ai-review.md`](ai-review.md) |
