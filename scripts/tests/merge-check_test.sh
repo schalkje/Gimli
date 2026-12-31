@@ -9,15 +9,19 @@
 # docs/changes/375-check-never-ran/test-design.md, and those for the systems of
 # ci.yml and a run that has not finished in
 # docs/changes/434-skip-passed-systems/test-design.md, less macOS, which #485 took
-# out: there o and q want its check, here they do not. The script runs from a folder of
-# copies, against a stub named gh and stubs of ci.sh and comments.sh, so no
-# network and no real gh is used; the R cases run the real two siblings. The
+# out: there o and q want its check, here they do not. Proves SKILL-15.6 and
+# SKILL-15.7, whose cases are in docs/changes/492-short-path/test-design.md. The
+# script runs from a folder of copies, against a stub named gh and stubs of ci.sh
+# and comments.sh, so no network and no real gh is used; short-path.sh is the real
+# one but in the cases of its failed reads, and the R cases and SKILL-15.6 r run the
+# real ci.sh and comments.sh. The
 # stubs print recorded rows; where jq is installed, the filter cases make the gh
 # stub run the script's own filters on JSON instead. Every case has a folder
 # with the answers that differ from the base fixture; the cases run at most 8 at
-# a time and are compared and reported afterwards, in order. The cases do not
-# prove a scenario, only the runs do, so the lines start "ok text". Prints one
-# line per case and a summary; exits 1 if any case fails.
+# a time and are compared and reported afterwards, in order. But for those of
+# SKILL-15, which start "ok SKILL-15.<n>:", the cases do not prove a scenario,
+# only the runs do, so the lines start "ok text". Prints one line per case and a
+# summary; exits 1 if any case fails.
 
 set -u
 
@@ -36,17 +40,18 @@ trap 'wait; rm -rf "$T"' EXIT
 trap 'exit 1' HUP INT TERM
 
 # The folders of the cases, made with one mkdir.
-CASES=220
+CASES=260
 set --
 i=0
 while [ $i -lt $CASES ]; do
   i=$((i + 1))
   set -- "$@" "$T/c/$i"
 done
-mkdir "$T/c" "$T/bin" "$T/badawk" "$T/base" "$T/fake" "$T/real" "$T/nolib" "$@"
+mkdir "$T/c" "$T/bin" "$T/badawk" "$T/base" "$T/fake" "$T/real" "$T/nolib" "$T/q" "$@"
 
-cp "$SCRIPTS/merge-check.sh" "$SCRIPTS/lib.sh" "$T/fake/"
-cp "$SCRIPTS/merge-check.sh" "$SCRIPTS/lib.sh" "$SCRIPTS/ci.sh" "$SCRIPTS/comments.sh" "$T/real/"
+cp "$SCRIPTS/merge-check.sh" "$SCRIPTS/lib.sh" "$SCRIPTS/short-path.sh" "$T/fake/"
+cp "$SCRIPTS/merge-check.sh" "$SCRIPTS/lib.sh" "$SCRIPTS/ci.sh" "$SCRIPTS/comments.sh" \
+  "$SCRIPTS/short-path.sh" "$T/real/"
 cp "$SCRIPTS/merge-check.sh" "$T/nolib/"
 
 # --- The stubs --------------------------------------------------------------
@@ -171,13 +176,30 @@ cat > "$T/fake/comments.sh" <<'STUB'
 #!/bin/sh
 . "$ANSWER"
 case "$# ${1-}" in
-  "3 newest") [ "$3" = "## AI review" ] || bad "comments.sh $*"; answer "newest $2" "newest_$2" ;;
+  "3 newest")
+    case $3 in
+      "## AI review") answer "newest $2" "newest_$2" ;;
+      "## Short path") kind=newest-short ;;
+      "## Test") kind=newest-test ;;
+      *) bad "comments.sh $*" ;;
+    esac
+    # There is such a record only in a case that has its file.
+    if [ ! -f "$STUB_DIR/${kind}_$2" ]; then echo "$kind $2" >> "$STUB_DIR/log"; exit 1; fi
+    answer "$kind $2" "${kind}_$2" ;;
   "3 objections") answer "objections $2 $3" "objections_$2_$3" ;;
   *) bad "comments.sh $*" ;;
 esac
 STUB
 printf '#!/bin/sh\nexit 1\n' > "$T/badawk/awk"
 chmod 755 "$T/bin/gh" "$T/badawk/awk"
+# For the failed reads of short-path.sh: the folder "fake" with a stub of it.
+cp "$T"/fake/*.sh "$T/q/"
+cat > "$T/q/short-path.sh" <<'STUB'
+#!/bin/sh
+. "$ANSWER"
+[ "$*" = names ] || bad "short-path.sh $*"
+answer names names
+STUB
 
 PATH="$T/bin:$PATH"
 ANSWER=$T/answer.sh
@@ -287,13 +309,13 @@ new() {
   defaults
   w_head="head: $H" w_tier="tier: low" w_adr=""
   w_draft="met: Draft" w_risk="met: Risk" w_review="met: AI review" w_ci="met: CI"
-  w_threads="met: Review threads" w_merge="met: Mergeable"
+  w_threads="met: Review threads" w_merge="met: Mergeable" w_short="met: Short path"
   w_status="" w_err="" w_calls=""
 }
 
 # expected: OK with the lines the case replaced, in WANT, and its status in ST.
 expected() {
-  WANT="$w_head$NL$w_tier$NL${w_adr:+$w_adr$NL}$w_draft$NL$w_risk$NL$w_review$NL$w_ci$NL$w_threads$NL$w_merge${NL}complete"
+  WANT="$w_head$NL$w_tier$NL${w_adr:+$w_adr$NL}$w_draft$NL$w_risk$NL$w_review$NL$w_ci$NL$w_threads$NL$w_merge$NL$w_short${NL}complete"
   ST=0
   case $NL$WANT in
     *"$NL- "*) ST=1 ;;
@@ -362,7 +384,7 @@ ok() {
   start "${1:-$T/fake}" 5 7
 }
 
-R1="merge 5 7${NL}newest 7${NL}since-ready 7${NL}"
+R1="merge 5 7${NL}newest 7${NL}newest-short 7${NL}since-ready 7${NL}"
 R2="checks 7${NL}objections 5 7${NL}files 7${NL}"
 ALL="$R1$R2"
 # upto <call>: the calls of the base fixture up to this one.
@@ -1120,6 +1142,177 @@ answers head_7 "$O"
 w_calls="${ALL}head 7$NL"
 no "merge-check.sh: the head of #7 moved from $H to $O"
 
+# --- SKILL-15.6 and SKILL-15.7: the short path ------------------------------
+
+# at_record <short|test> <created> <heading> [edited, as in JSON]
+at_record() { record "$2" "$3" "${4-null}" > "$D/newest-${1}_7"; }
+# short <scenario> <case>: the base of these cases, a pull request with a short
+# path record, no test record, both tiers low and one document changed.
+short() { new "SKILL-15.$1" "$2"; at_record short "$AT11" "## Short path"; }
+two_paths() { file modified README.md; file modified scripts/x.sh; }
+with_x() { files two_paths; }
+# Above low the AI review has its round, so only the line under test differs.
+tiers() { # <of the pull request> <of the issue> <the highest>
+  labels "$1" "$2"
+  comment "$AT11" "$BODY$ROUND"
+  w_tier="tier: $3"
+}
+XL="- Short path: scripts/x.sh: not an .md file"
+tier_line() { printf '%s' "- Short path: the tier is $1, not risk:low"; }
+TO_SHORT="merge 5 7${NL}newest 7${NL}newest-short 7${NL}"
+TO_TEST="${TO_SHORT}newest-test 7${NL}"
+
+short 6 "a, a record and documents only"
+w_calls="${TO_TEST}since-ready 7$NL${R2}head 7$NL"
+ok
+new SKILL-15.6 "b, no record, a script and risk:medium"
+tiers risk:medium risk:medium medium
+with_x
+w_calls="${TO_SHORT}since-ready 7$NL${R2}head 7$NL"
+ok
+short 6 "c, a script in the diff"
+with_x
+w_short=$XL
+C=$N
+ok
+short 6 "d, renamed out of skills/"
+files file renamed docs/a.md skills/a.md
+w_short="- Short path: skills/a.md: under skills/"
+ok
+short 6 "e, renamed from skills/ to docs/specs/, the new name first"
+files file renamed docs/specs/a.md skills/a.md
+w_short="- Short path: docs/specs/a.md: under docs/specs/"
+ok
+short 6 "f, a script removed"
+files file removed scripts/x.sh
+w_short=$XL
+ok
+short 6 "g, the file a copy was made from does not count"
+files file copied docs/a.md skills/a.md
+ok
+short 6 "h, risk:medium on both"
+tiers risk:medium risk:medium medium
+w_short=$(tier_line risk:medium)
+ok
+short 6 "i, risk:high on the issue alone"
+tiers risk:low risk:high high
+w_short=$(tier_line risk:high)
+ok
+short 6 "j, no risk label on either"
+labels "" ""
+w_tier="tier: none" w_risk=$NOLABEL w_short=$(tier_line none)
+ok
+short 6 "k, a script and risk:medium"
+tiers risk:medium risk:medium medium
+with_x
+w_short="$XL$NL$(tier_line risk:medium)"
+ok
+for _at_time in "$AT10" "$AT11"; do
+  short 6 "l, a test record that is not newer, created $_at_time"
+  with_x
+  at_record test "$_at_time" "## Test"
+  w_short=$XL w_calls="${TO_TEST}since-ready 7$NL${R2}head 7$NL"
+  ok
+done
+short 6 "m, a name gh had to escape"
+files file modified 'docs/a\\b.md'
+w_short='- Short path: docs/a\\b.md: an escaped name'
+ok
+short 6 "m, no file changed"
+files :
+w_short="- Short path: no file changed"
+ok
+short 6 "n, an at-sign before the name of Claude in a file's name"
+files file modified "scripts/${_at}claude.sh"
+w_short="- Short path: scripts/?claude.sh: not an .md file"
+ok
+
+# failing <short|test> <case>: the base, up to the read of that record.
+failing() {
+  short 6 "$2, the read of the $1 record"
+  silent "newest-${1}_7"
+  w_calls=$TO_SHORT
+  [ "$1" = short ] || w_calls=$TO_TEST
+}
+for _r in short test; do
+  failing $_r "o, exits 3"
+  exits newest-${_r}_7 3
+  says newest-${_r}_7 "comments.sh: could not read the comments of #7"
+  no "comments.sh: could not read the comments of #7"
+  failing $_r "p, exits 2"
+  exits newest-${_r}_7 2
+  no "merge-check.sh: comments.sh newest ended with status 2"
+  failing $_r "p, no output at 0"
+  unexpected "comments.sh newest"
+  failing $_r "p, created null"
+  answers newest-${_r}_7 'record {"id":"C1","created":null,"body":"x"}'
+  unexpected "comments.sh newest"
+done
+
+# judged <case>: the base with a stub of short-path.sh; judged_no [last line].
+judged() {
+  short 6 "q, $1"
+  silent names
+  w_calls="${TO_TEST}since-ready 7$NL${R2}names$NL"
+}
+judged_no() {
+  no "$1"
+  start "$T/q" 5 7
+}
+BAD_NAMES="merge-check.sh: unexpected answer from short-path.sh names"
+judged "short-path.sh exits 3"
+exits names 3
+says names "short-path.sh: the rules did not run"
+judged_no "short-path.sh: the rules did not run"
+judged "short-path.sh exits 2"
+exits names 2
+judged_no "merge-check.sh: short-path.sh names ended with status 2"
+judged "short-path.sh says full at 0"
+answers names "full: x"
+judged_no "$BAD_NAMES"
+judged "short-path.sh says nothing at 1"
+exits names 1
+judged_no "$BAD_NAMES"
+
+new SKILL-15.6 "r, the real comments.sh and short-path.sh"
+ready_at 05 06
+no_texts
+{
+  text 7 comment C1 null "## AI review" "$BODY"
+  text 7 comment C2 null "## Short path" "## Short path"
+  page comments 7
+} > "$D/comments_7"
+with_x
+w_short=$XL
+ok "$T/real"
+short 6 "an added ADR, so the ADRs on main are still read"
+new_adr 0016-new.md
+w_adr="adr: docs/adr/0016-new.md free"
+w_short="- Short path: docs/adr/0016-new.md: under docs/adr/"
+w_calls="${TO_TEST}since-ready 7$NL${R2}adrs${NL}head 7$NL"
+ok
+short 6 "a renamed file without its previous name"
+files file renamed docs/a.md
+w_calls="${TO_TEST}since-ready 7$NL$R2"
+cannot "the files of #7"
+
+# done_after <case>: the base with a test record one second newer.
+done_after() {
+  short 7 "$1"
+  at_record test "${P}11:00:01Z" "## Test"
+  w_calls="${TO_TEST}since-ready 7$NL${R2}head 7$NL"
+}
+done_after "a, a newer test record, a script and risk:high"
+tiers risk:high risk:high high
+with_x
+ok
+done_after "b, a newer test record and documents only"
+ok
+done_after "c, the short path record edited after the test record"
+at_record short "$AT11" "## Short path" "\"${P}12:00:00Z\""
+with_x
+ok
+
 # --- The filters of the script, with jq -------------------------------------
 
 K=SKILL-8.18
@@ -1213,12 +1406,17 @@ slurp() {
 }
 
 report() { # <title> <what differs, empty for a pass>
+  # A case of SKILL-15 proves its scenario.
+  case $1 in
+    (SKILL-15.*) _text="" ;;
+    (*) _text="text " ;;
+  esac
   if [ -z "$2" ]; then
     PASS=$((PASS + 1))
-    printf 'ok text %s\n' "$1"
+    printf 'ok %s%s\n' "$_text" "$1"
   else
     FAIL=$((FAIL + 1))
-    printf 'FAIL text %s\n%s\n' "$1" "$2"
+    printf 'FAIL %s%s\n%s\n' "$_text" "$1" "$2"
   fi
 }
 
@@ -1274,6 +1472,16 @@ while [ $i -lt $N ]; do
     WHY=""
     [ "$TEXT" != "$_broken" ] || WHY="  it still holds"
     report "$K: trial break: case a does not hold without its met: CI line" "$WHY"
+  fi
+  # Trial break: with "met: Short path" for its line, case c of SKILL-15.6 must
+  # not be what the script printed.
+  if [ $i -eq "$C" ]; then
+    slurp "$D/want.out"
+    _broken=${TEXT%%"$XL$NL"*}"met: Short path$NL"${TEXT#*"$XL$NL"}
+    slurp "$D/out"
+    WHY=""
+    [ "$TEXT" != "$_broken" ] || WHY="  it still holds"
+    report "SKILL-15.6: trial break: case c does not hold with met: Short path" "$WHY"
   fi
 done
 

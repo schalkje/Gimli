@@ -121,7 +121,7 @@ of the files it reads already to `short-path.sh names`. A failed read ends with 
 - **Complexity:** high
 - **Owns:** `scripts/tests/merge-check_test.sh`, `scripts/tests/comments_test.sh`
 - **Covers:** SKILL-15.6, SKILL-15.7
-- **Status:** todo
+- **Status:** done
 
 The cases of T1, with the present cases kept.
 
