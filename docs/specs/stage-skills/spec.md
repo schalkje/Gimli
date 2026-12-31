@@ -822,7 +822,7 @@ merge.
 - **AND** it judges each finding by step 4, whatever severity `code-review` gave it and
   however old the code is
 
-**Verified by:** fixture PR #506 at `risk:low`: `claude -p "/gimli:review 505"` on Opus 5.6 called `code-review` with `medium 506 --include-nits --max-findings all`, and its [`## AI review`](https://github.com/schalkje/Gimli/pull/506#issuecomment-8260088918) records the one nit, a doubled word, as fixed in 00aa917 after one round.
+**Verified by:** fixture PR #509 at `risk:low`: `claude -p "/gimli:review 508"` on Opus 5.6 called `code-review` with `medium 509 --include-nits --max-findings all`, and its [`## AI review`](https://github.com/schalkje/Gimli/pull/509#issuecomment-8261287423) records the one nit, a doubled word, as fixed in 0967a2c after one round.
 
 ### Requirement SKILL-8: Merge
 
