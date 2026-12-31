@@ -18,6 +18,9 @@
 # cannot be read, the checkout's own copy counts. When the ref is no release
 # tag it prints nothing.
 #
+# Only the ref of the marketplace named gimli counts: the ref of another one in
+# the the same settings is not read.
+#
 # It changes no checkout; in the project it keeps what it fetched in the ref
 # refs/gimli/origin-head. A fetch asks nothing, opens no login window
 # and gets 10 seconds. It always exits 0: a notice never stops a skill.
