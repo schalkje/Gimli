@@ -49,7 +49,7 @@ code, and for SKILL-1.12.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-1.12, SKILL-7.20
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec. SKILL-7.20 goes after SKILL-7.19.
 
