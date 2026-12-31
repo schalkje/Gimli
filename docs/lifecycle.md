@@ -463,7 +463,7 @@ takes the full path.
 
 - Every file the change adds, edits, renames or removes is a document that defines
   no behaviour. `scripts/short-path.sh` decides that;
-  [its section](../scripts/README.md#short-pathsh) lists what is left out.
+  [its section](../scripts/README.md#short-pathsh) says what qualifies.
 - The issue is `risk:low`, no higher tier is on the pull request, and the diff
   scores Low on every dimension of [`risk-assessment.md`](risk-assessment.md).
 - CI is green and covers every test command, so nothing has to run locally.

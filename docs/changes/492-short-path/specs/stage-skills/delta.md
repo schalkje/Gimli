@@ -112,7 +112,17 @@ the record stands in for them.
 
 ## MODIFIED
 
-None.
+#### Scenario SKILL-7.4: The round cap
+
+- **GIVEN** important findings left after the last round the tier allows:
+  two rounds for `risk:low` (a full review and a pass over the fixes), three
+  for `risk:medium`, five for `risk:high` and `risk:critical`
+- **WHEN** `/gimli:review <issue>` runs
+- **THEN** it creates one follow-up issue from the work item template
+  listing them, or uses the open one that an earlier Review of the pull
+  request made for the findings that one holds or can still take
+- **AND** its `## AI review` comment records them as moved to that issue,
+  with its link
 
 ## REMOVED
 
