@@ -63,7 +63,7 @@ After the return from Review: apply the changed delta: SKILL-1.12, and SKILL-7.2
 - **Complexity:** low
 - **Owns:** `skills/review/SKILL.md`, `scripts/tests/fixtures/text/SKILL-7.20.txt`
 - **Covers:** SKILL-1.12, SKILL-7.20
-- **Status:** todo
+- **Status:** done
 
 In step 4, "The local review", make the change of decision 1 of `design.md` in the
 words of `test-design.md`, and write the text rows. `SKILL.md` has 499 lines and must
