@@ -47,7 +47,7 @@ commit() {
   blob 3 README.md
   commit base "" 'M 100644 :1 README.md' 'M 100644 :1 docs/a.md' 'M 100644 :1 docs/b.md' \
     'M 120000 :3 docs/link.md' 'M 100755 :1 docs/run.md' 'M 100644 :1 scripts/x.sh' \
-    'M 100644 :1 skills/a.md'
+    'M 100644 :1 skills/a.md' 'M 100644 :1 CHANGELOG.md'
   commit d1 base 'M 100644 :2 docs/a.md'
   commit d2 base 'M 100644 :2 README.md' 'M 100644 :2 docs/new.md' 'D docs/b.md'
   commit d3 base 'R docs/a.md docs/c.md'
@@ -56,6 +56,8 @@ commit() {
   commit d6 base 'D scripts/x.sh'
   commit d7 base 'M 100644 :2 docs/a.md' 'M 100644 :2 scripts/x.sh' 'M 100644 :2 src/y.c'
   commit d8 base "$(printf 'M 100644 :2 docs/caf\303\251.md')"
+  commit d9 base 'R CHANGELOG.md docs/c.md'
+  commit d10 base 'D CHANGELOG.md'
   commit e base 'M 100644 :2 "docs/a\"b.md"'
   commit f1 base 'M 120000 :3 docs/l.md'
   commit f2 base 'M 100644 :1 docs/link.md'
@@ -140,8 +142,8 @@ left_out() {
 
 group_names() {
   K=SKILL-15.1
-  names 'README.md\nlifecycle.md\nskills.md\na.b/c.d.md\ndocs/installing.md\ndocs/ai-review.md\ndocs/repository-settings.md\ndocs/workflow-dependencies.md\ndocs/a b.md\ndocs/caf\303\251.md\ndocs/specs.md\ndocs/specs-old/a.md\ndocs/myskills/a.md\ndocs/my-claude.md\ndocs/sub/README.md\nscripts/sub/README.md\nsub/docs/specs/a.md\nsub/docs/lifecycle.md\n'
-  expect "N1: documents that qualify" 0 "short: 18 documents"
+  names 'README.md\ndocs/skills.md\ndocs/a.b/c.d.md\ndocs/installing.md\ndocs/ai-review.md\ndocs/repository-settings.md\ndocs/workflow-dependencies.md\ndocs/a b.md\ndocs/caf\303\251.md\ndocs/specs.md\ndocs/specs-old/a.md\ndocs/myskills/a.md\ndocs/my-claude.md\ndocs/sub/README.md\ndocs/sub/lifecycle.md\ndocs/sub/docs/specs/a.md\n'
+  expect "N1: documents that qualify" 0 "short: 16 documents"
 
   left_out "N5: letter case" Skills/x.md "under Skills/"
   left_out "N5: letter case" DOCS/Adr/x.md "under DOCS/Adr/"
@@ -184,9 +186,23 @@ group_files() {
   K=SKILL-15.1
   for _f in CLAUDE.md a/CLAUDE.md CLAUDE.local.md a/CLAUDE.local.md AGENTS.md a/AGENTS.md \
     AGENTS.override.md GEMINI.md a/GEMINI.md SKILL.md a/SKILL.md docs/.x.md \
-    docs/lifecycle.md docs/risk-assessment.md docs/documentation-model.md docs/releasing.md \
-    scripts/README.md; do
+    docs/lifecycle.md docs/risk-assessment.md docs/documentation-model.md docs/releasing.md; do
     left_out "N4: a left-out name" "$_f" "left out by name"
+  done
+}
+
+group_elsewhere1() {
+  elsewhere REVIEW.md output-styles/x.md CHANGELOG.md packages/x/README.md scripts/README.md \
+    scripts/sub/README.md lifecycle.md skills.md
+}
+group_elsewhere2() {
+  elsewhere a.b/c.d.md sub/docs/a.md sub/docs/specs/a.md sub/docs/lifecycle.md docs.md \
+    docs-old/a.md readme.md Docs/a.md
+}
+elsewhere() { # <file...>
+  K=SKILL-15.1
+  for _f in "$@"; do
+    left_out "N10: not a place for documents" "$_f" "not README.md or under docs/"
   done
 }
 
@@ -215,6 +231,10 @@ group_diff() {
 
   run diff base d8
   expect "D8: a name with an accent" 0 "short: 1 documents"
+  run diff base d9
+  full "D9: renamed into docs" "CHANGELOG.md: not README.md or under docs/"
+  run diff base d10
+  full "D10: a document elsewhere deleted" "CHANGELOG.md: not README.md or under docs/"
   cd docs || exit 1
   run diff base d7
   full "D7 from the folder docs" "scripts/x.sh: not an .md file"
@@ -357,7 +377,7 @@ group_usage() {
 
 # --- Run the groups ---------------------------------------------------------
 
-GROUPS_="names folders1 folders2 docs files diff list doubt modes commits broken usage"
+GROUPS_="names folders1 folders2 docs files elsewhere1 elsewhere2 diff list doubt modes commits broken usage"
 for _g in $GROUPS_; do
   (
     trap - EXIT

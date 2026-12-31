@@ -20,8 +20,9 @@ the record stands in for them.
 #### Scenario SKILL-15.1: Which files qualify
 
 - **WHEN** `scripts/short-path.sh` judges a list of changed files
-- **THEN** it exits 0 only when each is a regular `.md` file outside the folders and
-  names that `scripts/README.md` lists as left out
+- **THEN** it exits 0 only when each is `README.md` in the top folder or a regular `.md`
+  file under `docs/`, outside the folders and names that `scripts/README.md` lists as
+  left out
 - **AND** otherwise it exits 1 and names the first file that does not qualify, and why
 - **AND** both names of a renamed file and the name of a deleted one count
 
@@ -79,7 +80,7 @@ the record stands in for them.
 
 - **GIVEN** the change of SKILL-15.6, or one with a link or an executable file, which the
   names do not show, at `stage:review`
-- **WHEN** `/gimli:review <issue>` is about to finish
+- **WHEN** `/gimli:review <issue>` starts or is about to finish
 - **THEN** it moves the issue to `stage:test` with a note that names the file or the tier,
   and hands on to `/gimli:test`
 

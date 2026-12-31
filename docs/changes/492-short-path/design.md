@@ -24,15 +24,16 @@ short-path.sh list                 the tracked files that qualify, one per line
 `full: <file>: <why>` with exit 1. Exit 2 is a usage error and 3 a failed read.
 Every status but 0 means the full path.
 
-**What qualifies.** Every changed file, both names of a renamed one included, is a
-regular `.md` file and is none of these, compared without regard to case:
+**What qualifies.** Every changed file, both names of a renamed one included, is
+`README.md` in the top folder or a regular `.md` file under the top folder `docs`, both
+spelled so. Of those, these are left out, compared without regard to case:
 
 | Left out | Why |
 |---|---|
 | A file under a folder named `skills`, `agents`, `commands`, `prompts`, `templates`, `vendor`, `test`, `tests` or `fixtures`, or whose name starts with a dot, at any depth | Claude, a tool or a test runs or copies it |
 | `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, at any depth | Instructions to an agent |
 | `docs/specs/`, `docs/adr/`, `docs/changes/`, `docs/architecture/` | Requirements, decisions, plans and the principles changes are reviewed against |
-| `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md`, `scripts/README.md` | They define the process, or the rules skills refer to |
+| `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md` | They define the process, or the rules skills refer to |
 
 An empty list, a name git or `gh` had to escape, a link and an executable file do
 not qualify.
@@ -59,9 +60,9 @@ and `Closes #<n>` stay, and each other section gets a link to the record.
 
 **The merge check** gets a criterion Short path. It is met when there is no
 `## Short path` record, when a `## Test` record is newer than it, or when the files
-of the pull request still qualify and the tier is `low`. Review asks the same before
-it finishes, and moves a change that no longer qualifies back to Test, where the
-full path starts.
+of the pull request still qualify and the tier is `low`. Review asks the same when it
+starts and before it finishes, and moves a change that no longer qualifies back to Test,
+where the full path starts.
 
 **Gimli's CI.** In a pull request run the job `trace` asks `short-path.sh diff` about
 the merge commit and its first parent. On short it runs `trace.sh --documents`: only
@@ -98,6 +99,12 @@ then fails.
    to `main` still runs it.
 8. **A later commit does not need a new record** when the files still qualify, as a
    fix in Review needs no new `## Test` today: CI and the AI review cover the head.
+9. **The rule says where a document can be, not only what is left out.** At first any
+   `.md` file could qualify, and two reviews in turn found files that instruct an agent
+   and were not on the list: `CLAUDE.local.md` and `GEMINI.md`, then `REVIEW.md` and
+   `output-styles/x.md`. Such a list is never complete. Now only `README.md` and `docs/`
+   can qualify. A document elsewhere, such as `CHANGELOG.md` or `packages/x/README.md`,
+   takes the full path, which costs time and lets nothing through.
 
 ## Where it lands
 
@@ -133,13 +140,15 @@ issue are closed and both branches deleted.
 
 ## Risks
 
-- **A change that defines behaviour gets through as documentation.** The list leaves
-  out more than it must, the score of the diff has to be Low, and the AI review and
-  the check for objections stay.
+- **A change that defines behaviour gets through as documentation.** Only `README.md`
+  and `docs/` can qualify, the list leaves out more than it must, the score of the diff
+  has to be Low, and the AI review and the check for objections stay.
 - **A pull request that edits `short-path.sh` or `ci.yml` can make its own CI run
   short.** Such a file never qualifies, so the change takes the full path, and an edit
   to the pipeline scores High, which the owner merges. Accepted limit.
-- **An adopter's `.md` files are part of its product.** Its own CI runs in full, and
-  the known folders are left out. Anything else counts on the score and the AI review.
+- **An adopter's `.md` files are part of its product.** Outside `docs/` only `README.md`
+  can qualify. For a file under `docs/` that the product uses, such as the source of a
+  website, its own CI still runs in full, and the score and the AI review are what is
+  left.
 - **The merge check blocks changes it accepts today.** Without a `## Short path`
   record the new criterion is always met; the tests keep every present case.

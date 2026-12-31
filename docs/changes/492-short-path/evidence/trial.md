@@ -7,6 +7,10 @@ Issue [#494](https://github.com/schalkje/Gimli/issues/494) and pull request
 commit that made `ci.yml` run for that base. Nothing was merged; both are closed and the
 branches are deleted.
 
+The trial covers commit `0c93d56`; since then the rule for the files became stricter, but
+`docs/installing.md` still qualifies and nothing below changes, and a run of `/gimli:test`
+that goes on after a stop now writes a new record.
+
 **How it ran.** Build called Refine and Plan by hand, by the text of the two skills, with
 the issue and the plan written beforehand. From Build to Review it was one unattended
 `claude -p "/gimli:build 494"`, whose skills handed on to each other. It was not allowed

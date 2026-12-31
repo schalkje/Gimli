@@ -15,9 +15,10 @@
 # "list" prints one file per line, from the top folder of the repository, and
 # nothing when none qualifies.
 #
-# A file qualifies when it is a regular .md file, not executable, and is not left
-# out: scripts/README.md lists the folders and names that are. A name git or gh had
-# to escape does not qualify. "names" cannot see a link or an executable file.
+# Only README.md in the top folder and the .md files under the top folder docs can
+# qualify, both spelled so. Of those, the folders and names that scripts/README.md
+# lists are left out, and so is a link, an executable file and a name git or gh had to
+# escape. "names" cannot see a link or an executable file.
 #
 # Exit 0: short, or the list is printed. Exit 1: full. Exit 2: usage error.
 # Exit 3: a read failed; nothing is printed and the last line on standard error
@@ -75,6 +76,9 @@ function why(name, before, after,   n, i, part, path, lower, mode) {
   }
   lower = tolower(part[n])
   if (lower in file || lower ~ /^\./ || tolower(name) in top_file) return "left out by name"
+  # The rule is this line; the lists above only take away from it. So a file that
+  # instructs an agent or a tool elsewhere needs no entry.
+  if (name != "README.md" && name !~ /^docs\//) return "not README.md or under docs/"
 
   mode = is_document(before) ? after : before
   if (is_document(mode)) return ""
@@ -106,7 +110,7 @@ BEGIN {
   fill("skills agents commands prompts templates vendor test tests fixtures", folder)
   fill("claude.md claude.local.md agents.md agents.override.md gemini.md skill.md", file)
   fill("docs/specs docs/adr docs/changes docs/architecture", top_folder)
-  fill("docs/lifecycle.md docs/risk-assessment.md docs/documentation-model.md docs/releasing.md scripts/readme.md", top_file)
+  fill("docs/lifecycle.md docs/risk-assessment.md docs/documentation-model.md docs/releasing.md", top_file)
 }
 
 # gh can end its lines with a CR on Windows. Git escapes one in a name.

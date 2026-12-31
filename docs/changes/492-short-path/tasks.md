@@ -203,7 +203,7 @@ end, and saves the line with which the merge check refuses it.
 - **Complexity:** high
 - **Owns:** `scripts/short-path.sh`, `scripts/tests/short_path_test.sh`, `scripts/README.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/492-short-path/specs/stage-skills/delta.md`, `docs/changes/492-short-path/design.md`, `docs/changes/492-short-path/test-design.md`, `docs/changes/492-short-path/evidence/trial.md`
 - **Covers:** SKILL-15.1, SKILL-15.2
-- **Status:** todo
+- **Status:** done
 
 Review found that `REVIEW.md` and `output-styles/x.md` qualify, a gap in the fix of the
 final review for `CLAUDE.local.md` and `GEMINI.md`. So the rule is restated as a whole, by

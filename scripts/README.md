@@ -453,8 +453,17 @@ scripts/short-path.sh names < <file>       # the names on standard input, one pe
 scripts/short-path.sh list                 # the tracked files that qualify, one per line
 ```
 
-**What qualifies.** A file does when its name ends in `.md`, it is a regular file
-that is not executable, and it is none of these. Letter case does not matter in this
+**What qualifies.** Only two kinds of file can:
+
+- `README.md` in the top folder of the repository;
+- a file whose name ends in `.md` under the top folder `docs`, at any depth.
+
+Both are spelled exactly so: `readme.md` and `Docs/a.md` do not qualify. The file is a
+regular one that is not executable. A document elsewhere, such as `CHANGELOG.md` or
+`packages/x/README.md`, takes the full path: outside `docs/` a file can instruct an
+agent or a tool, as `REVIEW.md` does, and no list names them all.
+
+Of the files that can qualify, these are left out. Letter case does not matter in this
 table:
 
 | Left out | Where | Why |
@@ -462,10 +471,12 @@ table:
 | Every file under a folder named `skills`, `agents`, `commands`, `prompts`, `templates`, `vendor`, `test`, `tests` or `fixtures`, or whose name starts with a dot | At any depth | Claude, a tool or a test runs or copies it |
 | `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, and a file whose name starts with a dot | At any depth | Instructions to an agent, or a tool's own file |
 | Every file under `docs/specs/`, `docs/adr/`, `docs/changes/` or `docs/architecture/` | From the top folder of the repository | Requirements, decisions, plans, and the principles changes are reviewed against |
-| `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md`, `scripts/README.md` | From the top folder of the repository | They define the process, or rules that the skills refer to |
+| `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md` | From the top folder of the repository | They define the process, or rules that the skills refer to |
 
 The script holds the same list, in the `BEGIN` block of its rules; change both
-together. `list` prints what qualifies in a repository now.
+together. It looks at the list first, so `skills/x.md` gets the reason `under skills/`,
+and `CHANGELOG.md` gets `not README.md or under docs/`. `list` prints what qualifies in
+a repository now: `README.md` and the files under `docs/` that are not left out.
 
 A change qualifies when it has at least one file and every one qualifies. Both names of
 a renamed file count, and so does the name of a removed one. In doubt the answer is
@@ -568,7 +579,7 @@ a line each
 ```
 
 From names it cannot see a link or an executable file. So Review runs
-`short-path.sh diff` itself before it finishes.
+`short-path.sh diff` itself, when it starts and before it finishes.
 
 **ADRs.** An ADR the pull request adds is a file
 `docs/adr/<4 digits>-<name>.md` that is added, or renamed or copied from another

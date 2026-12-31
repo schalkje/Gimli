@@ -56,13 +56,14 @@ SKILL-15 are proved by the trial and have a `Verified by` line in the
 | 1a | `not a name from the top folder` | It starts with `/` or a drive letter, or holds `//`. git and `gh` give no such name |
 | 2 | `not an .md file` | It does not end in `.md`, in lower case |
 | 3 | `under <folder>/` | `<folder>` is the shortest left-out folder above it, from the top of the repository, spelled as in the name: `under docs/agents/` |
-| 4 | `left out by name` | `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, a file whose name starts with a dot, or one of the five documents |
-| 5 | `a link`, `an executable file`, `not a regular file` | A mode before or after the change is 120000, 100755, or anything else but 100644. `diff` and `list` only |
+| 4 | `left out by name` | `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, a file whose name starts with a dot, or one of the four documents |
+| 5 | `not README.md or under docs/` | It is not `README.md` in the top folder and its name does not start with `docs/`, both spelled so |
+| 6 | `a link`, `an executable file`, `not a regular file` | A mode before or after the change is 120000, 100755, or anything else but 100644. `diff` and `list` only |
 
-- The four `docs/<name>/` folders and the five documents count from the top of the
+- The four `docs/<name>/` folders and the four documents of row 4 count from the top of the
   repository only. The other folder names and the instruction files, such as `CLAUDE.md`, count at
   any depth.
-- Letter case is ignored in rows 3 and 4 and not in row 2.
+- Letter case is ignored in rows 3 and 4 and not in rows 2 and 5.
 - The rules run in `awk`, with an exit status that a failing or silent `awk` does not give.
 
 Last line of standard error at exit 3:
@@ -139,25 +140,26 @@ alone. The list is not piped straight into the loop, where its status would be l
 
 Implemented by: T3, in `scripts/tests/short_path_test.sh`.
 
-`names`, without a repository. N1 is one call; each name of N2 to N6 is a call of its own,
-exit 1.
+`names`, without a repository. N1 is one call; each name of N2 to N6, N9 and N10 is a
+call of its own, exit 1.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| N1 | normal | `README.md`, `lifecycle.md`, `skills.md`, `a.b/c.d.md`, `docs/installing.md`, `docs/ai-review.md`, `docs/repository-settings.md`, `docs/workflow-dependencies.md`, `docs/a b.md`, `docs/caf<c3 a9>.md` (UTF-8), `docs/specs.md`, `docs/specs-old/a.md`, `docs/myskills/a.md`, `docs/my-claude.md`, `docs/sub/README.md`, `scripts/sub/README.md`, `sub/docs/specs/a.md`, `sub/docs/lifecycle.md` | `short: 18 documents`, 0 |
+| N1 | normal | `README.md`, `docs/skills.md`, `docs/a.b/c.d.md`, `docs/installing.md`, `docs/ai-review.md`, `docs/repository-settings.md`, `docs/workflow-dependencies.md`, `docs/a b.md`, `docs/caf<c3 a9>.md` (UTF-8), `docs/specs.md`, `docs/specs-old/a.md`, `docs/myskills/a.md`, `docs/my-claude.md`, `docs/sub/README.md`, `docs/sub/lifecycle.md`, `docs/sub/docs/specs/a.md` | `short: 16 documents`, 0 |
 | N2 | failure | `<d>/x.md` and `a/<d>/b/x.md`, `<d>` each of `skills`, `agents`, `commands`, `prompts`, `templates`, `vendor`, `test`, `tests`, `fixtures`, `.github` | `full: <d>/x.md: under <d>/`; `full: a/<d>/b/x.md: under a/<d>/` |
 | N3 | failure | `docs/<d>/x.md`, `<d>` each of `specs`, `adr`, `changes`, `architecture`; `docs/specs/fixtures/x.md` | `full: docs/<d>/x.md: under docs/<d>/`; the last `under docs/specs/` |
-| N4 | failure | `CLAUDE.md`, `a/CLAUDE.md`, `CLAUDE.local.md`, `a/CLAUDE.local.md`, `AGENTS.md`, `a/AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `a/GEMINI.md`, `SKILL.md`, `a/SKILL.md`, `docs/.x.md`, `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md`, `scripts/README.md` | `full: <name>: left out by name` |
+| N4 | failure | `CLAUDE.md`, `a/CLAUDE.md`, `CLAUDE.local.md`, `a/CLAUDE.local.md`, `AGENTS.md`, `a/AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `a/GEMINI.md`, `SKILL.md`, `a/SKILL.md`, `docs/.x.md`, `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md` | `full: <name>: left out by name` |
 | N5 | edge | Letter case: `Skills/x.md`, `DOCS/Adr/x.md`, `a/claude.md`, `Docs/Lifecycle.md` | `under Skills/`, `under DOCS/Adr/`, `left out by name`, `left out by name` |
 | N6 | failure | `scripts/x.sh`, `docs/a.MD`, `docs/a.md.txt`, `docs/amd`, `skills/x.sh` | `full: <name>: not an .md file` |
 | N7 | edge | `README.md`, `scripts/x.sh`, `skills/x.md` | `full: scripts/x.sh: not an .md file`, 1 |
 | N8 | edge | `README.md` and `docs/a.md`, with CRLF, the last without a line end | `short: 2 documents`, 0 |
 | N9 | edge | `docs//specs/a.md`, `/docs/specs/a.md`, `C:/x/docs/specs/a.md` | `full: <name>: not a name from the top folder` |
+| N10 | failure | `REVIEW.md`, `output-styles/x.md`, `CHANGELOG.md`, `packages/x/README.md`, `scripts/README.md`, `scripts/sub/README.md`, `lifecycle.md`, `skills.md`, `a.b/c.d.md`, `sub/docs/a.md`, `sub/docs/specs/a.md`, `sub/docs/lifecycle.md`, `docs.md`, `docs-old/a.md`, `readme.md`, `Docs/a.md` | `full: <name>: not README.md or under docs/` |
 
 `diff`, with one repository. The commit `base` has, with mode 100644 unless noted:
 `README.md`, `docs/a.md`, `docs/b.md`, `docs/link.md` (120000), `docs/run.md` (100755),
-`scripts/x.sh`, `skills/a.md`. Each case is a commit on `base`. The git configuration has
-`core.quotePath=true` and `diff.renames=copies`, which must not matter.
+`scripts/x.sh`, `skills/a.md`, `CHANGELOG.md`. Each case is a commit on `base`. The git
+configuration has `core.quotePath=true` and `diff.renames=copies`, which must not matter.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
@@ -169,6 +171,8 @@ exit 1.
 | D6 | failure | `scripts/x.sh` deleted | `full: scripts/x.sh: not an .md file`, 1 |
 | D7 | failure | Mixed: `docs/a.md` and `scripts/x.sh` edited, `src/y.c` added | `full: scripts/x.sh: not an .md file`, 1 |
 | D8 | edge | `docs/caf<c3 a9>.md` added | `short: 1 documents`, 0 |
+| D9 | failure | From elsewhere: `CHANGELOG.md` renamed to `docs/c.md` | `full: CHANGELOG.md: not README.md or under docs/`, 1 |
+| D10 | failure | `CHANGELOG.md` deleted | As D9 |
 | L1 | normal | `list`, with `base` in the index | `README.md`, `docs/a.md`, `docs/b.md`, 0 |
 | L2 | edge | `list` from the folder `docs` | As L1 |
 | L3 | edge | `list` with an empty index | Nothing, 0 |
