@@ -1,14 +1,14 @@
 #!/usr/bin/env sh
-# Test record.sh, which writes the records of Test and Evidence from green CI.
+# Test record.sh, which writes the records of Test, Evidence and Assess from green CI.
 #
 #   sh scripts/tests/record_test.sh
 #
 # The script runs in a small repository in a temporary directory, against a stub
 # named gh that answers from files recorded there, so no network and no real gh is
 # used. The stub does not apply the --jq filters: its files hold what they give.
-# No spec has a scenario for this script, so the lines name no ID. The trigger text
-# is built from parts, so this file never holds it. Prints one line per case and a
-# summary; exits 1 if any case fails.
+# The lines name no ID: only SKILL-15.4 is about this script, and that also needs a run
+# of the skill. The trigger text is built from parts, so this file never holds it.
+# Prints one line per case and a summary; exits 1 if any case fails.
 
 set -u
 
@@ -51,6 +51,7 @@ case "$1 $2 $3" in
     cat "$5" > "$STUB/comment"
     echo https://github.com/o/r/pull/7#issuecomment-1 ;;
   "pr edit 7")
+    [ ! -f "$STUB/no-edit" ] || { echo "HTTP 502" >&2; exit 1; }
     echo edit >> "$STUB/writes"
     cat "$5" > "$STUB/body" ;;
   *) echo "gh stub: $*" >&2; exit 97 ;;
@@ -66,8 +67,20 @@ cd "$TOP/repo" || exit 1
 mkdir -p docs/specs/a
 printf '# P\n\n## Testing\n\nText with `code`.\n\n- `sh scripts/trace.sh`: runs all.\n- `npm test | tee log`: the unit tests.\n\n## Other\n\n- `not a test`\n' > CLAUDE.md
 printf '# A\n\n#### Scenario CAP-1.1: One\n\ntext\n\n#### Scenario CAP-1.2: Two\n\ntext\n\n#### Scenario CAP-1.3: Three\n\ntext\n' > docs/specs/a/spec.md
+echo old > docs/a.md
+echo old > docs/b.md
 git add -A && git commit -q -m base
 git update-ref refs/remotes/origin/main HEAD
+
+# The branch short: a change that edits a document and removes one.
+git checkout -q -b short
+echo new > docs/a.md
+rm docs/b.md
+git commit -q -a -m short
+SHORT=$(git rev-parse HEAD)
+git checkout -q main
+
+# The branch main: the change that edits a scenario.
 awk '/CAP-1.2/ { on = 1 } on && /^text$/ { print "other"; on = 0; next } { print }' docs/specs/a/spec.md > "$TOP/new"
 cat "$TOP/new" > docs/specs/a/spec.md
 git commit -q -a -m change
@@ -103,6 +116,7 @@ start() {
   echo 'All green.' > "$T/in/test-output.md"
   echo 'None' > "$T/in/limitations.md"
   echo 'None' > "$T/in/deviations.md"
+  echo 'Only text a reader sees.' > "$T/in/risk.md"
 }
 log() { printf 'trace (ubuntu-latest)\tRun the tests\t2026-12-29T13:01:32.7885008Z %s\n' "$1"; }
 
@@ -116,10 +130,15 @@ report() { # <description> <status>
   fi
 }
 # refused <command> <status> <words> <description>: the status, the words in the
-# last line of the error, and no write.
+# last line of the error, which says at status 1 that nothing is written, no output
+# and no write.
 refused() {
   run "$1"
-  [ "$RC" -eq "$2" ] && [ ! -s "$STUB/writes" ] && tail -n 1 "$T/err" | grep -qF -- "$3"
+  _end=""
+  [ "$2" -ne 1 ] || _end='; nothing written'
+  tail -n 1 "$T/err" > "$T/last"
+  [ "$RC" -eq "$2" ] && [ -z "$OUT" ] && [ ! -s "$STUB/writes" ] &&
+    grep -qF -- "$3" "$T/last" && grep -q -- "$_end\$" "$T/last"
   report "$1: $4" $?
 }
 has() { grep -qxF -- "$1" "$STUB/comment"; }
@@ -257,6 +276,17 @@ run test
 report "test: a touched scenario without a line is named" $?
 
 start
+log 'CAP-1.2 not-run -' >> "$STUB/log"
+run test
+[ "$RC" -eq 0 ] && has 'CAP-1.2 tested a_test.sh' && ! grep -q 'not-run' "$STUB/comment"
+report "test: a partial run besides a full one adds no line" $?
+start
+sed 's/CAP-1.2 tested a_test.sh/CAP-1.2 not-run -/' "$STUB/log" > "$T/new"; cat "$T/new" > "$STUB/log"
+run test
+[ "$RC" -eq 0 ] && has 'CAP-1.2 not-run -' && ! grep -q 'Touched, but' "$STUB/comment"
+report "test: a scenario that only a partial run names" $?
+
+start
 echo '- AC1: x' > "$T/in/criteria.md"; echo '- AC2: y' >> "$T/in/criteria.md"
 git update-ref refs/remotes/origin/main HEAD
 run test
@@ -371,9 +401,169 @@ refused body 1 "cannot read the section '## Known limitations'" "a body without 
 
 }
 
+# --- The short path ---
+
+# on_commit <commit>: the change is that commit.
+on_commit() { git checkout -q "$1" && HEAD=$(git rev-parse HEAD); }
+
+group_short() {
+on_commit "$SHORT"
+start
+run short
+_url=https://github.com/o/r/pull/7#issuecomment-1
+{
+  echo "$_url"
+  for h in 'Acceptance criteria and evidence' Documentation 'Test output' 'Known limitations' 'Deviations from plan' 'Risk assessment'; do
+    echo "#7: '## $h' replaced"
+  done
+} > "$T/want"
+[ "$RC" -eq 0 ] && [ "$OUT" = "$(cat "$T/want")" ] &&
+  [ "$(tr '\n' ' ' < "$STUB/writes")" = 'comment edit edit edit edit edit edit ' ]
+report "short: one comment, then the six sections" $?
+
+cat > "$T/want" <<COMMENT
+## Short path
+
+Tested head: $SHORT
+
+**Commands**
+
+- \`sh scripts/trace.sh\`: passed in CI, job trace (ubuntu-latest), https://github.com/o/r/actions/runs/90
+- \`npm test | tee log\`: passed in CI, job trace (windows-latest), https://github.com/o/r/actions/runs/90
+
+**CI checks**
+
+- trace (ubuntu-latest): pass, https://github.com/o/r/actions/runs/90
+- trace (windows-latest): pass, https://github.com/o/r/actions/runs/90
+- extra: skipped, https://github.com/o/r/actions/runs/90
+
+**Scenarios this change touches**, from the log of trace (ubuntu-latest), trace (windows-latest):
+
+\`\`\`text
+CAP-1.3 not-yet later
+\`\`\`
+
+**Acceptance criteria**
+
+- AC1: a_test.sh passed
+- AC2: checked by CAP-1.3
+
+**Documents changed**
+
+- \`docs/a.md\`: changed
+- \`docs/b.md\`: removed
+
+**Known limitations**
+
+None
+
+**Deviations from plan**
+
+None
+
+**Risk:** risk:low. Only text a reader sees.
+COMMENT
+diff "$T/want" "$STUB/comment" > "$T/err"
+report "short: the whole comment" $?
+
+_see="See the [Short path record]($_url)."
+{
+  printf '## Summary\n\n<!-- What. -->\n\n## Linked issue\n\nCloses #5\n'
+  for h in 'Acceptance criteria and evidence' Documentation 'Test output' 'Known limitations' 'Deviations from plan'; do
+    printf '\n## %s\n\n%s\n' "$h" "$_see"
+  done
+  printf '\n## Risk assessment\n\n**Tier:** risk:low\n\n%s\n' "$_see"
+} > "$T/want"
+# $( ) drops the line ends at the end, which are not the same after a write.
+[ "$(cat "$STUB/body")" = "$(cat "$T/want")" ] || { diff "$T/want" "$STUB/body" > "$T/err"; false; }
+report "short: the body links to the comment, the summary and the linked issue stay" $?
+
+start
+echo more > docs/c.md
+git add docs/c.md && git commit -q -m more
+git rev-parse HEAD > "$STUB/head"
+printf 'Checked by hand: it works.' > "$T/in/notes.md"
+echo 'CAP-1.1' > "$T/in/scenarios"
+run short
+[ "$RC" -eq 0 ] && has 'CAP-1.1 tested a_test.sh' && has '- `docs/c.md`: added' &&
+  [ "$(grep -A 2 '^Checked by hand' "$STUB/comment" | tr '\n' '|')" = 'Checked by hand: it works.||**Documents changed**|' ]
+report "short: notes, more scenarios and an added document" $?
+
+on_commit "$SHORT"
+start; : > "$STUB/no-edit"
+run short
+[ "$RC" -eq 3 ] && [ "$OUT" = "$_url" ] && [ "$(cat "$STUB/writes")" = comment ] &&
+  tail -n 1 "$T/err" | grep -qF "stopped at the section '## Acceptance criteria and evidence'"
+report "short: a failed write of the body names the comment and the section" $?
+}
+
+group_short_files() {
+on_commit "$SHORT"
+# A copy of the scripts, for a stub of short-path.sh next to it.
+mkdir "$T/scripts"
+cp "$SCRIPT" "$HERE/../pr-section.sh" "$HERE/../lib.sh" "$T/scripts/"
+_real=$SCRIPT
+SCRIPT=$T/scripts/record.sh
+for s in 'exit 3' 'exit 1'; do
+  start; echo "$s" > "$T/scripts/short-path.sh"
+  refused short 3 "could not judge the files of the change" "a short-path.sh with only: $s"
+done
+SCRIPT=$_real
+
+mkdir scripts
+echo : > scripts/x.sh
+git add scripts/x.sh && git commit -q -m script
+on_commit HEAD
+start
+refused short 1 "the change does not qualify: scripts/x.sh: not an .md file" "a script in the change"
+on_commit origin/main
+start
+refused short 1 "the change does not qualify: no file changed" "no file changed"
+on_commit "$SHORT"
+start
+git update-ref -d refs/remotes/origin/main
+refused short 3 "could not compare with origin/main" "a base that is not there"
+}
+
+group_short_folder() {
+on_commit "$SHORT"
+for f in commands criteria.md limitations.md deviations.md risk.md; do
+  start; rm "$T/in/$f"
+  refused short 1 "the file $f is missing" "without $f"
+done
+start; echo 'And more.' >> "$T/in/risk.md"
+refused short 1 "the file risk.md is not one line" "a reason of two lines"
+for f in limitations.md deviations.md; do
+  start; printf 'x\n\n```text\ny\n' > "$T/in/$f"
+  refused short 1 "the file $f has a code fence that is not closed" "an open code fence in $f"
+done
+start; printf 'ask %sclaude\n' '@' > "$T/in/risk.md"
+refused short 1 "the file risk.md contains the at-sign" "the trigger text"
+start; echo '- AC1: only' > "$T/in/criteria.md"
+refused short 1 "criteria.md has no line for AC2" "a criterion without a line"
+start; echo 'make x | trace (ubuntu-latest) | done' >> "$T/in/commands"
+refused short 1 "differ on: make x" "a command that is not listed"
+}
+
+group_short_ci() {
+on_commit "$SHORT"
+start; sed 's/a_test.sh finished/not there/' "$T/in/commands" > "$T/new"; cat "$T/new" > "$T/in/commands"
+refused short 1 "nothing shows that sh scripts/trace.sh ran" "a text that is not in the log"
+start; sed 's/^pass\(.*windows\)/fail\1/' "$STUB/checks" > "$T/new"; cat "$T/new" > "$STUB/checks"
+refused short 1 "trace (windows-latest) is fail" "a check that failed"
+start; echo 0000000000000000000000000000000000000000 >> "$STUB/head"
+refused short 1 "the head of #7 is 0000" "a head that moves during the run"
+start; sed '/^## Risk/,$d' "$STUB/body" > "$T/new"; cat "$T/new" > "$STUB/body"
+refused short 1 "cannot read the section '## Risk assessment'" "a body without the last section"
+start; printf '\n```text\ny\n' >> "$T/in/criteria.md"
+refused short 1 "the file criteria.md has a code fence that is not closed" "an open code fence in criteria.md"
+start; printf '```text\ny\n' > "$T/in/notes.md"
+refused short 1 "the file notes.md has a code fence that is not closed" "an open code fence in notes.md"
+}
+
 group_usage() {
 start
-for a in "test 5 7" "other 5 7 $T/in" "test x 7 $T/in" "test 7 7 $T/in"; do
+for a in "test 5 7" "other 5 7 $T/in" "test x 7 $T/in" "test 7 7 $T/in" "short 5 7"; do
   # shellcheck disable=SC2086
   OUT=$(sh "$SCRIPT" $a 2> "$T/err"); RC=$?
   [ "$RC" -eq 2 ] && [ ! -s "$STUB/writes" ]
@@ -382,7 +572,7 @@ done
 
 }
 
-GROUPS_="test shared_test shared_body folder log truth text names body files content usage"
+GROUPS_="test shared_test shared_body folder log truth text names body files content short short_files short_folder short_ci usage"
 for _g in $GROUPS_; do
   (
     T=$TOP/$_g

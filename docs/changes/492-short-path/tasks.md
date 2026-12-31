@@ -133,7 +133,7 @@ The cases of T1, with the present cases kept.
 - **Complexity:** high
 - **Owns:** `scripts/record.sh`, `scripts/tests/record_test.sh`
 - **Covers:** SKILL-15.4
-- **Status:** todo
+- **Status:** done
 
 `record.sh short <issue> <pr> <folder>`: refuse unless the files qualify, take the commands
 and checks as `test` does, list the changed documents from the diff, post `## Short path`,
