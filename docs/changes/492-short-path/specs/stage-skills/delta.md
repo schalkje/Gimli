@@ -64,7 +64,8 @@ the record stands in for them.
 #### Scenario SKILL-15.6: The change no longer qualifies
 
 - **GIVEN** a pull request with a `## Short path` record and no newer `## Test` record
-- **WHEN** a file outside the rule is in its diff, or its tier or the issue's is above Low
+- **WHEN** a file whose name is outside the rule is in its diff, or its tier or the issue's
+  is above Low
 - **THEN** `scripts/merge-check.sh` prints a line starting `- Short path:` with the file or
   the tier, and does not exit 0
 
@@ -76,7 +77,8 @@ the record stands in for them.
 
 #### Scenario SKILL-15.8: Review sends it back to Test
 
-- **GIVEN** the change of SKILL-15.6 at `stage:review`
+- **GIVEN** the change of SKILL-15.6, or one with a link or an executable file, which the
+  names do not show, at `stage:review`
 - **WHEN** `/gimli:review <issue>` is about to finish
 - **THEN** it moves the issue to `stage:test` with a note that names the file or the tier,
   and hands on to `/gimli:test`

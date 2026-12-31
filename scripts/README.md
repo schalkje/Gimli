@@ -460,7 +460,7 @@ table:
 | Left out | Where | Why |
 |---|---|---|
 | Every file under a folder named `skills`, `agents`, `commands`, `prompts`, `templates`, `vendor`, `test`, `tests` or `fixtures`, or whose name starts with a dot | At any depth | Claude, a tool or a test runs or copies it |
-| `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, and a file whose name starts with a dot | At any depth | Instructions to an agent, or a tool's own file |
+| `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, and a file whose name starts with a dot | At any depth | Instructions to an agent, or a tool's own file |
 | Every file under `docs/specs/`, `docs/adr/`, `docs/changes/` or `docs/architecture/` | From the top folder of the repository | Requirements, decisions, plans, and the principles changes are reviewed against |
 | `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md`, `scripts/README.md` | From the top folder of the repository | They define the process, or rules that the skills refer to |
 
@@ -470,7 +470,8 @@ together. `list` prints what qualifies in a repository now.
 A change qualifies when it has at least one file and every one qualifies. Both names of
 a renamed file count, and so does the name of a removed one. In doubt the answer is
 `full`, as for a name with a double quote, a backslash or a control character, which
-git or `gh` may have escaped.
+git or `gh` may have escaped, or one that does not start in the top folder, such as an
+absolute path.
 
 `names` sees only names, so it cannot tell a link or an executable file; `diff` can.
 

@@ -489,8 +489,8 @@ writes anything.
 **A run that stopped.** When `/gimli:test` stops after it posted the record, run
 `/gimli:test <issue>` again, also when the issue is already at `stage:evidence` or
 `stage:assess`. It takes the issue back to Test, uses the record again while that is
-about the current head, and does what is left. `/gimli:evidence` and
-`/gimli:assess` do not finish a short path.
+about the current head, and does what is left. `/gimli:evidence` does
+not finish a short path.
 
 **Back to the full path.**
 

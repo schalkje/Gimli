@@ -33,6 +33,13 @@ What the short path asks and what it combines is in the
 [stage skills spec](../specs/stage-skills/spec.md#requirement-skill-15-the-short-path),
 and the [change design](../changes/492-short-path/design.md) has the detail.
 
+In Gimli's own CI a pull request of such documents only, whatever its tier, runs just
+the tests that read documents, and that counts as the whole test command. This is a
+narrow exception to [ADR 0013](0013-ci-proves-what-ci-runs.md), which rejected running
+only the tests a change touches because a mapping can be wrong. Here the mapping is one
+line in a test file, a full run on Linux checks it by taking the documents away, and the
+push to `main` runs every test.
+
 ## Considered options
 
 - **Keep one path for every change.** Rejected: three records that repeat each

@@ -42,8 +42,8 @@ Read `../_shared/preamble.md`, relative to this skill's base directory, and foll
   - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge`, `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build` and
     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test` (step 10a).
 
-  Nothing else is written in either mode: no issue comment (a fix in place is recorded in `## AI
-  review` with its commit, not in a `## Build: deviation` comment), no issue body edit, no `risk:*`
+  Nothing else is written in either mode: no issue comment (a fix in place is recorded in
+  `## AI review` with its commit, not in a `## Build: deviation` comment), no issue body edit, no `risk:*`
   label, no other comment heading, no force push, no review approval, no merge.
 
 Ask the owner nothing during the run, interactive or not, except the question of `outside.md` (step
@@ -153,8 +153,8 @@ Then round 1 is the local review (step 4).
 
 ## 3. The workflow's run failed
 
-Read its failing lines with `gh run view <run-id> --log-failed`. Name the cause in the `## AI
-review` comment with the run's URL (`https://github.com/<owner>/<repo>/actions/runs/<id>`), quoting
+Read its failing lines with `gh run view <run-id> --log-failed`. Name the cause in the
+`## AI review` comment with the run's URL (`https://github.com/<owner>/<repo>/actions/runs/<id>`), quoting
 or paraphrasing the failing line. When the line says a credential is missing or empty (it names
 `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN`), also say which secret to set:
 `CLAUDE_CODE_OAUTH_TOKEN`, in the repository's Actions secrets (Settings, Secrets and variables,
@@ -370,8 +370,8 @@ not, read it again for up to a minute after a push; still different: say so and 
   green when no other check is failing, cancelled, timed out or pending after the
   wait, also with no check but `review`. When this run pushed a fix, "After the
   push" of step 5 applies first: a check it breaks is a return to Build, not step 10.
-- **Review threads.** Read them with `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n>
-  <pr>`. Each `thread` line is an unresolved thread. Claude started it when its `kind` is `bot` and
+- **Review threads.** Read them with
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" objections <n> <pr>`. Each `thread` line is an unresolved thread. Claude started it when its `kind` is `bot` and
   its `login` is `claude`; the finding is then the text of its first comment, whose ID is the line's
   `comment`: `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" show <comment>`.
 
@@ -406,14 +406,14 @@ All hold: step 10a. Otherwise: step 10.
 ## 10. Blocked
 
 A `## Review: blocked` comment goes on the pull request. Its first line is the heading alone. Each
-unmet criterion is one line starting `- `, and no other line starts so: `- CI: <check> <state>, <run
-link>` per check that makes CI unmet; `- Unresolved review thread: <path>:<line>, started by
-<login>`; `- Documentation: <document> is stale and outside the change, <what>`; `- Outside this
-repository: <finding>, <why>` per finding that `outside.md` left open without a person; or the error
+unmet criterion is one line starting `- `, and no other line starts so:
+`- CI: <check> <state>, <run link>` per check that makes CI unmet;
+`- Unresolved review thread: <path>:<line>, started by <login>`; `- Documentation: <document> is stale and outside the change, <what>`;
+`- Outside this repository: <finding>, <why>` per finding that `outside.md` left open without a person; or the error
 that stopped the run. A criterion that holds has no line. What section 11 of the preamble adds has
 no `- `. End with what would unblock it; for no run since ready: make the pull request a draft and
-ready again, or push; for one not finished: wait; for one of which `no job of it shows that`: `gh
-run rerun <id>`; when CI starts no run at all, the owner merges it by hand; for a finding outside
+ready again, or push; for one not finished: wait; for one of which `no job of it shows that`:
+`gh run rerun <id>`; when CI starts no run at all, the owner merges it by hand; for a finding outside
 this repository: run `/gimli:review <n>` in an interactive session, where the owner is asked.
 
 In a non-interactive run, when this run pushed no commit, edited no body, created no issue, re-ran
@@ -445,9 +445,10 @@ followed the record. Otherwise post no `## AI review` and move the issue back to
 ```
 
 `<why>` is the file and reason after `full: `, or `the tier is risk:<tier>`, the highest of both, or
-the script's error. `<findings>` are this run's, in the `... in Review:` lines of step 6 and its rule
-for the note's characters, with `Moved in Review: <finding>: #<m>.` for a moved one. This is no
-return to Build, so step 6 does not count it. If it posted the `Stage: review → test` comment, hand
+the script's error. `<findings>` are this run's, in the `... in Review:` lines of step 6, with
+`Moved in Review: <finding>: #<m>.` for a moved one. The rule of step 6 for the note's characters
+holds for the whole note, `<why>` too: a pull request chooses its file names. This is no return to
+Build, so step 6 does not count it. If it posted the `Stage: review → test` comment, hand
 on: tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with
 skill `gimli:test` and arguments `<n>`, the number alone: it takes the full path. If `stage.sh`
 fails, post `## Review: blocked` with the error (step 10) and stop.
@@ -460,8 +461,8 @@ Post on the pull request a comment whose first line is `## AI review`:
 - a line saying the AI review is present, complete and current: the workflow's review (its comment's
   link), the local review, or both, with the number of rounds and each later round's scope;
 - at `risk:medium` and above, a line of its own per round, in these words and with nothing added, as
-  Merge looks for them: `Round 1: the workflow's review, <link>.` and `Round 2: local review, whole
-  diff.`, or `Round 1: local review, whole diff.` when the workflow's review did not count;
+  Merge looks for them: `Round 1: the workflow's review, <link>.` and
+  `Round 2: local review, whole diff.`, or `Round 1: local review, whole diff.` when the workflow's review did not count;
 - the reason line of step 2 when the workflow's review did not count, and
   the failed run's cause from step 3;
 - one line per finding, with file and line: `fixed in <sha>` (at least seven

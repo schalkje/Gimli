@@ -174,7 +174,7 @@ combined and what stays; the exact list of files is in `scripts/README.md` only.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the specs, the design and the architecture principles.
 Looks above all for a way to get a file or a tier through that should not. Build commits

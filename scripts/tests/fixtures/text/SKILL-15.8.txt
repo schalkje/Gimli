@@ -5,3 +5,4 @@ review/SKILL.md|says|scripts/stage.sh" <n> test "Short path left: <why>.
 review/SKILL.md|says|skill gimli:test and arguments <n>
 merge/SKILL.md|says|- Short path: the tier is <tier>, not risk:low
 merge/SKILL.md|says|stage.sh <n> test and run /gimli:test <n>, which takes the full path
+review/SKILL.md|says|holds for the whole note, <why> too: a pull request chooses its file names

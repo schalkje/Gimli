@@ -152,6 +152,10 @@ group_names() {
     left_out "N6: no document" "$_f" "not an .md file"
   done
 
+  for _f in docs//specs/a.md /docs/specs/a.md C:/x/docs/specs/a.md; do
+    left_out "N9: not in the form of git" "$_f" "not a name from the top folder"
+  done
+
   names 'README.md\nscripts/x.sh\nskills/x.md\n'
   full "N7: the first that does not qualify" "scripts/x.sh: not an .md file"
   names 'README.md\r\ndocs/a.md\r'
@@ -178,7 +182,8 @@ group_docs() {
 
 group_files() {
   K=SKILL-15.1
-  for _f in CLAUDE.md a/CLAUDE.md AGENTS.md a/AGENTS.md SKILL.md a/SKILL.md docs/.x.md \
+  for _f in CLAUDE.md a/CLAUDE.md CLAUDE.local.md a/CLAUDE.local.md AGENTS.md a/AGENTS.md \
+    AGENTS.override.md GEMINI.md a/GEMINI.md SKILL.md a/SKILL.md docs/.x.md \
     docs/lifecycle.md docs/risk-assessment.md docs/documentation-model.md docs/releasing.md \
     scripts/README.md; do
     left_out "N4: a left-out name" "$_f" "left out by name"

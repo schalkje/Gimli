@@ -61,6 +61,8 @@ function fill(list, into,   words, k) {
 # "" where they are not known, and 000000 on the side where the file is not there.
 function why(name, before, after,   n, i, part, path, lower, mode) {
   if (name ~ /["\\\001-\037\177]/) return "an escaped name"
+  # git and gh never give one; a folder of the lists would be missed in it.
+  if (name ~ /^\/|\/\/|^[A-Za-z]:/) return "not a name from the top folder"
   if (substr(name, length(name) - 2) != ".md") return "not an .md file"
 
   n = split(name, part, "/")
@@ -102,7 +104,7 @@ function judge(name, before, after,   reason) {
 BEGIN {
   # In lower case. scripts/README.md gives the same list; change both.
   fill("skills agents commands prompts templates vendor test tests fixtures", folder)
-  fill("claude.md agents.md skill.md", file)
+  fill("claude.md claude.local.md agents.md agents.override.md gemini.md skill.md", file)
   fill("docs/specs docs/adr docs/changes docs/architecture", top_folder)
   fill("docs/lifecycle.md docs/risk-assessment.md docs/documentation-model.md docs/releasing.md scripts/readme.md", top_file)
 }

@@ -44,10 +44,10 @@ follow it with:
   through `stage.sh`, no resolved thread, no commit, no push, no permission or other setting. After
   a merge this run made, it hands on to `/gimli:retro <n>` (step 8), whose writes are its own.
 
-**The local checkout stays (SKILL-8.7).** Never check out or switch a branch (by any command, `gh
-pr` ones included), pull, merge, reset, or do anything else that changes the branch or the files of
-the checkout this session runs in. Read with the plugin's scripts and `gh` (`gh pr view`, `gh pr
-diff`, `gh api`) and merge on GitHub with `gh pr merge`, never with `--delete-branch`: GitHub
+**The local checkout stays (SKILL-8.7).** Never check out or switch a branch (by any command,
+`gh pr` ones included), pull, merge, reset, or do anything else that changes the branch or the files of
+the checkout this session runs in. Read with the plugin's scripts and `gh` (`gh pr view`,
+`gh pr diff`, `gh api`) and merge on GitHub with `gh pr merge`, never with `--delete-branch`: GitHub
 deletes the head branch, and that flag would also delete or switch the local branch. Nothing here
 needs local refs; if you ever do, `git fetch origin` is the only git command allowed, and say why.
 The one exception is the cleanup of step 8, after a merge this run made: it removes the change's own

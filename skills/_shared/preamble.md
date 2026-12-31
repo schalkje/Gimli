@@ -250,6 +250,8 @@ command on the change's code, and nothing hides its exit status.
   Sign (b) is then that run's own output in the log. Nothing runs locally, and it
   gives no note as another form. On any other change, a partial run of `trace.sh`
   proves nothing: the log must show the full run, whose lines never say `not-run`.
+  In Gimli's own CI a full run on Linux is followed by a step that runs a part once
+  more; its `not-run` lines say nothing about the full run before it.
 - The exit status is hidden by `|| true` or another `||` that succeeds, by
   `continue-on-error` on the step or the job, by a pipe in a shell without
   `pipefail` (on Linux or macOS, a step with no `shell:` set), and by a later

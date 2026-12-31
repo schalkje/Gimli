@@ -30,7 +30,7 @@ regular `.md` file and is none of these, compared without regard to case:
 | Left out | Why |
 |---|---|
 | A file under a folder named `skills`, `agents`, `commands`, `prompts`, `templates`, `vendor`, `test`, `tests` or `fixtures`, or whose name starts with a dot, at any depth | Claude, a tool or a test runs or copies it |
-| `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, at any depth | Instructions to an agent |
+| `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, at any depth | Instructions to an agent |
 | `docs/specs/`, `docs/adr/`, `docs/changes/`, `docs/architecture/` | Requirements, decisions, plans and the principles changes are reviewed against |
 | `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md`, `scripts/README.md` | They define the process, or the rules skills refer to |
 
