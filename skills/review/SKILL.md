@@ -188,8 +188,8 @@ workflow's review and no important finding needs Build, round 2 is the local rev
 diff, whatever round 1 found; it is not narrowed to the commits since the previous round, and the
 loop does not end before it. It counts towards the cap. At `risk:low` no round is added.
 
-**Each round's findings.** Read each against the code. One that is wrong is **dismissed** with the
-reason. The rest are **important** (a bug, a security problem, a broken project rule or document, an
+**Each round's findings.** Read each against the code. One that is wrong, or is about code from before the change that the
+change makes no worse, is **dismissed** with the reason. The rest are **important** (a bug, a security problem, a broken project rule or document, an
 acceptance criterion not met) or **nits** (wording, style or formatting with no effect on behaviour
 or on what a document says). Mark a finding that is a **gap in an earlier fix**, as section 8, "A
 second finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that
