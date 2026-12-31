@@ -820,7 +820,7 @@ merge.
   dismissed, with the reason, and does not say `No findings.`
 - **AND** it starts no further local round because of the nit
 
-**Verified by:** not yet: a fixture run in the Test stage of #483.
+**Verified by:** fixture PR #506 at `risk:low`: `claude -p "/gimli:review 505"` on Opus 5.6 called `code-review` with `medium 506 --include-nits --max-findings all`, and its [`## AI review`](https://github.com/schalkje/Gimli/pull/506#issuecomment-8260088918) records the one nit, a doubled word, as fixed in 00aa917 after one round.
 
 ### Requirement SKILL-8: Merge
 
