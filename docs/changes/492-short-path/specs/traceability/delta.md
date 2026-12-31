@@ -12,7 +12,8 @@ With `--documents` as its first argument the system SHALL run only the test file
 have the line `# trace: reads documents`, and with `--not-documents` only those without
 it. A scenario that would be `uncovered` SHALL then have the status `not-run`, which does
 not change the exit status. Everything else SHALL be as in a full run, the folders
-(TRACE-5) included.
+(TRACE-5) included. The `<n>` of TRACE-4.4 is then the number of test files the
+run runs, and an option is not one of the arguments TRACE-5.2 counts.
 
 #### Scenario TRACE-6.1: Only the tests that read documents
 

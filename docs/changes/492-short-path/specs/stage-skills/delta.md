@@ -12,7 +12,10 @@ A `risk:low` change whose every file qualifies as documentation SHALL take the
 short path: a brief plan, and one `## Short path` record on the pull request for
 Test, Evidence and Assess. `scripts/short-path.sh` SHALL decide which files qualify,
 and in doubt the full path applies. An AI review, green checks, the check for open
-objections and the merge check stay as on the full path.
+objections and the merge check stay as on the full path. Where SKILL-1, SKILL-3, SKILL-4,
+SKILL-5 or SKILL-7 asks for a `## Test` comment, a filled section of the pull request
+body or a hand-on to Evidence or Assess, this requirement goes first on the short path:
+the record stands in for them.
 
 #### Scenario SKILL-15.1: Which files qualify
 

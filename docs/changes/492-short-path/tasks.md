@@ -40,7 +40,7 @@ either record, and every present case unchanged. Also the cases of `record.sh sh
 - **Complexity:** medium
 - **Owns:** `docs/specs/stage-skills/spec.md`, `docs/specs/traceability/spec.md`
 - **Covers:** SKILL-15.1, SKILL-15.2, SKILL-15.3, SKILL-15.4, SKILL-15.5, SKILL-15.6, SKILL-15.7, SKILL-15.8, SKILL-15.9, SKILL-15.10, SKILL-15.11, TRACE-6.1, TRACE-6.2, TRACE-6.3
-- **Status:** todo
+- **Status:** done
 
 Apply both deltas.
 
