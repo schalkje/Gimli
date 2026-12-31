@@ -348,8 +348,8 @@ record's lists of documents and criteria stand in for the section and the eviden
   ```
 - **A document the change touches is stale on a point the diff changes:** a
   finding; fix it in place (step 5), or return it to Build when it is a spec.
-- **A document the change does not touch is stale:** not a finding and not a
-  return to Build. The Documentation criterion is unmet (step 10).
+- **A document the change does not touch is stale:** not a finding, also when a
+  round reports it, and not a return to Build. The Documentation criterion is unmet (step 10).
 
 ## 9. The other exit criteria
 
