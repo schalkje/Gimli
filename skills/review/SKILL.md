@@ -189,8 +189,7 @@ diff, whatever round 1 found; it is not narrowed to the commits since the previo
 loop does not end before it. It counts towards the cap. At `risk:low` no round is added.
 
 **Each round's findings.** Read each against the code, and judge it by the words below, whatever severity the review gave
-it and however old the code is. A stale document that the change does not touch is no finding: step 8 judges it, and it
-blocks the merge. One that is wrong is **dismissed** with the reason. The rest are **important** (a bug, a
+it and however old the code is. One that is wrong is **dismissed** with the reason. The rest are **important** (a bug, a
 security problem, a broken project rule or document, an acceptance criterion not met) or **nits** (wording, style or
 formatting with no effect on behaviour or on what a document says). Mark a finding that is a **gap in an earlier fix**, as
 section 8, "A second finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that
@@ -245,8 +244,8 @@ Commit each fix with an imperative message, `Refs #<n>`, and the session's attri
 only the test commands under `## Testing` in `CLAUDE.md` that lack its sign (a), judged from the
 workflow files; on a pull request without CI that is every command. Find and run them as
 `/gimli:test` does in its steps 2 and 3. If one fails, the fix is not in place: `git reset --hard`
-to the head before this round's fixes (only those commits, never pushed) and go through the cases of
-step 4 again with that. Then `git push`, never forced. If the push fails, post `## Review: blocked` with the error (step
+to the head before this round's fixes (only those commits, never pushed) and return to Build (step
+6). Then `git push`, never forced. If the push fails, post `## Review: blocked` with the error (step
 10) and stop.
 
 **After the push,** CI proves the rest. The next round may start while CI runs, but push nothing
@@ -282,7 +281,7 @@ return a third time: post `## Review: blocked` (step 10) naming the finding or
 the failed check, with lines starting `Return 1:` and `Return 2:` quoting the
 earlier notes, and stop. The issue stays at `stage:review` for the owner.
 
-When an important finding's fix is not in place, make no fix in this round, not even the in-place ones: Build
+When a finding's fix is not in place, make no fix in this round, not even the in-place ones: Build
 makes them all, and the review runs again after it. Return with one note line per finding that needs
 Build, one line for the round's other findings that Build must fix, one line per fix an earlier
 round of this run pushed, and one line per finding that this run dismissed, which is in no other
@@ -349,7 +348,8 @@ record's lists of documents and criteria stand in for the section and the eviden
   ```
 - **A document the change touches is stale on a point the diff changes:** a
   finding; fix it in place (step 5), or return it to Build when it is a spec.
-- **A document the change does not touch is stale,** also one a round reported: no return to Build. The Documentation criterion is unmet (step 10).
+- **A document the change does not touch is stale:** not a finding and not a
+  return to Build. The Documentation criterion is unmet (step 10).
 
 ## 9. The other exit criteria
 
