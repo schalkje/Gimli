@@ -8,7 +8,7 @@ carries the stage skills (`/gimli:refine` to `/gimli:merge`), the task agents
 and the scripts. A repository that uses Gimli pins a release of it, so
 everyone on the team runs the same version.
 
-You need [Claude Code](https://claude.com/claude-code), the
+You need [Claude Code](https://claude.com/claude-code) 2.1.339 or later, the
 [GitHub CLI](https://cli.github.com/) (`gh`) signed in to the repository, and a
 POSIX shell (Git Bash on Windows).
 
