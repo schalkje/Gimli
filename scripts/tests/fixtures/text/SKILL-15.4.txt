@@ -8,3 +8,8 @@ test/SKILL.md|says|scripts/stage.sh" <n> review "Assessed PR #<pr>: risk:low, un
 test/SKILL.md|says|with skill gimli:review and arguments <n>
 test/SKILL.md|says|Never start /gimli:evidence or /gimli:assess
 test/SKILL.md|says|Take the issue back, and go on as at stage:test
+test/SKILL.md|says|never uses a record of an earlier run
+test/SKILL.md|says|Post a new one, also when an earlier run posted one
+test/SKILL.md|says|Do not run it again in this run: 3 finishes the body.
+test/SKILL.md|never|uses the record again
+test/SKILL.md|never|post no second one

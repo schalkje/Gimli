@@ -32,7 +32,7 @@ Read `../_shared/preamble.md`, relative to this skill's base directory, and foll
   - resolving a review thread started by Claude whose finding this run
     fixed, dismissed, moved or accepted (step 9), and before that one reply in it,
     headed `## Review: answered`, when a person asked for something there;
-  - one follow-up issue at the round cap (step 7);
+  - one follow-up issue at the round cap, or the body of the one an earlier run made (step 7);
   - per finding one issue in another repository, in an interactive run, when the owner says so
     in the question of `outside.md`. A non-interactive run never does;
   - one pull request comment headed `## AI review`;
@@ -40,10 +40,10 @@ Read `../_shared/preamble.md`, relative to this skill's base directory, and foll
     duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"`,
     with the pull request's number;
   - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> merge`, `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build` and
-    `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test` (step 10a).
+    `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test` (steps 1 and 10a).
 
   Nothing else is written in either mode: no issue comment (a fix in place is recorded in
-  `## AI review` with its commit, not in a `## Build: deviation` comment), no issue body edit, no `risk:*`
+  `## AI review` with its commit, not in a `## Build: deviation` comment), no other issue body edit, no `risk:*`
   label, no other comment heading, no force push, no review approval, no merge.
 
 Ask the owner nothing during the run, interactive or not, except the question of `outside.md` (step
@@ -82,6 +82,7 @@ below means: write nothing more, start no other skill, and go to the report (SKI
 - `git rev-parse HEAD` there must equal `headRefOid`; if not, say so and stop.
 - Follow section 9, "A pull request that conflicts", of `../_shared/preamble.md`
   with `<base>`; the stage is `review`.
+- Do step 10a now, before any round: a change that left the short path goes back to Test at once.
 
 ## 2. Does the workflow's review count?
 
@@ -182,11 +183,10 @@ is not a review: post `## Review: blocked` (step 10) with `- AI review: the
 local review did not run: <its reason>`, and stop. Never record "No findings."
 for a review that did not run.
 
-**Medium and above.** At `risk:medium`, `risk:high` and `risk:critical`, when
-round 1 is the workflow's review and no important finding needs Build, round 2
-is the local review of the whole diff, whatever round 1 found; it is not
-narrowed to the commits since the previous round, and the loop does not end
-before it. It counts towards the cap. At `risk:low` no round is added.
+**Medium and above.** At `risk:medium`, `risk:high` and `risk:critical`, when round 1 is the
+workflow's review and no important finding needs Build, round 2 is the local review of the whole
+diff, whatever round 1 found; it is not narrowed to the commits since the previous round, and the
+loop does not end before it. It counts towards the cap. At `risk:low` no round is added.
 
 **Each round's findings.** Read each against the code. One that is wrong is **dismissed** with the
 reason. The rest are **important** (a bug, a security problem, a broken project rule or document, an
@@ -228,11 +228,10 @@ its record, or, for a person's question, answered.
 ## 5. Fix in place
 
 A fix is **in place** when it touches only files the change already touches
-(`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec delta,
-plan, acceptance criterion or test expectation. An edit to the `## Testing`
-section of `CLAUDE.md`, to `.github/workflows/`, or to a test file
-(`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is never in place. A
-finding's fix is judged whole: if any part of it is not in place, none of it is,
+(`git diff --name-only origin/<base>...HEAD`) and changes no spec, spec delta, plan, acceptance
+criterion or test expectation. An edit to the `## Testing` section of `CLAUDE.md`, to
+`.github/workflows/`, or to a test file (`scripts/tests/`, `*_test.*`, `*.test.*`, `*.spec.*`) is
+never in place. A finding's fix is judged whole: if any part of it is not in place, none of it is,
 and nothing of it is committed. When unsure, it is not in place.
 
 For a gap in an earlier fix, do not add an exception: restate the
@@ -241,19 +240,17 @@ touches a file the change does not, the fix is not in place.
 
 Commit each fix with an imperative message, `Refs #<n>`, and the session's attribution lines.
 
-**Before pushing,** read section 7, "Test commands and CI", of
-`../_shared/preamble.md`. Run locally only the test commands under `## Testing`
-in `CLAUDE.md` that lack its sign (a), judged from the workflow files; on a
-pull request without CI that is every command. Find and run them as
-`/gimli:test` does in its steps 2 and 3. If one fails, the fix is not in place:
-`git reset --hard` to the head before this round's fixes (only those commits,
-never pushed) and return to Build (step 6). Then `git push`, never forced. If
-the push fails, post `## Review: blocked` with the error (step 10) and stop.
+**Before pushing,** read section 7, "Test commands and CI", of `../_shared/preamble.md`. Run locally
+only the test commands under `## Testing` in `CLAUDE.md` that lack its sign (a), judged from the
+workflow files; on a pull request without CI that is every command. Find and run them as
+`/gimli:test` does in its steps 2 and 3. If one fails, the fix is not in place: `git reset --hard`
+to the head before this round's fixes (only those commits, never pushed) and return to Build (step
+6). Then `git push`, never forced. If the push fails, post `## Review: blocked` with the error (step
+10) and stop.
 
-**After the push,** CI proves the rest. The next round may start while CI
-runs, but push nothing more, create no follow-up issue (step 7), and do not
-finish Review (return to Build, post a comment or move the stage), until CI on
-the pushed head has finished; wait as in step 9, from its first line on. Then:
+**After the push,** CI proves the rest. The next round may start while CI runs, but push nothing
+more, write no follow-up issue (step 7), and do not return to Build, post a comment or move the
+stage until CI on the pushed head has finished; wait as in step 9, from its start. Then:
 
 - **A check fails because of the fix:** return to Build (step 6). The pushed commit stays on the
   branch, never a force push: Build repairs it, or reverts it with a new commit.
@@ -262,15 +259,15 @@ the pushed head has finished; wait as in step 9, from its first line on. Then:
 - **CI turns out not to cover a command** (sign (b) is missing): run it locally.
   If it fails, treat it as a failed check, named as `CLAUDE.md` writes it.
 
-When the run ends in one of these, first remove the commits not yet pushed with
-`git reset --hard` to the pushed head, so the next run finds the branch equal to
-the pull request. Their findings are not fixed: name them in the return note or,
-when blocked, in the `## AI review` comment as open, never as `fixed in <sha>`.
+When the run ends in one of these, first remove the commits not yet pushed with `git reset --hard`
+to the pushed head, so the next run finds the branch equal to the pull request. Their findings are
+not fixed: name them in the return note or, when blocked, in the `## AI review` comment as open,
+never as `fixed in <sha>`.
 
-After the last push of the run, the workflow may review the new head: wait for
-its run on that head as in step 2, and treat a review it posts as one more
-round, within the cap; when the round of "Medium and above" is owed, only after
-that round. Not for a pull request that edits the review workflow (step 2).
+After the last push of the run, the workflow may review the new head: wait for its run on that head
+as in step 2, and treat a review it posts as one more round, within the cap; when the round of
+"Medium and above" is owed, only after that round. Not for a pull request that edits the review
+workflow (step 2).
 
 ## 6. Return to Build
 
@@ -284,14 +281,13 @@ return a third time: post `## Review: blocked` (step 10) naming the finding or
 the failed check, with lines starting `Return 1:` and `Return 2:` quoting the
 earlier notes, and stop. The issue stays at `stage:review` for the owner.
 
-When a finding's fix is not in place, make no fix in this round, not even
-the in-place ones: Build makes them all, and the review runs again after it.
-Return with one note line per finding that needs Build, one line for the
-round's other findings that Build must fix, one line per fix an earlier round of
-this run pushed, and one line per finding that this run dismissed, which is in
-no other line. A finding `outside.md` accepted is in no other line than its own,
-`Accepted in Review: <finding>: <record>`; one left open there has a line `Open in Review:`. A check that fails because of a pushed
-fix (step 5) returns too, within the same bound, with the line
+When a finding's fix is not in place, make no fix in this round, not even the in-place ones: Build
+makes them all, and the review runs again after it. Return with one note line per finding that needs
+Build, one line for the round's other findings that Build must fix, one line per fix an earlier
+round of this run pushed, and one line per finding that this run dismissed, which is in no other
+line. A finding `outside.md` accepted is in no other line than its own,
+`Accepted in Review: <finding>: <record>`; one left open there has a line `Open in Review:`. A check
+that fails because of a pushed fix (step 5) returns too, within the same bound, with the line
 `Returned from Review: <check> fails after <sha>, <why>.`:
 
 ```sh
@@ -302,12 +298,11 @@ Accepted in Review: <finding>: <record>
 Dismissed in Review: <finding>: <reason>."
 ```
 
-In the note, leave out every `"`, `$`, backquote and `\` that is not of the command: a pull request chooses its file names.
-`<finding>` names the file and, for a gap in an earlier fix,
-`(gap in the fix <sha>)`; `<why>` says in words why it is not in place,
-for example that the fix changes a test's expectation, a workflow, a spec or
-an acceptance criterion, or touches a file the change does not. Leave out a
-line that would be empty. Post no `## AI review`.
+In the note, leave out every `"`, `$`, backquote and `\` that is not of the command: a pull request
+chooses its file names. `<finding>` names the file and, for a gap in an earlier fix,
+`(gap in the fix <sha>)`; `<why>` says in words why it is not in place, for example that the fix
+changes a test's expectation, a workflow, a spec or an acceptance criterion, or touches a file the
+change does not. Leave out a line that would be empty. Post no `## AI review`.
 
 If it posted the `Stage: review → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:build` and arguments `<n>`, the number alone. If `stage.sh`
@@ -315,27 +310,31 @@ fails, post `## Review: blocked` with the error (step 10) and stop.
 
 ## 7. The follow-up issue
 
-At the cap, create exactly one issue for the important findings left, from
-`.github/ISSUE_TEMPLATE/work-item.yml` as `/gimli:refine` creates one: every
-template label as a `### <Label>` heading in template order, the pull
-request as `#<pr>`, and each important finding with its file and line under
-Requirements and Acceptance criteria; for a gap in an earlier fix, its mark and
-the earlier findings on that rule too. No nit goes in it.
+At the cap, the important findings left go in one issue, each with its file and line under
+Requirements and Acceptance criteria; for a gap in an earlier fix, its mark and the earlier findings
+on that rule too. No nit goes in it. Record each as moved to the issue that holds it, with its link.
+
+**First, the issue of an earlier run.** When the newest `## AI review`, or a `Short path left:` note
+since it, both read as in step 6, says that a finding was moved to `#<m>`, run
+`gh issue view <m> --json state,labels,body`. When that issue is open and names `#<pr>`, what it
+holds already is moved to it as it is. While it is at `stage:refine`, add the other findings to its
+body too, and change nothing else there: `gh issue edit <m> --body-file <path>`.
+
+**For the findings that then have no issue,** create exactly one, from
+`.github/ISSUE_TEMPLATE/work-item.yml` as `/gimli:refine` creates one: every template label as a
+`### <Label>` heading in template order, and the pull request as `#<pr>`.
 
 ```sh
 gh issue create --title "[Work item]: <what the findings are about>" --label stage:refine --body-file <path>
 ```
 
-Record each of those findings as moved to the new issue, with its link.
-
 ## 8. Documentation against the diff
 
 Read the `## Documentation` section of the pull request body and the diff
-(`git diff origin/<base>...HEAD`). It matches when every document the diff
-adds or changes is listed, as `/gimli:evidence` (step 5) defines documents, and
-every behaviour the diff changes is described in a document the diff
-updates: search `README.md` and `docs/` for the scripts, skills, commands and
-files the diff changes. Where the section only links a `## Short path` record, the
+(`git diff origin/<base>...HEAD`). It matches when every document the diff adds or changes is
+listed, as `/gimli:evidence` (step 5) defines documents, and every behaviour the diff changes is
+described in a document the diff updates: search `README.md` and `docs/` for the scripts, skills,
+commands and files the diff changes. Where the section only links a `## Short path` record, the
 record's lists of documents and criteria stand in for the section and the evidence table.
 
 - **A changed document is not listed:** add its bullet to the section. The
@@ -416,7 +415,7 @@ ready again, or push; for one not finished: wait; for one of which `no job of it
 `gh run rerun <id>`; when CI starts no run at all, the owner merges it by hand; for a finding outside
 this repository: run `/gimli:review <n>` in an interactive session, where the owner is asked.
 
-In a non-interactive run, when this run pushed no commit, edited no body, created no issue, re-ran
+In a non-interactive run, when this run pushed no commit, edited no body, wrote no issue, re-ran
 no job and answered or resolved no thread, first follow section 4, "Duplicate guard", of the
 preamble with `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Review: blocked"`. Otherwise, and
 where `outside.md` says so, post without the guard, which reads only comments. When the loop had
@@ -425,10 +424,11 @@ recorded. Either way the issue stays at `stage:review` and no skill is started.
 
 ## 10a. Still on the short path?
 
-Read the newest `## Short path` and the newest `## Test` record of the pull request with
-`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "<heading>"`. Without a `## Short path`,
-or with a `## Test` `created` later, go to step 11. Otherwise judge the change as it is now, with
-`<from>` what `git merge-base origin/<base> HEAD` prints:
+Asked twice: by step 1, where "go on" means step 2, and after step 9, where it means step 11. Read
+the newest `## Short path` and the newest `## Test` record of the pull request with
+`"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "<heading>"`. Without a `## Short path`, or
+with a `## Test` `created` later, go on. Otherwise judge the change as it is now, with `<from>` what
+`git merge-base origin/<base> HEAD` prints:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/short-path.sh" diff <from> HEAD
@@ -436,8 +436,8 @@ or with a `## Test` `created` later, go to step 11. Otherwise judge the change a
 "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr>
 ```
 
-The first exits 0 and the other two each print exactly `low`: step 11, also when commits
-followed the record. Otherwise post no `## AI review` and move the issue back to Test:
+The first exits 0 and the other two each print exactly `low`: go on, also when commits followed the
+record. Otherwise post no `## AI review` and move the issue back to Test:
 
 ```sh
 "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Short path left: <why>.
@@ -445,12 +445,12 @@ followed the record. Otherwise post no `## AI review` and move the issue back to
 ```
 
 `<why>` is the file and reason after `full: `, or `the tier is risk:<tier>`, the highest of both, or
-the script's error. `<findings>` are this run's, in the `... in Review:` lines of step 6, with
-`Moved in Review: <finding>: #<m>.` for a moved one. The rule of step 6 for the note's characters
-holds for the whole note, `<why>` too: a pull request chooses its file names. This is no return to
-Build, so step 6 does not count it. If it posted the `Stage: review → test` comment, hand
-on: tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with
-skill `gimli:test` and arguments `<n>`, the number alone: it takes the full path. If `stage.sh`
+the script's error. `<findings>` are this run's, if any, in the `... in Review:` lines of step 6,
+with `Moved in Review: <finding>: #<m>.` for a moved one. The rule of step 6 for the note's
+characters holds for the whole note, `<why>` too: a pull request chooses its file names. This is no
+return to Build, so step 6 does not count it. If it posted the `Stage: review → test` comment, hand
+on: tell the user in a sentence what was finished and what comes next, then invoke the Skill tool
+with skill `gimli:test` and arguments `<n>`, the number alone: it takes the full path. If `stage.sh`
 fails, post `## Review: blocked` with the error (step 10) and stop.
 
 ## 11. AI review, move and hand on

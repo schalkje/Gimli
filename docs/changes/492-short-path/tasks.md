@@ -232,7 +232,7 @@ it covers and what changed since.
 - **Complexity:** high
 - **Owns:** `skills/review/SKILL.md`, `skills/test/SKILL.md`, `docs/lifecycle.md`, `scripts/tests/fixtures/text/SKILL-15.4.txt`, `scripts/tests/fixtures/text/SKILL-15.8.txt`
 - **Covers:** SKILL-15.4, SKILL-15.8
-- **Status:** todo
+- **Status:** done
 
 Two findings of Review. A change that left the short path is sent back in the entry checks,
 before any round, and not only at the end; and a follow-up issue that a `Short path left:`

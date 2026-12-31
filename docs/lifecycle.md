@@ -404,7 +404,8 @@ Only `risk:low` can finish on the workflow's review alone.
 It never merges
 ([Gimli's ADR 0007](adr/0007-tiered-review-and-low-risk-merge.md)).
 A change that rests on a short path record must still qualify when Review
-finishes; otherwise it goes back to Test ([the short path](#the-short-path)).
+starts and when it finishes; otherwise it goes back to Test
+([the short path](#the-short-path)).
 
 ### 9. Merge
 
@@ -488,20 +489,25 @@ writes anything.
 
 **A run that stopped.** When `/gimli:test` stops after it posted the record, run
 `/gimli:test <issue>` again, also when the issue is already at `stage:evidence` or
-`stage:assess`. It takes the issue back to Test, uses the record again while that is
-about the current head, and does what is left. `/gimli:evidence` does
-not finish a short path.
+`stage:assess`. It takes the issue back to Test and judges the change anew. It never uses
+the record of an earlier run, since the issue can have other criteria by then: it writes a
+new one, which is then the newest and the one the pull request body links, or takes the
+full path when the change no longer qualifies. `/gimli:evidence` does not finish a short
+path.
 
 **Back to the full path.**
 
 - When Test finds that one of the conditions does not hold, it goes on with the full
-  path, and nothing of the short path has been written.
-- After the record, the files or the tier can change. Review asks about both again
-  before it finishes, and moves a change that no longer qualifies back to Test
+  path, and that run has written nothing of the short path.
+- After the record, the files or the tier can change. Review asks about both again when
+  it starts, before any round, and once more before it finishes. It moves a change that no
+  longer qualifies back to Test
   ([SKILL-15.8](specs/stage-skills/spec.md#scenario-skill-158-review-sends-it-back-to-test)).
-  That is no return to Build, so it is not one of the two that Review counts. The
-  merge check asks too; Merge then merges nothing and its `## Merge: blocked` comment
-  names the way back to Test.
+  That is no return to Build, so it is not one of the two that Review counts. When that
+  Review had already moved findings to a follow-up issue, its note names the issue, and
+  the next Review adds to it instead of creating a second one, while it is still at
+  `stage:refine`. The merge check asks too; Merge then merges nothing and its
+  `## Merge: blocked` comment names the way back to Test.
 - `/gimli:test` then takes the full path, and its `## Test` comment replaces the short
   path record.
 - A later commit alone, such as a fix made in Review, needs no new record while the

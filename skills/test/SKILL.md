@@ -96,8 +96,7 @@ and go to the report (SKILL-1.8).
   record **stands** when no `## Test` was `created` later.
 - **The issue is at `stage:evidence` or `stage:assess`:** when a `## Short path` record
   stands, an earlier run stopped between its stage moves. Take the issue back, and go on
-  as at `stage:test`; step 6a uses the record again. When none stands or the move fails,
-  say so and stop.
+  as at `stage:test`. When none stands or the move fails, say so and stop.
 
   ```sh
   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "The short path stopped between its stage moves; Test goes on."
@@ -296,9 +295,10 @@ the `Stage: test → build` comment, hand on: tell the user in a sentence what w
 
 ## 6a. The short path
 
-One `## Short path` record can prove Test, Evidence and Assess together. Decide that
-before you write anything. It can only when all of this holds, judged in this order;
-in doubt it does not:
+One `## Short path` record can prove Test, Evidence and Assess together. Every run decides
+that anew, before it writes anything here, and never uses a record of an earlier run: the
+criteria, the tier or the diff can have changed since. It can only when all of this holds,
+judged in this order; in doubt it does not:
 
 1. **CI proves everything:** it covers every command, none had to run locally, and
    every check but `review` is `pass` or `skipping`.
@@ -324,11 +324,11 @@ in doubt it does not:
 5. **Every `AC<n>` has evidence,** gathered as step 3 of `../evidence/SKILL.md` says, and
    none of it is an image, which would need a commit. Run a manual check now. For one
    that needs a person, ask the owner in an interactive run and keep the answer with
-   their login; without an answer that it holds, the criterion has no evidence. A record that
-   2 below uses again holds the evidence already.
+   their login; without an answer that it holds, the criterion has no evidence.
 
 **One does not hold:** take the full path, step 7. Nothing of the short path has been
-written, and the `## Test` comment replaces a `## Short path` record that stands.
+written by this run, and the `## Test` comment replaces the `## Short path` record of an
+earlier one.
 
 **All hold:** do this, in this order.
 
@@ -340,10 +340,8 @@ written, and the `## Test` comment replaces a `## Short path` record that stands
    "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## Summary"
    ```
 
-2. **The record.** When a `## Short path` record stands (step 1), its `edited` is `null`
-   and its `Tested head:` is `git rev-parse HEAD`, an earlier run posted it: post no
-   second one, take its `url` as `<url>` and go on with 3. Otherwise make a folder in the
-   scratchpad with:
+2. **The record.** Post a new one, also when an earlier run posted one: it is then the
+   newest, and the one the body links. Make a folder in the scratchpad with:
 
    - `commands`, `criteria.md`, `notes.md` and `scenarios` as step 7 says, each `AC<n>`
      with its evidence and links from 5 above;
@@ -360,7 +358,7 @@ written, and the `## Test` comment replaces a `## Short path` record that stands
      step 7. When CI is not green or the head moved: step 4. When the folder lacks
      something: put it right and run it again. For anything else: the full path.
    - **Exit 3 after it printed a URL:** the record is posted and that is `<url>`, but the
-     body is not finished. Never run it again: 3 finishes the body.
+     body is not finished. Do not run it again in this run: 3 finishes the body.
    - **Any other result:** post `## Test: blocked` with what it printed and stop.
 3. **The body,** unless `record.sh` just exited 0. Read each of these sections with
    `pr-section.sh`, and where `<url>` is not in it, replace its content with
@@ -389,9 +387,9 @@ written, and the `## Test` comment replaces a `## Short path` record that stands
    `/gimli:evidence` or `/gimli:assess`: the record did their work.
 
 **When 3, 4, 5 or 6 fails,** run what failed once more. When it fails again, post
-`## Test: blocked` (step 8) with the error, and say that the record stands and that
-`/gimli:test <n>` finishes the short path, whichever of Test, Evidence and Assess the
-issue is at. Stop. Each action above can be repeated: the next run does what is left.
+`## Test: blocked` (step 8) with the error, and say that `/gimli:test <n>` goes on from
+here, whichever of Test, Evidence and Assess the issue is at. Stop. That run judges the
+change anew and, when it still qualifies, writes a new record and does all of the above.
 
 ## 7. Pass
 
