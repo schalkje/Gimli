@@ -168,13 +168,13 @@ The **cap** is the number of rounds the tier allows: 2 for `risk:low` (a full re
 the fixes), 3 for `risk:medium`, 5 for `risk:high` and `risk:critical` (design decision 1 of #76). A
 round is one review: the workflow's counting review as round 1, or a call of the local review.
 
-**The local review.** Invoke the Skill tool with skill `code-review` and arguments `<effort> <pr>`,
-the effort `medium` for `risk:low` and `high` for `risk:medium` and above, for example `medium 42`.
-Do not ask it to post: its findings come back to this run. Round 1 and the round of "Medium and
-above" below review the whole diff. Before each other later round, record `<previous>`, the head at
-the end of the previous round, and say its scope (`<previous>..<head sha>`); afterwards keep only
-the findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever it
-stands. Findings on other lines were reviewed in an earlier round and are dropped.
+**The local review.** Each time, invoke the Skill tool with skill `code-review` and arguments
+`<effort> <pr> --include-nits --max-findings all`, the effort `medium` for `risk:low` and `high` for `risk:medium`
+and above, for example `medium 42 --include-nits --max-findings all`. Do not ask it to post: its findings come back
+to this run. Round 1 and the round of "Medium and above" below review the whole diff. Before each other later round,
+record `<previous>`, the head at the end of the previous round, and say its scope (`<previous>..<head sha>`);
+afterwards keep only the findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever
+it stands. Findings on other lines were reviewed in an earlier round and are dropped.
 
 A local round **counts** only when its output ends with its findings or with its
 "No issues found" summary. Output saying it stopped without reviewing (Claude
@@ -188,11 +188,11 @@ workflow's review and no important finding needs Build, round 2 is the local rev
 diff, whatever round 1 found; it is not narrowed to the commits since the previous round, and the
 loop does not end before it. It counts towards the cap. At `risk:low` no round is added.
 
-**Each round's findings.** Read each against the code. One that is wrong is **dismissed** with the
-reason. The rest are **important** (a bug, a security problem, a broken project rule or document, an
-acceptance criterion not met) or **nits** (wording, style or formatting with no effect on behaviour
-or on what a document says). Mark a finding that is a **gap in an earlier fix**, as section 8, "A
-second finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that
+**Each round's findings.** Read each against the code, and judge it by the words below, whatever severity the review gave
+it and however old the code is. One that is wrong is **dismissed** with the reason. The rest are **important** (a bug, a
+security problem, a broken project rule or document, an acceptance criterion not met) or **nits** (wording, style or
+formatting with no effect on behaviour or on what a document says). Mark a finding that is a **gap in an earlier fix**, as
+section 8, "A second finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that
 fix; read the earlier findings, with the commands of its step 2, before you judge the first round's.
 
 **Outside this repository.** Before the four cases below, for each important

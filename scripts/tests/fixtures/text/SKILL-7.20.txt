@@ -1,0 +1,7 @@
+review/SKILL.md|says|Each time, invoke the Skill tool with skill code-review
+review/SKILL.md|says|arguments <effort> <pr> --include-nits --max-findings all
+review/SKILL.md|says|for example medium 42 --include-nits --max-findings all
+review/SKILL.md|never|arguments <effort> <pr>,
+review/SKILL.md|never|for example medium 42.
+review/SKILL.md|says|judge it by the words below, whatever severity the review gave it and however old the code is
+review/SKILL.md|never|that the change makes no worse

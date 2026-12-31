@@ -8,7 +8,7 @@ carries the stage skills (`/gimli:refine` to `/gimli:merge`), the task agents
 and the scripts. A repository that uses Gimli pins a release of it, so
 everyone on the team runs the same version.
 
-You need [Claude Code](https://claude.com/claude-code), the
+You need [Claude Code](https://claude.com/claude-code) 2.1.339 or later, the
 [GitHub CLI](https://cli.github.com/) (`gh`) signed in to the repository, and a
 POSIX shell (Git Bash on Windows).
 
@@ -204,7 +204,8 @@ rules in natural language, in your own `~/.claude/settings.json`:
 
 The pin is the `ref` in `.claude/settings.json`, in the CI and the review
 workflow, and in the links to Gimli in the issue and pull request templates. An
-update is one setup run and one commit. The setup script of the new release has
+update is one setup run and one commit. Everyone on the team also needs the Claude
+Code version that the start of this guide names. The setup script of the new release has
 to write the files, because each release writes its own workflows and its own Gimli
 block in `CLAUDE.md`. Get that release in a folder outside your repository, and run
 its script from your repository, with `<new-tag>` the release and `<folder>` a

@@ -147,7 +147,7 @@ reserves the next step for a human or the next stage has no skill.
 
 #### Scenario SKILL-1.12: Review returns a finding to Build
 
-- **GIVEN** an AI review finding whose fix touches a file the change does not
+- **GIVEN** an important AI review finding whose fix touches a file the change does not
   touch, or changes a spec, the plan, an acceptance criterion or a test
   expectation, and that is not accepted as in SKILL-7.18, in a run that SKILL-7.19
   does not block
@@ -808,6 +808,21 @@ merge.
   review does not find it again
 
 **Verified by:** fixture PR #469: `claude -p "/gimli:review 468"` posted [`## Review: blocked`](https://github.com/schalkje/Gimli/pull/469#issuecomment-8218484497) with the finding, made no commit and left the issue at `stage:review`.
+
+#### Scenario SKILL-7.20: The local review finds only a nit
+
+- **GIVEN** a pull request, at any tier, in which a local review of the whole diff
+  finds a nit, as step 4 of the skill defines it, and nothing important
+- **WHEN** `/gimli:review <issue>` runs that review
+- **THEN** it asks the local review for its nits, in this and every other local
+  round
+- **AND** its `## AI review` comment records the nit as fixed, with its commit, or
+  dismissed, with the reason, and does not say `No findings.`
+- **AND** it starts no further local round because of the nit
+- **AND** it judges each finding by step 4, whatever severity `code-review` gave it and
+  however old the code is
+
+**Verified by:** fixture PR #509 at `risk:low`: `claude -p "/gimli:review 508"` on Opus 5.6 called `code-review` with `medium 509 --include-nits --max-findings all`, and its [`## AI review`](https://github.com/schalkje/Gimli/pull/509#issuecomment-8261287423) records the one nit, a doubled word, as fixed in 0967a2c after one round.
 
 ### Requirement SKILL-8: Merge
 

@@ -31,8 +31,23 @@ of its model provider; a reviewer from another provider is tracked in #1.
 
 - **Local review.** `/code-review <pr>` is also the fallback when Actions is
   unavailable. It does not skip reviewed pull requests; it prints its
-  findings, or posts them with `--comment`. Do not delete the workflow's
+  findings, or posts them with `--comment`; give it `--include-nits` to see the
+  nits too. Do not delete the workflow's
   comments to force a re-run: they are the review threads Review resolves.
+  `/gimli:review` calls it with `--include-nits --max-findings all`, which needs
+  Claude Code 2.1.339 or later. `code-review` leaves nits out on newer models
+  unless asked, and a limit on findings could cut an important one.
+  It does not ask for findings on code from before the change. Each finding it
+  gets is judged by the skill's own words, whatever severity it came with and
+  however old the code is
+  ([SKILL-7.20](specs/stage-skills/spec.md#scenario-skill-720-the-local-review-finds-only-a-nit)).
+  A later round looks only at the fixes, so a finding elsewhere is dropped,
+  unless it is a gap in an earlier fix; the round that `risk:medium` and above
+  add after the workflow's review reads the whole diff
+  ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk),
+  [SKILL-7.17](specs/stage-skills/spec.md#scenario-skill-717-a-clean-workflow-review-at-medium-risk)).
+  In an interactive session `--max-findings all` stays in force for your own
+  `/code-review` too: `--max-findings default` ends that.
 - **Trivial pull requests.** The plugin may finish without posting anything
   on a pull request it judges trivial. In the #28 verification, the
   ready-for-review run on a one-line HTML comment change ended after 2 turns
