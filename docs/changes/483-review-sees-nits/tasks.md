@@ -69,7 +69,7 @@ Run `sh scripts/tests/skills_test.sh`.
 - **Complexity:** low
 - **Owns:** `docs/ai-review.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In "Behaviour worth knowing", the bullet "Local review", add that `/gimli:review`
 calls it with `--include-nits --max-findings all`, needs Claude Code 2.1.339 or later for that, and why: `code-review` leaves nits out on newer models
