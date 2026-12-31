@@ -1,0 +1,10 @@
+test/SKILL.md|says|scripts/record.sh" short <n> <pr> <folder>
+test/SKILL.md|says|scripts/short-path.sh" diff <from> HEAD
+test/SKILL.md|says|scripts/comments.sh" newest <pr> "## Short path"
+test/SKILL.md|says|scripts/risk.sh" <pr> low
+test/SKILL.md|says|scripts/stage.sh" <n> evidence "Test passed on PR #<pr>; short path record: <url>"
+test/SKILL.md|says|scripts/stage.sh" <n> assess "Evidence complete on PR #<pr>, marked ready for review; short path record: <url>"
+test/SKILL.md|says|scripts/stage.sh" <n> review "Assessed PR #<pr>: risk:low, unchanged from Plan; short path record: <url>"
+test/SKILL.md|says|with skill gimli:review and arguments <n>
+test/SKILL.md|says|Never start /gimli:evidence or /gimli:assess
+test/SKILL.md|says|Take the issue back, and go on as at stage:test

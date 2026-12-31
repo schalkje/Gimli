@@ -1,0 +1,7 @@
+review/SKILL.md|says|scripts/short-path.sh" diff <from> HEAD
+review/SKILL.md|says|All hold: step 10a.
+review/SKILL.md|says|the other two each print exactly low
+review/SKILL.md|says|scripts/stage.sh" <n> test "Short path left: <why>.
+review/SKILL.md|says|skill gimli:test and arguments <n>
+merge/SKILL.md|says|- Short path: the tier is <tier>, not risk:low
+merge/SKILL.md|says|stage.sh <n> test and run /gimli:test <n>, which takes the full path

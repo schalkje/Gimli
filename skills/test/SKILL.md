@@ -1,6 +1,6 @@
 ---
 name: test
-description: Run the Test stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:build handing on after it moves the issue to Test. Waits for CI on the draft pull request, takes CI's result for the test commands in the project's CLAUDE.md that CI runs and runs the others locally, fixes a failure within the change or returns it to Build, records the result on the pull request, then moves the issue to Evidence and hands on to /gimli:evidence.
+description: Run the Test stage of the Gimli lifecycle on a GitHub issue. Started by the user, or by /gimli:build handing on after it moves the issue to Test. Waits for CI on the draft pull request, takes CI's result for the test commands in the project's CLAUDE.md that CI runs and runs the others locally, fixes a failure within the change or returns it to Build, records the result on the pull request, then moves the issue to Evidence and hands on to /gimli:evidence. For a small documentation-only change at risk:low it takes the short path: one record for Test, Evidence and Assess, after which it hands on to /gimli:review.
 argument-hint: <issue-number>
 ---
 
@@ -9,10 +9,11 @@ argument-hint: <issue-number>
 You are running the **Test** stage of `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`. Test proves the
 change on the draft pull request: the project's test commands pass, in CI or
 locally, CI is green, and every acceptance criterion has a check. It does not
-fill the pull request body or mark it ready: that is Evidence.
+fill the pull request body or mark it ready: that is Evidence, but for the short
+path (step 6a).
 
 Read the Test stage and "Returning to an earlier stage" in
-`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, and requirement SKILL-3 of
+`${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`, and requirements SKILL-3 and SKILL-15 of
 `${CLAUDE_PLUGIN_ROOT}/docs/specs/stage-skills/spec.md`, before you start; do not work from memory
 of them.
 
@@ -21,7 +22,8 @@ of them.
 Read `../_shared/preamble.md`, relative to this skill's base directory, and
 follow it with:
 
-- expected stage: `stage:test`;
+- expected stage: `stage:test`; `stage:evidence` and `stage:assess` only for a short
+  path that stopped between its stage moves, which step 1 checks;
 - writes a non-interactive run may make, the same as an interactive run
   except creating a CI issue:
   - commits on the pull request's head branch that fix a failure in place
@@ -33,12 +35,17 @@ follow it with:
   - one pull request comment headed `## Test: blocked`, only after the
     duplicate guard allows it: `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"`,
     with the pull request's number;
-  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence` and `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build`.
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence` and `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build`;
+  - on the short path (step 6a), for Evidence and Assess: one pull request comment
+    headed `## Short path`, the sections of the pull request body but `## Linked issue`,
+    `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> low`, `gh pr ready <pr>`, and
+    `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess` and `review`;
+  - `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, for a short path that stopped
+    between its stage moves (step 1).
 
   Only an interactive run may also create the CI issue and add its
   `CI issue: #<ci>` line to the pull request body (step 5). Nothing else is
-  written in either mode: no issue body edit, no label other than the
-  stage move, no other comment heading.
+  written in either mode: no issue body edit, no other label, no other comment heading.
 
 The guard applies to `## Test: blocked` in a non-interactive run. The other
 headings report what this run did, as `/gimli:build`'s do, and are not guarded.
@@ -80,11 +87,21 @@ and go to the report (SKILL-1.8).
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## Test"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <pr> "## Short path"
   ```
 
   `newest` exits 1 when there is none. Any other exit status but 0 is a failed
   read: say so and stop, never treat it as none. The plan gives the
-  `### Tests` table; step 6 counts attempts from the other three.
+  `### Tests` table; step 6 counts attempts from the other four. A `## Short path`
+  record **stands** when no `## Test` was `created` later.
+- **The issue is at `stage:evidence` or `stage:assess`:** when a `## Short path` record
+  stands, an earlier run stopped between its stage moves. Take the issue back, and go on
+  as at `stage:test`; step 6a uses the record again. When none stands or the move fails,
+  say so and stop.
+
+  ```sh
+  "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "The short path stopped between its stage moves; Test goes on."
+  ```
 - Every `AC<n>` needs a row in the Tests table. One without: post
   `## Test: blocked` naming each such `AC<n>` (step 8) and stop.
 - Follow section 9, "A pull request that conflicts", of `../_shared/preamble.md`
@@ -181,7 +198,7 @@ For each command with sign (a) whose job did not fail, now look for sign (b)
 (section 7 of the preamble). One that CI turns out not to cover runs locally
 now, as in step 3.
 
-Then, if a command or a check failed, step 6; otherwise step 7.
+Then, if a command or a check failed, step 6; otherwise step 6a.
 
 A check's run link is its `link` cut after the run ID:
 `https://github.com/<owner>/<repo>/actions/runs/<id>`.
@@ -237,8 +254,8 @@ CI check, named as `gh pr checks` does. A command that fails in CI is that
 failing CI check. For each, count its **attempts**: the lines
 `Fixed in Test: <check>` in `## Build: deviation` comments on the issue, plus
 the `Returned from Test: <check> fails, <why>.` notes in `Stage:` comments,
-that name it and are newer than the newest `## Test` comment on the pull
-request (all of them when there is none). Build's own deviation comments do
+that name it and are newer than the newest `## Test` or `## Short path` comment on
+the pull request (all of them when there is none). Build's own deviation comments do
 not count, and a passing Test starts the count again.
 
 - **Two or more attempts:** post `## Test: blocked` naming the check, quoting
@@ -276,6 +293,105 @@ has two lines, one per check, inside the one quoted argument. If it posted
 the `Stage: test → build` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill tool with skill
 `gimli:build` and arguments `<n>`, the number alone. If `stage.sh` fails, post
 `## Test: blocked` with the error (step 8) and stop.
+
+## 6a. The short path
+
+One `## Short path` record can prove Test, Evidence and Assess together. Decide that
+before you write anything. It can only when all of this holds, judged in this order;
+in doubt it does not:
+
+1. **CI proves everything:** it covers every command, none had to run locally, and
+   every check but `review` is `pass` or `skipping`.
+2. **The tier is Low** on the issue and on the pull request, as a raise on either
+   counts. The first prints exactly `low`, the second `low` or `none`:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <n>
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr>
+   ```
+
+3. **The files qualify:** this exits 0, with `<from>` what
+   `git merge-base origin/<base> HEAD` prints. Every other status means no:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/short-path.sh" diff <from> HEAD
+   ```
+
+4. **The diff scores Low.** Read all of `${CLAUDE_PLUGIN_ROOT}/docs/risk-assessment.md`
+   and of `git diff <from> HEAD`, and score the diff as step 3 of `../assess/SKILL.md`
+   does. Impact, Reversibility, Uncertainty and Size are each Low, and Test coverage
+   raises nothing.
+5. **Every `AC<n>` has evidence,** gathered as step 3 of `../evidence/SKILL.md` says, and
+   none of it is an image, which would need a commit. Run a manual check now. For one
+   that needs a person, ask the owner in an interactive run and keep the answer with
+   their login; without an answer that it holds, the criterion has no evidence. A record that
+   2 below uses again holds the evidence already.
+
+**One does not hold:** take the full path, step 7. Nothing of the short path has been
+written, and the `## Test` comment replaces a `## Short path` record that stands.
+
+**All hold:** do this, in this order.
+
+1. **The Summary.** When this prints no text, write one or two sentences on what changed
+   and why to a file, and run it again with that file as a third argument. Any exit
+   status but 0: the full path, step 7.
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/pr-section.sh" <pr> "## Summary"
+   ```
+
+2. **The record.** When a `## Short path` record stands (step 1), its `edited` is `null`
+   and its `Tested head:` is `git rev-parse HEAD`, an earlier run posted it: post no
+   second one, take its `url` as `<url>` and go on with 3. Otherwise make a folder in the
+   scratchpad with:
+
+   - `commands`, `criteria.md`, `notes.md` and `scenarios` as step 7 says, each `AC<n>`
+     with its evidence and links from 5 above;
+   - `limitations.md` and `deviations.md`, the text that step 5 of
+     `../evidence/SKILL.md` asks for in those two sections, or `None`;
+   - `risk.md`: one line that says why the diff scores Low.
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/record.sh" short <n> <pr> <folder>
+   ```
+
+   - **Exit 0:** it posted the record, printed its URL, `<url>`, and linked it in the body.
+   - **Exit 1:** it wrote nothing and says why. With `does not qualify`: the full path,
+     step 7. When CI is not green or the head moved: step 4. When the folder lacks
+     something: put it right and run it again. For anything else: the full path.
+   - **Exit 3 after it printed a URL:** the record is posted and that is `<url>`, but the
+     body is not finished. Never run it again: 3 finishes the body.
+   - **Any other result:** post `## Test: blocked` with what it printed and stop.
+3. **The body,** unless `record.sh` just exited 0. Read each of these sections with
+   `pr-section.sh`, and where `<url>` is not in it, replace its content with
+   `See the [Short path record](<url>).`: `## Acceptance criteria and evidence`,
+   `## Documentation`, `## Test output`, `## Known limitations`,
+   `## Deviations from plan` and `## Risk assessment`. The last gets the line
+   `**Tier:** risk:low` and an empty line in front of it.
+4. **The label:**
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> low "Short path: the diff scores Low, unchanged from Plan."
+   ```
+
+5. **Ready:** `gh pr ready <pr>`, unless it is already ready. This starts the AI review.
+6. **The three stage moves,** each after the one before succeeded:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> evidence "Test passed on PR #<pr>; short path record: <url>"
+   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> assess "Evidence complete on PR #<pr>, marked ready for review; short path record: <url>"
+   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review "Assessed PR #<pr>: risk:low, unchanged from Plan; short path record: <url>"
+   ```
+
+7. **Hand on,** once `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n>` prints `review`: tell
+   the user in a sentence what was finished and what comes next, then invoke the Skill
+   tool with skill `gimli:review` and arguments `<n>`, the number alone. Never start
+   `/gimli:evidence` or `/gimli:assess`: the record did their work.
+
+**When 3, 4, 5 or 6 fails,** run what failed once more. When it fails again, post
+`## Test: blocked` (step 8) with the error, and say that the record stands and that
+`/gimli:test <n>` finishes the short path, whichever of Test, Evidence and Assess the
+issue is at. Stop. Each action above can be repeated: the next run does what is left.
 
 ## 7. Pass
 
@@ -347,15 +463,16 @@ After a re-run it also names each job, as section 11 of the preamble says.
 In a non-interactive run run `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"`
 first: exit 0, post; exit 1, post nothing and quote its `skip:` line in the
 report; any other status, post nothing and report the error. Skip the guard
-and post when this run pushed a commit, posted a deviation comment or re-ran a
-job: the guard reads only the pull request's comments and would miss that. Either way the
-issue stays at `stage:test` and no skill is started.
+and post when this run pushed a commit, posted a deviation comment, re-ran a
+job or wrote something in step 6a: the guard reads only the pull request's comments and
+would miss that. Either way the issue stays at its stage and no skill is started.
 
 ## 9. Report
 
 Before you finish, stop any background command this run started, such as
 the CI wait. Then tell the user: the pull request link, each command's result
-and where it ran, with each such note (step 7), each check's result, any fix
+and where it ran, with each such note (step 7), whether it took the short path and, when
+only the tier, the score or the evidence kept it off that, why, each check's result, any fix
 commits and deviation comments, the comment posted (or the guard's `skip:`
 line), and the stage the issue is now at. If the run was blocked, say what
 would unblock it.
