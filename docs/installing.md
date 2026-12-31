@@ -68,11 +68,96 @@ Then add the project's own sections to `CLAUDE.md`, outside the
 - `## Conventions`: branch names, commit messages and anything else Plan and
   Build should follow.
 
-The AI review and `@claude` mentions work once the Claude GitHub App is
-installed on the repository and the secret `CLAUDE_CODE_OAUTH_TOKEN` is set;
-setup does neither. When the workflow's review does not count, and from
+The AI review and `@claude` mentions run on GitHub and need access that setup
+does not give: see [give Claude access on GitHub](#give-claude-access-on-github).
+When the workflow's review does not count, and from
 `risk:medium` up always, `/gimli:review` runs Claude Code's own `/code-review`
 locally.
+
+## Give Claude access on GitHub
+
+The workflows `claude-code-review.yml` and `claude.yml` need two things, once per
+repository: the Claude GitHub App, and a token in the repository secret
+`CLAUDE_CODE_OAUTH_TOKEN`. You need:
+
+- admin access to the repository;
+- a Claude subscription: Pro, Max, Ultra, Team or Enterprise. The runs use the
+  subscription of the person who creates the token.
+
+Without the two, the rest of Gimli works and `/gimli:review` uses the local
+review.
+
+### 1. Install the Claude GitHub App
+
+Open <https://github.com/apps/claude>, choose Install (Configure when your account
+already has the app), pick the account that owns the repository, and give the app
+access to all repositories or to the ones you select. For an app that is already
+installed, check that this repository is in its list.
+
+### 2. Create the token
+
+In your own terminal, not in a Claude Code session, run:
+
+```sh
+claude setup-token
+```
+
+It opens your browser. Sign in with the subscription the runs should use and
+approve. The terminal then prints the token. Claude Code does not save it
+anywhere, so go on with step 3 before you close the terminal.
+
+### 3. Store the token as a secret
+
+In a terminal, with `<owner>/<repo>` your repository:
+
+```sh
+gh secret set CLAUDE_CODE_OAUTH_TOKEN --repo <owner>/<repo>
+```
+
+Paste the token when `gh` asks for it, as one line: a terminal can break a long
+token over two lines. Do not pass it with `--body`, which leaves it in your shell
+history.
+
+Without `gh`: on GitHub, open the repository's Settings, Secrets and variables,
+Actions, choose New repository secret, and give it the name
+`CLAUDE_CODE_OAUTH_TOKEN` and the token as its value.
+
+### 4. Check it
+
+```sh
+gh secret list --repo <owner>/<repo>
+```
+
+The list has `CLAUDE_CODE_OAUTH_TOKEN` with the time it was set; GitHub never
+shows the value. That proves the secret exists, not that the token works. For
+that, once the workflows are on `main`, write a comment on an issue that starts
+with `@claude` and asks a question: Claude answers there.
+
+The pull request that adds the workflows is not reviewed by them, because the
+review workflow only runs when it is the same as the copy on `main`
+([AI review](ai-review.md), Workflow changes). When a later run fails, see
+[a failed run](ai-review.md#a-failed-run).
+
+### Renew the token and keep it safe
+
+- The token is valid for one year. Before it ends, or when you want another
+  person's subscription to be used, do steps 2 and 3 again: setting the secret
+  replaces the old value.
+- Treat the token as a password: it gives use of your Claude subscription. Never
+  commit it, and never paste it in an issue, a pull request or a Claude session.
+- Deleting or replacing the secret does not make the old token invalid.
+- For repositories of an organization, Claude Code's documentation advises
+  against a personal token, which is tied to one person's subscription. Gimli's
+  workflows read only `CLAUDE_CODE_OAUTH_TOKEN`, so with Gimli choose on purpose
+  whose subscription that is.
+
+Claude Code's `/install-github-app` also installs the app and can create the
+secret, but it opens a pull request with workflow files of its own. Setup already
+wrote Gimli's, so use the steps above.
+
+The facts about the app and the token come from Claude Code's documentation:
+[GitHub Actions](https://code.claude.com/docs/en/github-actions) and
+[authentication](https://code.claude.com/docs/en/authentication).
 
 ## Everyone else on the team
 
