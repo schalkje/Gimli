@@ -66,7 +66,7 @@ by all three commands. `diff` reads modes with `git diff --raw --no-renames` and
 - **Complexity:** medium
 - **Owns:** `scripts/trace.sh`, `scripts/tests/protect_tags_test.sh`, `scripts/tests/plugin_test.sh`
 - **Covers:** TRACE-6.1, TRACE-6.2, TRACE-6.3
-- **Status:** todo
+- **Status:** done
 
 Add `--documents` and `--not-documents` and the status `not-run`. Put the line
 `# trace: reads documents` in `protect_tags_test.sh` and `plugin_test.sh`.

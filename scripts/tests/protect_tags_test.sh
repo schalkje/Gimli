@@ -4,6 +4,7 @@
 #   sh scripts/tests/protect_tags_test.sh
 #
 # Prints one line per check and a summary; exits 1 if any check fails.
+# trace: reads documents
 
 set -u
 
