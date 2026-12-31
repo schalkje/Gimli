@@ -36,8 +36,7 @@ of its model provider; a reviewer from another provider is tracked in #1.
   comments to force a re-run: they are the review threads Review resolves.
   `/gimli:review` calls it with `--include-nits --max-findings all`, which needs
   Claude Code 2.1.339 or later. `code-review` leaves nits out on newer models
-  unless asked, and a limit on findings could cut an important one. Even so it
-  reports at most 32 findings.
+  unless asked, and a limit on findings could cut an important one.
   It does not ask for findings on code from before the change. Each finding it
   gets is judged by the skill's own words, whatever severity it came with and
   however old the code is
