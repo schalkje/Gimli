@@ -1,0 +1,3 @@
+_shared/preamble.md|says|its trace.sh --documents on the head commit is the listed trace.sh, whatever the tier
+_shared/preamble.md|says|scripts/short-path.sh" diff <from> HEAD
+_shared/preamble.md|says|On any other change, a partial run of trace.sh proves nothing

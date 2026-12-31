@@ -1,0 +1,3 @@
+test/SKILL.md|says|The first prints exactly low, the second low or none
+test/SKILL.md|says|Impact, Reversibility, Uncertainty and Size are each Low
+test/SKILL.md|says|One does not hold: take the full path, step 7. Nothing of the short path has been written

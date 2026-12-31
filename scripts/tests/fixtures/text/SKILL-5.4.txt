@@ -1,0 +1,7 @@
+assess/SKILL.md|says|scripts/risk.sh" <n> "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr>
+assess/SKILL.md|says|The tier to keep is the highest tier they print, whoever set it
+assess/SKILL.md|says|Compare the scored tier with the tier to keep
+assess/SKILL.md|says|Lower: the tier to keep stays, in either mode.
+assess/SKILL.md|says|the tier on the pull request was kept
+assess/SKILL.md|says|Read both labels again, with the two commands of step 2.
+assess/SKILL.md|never|the Plan tier stays

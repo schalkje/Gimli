@@ -65,7 +65,7 @@ says what is missing.
 - In the worktree, `git rev-parse HEAD` must equal the pull request's
   `headRefOid`; if not, say so and stop.
 
-## 2. The Plan tier
+## 2. The Plan tier and the tier to keep
 
 The tier set at Plan is the issue's `risk:*` label. It includes any raise
 made after Plan, each explained by a `Risk:` comment. Also read the newest
@@ -81,9 +81,19 @@ and stop. Take its tier
 from the label, the label is the Plan tier and the justification says so.
 No label and no plan tier: Plan's artifact is missing. Say so and stop.
 
-The Plan tier decided what the owner was asked, so lowering it stays the
-owner's decision: Assess may raise it but never lowers it (design decision 10
-of #74).
+Then read the labels of both, as anyone may raise the tier on either:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <n>
+"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr>
+```
+
+The **tier to keep** is the highest tier they print, whoever set it, an earlier
+Assess included; `none` counts for nothing. Without a label on the issue the Plan
+tier counts too. A command that fails is a failed read: say so and stop.
+
+Lowering a tier is the owner's decision: Assess may raise the tier to keep but
+never goes below it (design decision 10 of #74, SKILL-5.4).
 
 ## 3. Score the diff
 
@@ -117,17 +127,24 @@ is the scored tier.
 
 ## 4. Compare and choose the tier
 
-- **Same as the Plan tier:** that tier. The justification contains the words
+Compare the scored tier with the tier to keep:
+
+- **Same:** that tier. The justification contains the words
   `unchanged from Plan` (SKILL-5.1).
 - **Higher:** the scored tier. The justification says it is higher than the
   Plan's `risk:<plan>` and names the dimension and the files or findings that
   raised it (SKILL-5.2).
-- **Lower:** the Plan tier stays, in either mode. The justification says the
+- **Lower:** the tier to keep stays, in either mode. The justification says the
   diff scores lower and has a line of its own, after a blank line, starting
   `Proposal for the owner:` that names the scored tier as `risk:<tier>` and
   the reason (SKILL-5.3). The owner lowers it later, with
   `"${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier>` and the same for `<n>`, if
   they agree: Review and Merge go by the highest of both labels.
+
+**When the tier to keep is higher than the Plan tier,** because the pull request's
+label is, the justification of Same and Lower says `the tier on the pull request was kept`
+and names the Plan's `risk:<plan>`, in place of `unchanged from Plan`. With Same it
+also names the dimension that scores above the Plan's tier.
 
 Only the pull request is labelled; the issue keeps its Plan label in every
 case.
@@ -168,10 +185,12 @@ what it printed and stop.
 
 ## 6. Label, move and hand on
 
-1. Label the pull request:
+1. Read both labels again, with the two commands of step 2. When one is now higher
+   than `<tier>`, it is the tier to keep: go back to step 4. Otherwise label the pull
+   request:
 
    ```sh
-   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier> "Assess: <unchanged from Plan | raised from risk:<plan> by <dimension> | Plan tier kept, risk:<scored> proposed>."
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> <tier> "Assess: <unchanged from Plan | raised from risk:<plan> by <dimension> | the tier on the pull request was kept | <Plan | pull request> tier kept, risk:<scored> proposed>."
    ```
 
    It posts `Risk: <old> → <tier>` first, or prints `#<pr>: already
@@ -182,7 +201,7 @@ what it printed and stop.
 2. Move the stage:
 
    ```sh
-   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review "Assessed PR #<pr>: risk:<tier>, <unchanged from Plan | raised from risk:<plan> | Plan tier kept, risk:<scored> proposed>."
+   "${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> review "Assessed PR #<pr>: risk:<tier>, <unchanged from Plan | raised from risk:<plan> | the tier on the pull request was kept | <Plan | pull request> tier kept, risk:<scored> proposed>."
    ```
 
 3. Hand on only if that posted the `Stage: assess → review` comment. If
@@ -193,10 +212,10 @@ what it printed and stop.
 
 ## 7. Report
 
-Tell the user: the pull request link, the Plan tier and the scored tier, the
-tier set and why, any proposal for the owner, the `Risk:` comment (or the
-`already` line), and the stage the issue is now at. If the run stopped, say
-what is missing and what would let Assess finish.
+Tell the user: the pull request link, the Plan tier, the tier to keep and the
+scored tier, the tier set and why, any proposal for the owner, the `Risk:`
+comment (or the `already` line), and the stage the issue is now at. If the run
+stopped, say what is missing and what would let Assess finish.
 
 After a stage move with no `/gimli:review` skill, say `Review is next` and what it
 needs for this tier, from the Review stage in `${CLAUDE_PLUGIN_ROOT}/docs/lifecycle.md`: an AI

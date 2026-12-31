@@ -24,7 +24,8 @@
 # SKILL-14.5, SKILL-14.6 and SKILL-14.7, of #291: SKILL-3.15 and SKILL-3.16, of
 # #338: SKILL-2.4 and SKILL-2.5, of #285: SKILL-8.16 and SKILL-14.8, of #268:
 # SKILL-3.17, SKILL-7.15 and SKILL-8.17, and of #375: SKILL-3.18, SKILL-7.16,
-# SKILL-8.20 and SKILL-8.21:
+# SKILL-8.20 and SKILL-8.21, and of #492: SKILL-15.3, SKILL-15.4, SKILL-15.5,
+# SKILL-15.8 and SKILL-15.11:
 # each skill states its rule, run on the
 # real skills folder and on fixtures. check_own_reads (SKILL-14.1) adds that no
 # skill that reads records or objections does so with a gh query of its own.

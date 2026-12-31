@@ -38,25 +38,20 @@ follow it with:
   - after a merge this run made, the removal of the change's own local
     worktree and branch (step 8).
 
-  An interactive run may also, after the owner's instruction in this session
-  (step 6), post the `Human approval:` comment and merge a `risk:high` pull
-  request, or one that adds an ADR. Nothing else is written in
-  either mode: no issue comment of its own, no body edit, no label other than
-  through `stage.sh`, no resolved thread, no commit, no push, no permission or
-  other setting. After a merge this run made, it hands on to
-  `/gimli:retro <n>` (step 8), whose writes are its own.
+  An interactive run may also, after the owner's instruction in this session (step 6), post the
+  `Human approval:` comment and merge a `risk:high` pull request, or one that adds an ADR. Nothing
+  else is written in either mode: no issue comment of its own, no body edit, no label other than
+  through `stage.sh`, no resolved thread, no commit, no push, no permission or other setting. After
+  a merge this run made, it hands on to `/gimli:retro <n>` (step 8), whose writes are its own.
 
-**The local checkout stays (SKILL-8.7).** Never check out or
-switch a branch (by any command, `gh pr` ones included), pull, merge, reset,
-or do anything else that changes the branch or the files of the checkout this
-session runs in. Read with the plugin's scripts and `gh` (`gh pr view`,
-`gh pr diff`, `gh api`) and merge on GitHub with `gh pr merge`, never with
-`--delete-branch`: GitHub deletes the head branch, and that flag would also
-delete or switch the local branch. Nothing here needs local refs; if you
-ever do, `git fetch origin` is the only git command allowed, and say why.
-The one exception is the cleanup of step 8, after a merge this run made: it
-removes the change's own worktree and branch, never the checkout this session
-started in or the main worktree.
+**The local checkout stays (SKILL-8.7).** Never check out or switch a branch (by any command,
+`gh pr` ones included), pull, merge, reset, or do anything else that changes the branch or the files of
+the checkout this session runs in. Read with the plugin's scripts and `gh` (`gh pr view`,
+`gh pr diff`, `gh api`) and merge on GitHub with `gh pr merge`, never with `--delete-branch`: GitHub
+deletes the head branch, and that flag would also delete or switch the local branch. Nothing here
+needs local refs; if you ever do, `git fetch origin` is the only git command allowed, and say why.
+The one exception is the cleanup of step 8, after a merge this run made: it removes the change's own
+worktree and branch, never the checkout this session started in or the main worktree.
 
 **Never change the ruleset or the merge settings**, and never merge with
 `--admin`, `--auto` or another method than `--squash` (`CLAUDE.md`).
@@ -119,6 +114,10 @@ For these lines the comment ends with the way out:
   or `- AI review: no local review of the whole diff, which <tier> needs`: move the
   issue back with the plugin's `stage.sh <n> review` and run `/gimli:review <n>`,
   which runs that review. Name no path of this machine.
+- `- Short path: <file>: <why>` or `- Short path: the tier is <tier>, not risk:low`: the
+  change left the short path. Move the issue back to Test with the plugin's
+  `stage.sh <n> test` and run `/gimli:test <n>`, which takes the full path. Name no
+  path of this machine.
 - `- CI: no run on <sha> since the pull request was marked ready`, or `- CI: no
   check <name> on <sha>`: when the line below says that a run has not
   finished, wait and run this skill again; when it ends in `no job of it shows that`,

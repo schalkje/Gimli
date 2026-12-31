@@ -436,6 +436,73 @@ which systems it left out, or why both run. "Re-run failed jobs" and
 | 2 | Usage error: not exactly three arguments; `gh` is not called |
 | 3 | `lib.sh` is not next to the script, or the list cannot be written |
 
+## short-path.sh
+
+Say whether the files of a change qualify for
+[the short path](../docs/lifecycle.md#the-short-path): every one is a document that
+defines no behaviour
+([SKILL-15](../docs/specs/stage-skills/spec.md#requirement-skill-15-the-short-path)).
+This is the one place that decides it: the stage skills,
+[`record.sh`](#recordsh), [`merge-check.sh`](#merge-checksh) and
+[Gimli's own CI](#tracesh) all ask it. It judges only the files, not the tier or the
+risk of the diff. It only reads, and calls no `gh`.
+
+```sh
+scripts/short-path.sh diff <base> <head>   # the files that differ between two commits
+scripts/short-path.sh names < <file>       # the names on standard input, one per line
+scripts/short-path.sh list                 # the tracked files that qualify, one per line
+```
+
+**What qualifies.** Only two kinds of file can:
+
+- `README.md` in the top folder of the repository;
+- a file whose name ends in `.md` under the top folder `docs`, at any depth.
+
+Both are spelled exactly so: `readme.md` and `Docs/a.md` do not qualify. The file is a
+regular one that is not executable. A document elsewhere, such as `CHANGELOG.md` or
+`packages/x/README.md`, takes the full path: outside `docs/` a file can instruct an
+agent or a tool, as `REVIEW.md` does, and no list names them all.
+
+Of the files that can qualify, these are left out. Letter case does not matter in this
+table:
+
+| Left out | Where | Why |
+|---|---|---|
+| Every file under a folder named `skills`, `agents`, `commands`, `prompts`, `templates`, `vendor`, `test`, `tests` or `fixtures`, or whose name starts with a dot | At any depth | Claude, a tool or a test runs or copies it |
+| `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `AGENTS.override.md`, `GEMINI.md`, `SKILL.md`, and a file whose name starts with a dot | At any depth | Instructions to an agent, or a tool's own file |
+| Every file under `docs/specs/`, `docs/adr/`, `docs/changes/` or `docs/architecture/` | From the top folder of the repository | Requirements, decisions, plans, and the principles changes are reviewed against |
+| `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/documentation-model.md`, `docs/releasing.md` | From the top folder of the repository | They define the process, or rules that the skills refer to |
+
+The script holds the same list, in the `BEGIN` block of its rules; change both
+together. It looks at the list first, so `skills/x.md` gets the reason `under skills/`,
+and `CHANGELOG.md` gets `not README.md or under docs/`. `list` prints what qualifies in
+a repository now: `README.md` and the files under `docs/` that are not left out.
+
+A change qualifies when it has at least one file and every one qualifies. Both names of
+a renamed file count, and so does the name of a removed one. In doubt the answer is
+`full`, as for a name with a double quote, a backslash or a control character, which
+git or `gh` may have escaped, or one that does not start in the top folder, such as an
+absolute path.
+
+`names` sees only names, so it cannot tell a link or an executable file; `diff` can.
+
+`diff` and `names` print one line, `list` a file per line:
+
+| Line | Exit | Meaning |
+|---|---|---|
+| `short: <n> documents` | 0 | Every name qualifies; a renamed file counts as two |
+| `full: <file>: <why>` | 1 | The first file that does not qualify, and why |
+| `full: no file changed`, `full: a line without a name` | 1 | There is nothing to judge |
+
+| Exit | Meaning |
+|---|---|
+| 0 | The change qualifies, or the list is printed, which can be empty |
+| 1 | The change does not qualify |
+| 2 | Usage error |
+| 3 | A read failed, such as a commit that is not there, or `lib.sh` is not next to the script. Nothing is on standard output, and the last line on standard error says which |
+
+Every status but 0 means the full path.
+
 ## merge-check.sh
 
 Say for each criterion of Merge whether a pull request meets it.
@@ -462,6 +529,7 @@ met: Risk
   no: <the line of ci.sh>
 met: Review threads
 met: Mergeable
+met: Short path
 complete
 ```
 
@@ -479,6 +547,7 @@ the line above.
 | CI | [`ci.sh since-ready`](#cish) says yes or `not applicable`, and every check is `pass` or `skipping`, or is cancelled and [never ran](#cish), as below. With a check `Gimli systems` or `Gimli systems (draft)`, which only Gimli's own CI has ([`ci-systems.sh`](#ci-systemssh)), Linux and Windows must each have their check `trace (<system>)`: one that no run tested on has nothing that could be red. The check named exactly `review` is the AI review and is left out. No check at all is green. |
 | Review threads | No review thread is unresolved. |
 | Mergeable | The pull request is open and does not conflict with its base. When GitHub has not worked that out yet, the criterion is met, with a detail that says so: GitHub refuses a merge with a conflict. |
+| Short path | Only for a pull request with a `## Short path` record and no newer `## Test` record: its files still qualify and `tier` is `low`, as below. Any other pull request meets it. |
 
 **A check that never ran.** When a check is cancelled, the script runs
 `ci.sh never-ran`. The cancelled checks are fine only when it says yes, its
@@ -498,6 +567,19 @@ answer of `never-ran` ends the script with status 3.
 **The head line.** The `## AI review` comment names the head commit on a line
 that starts `Head: <sha>`, with the whole sha. Backticks, `*`, a `- ` before the
 line and spaces around it are ignored. No other wording counts.
+
+**The short path.** The script gives the names of the pull request's files, both names
+of a renamed one, to [`short-path.sh names`](#short-pathsh). What no longer holds gets
+a line each
+([SKILL-15.6](../docs/specs/stage-skills/spec.md#scenario-skill-156-the-change-no-longer-qualifies)):
+
+```text
+- Short path: <file>: <why>
+- Short path: the tier is risk:medium, not risk:low
+```
+
+From names it cannot see a link or an executable file. So Review runs
+`short-path.sh diff` itself, when it starts and before it finishes.
 
 **ADRs.** An ADR the pull request adds is a file
 `docs/adr/<4 digits>-<name>.md` that is added, or renamed or copied from another
@@ -617,14 +699,18 @@ evidenced, marked not yet, failing or uncovered. It is run at the
 ```sh
 scripts/trace.sh                        # docs/specs and scripts/tests of the working directory's repository
 scripts/trace.sh <specs> <tests>        # other directories
+scripts/trace.sh --documents            # run only the test files that read documents
+scripts/trace.sh --not-documents        # run only the other test files
 ```
+
+An option comes first, and the two folders can follow it.
 
 With no arguments it takes the top folder of the git repository the working
 directory is in, not the repository the script lives in, so a target
 repository's `/gimli:test` runs its own specs and tests. Outside a git
 repository it exits 2.
 
-It reads `<specs>/*/spec.md`, except `_template`, and runs every
+It reads `<specs>/*/spec.md`, except `_template`, and without an option runs every
 `<tests>/*_test.sh` with `sh`, so a full run takes several minutes on
 Windows. The output is one line per scenario, `<ID> <status> <source>`, in
 the byte order of the spec paths whatever the locale; test files run in byte
@@ -637,6 +723,32 @@ order too:
 | `not-yet` | Its Verified by paragraph starts `not yet`, in any case | the reason |
 | `failing` | A test prints a `FAIL <ID>:` line, or its file exits non-zero | the file |
 | `uncovered` | None of the above, including Verified by text that is neither | `-` |
+| `not-run` | Only with an option, in place of `uncovered`: a test file that did not run may check it | `-` |
+
+**A partial run**
+([TRACE-6](../docs/specs/traceability/spec.md#requirement-trace-6-run-a-part-of-the-tests)).
+A test file reads documents when one of its lines is exactly this:
+
+```sh
+# trace: reads documents
+```
+
+`--documents` runs only the files with that line, `--not-documents` only those without
+it. `not-run` does not change the exit status; everything else is as in a full run.
+
+Gimli's own CI uses both, in the job `trace` of `.github/workflows/ci.yml`:
+
+- For a pull request whose every file qualifies, by [`short-path.sh diff`](#short-pathsh),
+  it runs `trace.sh --documents`, on each system the job runs on. Only the files count,
+  not the tier. Such a change touches no spec and no test, so it cannot uncover a
+  scenario.
+- For every other pull request, one it cannot judge included, and for a push to `main`,
+  it runs every test.
+- After a full run on Linux, a second step removes the files that `short-path.sh list`
+  names from its checkout and runs `trace.sh --not-documents`. A test that needs one of
+  them and lacks the line then fails, and `trace.sh` names it. A test that passes without
+  them, such as one that looks for a forbidden text, is not found this way; the push to
+  `main` still runs it.
 
 For each test file, standard error also gets `trace.sh: [<i>/<n>] <test file>
 started` when the file starts and `trace.sh: [<i>/<n>] <test file> finished in
@@ -662,7 +774,7 @@ format is in the [spec format](../docs/specs/README.md).
 |---|---|
 | 0 | No scenario is uncovered or failing, every test file exited 0, and every scenario heading is well formed with its own ID |
 | 1 | A scenario is uncovered or failing, a test file exited non-zero or printed a `FAIL` line, or a scenario heading is malformed or reuses an ID |
-| 2 | Usage error: not zero or two arguments, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
+| 2 | Usage error: not zero or two arguments, an option in front not counted, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
 why they are so is [Gimli's ADR 0005](../docs/adr/0005-traceability.md).
@@ -689,6 +801,7 @@ sh scripts/tests/record_test.sh
 sh scripts/tests/comments_test.sh
 sh scripts/tests/ci_test.sh
 sh scripts/tests/ci_systems_test.sh
+sh scripts/tests/short_path_test.sh
 sh scripts/tests/merge-check_test.sh
 sh scripts/tests/pr_section_test.sh
 sh scripts/tests/setup_test.sh
@@ -723,8 +836,13 @@ run in CI.
 `ci_test.sh` checks `ci.sh` with a `gh` stub. Its cases for the `--jq` filters
 need `jq` in the same way.
 `ci_systems_test.sh` checks [`ci-systems.sh`](#ci-systemssh) with a `gh` stub,
-and that `ci.yml` calls it. Its cases for the `--jq` filters need `jq` too.
-`merge-check_test.sh` checks [`merge-check.sh`](#merge-checksh) with a `gh`
+and that `ci.yml` calls it. Its cases for the `--jq` filters need `jq` too. It also
+takes the scripts of the two steps of the job `trace` that run the tests out of
+`ci.yml`, and runs them in a small repository against SKILL-15.9 and SKILL-15.10.
+`short_path_test.sh` checks [`short-path.sh`](#short-pathsh) against SKILL-15.1 and
+SKILL-15.2, on names and on a small repository. Its cases run in groups side by side.
+`merge-check_test.sh` checks [`merge-check.sh`](#merge-checksh), the short path of
+SKILL-15.6 and SKILL-15.7 included, with a `gh`
 stub, mostly with stubs for `ci.sh` and `comments.sh` and in a few cases with
 the real two. Its cases for the `--jq` filters need `jq` in the same way.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
@@ -737,7 +855,7 @@ a `gh` stub that holds one body. Its cases run in groups side by side.
 `skill_trial_test.sh` checks [`skill_trial.sh`](#skill-trials) with stand-ins for
 `gh` and `claude` and an origin on disk.
 `protect_tags_test.sh` checks [`protect-tags.sh`](#protect-tagssh) with a `gh` stub.
-`record_test.sh` checks [`record.sh`](#recordsh) in a small repository, with a
+`record_test.sh` checks the three commands of [`record.sh`](#recordsh) in a small repository, with a
 `gh` stub that answers from recorded files. Its cases run in groups side by side.
 `merge_fixture_test.sh` checks [`merge_fixture.sh`](#merge-fixtures) with a `gh`
 stub and a git remote on disk. Its cases for the `--jq` filters need `jq` too.
@@ -758,12 +876,17 @@ CI (`.github/workflows/ci.yml`) runs them through `scripts/trace.sh` on
 every pull request to `main` and every push to `main`, on Linux and
 Windows; marking a pull request ready starts a
 run with the systems that have not passed on that commit
-([`ci-systems.sh`](#ci-systemssh)).
+([`ci-systems.sh`](#ci-systemssh)). For a pull request of documents only it runs a
+part of them ([`trace.sh`](#tracesh)).
+
+**The documents line.** A test that reads a file which `short-path.sh list` names, or
+could name, has the line `# trace: reads documents`, or CI does not run it for a change
+to that file ([`trace.sh`](#tracesh)).
 
 **Naming convention.** A test proves a scenario by printing
 `ok <ID>: <description>` for a passing check and `FAIL <ID>: ...` for a
 failing one, each starting in column 1; one or more spaces after `ok` or
-`FAIL` are allowed. It exits non-zero when any check fails. `trace.sh` runs every
+`FAIL` are allowed. It exits non-zero when any check fails. A full run of `trace.sh` runs every
 `scripts/tests/*_test.sh`, so tests are POSIX shell, fast and offline.
 
 A check that cannot run on a machine prints
@@ -806,13 +929,14 @@ scripts/pr-section.sh 6 "## Documentation" docs.md    # replace it
 | 4 | Something outside the section read back differently; the old body is restored, or in the file the message names |
 ## record.sh
 
-Turn a green CI run into the records of Test and Evidence. `/gimli:test` and
+Turn a green CI run into the records of Test, Evidence and Assess. `/gimli:test` and
 `/gimli:evidence` run it when CI covers every test command. The caller judges and
 writes the words; the script does the rest the same way each time.
 
 ```sh
-scripts/record.sh test 5 6 <folder>   # post the "## Test" comment on pull request 6 of issue 5
-scripts/record.sh body 5 6 <folder>   # fill the sections of its body
+scripts/record.sh test 5 6 <folder>    # post the "## Test" comment on pull request 6 of issue 5
+scripts/record.sh body 5 6 <folder>    # fill the sections of its body
+scripts/record.sh short 5 6 <folder>   # the short path: post one "## Short path" comment and link it in the body
 ```
 
 Run it in the change's worktree. The folder lies outside the repository.
@@ -821,6 +945,10 @@ Run it in the change's worktree. The folder lies outside the repository.
 |---|---|---|
 | `test` | `commands`: a line `<command> \| <check> \| <text of its output>` per command under `## Testing`; `criteria.md`: a line `- AC<n>: ...` per criterion; optional `notes.md` and `scenarios` (IDs) | The head commit, the run link per command and per check, and the lines of `trace.sh` for the scenarios the diff changes, `criteria.md` names or `scenarios` lists. It prints the comment's URL and writes `test-output.md` in the folder. |
 | `body` | `summary.md`, `evidence.md`, `documentation.md`, `test-output.md`, `limitations.md`, `deviations.md` | Each goes into its section with [`pr-section.sh`](#pr-sectionsh). The Risk assessment section is Assess's. |
+| `short` | `commands`, `criteria.md`, and optional `notes.md` and `scenarios`, as for `test`; `limitations.md`, `deviations.md`, as for `body`; `risk.md`: one line, only the reason for the score Low | What `test` adds, the documents changed, and `risk:low` in front of the reason. It prints the comment's URL. Every section of the body but the Summary and the Linked issue then links to the comment, and Risk assessment also gets the line `**Tier:** risk:low`. |
+
+A scenario is shown as `not-run` only when no log gives it another status: a full run on
+Linux logs a [partial run](#tracesh) too.
 
 It checks everything before the first write, and refuses when:
 
@@ -833,7 +961,10 @@ It checks everything before the first write, and refuses when:
   step's script do not count;
 - a file, or the whole comment with the lines of the log in it, holds the trigger
   text;
-- a file would end its section, or leaves a code fence open.
+- a file would end its section, or leaves a code fence open;
+- for `short`, [`short-path.sh diff`](#short-pathsh) says that the change does not
+  qualify, or `risk.md` is not one line. That the issue is `risk:low` and the diff
+  scores Low is for the caller to judge.
 
 A touched scenario without a line in the log, such as a removed one, is named in the
 comment.
@@ -846,7 +977,7 @@ caller's judgement, by section 7 of the skill preamble.
 | 0 | Written |
 | 1 | Refused, nothing written; standard error says why |
 | 2 | Usage error |
-| 3 | A read or a write failed. For `body`, standard output names the sections written before that |
+| 3 | A read or a write failed. Standard output then has the comment's URL, when it was posted, and for `body` and `short` names the sections written before that |
 
 ### Merge fixtures
 
@@ -1010,7 +1141,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `protect-tags.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `short-path.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `protect-tags.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

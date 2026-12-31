@@ -17,6 +17,7 @@
 # `claude plugin validate .` runs only on the real root and only when
 # `claude` is on PATH. Prints a summary; exits 1 if any check fails. Uses no
 # network, no gh and no jq.
+# trace: reads documents
 
 set -u
 

@@ -1,0 +1,5 @@
+plan/SKILL.md|says|scripts/short-path.sh" names < <path>
+plan/SKILL.md|says|## Plan Short path: <n> documents ### Steps As above.
+plan/SKILL.md|says|### Risk assessment Tier: risk:low. One sentence
+plan/SKILL.md|says|Score the dimensions all the same; only their table is left out
+plan/SKILL.md|says|a change folder never has the brief form

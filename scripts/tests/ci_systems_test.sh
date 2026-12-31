@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Test ci-systems.sh, which chooses the systems the job "trace" of ci.yml runs on,
-# and that ci.yml calls it.
+# and that ci.yml calls it; and the steps of that job, which choose the tests.
 #
 #   sh scripts/tests/ci_systems_test.sh
 #
@@ -10,20 +10,26 @@
 # in a temporary directory, so no network and no real gh is used. The stub prints
 # recorded rows; where jq is installed, the filter cases make it run the script's own
 # filters on the JSON below instead. The cases do not prove a scenario, only the runs
-# do, so the lines start "ok text". The groups of cases run side by side, because
-# starting a process is slow on Windows. Prints one line per case and a summary;
-# exits 1 if any case fails.
+# do, so the lines start "ok text".
+#
+# Covers too the cases of docs/changes/492-short-path/test-design.md for SKILL-15.9 and
+# SKILL-15.10, which do prove those scenarios. They take the script of a step out of
+# ci.yml and run it as Actions does, in a small repository with the real short-path.sh
+# and trace.sh.
+#
+# The groups of cases run side by side, because starting a process is slow on Windows.
+# Prints one line per case and a summary; exits 1 if any case fails.
 
 set -u
 
 HERE=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 SCRIPT=$HERE/../ci-systems.sh
-YML=$HERE/../../.github/workflows/ci.yml
 NL='
 '
 
-# The tests run in Actions too, which sets these.
-unset GITHUB_RUN_ID GITHUB_RUN_ATTEMPT
+# The tests run in Actions too, which sets the first two. trace.sh sets the last, and
+# refuses to run the tests of the small repository while it is there.
+unset GITHUB_RUN_ID GITHUB_RUN_ATTEMPT TRACE_RUNNING
 
 # --- The stub gh ------------------------------------------------------------
 
@@ -31,6 +37,10 @@ TOP=$(mktemp -d)
 trap 'wait; rm -rf "$TOP"' EXIT
 trap 'exit 1' HUP INT TERM
 mkdir "$TOP/bin" "$TOP/badawk"
+
+# A checkout on Windows can give ci.yml carriage returns.
+YML=$TOP/ci.yml
+tr -d '\r' < "$HERE/../../.github/workflows/ci.yml" > "$YML"
 
 # One line in the log per call; the file of that name is the answer. A call that
 # ci-systems.sh must not make exits 97.
@@ -100,11 +110,13 @@ run() { # <argument of ci-systems.sh...>
 }
 ready() { run pull_request false "$H"; }
 
+# LEAD is "text " for a case that does not prove its scenario, empty for one that does.
+LEAD='text '
 report() { # <case> <what differs, empty for a pass>
   if [ -z "$2" ]; then
-    printf 'ok text %s: %s\n' "$K" "$1"
+    printf 'ok %s%s: %s\n' "$LEAD" "$K" "$1"
   else
-    printf 'FAIL text %s: %s\n%s\n' "$K" "$1" "$2"
+    printf 'FAIL %s%s: %s\n%s\n' "$LEAD" "$K" "$1" "$2"
   fi
 }
 
@@ -477,10 +489,10 @@ group_yml() {
   K=SKILL-7.15
   slurp "$YML"
   YML_TEXT=$TEXT
-  has() { # <case> <fixed text>
+  has() { # <case> <fixed text> [what to call it]
     case $YML_TEXT in
-      *"$2"*) report "$1: ci.yml has $2" "" ;;
-      *) report "$1: ci.yml has $2" "  it is not there" ;;
+      *"$2"*) report "$1: ci.yml has ${3:-$2}" "" ;;
+      *) report "$1: ci.yml has ${3:-$2}" "  it is not there" ;;
     esac
   }
   has_not() { # <case> <fixed text>
@@ -510,11 +522,207 @@ group_yml() {
   counts y4 2 'persist-credentials: false'
   has_not y5 'always()'
   has_not y5 "github.event.pull_request.draft && '["
+
+  LEAD=""
+  K=SKILL-15.9
+  counts i 1 'fetch-depth: 2$'
+  counts i 1 'runner[.]os'
+  counts i 2 'EVENT: ${{ github.event_name }}$'
+  has i 'name: trace (${{ matrix.os }})'
+  has i "- name: $STEP_TRACE$NL        id: trace$NL        env:$NL          EVENT: \${{ github.event_name }}$NL        run: |$NL" \
+    "the step with id: trace and EVENT"
+  K=SKILL-15.10
+  has d "- name: $STEP_WITHOUT$NL        if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'$NL        run: |$NL" \
+    "the step with if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'"
+}
+
+# --- The steps of the job trace ----------------------------------------------
+
+STEP_TRACE='Run the tests and the traceability check'
+STEP_WITHOUT='Run the tests that read no documents without them'
+
+# step <name>: the script of that step in ci.yml. Fails when there is none.
+step() {
+  awk -v name="$1" '
+    /^      - / { mine = ($0 == "      - name: " name); block = 0; next }
+    mine && $0 == "        run: |" { block = 1; next }
+    block && /^          / { print substr($0, 11); found = 1; next }
+    block && /[^ ]/ { block = 0 }
+    END { exit !found }
+  ' "$YML"
+}
+
+commit() { # <branch> <first parent> [second parent]: for git fast-import
+  printf 'commit refs/heads/%s\ncommitter t <t@example.com> 1700000000 +0000\ndata 1\nc\n' "$1"
+  printf 'from refs/heads/%s\n' "$2"
+  [ $# -eq 2 ] || printf 'merge refs/heads/%s\n' "$3"
+}
+document() { printf 'M 100644 inline docs/a.md\ndata 2\nA\n\n'; }
+script() { printf 'M 100644 inline scripts/x.sh\ndata 7\necho y\n\n'; }
+
+# The small repository, in $TOP/repo. The branch "main" has every file; each other
+# branch ends in a commit that a case puts HEAD on. The files on disk stay those of
+# main: the first step judges commits, and both run the files.
+fixture() {
+  GIT_CONFIG_GLOBAL=$TOP/gitconfig
+  GIT_CONFIG_NOSYSTEM=1
+  export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
+  printf '[user]\n\tname = t\n\temail = t@example.com\n[init]\n\tdefaultBranch = main\n' > "$GIT_CONFIG_GLOBAL"
+  step "$STEP_TRACE" > "$TOP/trace.step" || { echo "no step: $STEP_TRACE"; return 1; }
+  step "$STEP_WITHOUT" > "$TOP/without.step" || { echo "no step: $STEP_WITHOUT"; return 1; }
+  mkdir -p "$TOP/repo/scripts/tests" "$TOP/repo/docs/specs/x" || return 1
+  cp "$HERE/../short-path.sh" "$HERE/../trace.sh" "$HERE/../lib.sh" "$TOP/repo/scripts/" || return 1
+  (
+    cd "$TOP/repo" || exit 1
+    echo '# Read me' > README.md
+    echo a > docs/a.md
+    echo b > 'docs/b c.md'
+    echo 'echo x' > scripts/x.sh
+    printf '#### Scenario %s: one\n\nText.\n\n' X-1.1 X-1.2 > docs/specs/x/spec.md
+    # printf writes the marker, so that this file does not have it as a line.
+    printf '%s\n' '# trace: reads documents' 'echo doc_test.sh >> "$RAN"' \
+      '[ -f docs/a.md ] || exit 1' 'echo "ok X-1.1: a"' 'exit "${DOC_RC:-0}"' > scripts/tests/doc_test.sh
+    printf '%s\n' 'echo other_test.sh >> "$RAN"' 'echo "ok X-1.2: b"' > scripts/tests/other_test.sh
+    git init -q --template= . && git add . && git commit -q -m main || exit 1
+    {
+      commit pr main; document
+      commit code pr; script
+      commit later main; script
+      commit merge_pr main pr; document
+      commit merge_code main code; document; script
+      commit merge_later later pr; document
+      commit no_merge later; document
+    } | git fast-import --quiet
+  )
+}
+
+# act <file with the script of a step> <branch> [event]: run it on that commit in $R,
+# as Actions does. The tests note their names in $D/ran.
+act() {
+  : > "$D/ran"
+  : > "$D/output"
+  printf 'ref: refs/heads/%s\n' "$2" > "$R/.git/HEAD"
+  (
+    cd "$R" || exit 99
+    RAN=$D/ran GITHUB_OUTPUT=$D/output EVENT=${3-pull_request}
+    export RAN GITHUB_OUTPUT EVENT
+    exec bash --noprofile --norc -eo pipefail "$1"
+  ) > "$T/out" 2> "$T/err"
+  RC=$?
+}
+
+# acted <case> <status> <stdout> <part, or empty> [test file that ran...]
+acted() {
+  _case=$1
+  WHY=""
+  same status "$RC" "$2"
+  slurp "$T/out"
+  same stdout "$TEXT" "$3$NL"
+  slurp "$D/output"
+  same output "$TEXT" "${4:+part=$4$NL}"
+  shift 4
+  _want=""
+  for _c in "$@"; do _want="$_want$_c$NL"; done
+  slurp "$D/ran"
+  same "tests that ran" "$TEXT" "$_want"
+  if [ -n "$WHY" ]; then slurp "$T/err"; WHY="$WHY  stderr: $TEXT"; fi
+  report "$_case" "$WHY"
+}
+
+group_step_trace() {
+  LEAD=""
+  K=SKILL-15.9
+  R=$T/repo
+  cp -R "$TOP/repo" "$R"
+  _s=$TOP/trace.step
+  _documents="short: 1 documents${NL}X-1.1 tested doc_test.sh${NL}X-1.2 not-run -"
+  _all="X-1.1 tested doc_test.sh${NL}X-1.2 tested other_test.sh"
+
+  act "$_s" merge_pr
+  acted "a, a pull request of documents runs the tests that read them" 0 "$_documents" documents doc_test.sh
+  act "$_s" merge_code
+  acted "b, a pull request that also edits a script runs every test" 0 \
+    "full: scripts/x.sh: not an .md file$NL$_all" all doc_test.sh other_test.sh
+  act "$_s" merge_pr push
+  acted "c, a push runs every test" 0 "$_all" all doc_test.sh other_test.sh
+  act "$_s" merge_later
+  acted "d, a later commit on the base does not count" 0 "$_documents" documents doc_test.sh
+  act "$_s" no_merge
+  acted "e, a commit that is no merge runs every test" 0 "$_all" all doc_test.sh other_test.sh
+
+  DOC_RC=1
+  export DOC_RC
+  act "$_s" merge_pr
+  unset DOC_RC
+  acted "h, a failing test that reads documents fails the step" 1 \
+    "short: 1 documents${NL}X-1.1 failing doc_test.sh${NL}X-1.2 not-run -" documents doc_test.sh
+
+  git -C "$R" rev-parse refs/heads/merge_pr > "$R/.git/shallow"
+  act "$_s" merge_pr
+  acted "f, without the parents every test runs" 0 "$_all" all doc_test.sh other_test.sh
+  rm "$R/.git/shallow"
+
+  echo 'exit 3' > "$R/scripts/short-path.sh"
+  act "$_s" merge_pr
+  acted "g, when short-path.sh fails every test runs" 0 "$_all" all doc_test.sh other_test.sh
+}
+
+group_step_without() {
+  LEAD=""
+  K=SKILL-15.10
+  _s=$TOP/without.step
+  there() { # <file> <yes or no>: whether it is there; a difference goes to WHY
+    if [ -e "$R/$1" ]; then same "$1 is there" yes "$2"; else same "$1 is there" no "$2"; fi
+  }
+
+  R=$T/a
+  cp -R "$TOP/repo" "$R"
+  echo '[ -f docs/a.md ]' >> "$R/scripts/tests/other_test.sh"
+  act "$_s" main push
+  WHY=""
+  same status "$RC" 1
+  slurp "$T/err"
+  case "$NL$TEXT" in
+    *"${NL}trace.sh: other_test.sh exited 1$NL"*) ;;
+    *) WHY="$WHY  the test is not named: $TEXT" ;;
+  esac
+  report "a, a test that needs a document and does not say so is named" "$WHY"
+
+  R=$T/b
+  cp -R "$TOP/repo" "$R"
+  act "$_s" main push
+  acted "b, the other tests pass without the documents" 0 \
+    "X-1.1 not-run -${NL}X-1.2 tested other_test.sh" "" other_test.sh
+  WHY=""
+  there README.md no
+  there docs/a.md no
+  there 'docs/b c.md' no
+  there docs/specs/x/spec.md yes
+  report "b, only the documents that qualify are gone" "$WHY"
+
+  R=$T/c
+  cp -R "$TOP/repo" "$R"
+  for _c in 'echo docs/a.md; exit 3' 'exit 0'; do
+    echo "$_c" > "$R/scripts/short-path.sh"
+    act "$_s" main push
+    WHY=""
+    [ "$RC" -ne 0 ] || WHY="  the step passed$NL"
+    slurp "$D/ran"
+    same "tests that ran" "$TEXT" ""
+    there docs/a.md yes
+    report "c, no list fails the step: short-path.sh is '$_c'" "$WHY"
+  done
 }
 
 # --- Run the groups ---------------------------------------------------------
 
-GROUPS_="unread passed kept attempts unknown bad_runs bad_jobs filters yml"
+fixture > "$TOP/fixture" 2>&1 || {
+  echo "FAIL ci_systems_test: could not make the small repository"
+  cat "$TOP/fixture"
+  exit 1
+}
+
+GROUPS_="unread passed kept attempts unknown bad_runs bad_jobs filters yml step_trace step_without"
 for _g in $GROUPS_; do
   (
     trap - EXIT

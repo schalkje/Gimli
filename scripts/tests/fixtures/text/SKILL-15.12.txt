@@ -1,0 +1,2 @@
+test/SKILL.md|says|The label. Read both tiers again, as one can have been raised since: sh "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <n> "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr>
+test/SKILL.md|says|do not label, mark ready or move. Take the full path, step 7: its ## Test comment replaces the record

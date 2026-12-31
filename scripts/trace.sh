@@ -2,6 +2,10 @@
 # List every scenario of the specs with whether something shows it holds.
 #
 #   trace.sh [<specs> <tests>]   print "<ID> <status> <source>" per scenario
+#   trace.sh --documents [<specs> <tests>]       the same, running only the
+#                                test files that read documents
+#   trace.sh --not-documents [<specs> <tests>]   the same, running only the
+#                                other test files
 #
 # Reads <specs>/*/spec.md (not _template) and runs <tests>/*_test.sh with sh;
 # the defaults are docs/specs and scripts/tests under the top folder of the git
@@ -12,7 +16,13 @@
 # locale. Status: tested (a test file exits 0 and prints "ok <ID>:"),
 # evidence or not-yet (a "**Verified by:**" paragraph under the scenario: that
 # line and the lines after it up to a blank line, heading, fence or another
-# Verified by line, joined with one space), failing, uncovered.
+# Verified by line, joined with one space), failing, uncovered, not-run.
+# A test file reads documents when one of its lines, less a carriage return at
+# the end, is exactly "# trace: reads documents". With an option, which is the
+# first argument, a scenario that would be uncovered is not-run instead, since
+# a test that did not run may check it; not-run does not change the exit
+# status, and a run without an option never prints it. All else is as in a
+# run without an option.
 # The source is "-" when there is none. Exit 1 when a scenario is uncovered or
 # failing, a test file exits non-zero, a heading of any level is found whose
 # text starts with "scenario" in any case, not followed by a lowercase letter,
@@ -33,6 +43,13 @@ set -eu
 
 . "$(dirname "$0")/lib.sh"
 
+# The part of the test files to run: all, documents or not-documents.
+PART=all
+case ${1:-} in
+  --documents) PART=documents; shift ;;
+  --not-documents) PART=not-documents; shift ;;
+esac
+
 case $# in
   0) if [ -n "${TRACE_RUNNING:-}" ]; then
        echo "trace.sh: already running the tests; a test must pass folders" >&2
@@ -44,7 +61,9 @@ case $# in
      fi
      SPECS=$ROOT/docs/specs
      TESTS=$ROOT/scripts/tests ;;
-  2) SPECS=$1
+  2) case $1 in --documents|--not-documents) usage >&2 ;; esac
+     case $2 in --documents|--not-documents) usage >&2 ;; esac
+     SPECS=$1
      TESTS=$2 ;;
   *) usage >&2 ;;
 esac
@@ -184,6 +203,15 @@ done < "$WORK/speclist"
 # included, in TRACE_RUNNING.
 for f in "$TESTS"/*_test.sh; do
   [ -e "$f" ] || continue
+  if [ "$PART" != all ]; then
+    # A file that cannot be read stays in the run, where it fails.
+    kind=$(awk '
+      { sub(/\r$/, "") }
+      $0 == "# trace: reads documents" { marked = 1; exit }
+      END { print marked ? "documents" : "not-documents" }
+    ' < "$f") || kind=$PART
+    [ "$kind" = "$PART" ] || continue
+  fi
   printf '%s\n' "$f"
 done | csort > "$WORK/testlist"
 # BSD wc pads its number with spaces; the arithmetic drops them.
@@ -222,7 +250,7 @@ while IFS= read -r f; do
 done < "$WORK/testlist"
 
 # Combine: order and text from the S and V records, checks from the R records.
-awk -F'\t' '
+awk -F'\t' -v part="$PART" '
   $1 == "S" { n++; ids[n] = $2; locs[n] = $3; next }
   $1 == "V" { vb[$2] = substr($0, length($2) + 4); has[$2] = 1; next }
   $1 == "R" {
@@ -247,6 +275,7 @@ awk -F'\t' '
         } else if (t ~ /\[[^]]+\]\([^)]+\)/) { s = "evidence"; src = t }
         else { s = "uncovered"; src = "-" }
       } else { s = "uncovered"; src = "-" }
+      if (s == "uncovered" && part != "all") s = "not-run"
       print id " " s " " src
     }
   }

@@ -3,12 +3,13 @@
 #
 #   sh scripts/tests/trace_test.sh
 #
-# Covers TRACE-1.1 to TRACE-5.6 in docs/specs/traceability/spec.md; the cases
+# Covers TRACE-1.1 to TRACE-6.3 in docs/specs/traceability/spec.md; the cases
 # are in docs/changes/65-traceability/test-design.md and, for TRACE-1.7, 1.8,
 # 3.1, 3.4, 5.4 b, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
 # The cases for TRACE-1.7 i to o, 1.8 and 2.3 f are in
 # docs/changes/71-trace-skips/test-design.md, and for TRACE-4.4 in
-# docs/changes/213-fast-setup-test/test-design.md. Two hooks force the skips of
+# docs/changes/213-fast-setup-test/test-design.md, and for TRACE-6 in
+# docs/changes/492-short-path/test-design.md. Two hooks force the skips of
 # TRACE-1.8, both unset by default:
 #   TRACE_TEST_NO_LOCALE=1       find no locale, so 1.8 a and b print skip lines
 #   TRACE_TEST_NO_SYSTEM_SORT=1  find no system sort, so 1.8 d prints a skip line
@@ -1614,6 +1615,164 @@ else
   fi
 fi
 unset GIT_CEILING_DIRECTORIES
+
+# ---- TRACE-6: Partial runs
+
+# The line that marks a test file as one that reads documents. It is held in a
+# variable, never as a whole line of this file's source, which would mark this
+# file itself.
+MARK='# trace: reads documents'
+RAN=': > "$0.ran"'
+
+# mkF <case>: the fixture F of the test design.
+mkF() {
+  fx "$1"
+  mkspec a CAP-1.1 CAP-1.2 "CAP-1.3|not yet: r" "CAP-1.4|[run]($U1)" CAP-1.5
+  mktest a_test.sh "$MARK" "$RAN" "echo 'ok CAP-1.1: works'"
+  mktest b_test.sh "$RAN" "echo 'ok CAP-1.2: works'" "echo 'ok CAP-1.4: works'"
+}
+
+# part <label> <option> <status> <expected>: check_run with the option on the
+# fixture folders, after removing the ran files of an earlier run.
+part() {
+  rm -f "$T"/*.ran
+  check_run "$1" "$3" "$4" "$2" "$S" "$T"
+}
+
+# ---- TRACE-6.1: Only the tests that read documents
+
+mkF 61a
+part "TRACE-6.1: a, only the marked file runs, what it does not check is not-run" --documents 0 \
+  "$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 not-run -' 'CAP-1.3 not-yet r' "CAP-1.4 evidence [run]($U1)" 'CAP-1.5 not-run -')"
+check_errs "TRACE-6.1: a, standard error holds only the progress of the one file" \
+  "$(progress 1 1 a_test.sh)"
+if [ -e "$T/a_test.sh.ran" ]; then
+  ok "TRACE-6.1: a, the marked file ran"
+else
+  not_ok "TRACE-6.1: a, the marked file did not run"
+fi
+check_no_file "TRACE-6.1: a, the unmarked file did not run" "$T/b_test.sh.ran"
+
+mkF 61b
+chk "TRACE-6.1: b, without an option both run and nothing is not-run" 1 \
+  "$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 tested b_test.sh' 'CAP-1.3 not-yet r' 'CAP-1.4 tested b_test.sh' 'CAP-1.5 uncovered -')"
+
+fx 61c
+mkspec a CAP-1.1
+mktest a_test.sh "echo 'ok CAP-1.1: works'"
+mktest b_test.sh "$MARK" "echo 'ok CAP-1.1: works'"
+part "TRACE-6.1: c, the source is the file that ran" --documents 0 "CAP-1.1 tested b_test.sh"
+
+fx 61d
+mkspec a CAP-1.1
+mktest a_test.sh "$RAN" "echo 'ok CAP-1.1: works'"
+part "TRACE-6.1: d, no marked file" --documents 0 "CAP-1.1 not-run -"
+check_errs "TRACE-6.1: d, nothing on standard error" ""
+check_no_file "TRACE-6.1: d, the unmarked file did not run" "$T/a_test.sh.ran"
+
+fx 61e
+mkspec a CAP-1.1 CAP-1.2
+mktest a_test.sh "$MARK$CR" "echo 'ok CAP-1.1: works'"
+{
+  printf '%s\n' "echo 'ok CAP-1.2: works'"
+  printf '%s' "$MARK"
+} > "$T/b_test.sh"
+part "TRACE-6.1: e, the marker with CRLF, and as a last line without a line end" --documents 0 \
+  "$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 tested b_test.sh')"
+
+# mkNear <case>: four test files whose lines only look like the marker.
+mkNear() {
+  fx "$1"
+  mkspec a CAP-1.1 CAP-1.2 CAP-1.3 CAP-1.4
+  mktest a_test.sh " $MARK" "$RAN" "echo 'ok CAP-1.1: works'"
+  mktest b_test.sh "$MARK too" "$RAN" "echo 'ok CAP-1.2: works'"
+  mktest c_test.sh "echo '$MARK'" "$RAN" "echo 'ok CAP-1.3: works'"
+  mktest d_test.sh '# TRACE: READS DOCUMENTS' "$RAN" "echo 'ok CAP-1.4: works'"
+}
+
+mkNear 61f
+part "TRACE-6.1: f, a line that only looks like the marker does not mark" --documents 0 \
+  "$(lines 'CAP-1.1 not-run -' 'CAP-1.2 not-run -' 'CAP-1.3 not-run -' 'CAP-1.4 not-run -')"
+for _f in a b c d; do
+  check_no_file "TRACE-6.1: f, ${_f}_test.sh did not run" "$T/${_f}_test.sh.ran"
+done
+
+# g and h: a copy of trace.sh in one repository, run from another.
+fx 61g
+P=$D/plugin
+mkdir -p "$P/scripts"
+cp "$TRACE" "$HERE/../lib.sh" "$P/scripts/"
+R=$D/target
+mkp "$R"
+git init -q "$R"
+# shellcheck disable=SC2086
+_out=$(cd "$R" && env $GITENV sh "$P/scripts/trace.sh" --documents 2> "$TMP/err" < /dev/null)
+_st=$?
+check_last "TRACE-6.1: g, the option without folders reads the repository's folders" 0 "X-1.1 not-run -"
+check_no_file "TRACE-6.1: g, the unmarked test did not run" "$R/scripts/tests/x_test.sh.ran"
+_out=$(cd "$R" && env TRACE_RUNNING=1 sh "$P/scripts/trace.sh" --documents 2> "$TMP/err" < /dev/null)
+_st=$?
+check_last "TRACE-6.1: h, the option without folders inside a test run is refused" 2 ""
+check_err_is "TRACE-6.1: h, standard error says why" "trace.sh: already running the tests; a test must pass folders"
+
+mkF 61i
+# i_usage <what> <args>...: the arguments are a usage error.
+i_usage() {
+  _what=$1
+  shift
+  check_run "TRACE-6.1: i, $_what is a usage error" 2 "" "$@"
+  check_err "TRACE-6.1: i, $_what, usage on standard error" "$USAGE"
+}
+i_usage "an option and one folder" --documents "$S"
+i_usage "an option and three arguments" --documents "$S" "$T" x
+i_usage "two options" --documents --not-documents
+i_usage "an unknown option" --other "$S" "$T"
+i_usage "an option after the folders" "$S" "$T" --documents
+check_no_file "TRACE-6.1: i, the marked file did not run" "$T/a_test.sh.ran"
+check_no_file "TRACE-6.1: i, the unmarked file did not run" "$T/b_test.sh.ran"
+
+# ---- TRACE-6.2: Only the other tests
+
+mkF 62a
+part "TRACE-6.2: a, only the unmarked file runs, what it does not check is not-run" --not-documents 0 \
+  "$(lines 'CAP-1.1 not-run -' 'CAP-1.2 tested b_test.sh' 'CAP-1.3 not-yet r' 'CAP-1.4 tested b_test.sh' 'CAP-1.5 not-run -')"
+check_errs "TRACE-6.2: a, standard error holds only the progress of the one file" \
+  "$(progress 1 1 b_test.sh)"
+check_no_file "TRACE-6.2: a, the marked file did not run" "$T/a_test.sh.ran"
+
+mkNear 62b
+part "TRACE-6.2: b, files with lines that only look like the marker all run" --not-documents 0 \
+  "$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 tested b_test.sh' 'CAP-1.3 tested c_test.sh' 'CAP-1.4 tested d_test.sh')"
+
+# ---- TRACE-6.3: A failure in a partial run
+
+fx 63a
+mkspec a CAP-1.1
+mktest a_test.sh "$MARK" "echo 'FAIL CAP-1.1: x'" 'exit 1'
+part "TRACE-6.3: a, a marked file that fails, with --documents" --documents 1 "CAP-1.1 failing a_test.sh"
+check_err "TRACE-6.3: a, standard error names the file" "trace.sh: a_test.sh exited 1"
+
+fx 63b
+mkspec a CAP-1.1
+mktest b_test.sh "$RAN" 'exit 1'
+part "TRACE-6.3: b, an unmarked file that fails, with --not-documents" --not-documents 1 "CAP-1.1 not-run -"
+check_err "TRACE-6.3: b, standard error names the file" "trace.sh: b_test.sh exited 1"
+part "TRACE-6.3: c, the failing unmarked file does not fail --documents" --documents 0 "CAP-1.1 not-run -"
+check_no_file "TRACE-6.3: c, it did not run" "$T/b_test.sh.ran"
+
+_docs=$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 not-run -' 'CAP-1.3 not-yet r' "CAP-1.4 evidence [run]($U1)" 'CAP-1.5 not-run -')
+_rest=$(lines 'CAP-1.1 not-run -' 'CAP-1.2 tested b_test.sh' 'CAP-1.3 not-yet r' 'CAP-1.4 tested b_test.sh' 'CAP-1.5 not-run -')
+mkF 63d
+echo '#### Scenario CAP-1.6 S' >> "$S/a/spec.md"
+part "TRACE-6.3: d, a malformed heading fails --documents" --documents 1 "$_docs"
+check_err "TRACE-6.3: d, --documents names it" "not a scenario heading"
+part "TRACE-6.3: d, a malformed heading fails --not-documents" --not-documents 1 "$_rest"
+check_err "TRACE-6.3: d, --not-documents names it" "not a scenario heading"
+
+mkF 63e
+printf '%s\n' '#### Scenario CAP-1.1: Copy' >> "$S/a/spec.md"
+part "TRACE-6.3: e, an ID used twice fails --documents" --documents 1 "$(lines "$_docs" 'CAP-1.1 tested a_test.sh')"
+check_err "TRACE-6.3: e, standard error names it" "duplicate scenario ID CAP-1.1"
 
 # ---- Trial break: the helper must be able to fail
 

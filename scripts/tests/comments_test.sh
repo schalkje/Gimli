@@ -310,6 +310,8 @@ set_r() { # <role of a5>
     row a7 lint 06 '## Plan' role=true
     row t1 owen 10 '## Test'
     row t2 mia 11 '## Test'
+    row h1 owen 10 '## Short path'
+    row h2 mia 11 '## Short path'
     row v1 owen 10 '## AI review'
     row v2 mia 11 '## AI review'
     row d1 owen 10 '## Build: deviation'
@@ -338,6 +340,7 @@ while IFS='|' read -r line id; do
   check SKILL-14.1 "b: newest $line" 0 "" "r:$id"
 done <<'CASES'
 ## Test|t1
+## Short path|h1
 ## AI review|v1
 ## Build: deviation|d3
 Stage:|s1
@@ -649,7 +652,7 @@ check SKILL-14.3 "f: a review is no record, and an edit after a dismissal counts
 
 # --- SKILL-14.4: bots and records do not object -----------------------------
 
-# The 17 headings, a Stage:, a Risk: and both approval lines, from one author.
+# The 18 headings, a Stage:, a Risk: and both approval lines, from one author.
 records() { # <id letter> <login> <minute>
   _i=0
   while IFS= read -r _line; do
@@ -663,6 +666,7 @@ records() { # <id letter> <login> <minute>
 ## Build: deviation
 ## Build: incomplete
 ## Build: trial
+## Short path
 ## Test
 ## Test: blocked
 ## Evidence: blocked
@@ -685,7 +689,8 @@ reset
 run objections 7 8
 check SKILL-14.4 "a: the records of someone with a role, and the same by an outsider" 0 "" \
   o:y1 o:y2 o:y3 o:y4 o:y5 o:y6 o:y7 o:y8 o:y9 o:y10 \
-  o:y11 o:y12 o:y13 o:y14 o:y15 o:y16 o:y17 o:y18 o:y19 o:y20 o:y21 complete
+  o:y11 o:y12 o:y13 o:y14 o:y15 o:y16 o:y17 o:y18 o:y19 o:y20 o:y21 \
+  o:y22 complete
 
 reset
 {

@@ -208,6 +208,44 @@ One bullet per decision you took instead of asking, with its reason. Leave
 the section out when there is none.
 ```
 
+**The short path.** A comment plan is brief when its tier, after the tier rules below,
+is `risk:low` and every file it adds, changes, renames or removes qualifies. Write
+those names to a file in your scratchpad, one per line and both names of a renamed
+file, and ask:
+
+```sh
+"${CLAUDE_PLUGIN_ROOT}/scripts/short-path.sh" names < <path>
+```
+
+It sees only names. So use the brief form only when it exits 0, you can name every
+file, and the change only edits the text of documents: no link, no executable file.
+In doubt use the structure above; a change folder never has the brief form. `<n>` is
+the number in the `short:` line it printed:
+
+```
+## Plan
+
+Short path: <n> documents
+
+### Steps
+As above.
+
+### Files affected
+As above, with the Documentation entry.
+
+### Tests
+As above.
+
+### Risk assessment
+**Tier: `risk:low`.** One sentence: why every dimension is Low, and whether this
+confirms the preliminary tier.
+
+### Decided without asking
+As above.
+```
+
+Score the dimensions all the same; only their table is left out.
+
 When a change folder's spec delta adds or modifies scenarios, its `tasks.md`
 has the `test-design` task that the test design task rule
 (`${CLAUDE_PLUGIN_ROOT}/docs/changes/README.md`, section "Test design task")
