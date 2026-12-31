@@ -24,7 +24,7 @@ them; the rules for findings stay as they are.
    [documentation](https://code.claude.com/docs/en/code-review-local.md) does not say
    that nits are the first to go at the limit, and a limit that the user set earlier in
    the session stays in force. Without it a nit could take the place of an important
-   finding.
+   finding. Version 2.1.358 cuts the nits first, but nothing promises that.
 3. **No `--include-pre-existing`.** Such a finding is not about the change.
 4. **No check of the Claude Code version.** `--include-nits` needs 2.1.339, and the
    changelog has the nits left out from 2.1.348 on. An older version hides nothing;
@@ -41,13 +41,16 @@ This section is the plan's Documentation entry.
 - `docs/ai-review.md`: the bullet "Local review" in "Behaviour worth knowing".
 - `skills/review/SKILL.md`: step 4, "The local review".
 
-`docs/lifecycle.md` names `/code-review <pr>` for a person who runs it by hand and does
-not describe the skill's call, so it stays.
+`docs/lifecycle.md` says in its table of skills that `/gimli:review` runs the local
+`/code-review <pr>`, and `docs/installing.md` that it runs a local review. Both leave
+the arguments to the skill and stay right, so they stay.
 
 ## Risks
 
 - **More findings to judge in a review.** A review with only nits ends the loop, so no
-  round is added. A nit that is fixed in place does start CI again.
+  local round is added. A nit that is fixed in place does start CI again, and the
+  workflow, when it had posted nothing yet, can then review the new head: one more
+  round, within the cap.
 - **The limit stays switched off for the session.** In an interactive session a later
   `/code-review` of the user also reports every finding, until
   `--max-findings default`. Accepted: a finding that is lost is worse.

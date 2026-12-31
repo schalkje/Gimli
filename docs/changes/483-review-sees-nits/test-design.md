@@ -73,7 +73,9 @@ Cases b to f have no run: the rows, step 4 and the unchanged rules state them.
 Make it by hand, as in
 [#440](../440-local-review-at-medium/test-design.md#skill-717-a-clean-workflow-review-at-medium-risk).
 
-- **Version:** `claude --version` is 2.1.339 or later; record it.
+- **Version and model:** `claude --version` is 2.1.348 or later, and the run gets
+  `--model opus`, a model on which `code-review` leaves nits out unless asked. Record
+  both, with the model the transcript names.
 - **Base:** `fixture/base-483`, the change branch with one commit that removes
   `.github/workflows/` and makes ``- `sh -n scripts/outdated.sh`: the fixture's
   check.`` the only entry under `## Testing` in `CLAUDE.md`. Without workflows

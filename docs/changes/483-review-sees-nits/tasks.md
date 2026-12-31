@@ -85,7 +85,7 @@ out. Link to
 - **Complexity:** low
 - **Owns:** none
 - **Covers:** SKILL-7.20
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the criteria of the issue, the delta and `design.md`.
 Search `skills/` and `docs/` for another place that says how `/gimli:review` calls the
