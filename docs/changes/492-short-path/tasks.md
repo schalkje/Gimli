@@ -188,7 +188,7 @@ the fixes of its findings with this task.
 - **Complexity:** high
 - **Owns:** `docs/changes/492-short-path/evidence/`, `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-15.3, SKILL-15.4, SKILL-15.11
-- **Status:** todo
+- **Status:** done
 
 The trial of the design, on the code with the review's fixes. Saves its links, the CI run
 and its times beside those of #490 in `trial.md`, then puts them in the Verified by lines of

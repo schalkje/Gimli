@@ -38,7 +38,7 @@ the record stands in for them.
 - **THEN** the plan has a line starting `Short path:`, the steps, the Tests table and
   the tier with its reason, and no table of dimensions
 
-**Verified by:** not yet: the trial of #492.
+**Verified by:** [trial of #492](../../evidence/trial.md): the plan on #494, written by following the text of the skill, has the brief form.
 
 #### Scenario SKILL-15.4: One record for Test, Evidence and Assess
 
@@ -51,7 +51,7 @@ the record stands in for them.
   marks the pull request ready, labels it `risk:low`, and moves the issue through
   `stage:evidence` and `stage:assess` to `stage:review`
 
-**Verified by:** not yet: the trial of #492.
+**Verified by:** [trial of #492](../../evidence/trial.md): an unattended run on #494 posted one record on #495 and moved the issue to `stage:review`.
 
 #### Scenario SKILL-15.5: A score above Low
 
@@ -107,7 +107,7 @@ the record stands in for them.
 - **WHEN** `/gimli:test` or `/gimli:review` asks whether CI covers `scripts/trace.sh`
 - **THEN** it counts as covered, and nothing runs locally
 
-**Verified by:** not yet: the trial of #492.
+**Verified by:** [trial of #492](../../evidence/trial.md): Test and Review of #494 counted the partial run in CI, and ran nothing locally.
 
 ## MODIFIED
 
