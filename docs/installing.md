@@ -204,7 +204,8 @@ rules in natural language, in your own `~/.claude/settings.json`:
 
 The pin is the `ref` in `.claude/settings.json`, in the CI and the review
 workflow, and in the links to Gimli in the issue and pull request templates. An
-update is one setup run and one commit. The setup script of the new release has
+update is one setup run and one commit. Everyone on the team also needs the Claude
+Code version that the start of this guide names. The setup script of the new release has
 to write the files, because each release writes its own workflows and its own Gimli
 block in `CLAUDE.md`. Get that release in a folder outside your repository, and run
 its script from your repository, with `<new-tag>` the release and `<folder>` a
