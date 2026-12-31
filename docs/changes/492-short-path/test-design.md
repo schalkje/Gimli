@@ -5,7 +5,7 @@ Part of the [change folder for #492](design.md).
 The cases for the scenarios a script test proves, and the output that code and tests
 share. Test tasks in [`tasks.md`](tasks.md) implement them. The other scenarios of
 SKILL-15 are proved by the trial and have a `Verified by` line in the
-[delta](specs/stage-skills/delta.md).
+[delta](specs/stage-skills/delta.md). So does SKILL-5.4, which no run has proved yet.
 
 ## Shared fixtures and conventions
 
@@ -369,6 +369,22 @@ Two more: `short-path.sh` that exits 3 gives 3 and `could not judge the files of
 from a copy of the scripts with a stub of it. `short 5 7` without a folder is a usage error,
 2. The other shared refusals need no `short` run: `test` and `body` prove them in the same
 code.
+
+### SKILL-5.4 and SKILL-15.12: A raised tier stays
+
+Implemented by: T16, as text checks in `scripts/tests/fixtures/text/SKILL-5.4.txt` and
+`SKILL-15.12.txt`, which `skills_test.sh` reads. They show that the skill states the rule,
+not that a run follows it, so both scenarios are `not yet` in the delta. The cases for the
+first real run, with the tiers of the issue and the pull request:
+
+| Scenario | Kind | Given | Expected |
+|---|---|---|---|
+| SKILL-5.4 a | failure | low and high; the diff scores Low | `risk:high` stays on the pull request, with `Proposal for the owner: risk:low` |
+| SKILL-5.4 b | edge | low and medium, set by an earlier Assess; the diff now scores Low | `risk:medium` stays, with the proposal |
+| SKILL-5.4 c | edge | low and none at the start; high on the pull request before the label step | `risk:high` stays, with the proposal |
+| SKILL-15.12 a | failure | low and none at the start; medium on the pull request after the record | No label, `gh pr ready` or short path stage move; a `## Test` comment, then Evidence |
+| SKILL-15.12 b | failure | The same, with medium on the issue | As a |
+| SKILL-15.12 c | normal | low and none, or low and low, both times | The short path goes on |
 
 ### TRACE-6.1: Only the tests that read documents
 

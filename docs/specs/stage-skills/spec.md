@@ -532,6 +532,17 @@ Risk assessment section, and move the issue to `stage:review`.
 
 **Verified by:** [fixture PR #94](https://github.com/schalkje/Gimli/pull/94): the Plan's `risk:high` kept, `Proposal for the owner: risk:low`.
 
+#### Scenario SKILL-5.4: A tier raised on the pull request
+
+- **GIVEN** a pull request whose `risk:*` label is higher than the issue's and than the
+  score of the diff
+- **WHEN** `/gimli:assess <issue>` runs
+- **THEN** it keeps the pull request's tier, also where SKILL-5.1 or SKILL-5.3 asks for the
+  tier set at Plan
+- **AND** records the lower score as a proposal for the owner
+
+**Verified by:** not yet: no pull request has been raised above its score before Assess.
+
 ### Requirement SKILL-6: Declared writes
 
 In a session that cannot ask, `/gimli:test`, `/gimli:evidence`,
@@ -1442,6 +1453,15 @@ the record stands in for them.
 - **THEN** it counts as covered, and nothing runs locally
 
 **Verified by:** [trial of #492](../../changes/492-short-path/evidence/trial.md): Test and Review of #494 counted the partial run in CI, and ran nothing locally.
+
+#### Scenario SKILL-15.12: A raise during the run
+
+- **GIVEN** a short path run of `/gimli:test` that has written its record
+- **WHEN** the tier of the issue or the pull request is above Low just before the label is
+  set
+- **THEN** it leaves that tier as it is and takes the full path
+
+**Verified by:** not yet: no tier has been raised during a short path run.
 
 ## Retired scenario IDs
 

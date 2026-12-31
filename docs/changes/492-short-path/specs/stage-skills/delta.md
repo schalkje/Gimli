@@ -6,6 +6,17 @@ Part of the [change folder for #492](../../design.md). Changes the
 
 ## ADDED
 
+#### Scenario SKILL-5.4: A tier raised on the pull request
+
+- **GIVEN** a pull request whose `risk:*` label is higher than the issue's and than the
+  score of the diff
+- **WHEN** `/gimli:assess <issue>` runs
+- **THEN** it keeps the pull request's tier, also where SKILL-5.1 or SKILL-5.3 asks for the
+  tier set at Plan
+- **AND** records the lower score as a proposal for the owner
+
+**Verified by:** not yet: no pull request has been raised above its score before Assess.
+
 ### Requirement SKILL-15: The short path
 
 A `risk:low` change whose every file qualifies as documentation SHALL take the
@@ -109,6 +120,15 @@ the record stands in for them.
 - **THEN** it counts as covered, and nothing runs locally
 
 **Verified by:** [trial of #492](../../evidence/trial.md): Test and Review of #494 counted the partial run in CI, and ran nothing locally.
+
+#### Scenario SKILL-15.12: A raise during the run
+
+- **GIVEN** a short path run of `/gimli:test` that has written its record
+- **WHEN** the tier of the issue or the pull request is above Low just before the label is
+  set
+- **THEN** it leaves that tier as it is and takes the full path
+
+**Verified by:** not yet: no tier has been raised during a short path run.
 
 ## MODIFIED
 

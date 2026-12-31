@@ -366,7 +366,17 @@ earlier one.
    `## Documentation`, `## Test output`, `## Known limitations`,
    `## Deviations from plan` and `## Risk assessment`. The last gets the line
    `**Tier:** risk:low` and an empty line in front of it.
-4. **The label:**
+4. **The label.** Read both tiers again, as one can have been raised since:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <n>
+   "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr>
+   ```
+
+   Both exactly `low`: nothing to do. The first `low` and the second `none`: run the
+   command below. Any other answer: do not label, mark ready or move. Take the full
+   path, step 7: its `## Test` comment replaces the record, and Assess keeps the
+   raised tier.
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/scripts/risk.sh" <pr> low "Short path: the diff scores Low, unchanged from Plan."

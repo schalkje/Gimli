@@ -248,7 +248,7 @@ all proven.
 - **Complexity:** high
 - **Owns:** `skills/assess/SKILL.md`, `skills/test/SKILL.md`, `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/492-short-path/specs/stage-skills/delta.md`, `docs/changes/492-short-path/test-design.md`, `scripts/tests/fixtures/text/SKILL-5.4.txt`, `scripts/tests/fixtures/text/SKILL-15.12.txt`
 - **Covers:** SKILL-5.4, SKILL-15.12
-- **Status:** todo
+- **Status:** done
 
 Two findings of the second Review. A person can raise the tier on the pull request while the
 short path runs, or after it; both the label step of Test and Assess on the way back then set

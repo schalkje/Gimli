@@ -292,9 +292,9 @@ The final risk tier is determined and the review path is chosen.
 `/gimli:assess <issue>` does this stage
 ([SKILL-5](specs/stage-skills/spec.md#requirement-skill-5-assess)). Plan
 labelled the issue; `/gimli:assess` labels the pull request with
-`scripts/risk.sh <pr>`. It never lowers a tier a person set: a lower score is
-recorded as a proposal. On [the short path](#the-short-path) `/gimli:test` has
-done this stage.
+`scripts/risk.sh <pr>`. It never goes below the highest label of the issue and the
+pull request, whoever set it: a lower score is recorded as a proposal for the owner.
+On [the short path](#the-short-path) `/gimli:test` has done this stage.
 
 ### 8. Review
 
@@ -499,6 +499,10 @@ path.
 
 - When Test finds that one of the conditions does not hold, it goes on with the full
   path, and that run has written nothing of the short path.
+- Test reads the tier of the issue and the pull request again just before it labels the
+  pull request. When either was raised since, it leaves that tier and goes on with the
+  full path
+  ([SKILL-15.12](specs/stage-skills/spec.md#scenario-skill-1512-a-raise-during-the-run)).
 - After the record, the files or the tier can change. Review asks about both again when
   it starts, before any round, and once more before it finishes. It moves a change that no
   longer qualifies back to Test
@@ -509,7 +513,7 @@ path.
   `stage:refine`. The merge check asks too; Merge then merges nothing and its
   `## Merge: blocked` comment names the way back to Test.
 - `/gimli:test` then takes the full path, and its `## Test` comment replaces the short
-  path record.
+  path record. A raised tier stays: [Assess](#7-assess) never goes below it.
 - A later commit alone, such as a fix made in Review, needs no new record while the
   change still qualifies: CI and the AI review cover the new head.
 
