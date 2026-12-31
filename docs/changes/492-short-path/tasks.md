@@ -145,7 +145,7 @@ and put the link in the sections of the body. Its test covers each refusal.
 - **Depends on:** T2, T7, T9
 - **Kind:** implement
 - **Complexity:** high
-- **Owns:** `skills/_shared/preamble.md`, `skills/plan/SKILL.md`, `skills/test/SKILL.md`, `skills/review/SKILL.md`, `skills/merge/SKILL.md`, `skills/retro/SKILL.md`, `scripts/tests/skills_test.sh`
+- **Owns:** `skills/_shared/preamble.md`, `skills/plan/SKILL.md`, `skills/test/SKILL.md`, `skills/review/SKILL.md`, `skills/merge/SKILL.md`, `skills/retro/SKILL.md`, `scripts/tests/skills_test.sh`, `scripts/tests/fixtures/text/`
 - **Covers:** SKILL-15.3, SKILL-15.4, SKILL-15.5, SKILL-15.8, SKILL-15.11
 - **Status:** todo
 
