@@ -242,6 +242,8 @@ settings name, and goes on ([`outdated.sh`](../scripts/README.md#outdatedsh)).
 marketplace at the ref recorded when it was added, not at the ref in
 `.claude/settings.json`.
 
+`claude plugin list` shows the installed release of Gimli and its scope.
+
 To see what changed between two releases, read the release notes of the tags on
 [GitHub](https://github.com/schalkje/Gimli/releases), or run
 `git log <old-tag>..<new-tag>` in a clone of Gimli.
