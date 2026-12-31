@@ -23,7 +23,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/492-short-path/test-design.md`
 - **Covers:** SKILL-15.1, SKILL-15.2, SKILL-15.6, SKILL-15.7, SKILL-15.9, SKILL-15.10, TRACE-6.1, TRACE-6.2, TRACE-6.3
-- **Status:** todo
+- **Status:** done
 
 The cases for the scenarios a script test proves, with exact output and exit status. For
 `short-path.sh`: each row of the left-out table in the design, letter case, a rename into
