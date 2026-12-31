@@ -84,15 +84,18 @@ then fails.
    change this is for. They describe behaviour that is set elsewhere.
 4. **`docs/architecture/` and `docs/changes/README.md` do not,** although the issue
    named them as candidates: agents and scripts follow them.
-   `docs/repository-settings.md` does; `protect_tags_test.sh` reads it, and is
-   today the only test that reads a document that qualifies.
+   `docs/repository-settings.md` does. Two tests read documents that qualify today:
+   `protect_tags_test.sh`, and `plugin_test.sh`, which looks for the documents the skills
+   cite and for short skill names in `README.md` and `docs/`.
 5. **CI goes by the files alone.** A draft has no tier label yet, and the tier does
    not change which tests a document can break. So a documentation-only change at
    `risk:medium` also gets the short CI run, with the full process.
 6. **`not-run` is safe for coverage.** A change that qualifies touches no spec and no
    test, so it cannot uncover a scenario. A push to `main` runs everything.
 7. **AC7 is tested by taking the documents away,** not by searching the text of the
-   tests: a test can build a path in many ways.
+   tests: a test can build a path in many ways. A test that passes when the documents
+   are gone, such as one that looks for a forbidden text, is not found this way; the push
+   to `main` still runs it.
 8. **A later commit does not need a new record** when the files still qualify, as a
    fix in Review needs no new `## Test` today: CI and the AI review cover the head.
 

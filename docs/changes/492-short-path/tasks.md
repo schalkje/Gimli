@@ -64,12 +64,12 @@ by all three commands. `diff` reads modes with `git diff --raw --no-renames` and
 - **Depends on:** T1
 - **Kind:** implement
 - **Complexity:** medium
-- **Owns:** `scripts/trace.sh`, `scripts/tests/protect_tags_test.sh`
+- **Owns:** `scripts/trace.sh`, `scripts/tests/protect_tags_test.sh`, `scripts/tests/plugin_test.sh`
 - **Covers:** TRACE-6.1, TRACE-6.2, TRACE-6.3
 - **Status:** todo
 
 Add `--documents` and `--not-documents` and the status `not-run`. Put the line
-`# trace: reads documents` in `protect_tags_test.sh`.
+`# trace: reads documents` in `protect_tags_test.sh` and `plugin_test.sh`.
 
 ### T5: Test the partial run
 
@@ -105,12 +105,13 @@ check know them. The test runs the steps' scripts in a small repository.
 - **Depends on:** T3
 - **Kind:** implement
 - **Complexity:** high
-- **Owns:** `scripts/merge-check.sh`
+- **Owns:** `scripts/merge-check.sh`, `scripts/comments.sh`
 - **Covers:** SKILL-15.6, SKILL-15.7
 - **Status:** todo
 
 Read the newest `## Short path` and `## Test` records with `comments.sh`, and give the names
-of the files it reads already to `short-path.sh names`. A failed read ends with status 3.
+of the files it reads already to `short-path.sh names`. A failed read ends with status 3. Add
+`## Short path` to the headings `comments.sh` knows, or it refuses to read the record.
 
 ### T8: Test the criterion
 
@@ -118,7 +119,7 @@ of the files it reads already to `short-path.sh names`. A failed read ends with 
 - **Depends on:** T7
 - **Kind:** test-unit
 - **Complexity:** high
-- **Owns:** `scripts/tests/merge-check_test.sh`
+- **Owns:** `scripts/tests/merge-check_test.sh`, `scripts/tests/comments_test.sh`
 - **Covers:** SKILL-15.6, SKILL-15.7
 - **Status:** todo
 
@@ -149,7 +150,8 @@ and put the link in the sections of the body. Its test covers each refusal.
 - **Status:** todo
 
 Each action stands in the step where it is taken. `/gimli:test` scores the diff before it
-writes anything, and declares the writes it now makes for Evidence and Assess.
+writes anything, and declares the writes it now makes for Evidence and Assess. `/gimli:review`
+runs `short-path.sh diff` itself: the merge check cannot see a link or an executable file.
 
 ### T11: Write the documents
 
