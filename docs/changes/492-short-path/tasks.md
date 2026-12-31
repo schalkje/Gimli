@@ -52,7 +52,7 @@ Apply both deltas.
 - **Complexity:** high
 - **Owns:** `scripts/short-path.sh`, `scripts/tests/short_path_test.sh`
 - **Covers:** SKILL-15.1, SKILL-15.2
-- **Status:** todo
+- **Status:** done
 
 As the design says: POSIX sh, `lib.sh`, no `set -e`, one function that judges a name, used
 by all three commands. `diff` reads modes with `git diff --raw --no-renames` and
