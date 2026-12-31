@@ -11,9 +11,12 @@
 #   met: <criterion>               or its lines for "## Merge: blocked", which
 #   - <what is missing>            start "- ", with two spaces before a detail
 #   complete
-# The criteria: Draft, Risk, AI review, CI, Review threads, Mergeable.
+# The criteria: Draft, Risk, AI review, CI, Review threads, Mergeable, Short path.
 # A cancelled check that "ci.sh never-ran" says never ran does not stop CI: its
 # line "never ran: ..." is a detail below "met: CI".
+# Short path asks something only of a pull request with a "## Short path" record
+# and no newer "## Test" record: "short-path.sh names" still says short for its
+# files, both names of a renamed one, and the tier is low.
 #
 # Exit 0: every criterion is met. Exit 1: at least one is not. A taken ADR number
 # does not count for either. Exit 2: usage error. Exit 3: a read failed or was
@@ -76,11 +79,12 @@ FILTER_HEAD='.data.repository.pullRequest.headRefOid'
 # The exit status is the verdict. None is one that a failing awk gives, or one
 # that did nothing:
 #    9 go on; after "merge" the head commit is on stdout
-#   10 go on, one more read is needed first: after "checks" ci.sh never-ran,
-#      after "files" the ADRs on main
+#   10 go on, one more read is needed first: after "short" the newest "## Test",
+#      after "checks" ci.sh never-ran, after "files" or "names" the ADRs on main
 #   11 the last read was not whole
 #   12 the answer is on stdout, every criterion is met
 #   13 the answer is on stdout, at least one is not
+#   14 after "files": short-path.sh must judge the names on stdout first
 RULES='
 function is_number(s) { return s ~ /^[0-9]+$/ }
 function is_sha(s) { return (length(s) == 40 || length(s) == 64) && s !~ /[^0-9a-f]/ }
@@ -172,6 +176,10 @@ function never_ran(   line) {
   return 1
 }
 
+# Does the pull request rest on its short path record? A newer test record says
+# that the full path was done after all.
+function on_short_path() { return short_made != "" && !(test_made > short_made) }
+
 function answer(   i, by) {
   find_tier()
   say("head: " head)
@@ -219,16 +227,31 @@ function answer(   i, by) {
   criterion("Mergeable")
   if (by != "") say(by)
 
+  if (on_short_path()) {
+    if (full != "") missing("Short path: " full)
+    if (tier != "low") missing("Short path: the tier is " (tier == "none" ? "" : "risk:") tier ", not risk:low")
+  }
+  criterion("Short path")
+
   say("complete")
   return unmet ? 13 : 12
 }
 
 function verdict() {
   if (broken) return 11
-  if (query == "newest") return status == 1 || rows == 1 ? 9 : 11
+  if (query in is_record) {
+    if (status == 1) return 9
+    if (rows != 1) return 11
+    return query == "short" ? 10 : 9
+  }
   if (query == "never-ran") return rows == 1 || (rows && status == 0) ? 9 : 11
   if (query == "files") {
     if (rows != changed + 0) return 11
+    if (on_short_path()) { printf "%s", paths; return 14 }
+    return adrs ? 10 : answer()
+  }
+  if (query == "names") {
+    if (rows != 1) return 11
     return adrs ? 10 : answer()
   }
   if (!ended) return 11
@@ -241,6 +264,9 @@ BEGIN {
   FS = "\t"
   last["merge"] = last["checks"] = last["adrs"] = "end"; last["objections"] = "complete"
   rank["risk:low"] = 1; rank["risk:medium"] = 2; rank["risk:high"] = 3; rank["risk:critical"] = 4
+  # What the reads "newest" ask for, in the order of the script.
+  split("review short test", record, " ")
+  fill("review short test", is_record)
   fill("OPEN CLOSED MERGED", states)
   fill("MERGEABLE CONFLICTING UNKNOWN", mergeables)
   fill("pass skipping fail cancel pending", buckets)
@@ -250,11 +276,15 @@ BEGIN {
 # gh can end its lines with a CR on Windows.
 { sub(/\r$/, "") }
 
-$1 == "read" && NF == 3 { query = $2; status = $3; rows = 0; ended = 0; next }
+$1 == "read" && NF == 3 {
+  query = $2 == "newest" ? record[++newests] : $2
+  status = $3; rows = 0; ended = 0
+  next
+}
 
 # ci.sh: one line, which the shell has looked at.
 query == "since-ready" { if (status == 1) no_run = $0; next }
-query == "newest" && status == 1 { next }
+(query in is_record) && status == 1 { next }
 # After the rows of gh pr checks: it said that there is no check.
 query == "checks" && $0 == "none" { if (!rows) ended = 1; next }
 
@@ -275,11 +305,13 @@ query == "merge" && $1 == "label" && NF == 3 && rows > 1 && ($2 == "pr" || $2 ==
   if ($2 == "pr") on_pr = 1
   next
 }
-query == "newest" && index($0, "record {") == 1 {
-  reviewed = bare(field($0, "created"))
+(query in is_record) && index($0, "record {") == 1 {
+  made = bare(field($0, "created"))
   body = field($0, "body")
-  if (!is_time(reviewed) || !is_string(body)) broken = 1
-  read_review(bare(body))
+  if (!is_time(made) || !is_string(body)) broken = 1
+  if (query == "short") short_made = made
+  else if (query == "test") test_made = made
+  else { reviewed = made; read_review(bare(body)) }
   next
 }
 query == "checks" && $1 == "check" && NF == 5 && ($2 in buckets) && $3 != "" && $5 != "" {
@@ -313,10 +345,18 @@ query == "objections" && /^thread / {
   next
 }
 query == "files" && $1 == "file" && NF == 4 && ($2 in changes) && $3 != "" {
+  # For short-path.sh. It does not count the file a copy was made from.
+  paths = paths $3 "\n"
+  if ($2 == "renamed") {
+    if ($4 == "") broken = 1
+    paths = paths $4 "\n"
+  }
   if ($3 !~ /^docs\/adr\/[0-9][0-9][0-9][0-9]-[^\/]+[.]md$/) next
   if ($2 == "added" || (($2 == "renamed" || $2 == "copied") && $4 != $3)) adr[++adrs] = $3
   next
 }
+query == "names" && status == 0 && /^short: ./ { next }
+query == "names" && status == 1 && /^full: ./ { full = substr($0, 7); next }
 query == "adrs" && $1 == "name" && NF == 2 { name[++names] = $2; next }
 # Also "more": labels beyond the first page.
 { broken = 1 }
@@ -344,7 +384,7 @@ judge() {
   OUT=$(printf '%s' "$ROWS" 2>/dev/null | awk "$RULES")
   VERDICT=$?
   case $VERDICT in
-    9|10|12|13) ;;
+    9|10|12|13|14) ;;
     11) fail "$WRONG" ;;
     *) fail "the rules did not run" ;;
   esac
@@ -361,12 +401,14 @@ fetch() {
 }
 
 # ask <highest status with an answer> <script> <command> <argument...>: add what
-# a script next to this one says. It names a failed read itself.
+# a script next to this one says, with INPUT on its standard input. It names a
+# failed read itself.
+INPUT=""
 ask() {
   _most=$1
   _script=$2
   shift 2
-  _rows=$(sh "$DIR/$_script" "$@")
+  _rows=$(printf '%s' "$INPUT" 2>/dev/null | sh "$DIR/$_script" "$@")
   _status=$?
   [ "$_status" -ne 3 ] || exit 3
   [ "$_status" -le "$_most" ] || fail "$_script $1 ended with status $_status"
@@ -412,6 +454,12 @@ HEAD=$OUT
 
 ask 1 comments.sh newest "$PR" "## AI review"
 judge
+ask 1 comments.sh newest "$PR" "## Short path"
+judge
+if [ "$VERDICT" -eq 10 ]; then
+  ask 1 comments.sh newest "$PR" "## Test"
+  judge
+fi
 
 ask 1 ci.sh since-ready "$PR"
 case "$_status$_rows" in
@@ -431,6 +479,12 @@ judge
 
 fetch files "the files of #$PR" \
   gh api --paginate "repos/{owner}/{repo}/pulls/$PR/files?per_page=100" --jq "$FILTER_FILES"
+if [ "$VERDICT" -eq 14 ]; then
+  INPUT=${OUT:+$OUT$NL}
+  ask 1 short-path.sh names
+  INPUT=""
+  judge
+fi
 [ "$VERDICT" -ne 10 ] || fetch adrs "the ADRs on main" graphql "$QUERY_ADRS" "$FILTER_ADRS"
 
 # All of it is about one head commit only when that is still the head.

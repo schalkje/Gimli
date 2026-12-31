@@ -107,7 +107,7 @@ check know them. The test runs the steps' scripts in a small repository.
 - **Complexity:** high
 - **Owns:** `scripts/merge-check.sh`, `scripts/comments.sh`
 - **Covers:** SKILL-15.6, SKILL-15.7
-- **Status:** todo
+- **Status:** done
 
 Read the newest `## Short path` and `## Test` records with `comments.sh`, and give the names
 of the files it reads already to `short-path.sh names`. A failed read ends with status 3. Add
