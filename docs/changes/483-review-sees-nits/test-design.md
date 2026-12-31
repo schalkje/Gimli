@@ -13,17 +13,16 @@ scenario.
 ### The skill's paragraph (T3)
 
 Step 4 of `skills/review/SKILL.md`, the paragraph "The local review", becomes
-these eight lines, as many as today. No other line of the file changes.
+these seven lines, as many as before. No other line of the file changes.
 
 ```markdown
 **The local review.** Each time, invoke the Skill tool with skill `code-review` and arguments
-`<effort> <pr> --include-nits --max-findings all`, the effort `medium` for `risk:low` and `high`
-for `risk:medium` and above, for example `medium 42 --include-nits --max-findings all`. Do not ask
-it to post: its findings come back to this run. Round 1 and the round of "Medium and above" below
-review the whole diff. Before each other later round, record `<previous>`, the head at the end of
-the previous round, and say its scope (`<previous>..<head sha>`); afterwards keep only the
-findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever it
-stands. Findings on other lines were reviewed in an earlier round and are dropped.
+`<effort> <pr> --include-nits --max-findings all`, the effort `medium` for `risk:low` and `high` for `risk:medium`
+and above, for example `medium 42 --include-nits --max-findings all`. Do not ask it to post: its findings come back
+to this run. Round 1 and the round of "Medium and above" below review the whole diff. Before each other later round,
+record `<previous>`, the head at the end of the previous round, and say its scope (`<previous>..<head sha>`);
+afterwards keep only the findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever
+it stands. Findings on other lines were reviewed in an earlier round and are dropped.
 ```
 
 - The order of the arguments is fixed: effort, pull request number,
@@ -49,6 +48,7 @@ The row counts in `skills_test.sh` are computed, so no number changes there.
 
 The new rows on the skills of `origin/main` (`SKILLS_DIR=<copy of them> sh
 scripts/tests/skills_test.sh`) give exactly five `FAIL text SKILL-7.20:` lines.
+`FAIL text SKILL-12.1:` follows from them, as it needs every row to pass.
 
 ## Cases
 

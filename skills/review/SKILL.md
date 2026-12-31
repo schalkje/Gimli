@@ -168,13 +168,13 @@ The **cap** is the number of rounds the tier allows: 2 for `risk:low` (a full re
 the fixes), 3 for `risk:medium`, 5 for `risk:high` and `risk:critical` (design decision 1 of #76). A
 round is one review: the workflow's counting review as round 1, or a call of the local review.
 
-**The local review.** Invoke the Skill tool with skill `code-review` and arguments `<effort> <pr>`,
-the effort `medium` for `risk:low` and `high` for `risk:medium` and above, for example `medium 42`.
-Do not ask it to post: its findings come back to this run. Round 1 and the round of "Medium and
-above" below review the whole diff. Before each other later round, record `<previous>`, the head at
-the end of the previous round, and say its scope (`<previous>..<head sha>`); afterwards keep only
-the findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever it
-stands. Findings on other lines were reviewed in an earlier round and are dropped.
+**The local review.** Each time, invoke the Skill tool with skill `code-review` and arguments
+`<effort> <pr> --include-nits --max-findings all`, the effort `medium` for `risk:low` and `high` for `risk:medium`
+and above, for example `medium 42 --include-nits --max-findings all`. Do not ask it to post: its findings come back
+to this run. Round 1 and the round of "Medium and above" below review the whole diff. Before each other later round,
+record `<previous>`, the head at the end of the previous round, and say its scope (`<previous>..<head sha>`);
+afterwards keep only the findings on lines `git diff <previous>..HEAD` changed, and a gap in an earlier fix wherever
+it stands. Findings on other lines were reviewed in an earlier round and are dropped.
 
 A local round **counts** only when its output ends with its findings or with its
 "No issues found" summary. Output saying it stopped without reviewing (Claude
