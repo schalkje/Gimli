@@ -809,6 +809,19 @@ merge.
 
 **Verified by:** fixture PR #469: `claude -p "/gimli:review 468"` posted [`## Review: blocked`](https://github.com/schalkje/Gimli/pull/469#issuecomment-8218484497) with the finding, made no commit and left the issue at `stage:review`.
 
+#### Scenario SKILL-7.20: The local review finds only a nit
+
+- **GIVEN** a pull request, at any tier, in which a local review finds a nit and
+  nothing important
+- **WHEN** `/gimli:review <issue>` runs that review
+- **THEN** it asks the local review for its nits, in this and every other local
+  round
+- **AND** its `## AI review` comment records the nit as fixed, with its commit, or
+  dismissed, with the reason, and does not say `No findings.`
+- **AND** the nit adds no round
+
+**Verified by:** not yet: a fixture run in the Test stage of #483.
+
 ### Requirement SKILL-8: Merge
 
 `/gimli:merge` SHALL squash-merge a pull request whose Review exit criteria hold:
