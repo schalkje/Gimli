@@ -239,3 +239,19 @@ before any round, and not only at the end; and a follow-up issue that a `Short p
 note names is used again, not made twice. A run of Test that goes on after a stop does not
 use an earlier record again: it writes a new one, so that the criteria the issue has now are
 all proven.
+
+### T16: Never lower a tier raised on the pull request
+
+- **Stream:** A
+- **Depends on:** T14, T15
+- **Kind:** implement
+- **Complexity:** high
+- **Owns:** `skills/assess/SKILL.md`, `skills/test/SKILL.md`, `docs/lifecycle.md`, `docs/risk-assessment.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/492-short-path/specs/stage-skills/delta.md`, `docs/changes/492-short-path/test-design.md`, `scripts/tests/fixtures/text/SKILL-5.4.txt`, `scripts/tests/fixtures/text/SKILL-15.12.txt`
+- **Covers:** SKILL-5.4, SKILL-15.12
+- **Status:** todo
+
+Two findings of the second Review. A person can raise the tier on the pull request while the
+short path runs, or after it; both the label step of Test and Assess on the way back then set
+it to Low again. Assess takes the highest of the labels of the issue and the pull request as
+the tier it never goes below. Test reads the tier of both again just before it labels, and
+takes the full path when either is above Low.
