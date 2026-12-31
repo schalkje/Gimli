@@ -5,6 +5,15 @@
 # as tested, evidenced, not yet, failing or uncovered; it exits non-zero on a
 # failing test or an uncovered or failing scenario, which fails the check.
 #
+# A pull request that changes only documents which define no behaviour can break only
+# the tests that read documents, so "trace" runs only those (trace.sh --documents).
+# scripts/short-path.sh judges the files; the tier and the labels do not count. A push
+# to main, any other pull request, and one it cannot judge run every test.
+# Such a test has the line "# trace: reads documents" (scripts/trace.sh). To find one that
+# misses it, a full run on Linux then takes those documents away and runs the tests
+# without the line again: one that needs a document fails, and trace.sh names it. A test
+# that passes without the documents is not found; the push to main still runs it.
+#
 # The scripts promise to run on Windows and Linux (docs/architecture/README.md,
 # Principles). The job "systems" chooses which of the two the job "trace" runs on, with
 # scripts/ci-systems.sh:
@@ -99,8 +108,40 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 1
+          # On a pull request the checkout is a merge commit: this depth brings its
+          # parents, the base (HEAD^1) and the head (HEAD^2).
+          fetch-depth: 2
           persist-credentials: false
 
+      # In doubt every test runs. A commit that is no merge is not judged: its first
+      # parent is only the commit before it, not the base.
       - name: Run the tests and the traceability check
-        run: sh scripts/trace.sh
+        id: trace
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ] &&
+            git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null &&
+            sh scripts/short-path.sh diff 'HEAD^1' HEAD
+          then
+            echo "part=documents" >> "$GITHUB_OUTPUT"
+            sh scripts/trace.sh --documents
+          else
+            echo "part=all" >> "$GITHUB_OUTPUT"
+            sh scripts/trace.sh
+          fi
+
+      # The list goes through a variable: piped into the loop, its status would be lost.
+      # Without a list nothing is removed and the step would prove nothing, so it fails.
+      - name: Run the tests that read no documents without them
+        if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'
+        run: |
+          documents=$(sh scripts/short-path.sh list)
+          if [ -z "$documents" ]; then
+            echo "short-path.sh list named no document" >&2
+            exit 1
+          fi
+          while IFS= read -r file; do
+            rm -- "$file"
+          done <<< "$documents"
+          sh scripts/trace.sh --not-documents

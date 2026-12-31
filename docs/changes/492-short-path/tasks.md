@@ -91,7 +91,7 @@ The cases of T1, beside those that are there.
 - **Complexity:** high
 - **Owns:** `.github/workflows/ci.yml`, `scripts/tests/ci_systems_test.sh`
 - **Covers:** SKILL-15.9, SKILL-15.10
-- **Status:** todo
+- **Status:** done
 
 In the job `trace`: fetch the merge commit with its parents, ask `short-path.sh diff` in a
 pull request run, and run `trace.sh --documents` on exit 0 and `trace.sh` on any other
