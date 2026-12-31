@@ -36,8 +36,11 @@ of its model provider; a reviewer from another provider is tracked in #1.
   `/gimli:review` calls it with `--include-nits --max-findings all`, which needs
   Claude Code 2.1.339 or later. `code-review` leaves nits out on newer models
   unless asked, and a limit on findings could cut an important one. It does not
-  ask for findings on code from before the change. For a review that finds only a
-  nit, see
+  ask for findings on code from before the change, and dismisses those it gets all
+  the same, unless the change makes them worse. A later round looks only at the fixes, so a nit elsewhere that it finds
+  is dropped. In an interactive session `--max-findings all` stays in force for your
+  own `/code-review` too: `--max-findings default` ends that. For a review that finds
+  only a nit, see
   [SKILL-7.20](specs/stage-skills/spec.md#scenario-skill-720-the-local-review-finds-only-a-nit).
 - **Trivial pull requests.** The plugin may finish without posting anything
   on a pull request it judges trivial. In the #28 verification, the
