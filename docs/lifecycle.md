@@ -492,8 +492,10 @@ writes anything.
 `stage:assess`. It takes the issue back to Test and judges the change anew. It never uses
 the record of an earlier run, since the issue can have other criteria by then: it writes a
 new one, which is then the newest and the one the pull request body links, or takes the
-full path when the change no longer qualifies. `/gimli:evidence` does not finish a short
-path.
+full path when the change no longer qualifies. An unattended run that is repeated while
+nobody commented on the pull request and no commit was added writes nothing
+([SKILL-6.2](specs/stage-skills/spec.md#scenario-skill-62-repeated-blocked-run)).
+`/gimli:evidence` does not finish a short path.
 
 **Back to the full path.**
 

@@ -94,6 +94,12 @@ and go to the report (SKILL-1.8).
   read: say so and stop, never treat it as none. The plan gives the
   `### Tests` table; step 6 counts attempts from the other four. A `## Short path`
   record **stands** when no `## Test` was `created` later.
+- **A repeated unattended run:** in a non-interactive run, when the newest
+  `## Test: blocked` of the pull request (`comments.sh newest`, as above) has the line
+  `Short path stopped on <sha>.` with the head commit, run
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh" <pr> "## Test: blocked"` before any write.
+  Exit 0: go on. Exit 1: write nothing, no stage move either, quote its `skip:` line in the
+  report and stop. Any other status: write nothing, report the error and stop.
 - **The issue is at `stage:evidence` or `stage:assess`:** when a `## Short path` record
   stands, an earlier run stopped between its stage moves. Take the issue back, and go on
   as at `stage:test`. When none stands or the move fails, say so and stop.
@@ -397,9 +403,12 @@ earlier one.
    `/gimli:evidence` or `/gimli:assess`: the record did their work.
 
 **When 3, 4, 5 or 6 fails,** run what failed once more. When it fails again, post
-`## Test: blocked` (step 8) with the error, and say that `/gimli:test <n>` goes on from
-here, whichever of Test, Evidence and Assess the issue is at. Stop. That run judges the
-change anew and, when it still qualifies, writes a new record and does all of the above.
+`## Test: blocked` (step 8) with the error, the line `Short path stopped on <sha>.` with the
+whole sha of the head commit, on a line of its own, and that `/gimli:test <n>` goes on from
+here, whichever of Test, Evidence and Assess the issue is at: an interactive run at once, an
+unattended one after a new comment on the pull request or a new commit. Stop. That run
+judges the change anew and, when it still qualifies, writes a new record and does all of the
+above.
 
 ## 7. Pass
 
