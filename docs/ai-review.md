@@ -137,6 +137,8 @@ request.
 To fix it, create a token with `claude setup-token`, then set it with
 `gh secret set CLAUDE_CODE_OAUTH_TOKEN` (paste the token when asked) in the
 repository whose workflow failed, and re-run the job with
-`gh run rerun <run-id>`. Until then `/gimli:review` falls back to the local review,
-so Review is not blocked by the failure.
+`gh run rerun <run-id>`. The steps in full are in
+[give Claude access on GitHub](installing.md#give-claude-access-on-github). Until then
+`/gimli:review` falls back to the local review, so Review is not blocked by the
+failure.
 

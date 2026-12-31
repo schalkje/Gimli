@@ -152,7 +152,7 @@ The documentation is layered: start here and follow the links down. The
 |---|---|
 | [`docs/lifecycle.md`](docs/lifecycle.md) | The specification: principles, stage labels, every stage's entry and exit criteria and artifact, the documentation rule, returning to an earlier stage, and what is automated. |
 | [`docs/risk-assessment.md`](docs/risk-assessment.md) | Risk tiers, the dimensions that score them, the procedure, and escalation. |
-| [`docs/installing.md`](docs/installing.md) | How another repository installs Gimli as a plugin, runs `/gimli:setup`, pins a release, updates, and sees what changed, and what auto mode needs to merge `risk:medium` unattended. |
+| [`docs/installing.md`](docs/installing.md) | How another repository installs Gimli as a plugin, runs `/gimli:setup`, gives Claude access on GitHub (the app and the token), pins a release, updates, and sees what changed, and what auto mode needs to merge `risk:medium` unattended. |
 | [`docs/releasing.md`](docs/releasing.md) | How the owner cuts a release: the version bump, the tag and the release notes. |
 
 ### Review and repository controls
