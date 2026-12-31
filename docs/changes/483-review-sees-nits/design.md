@@ -30,7 +30,8 @@ words decide that.
 4. **No check of the Claude Code version.** `--include-nits` needs 2.1.339. The
    documentation says that nits are left out in the terminal, from 2.1.347 with
    `claude -p`, and from 2.1.348 in the other surfaces. What an older version does with
-   the flag is not documented. `docs/ai-review.md` and `docs/installing.md` name 2.1.339.
+   the flag is not documented. `docs/ai-review.md`,
+   `docs/installing.md` and `README.md` name 2.1.339.
 5. **A new scenario, SKILL-7.20.** The scenarios on rounds stay right as they are.
 6. **No ADR.** [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md) already
    says that nits are fixed or dismissed.
@@ -50,10 +51,11 @@ This section is the plan's Documentation entry.
 
 - `docs/specs/stage-skills/spec.md`: the delta.
 - `docs/ai-review.md`: the bullet "Local review" in "Behaviour worth knowing".
-- `docs/installing.md`: the minimum version of Claude Code.
+- `docs/installing.md` and `README.md`: the minimum version of Claude Code.
+- `docs/lifecycle.md`: in Review, only an important finding returns to Build.
 - `skills/review/SKILL.md`: step 4, "The local review" and "Each round's findings".
 
-`docs/lifecycle.md` says in its table of skills that `/gimli:review` runs the local
+The table of skills in `docs/lifecycle.md` says that `/gimli:review` runs the local
 `/code-review <pr>`. It leaves the arguments to the skill and stays right, so it stays.
 
 ## Risks

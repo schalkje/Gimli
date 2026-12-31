@@ -115,7 +115,7 @@ The symbols match the diagram colours above.
 
 ## Working on Gimli
 
-You need [Claude Code](https://claude.com/claude-code), the [GitHub CLI](https://cli.github.com/) (`gh`) signed in to this repository, and a POSIX shell for the scripts (Git Bash on Windows).
+You need [Claude Code](https://claude.com/claude-code) 2.1.339 or later, the [GitHub CLI](https://cli.github.com/) (`gh`) signed in to this repository, and a POSIX shell for the scripts (Git Bash on Windows).
 
 1. Open an issue from the **Work item** template.
 2. In Claude Code, run `/gimli:refine <issue>`, then `/gimli:plan <issue>`, then `/gimli:build <issue>`. Refine and Plan ask you the decisions that are yours. For high and critical risk, all three also ask for your confirmation before they write their draft to GitHub.

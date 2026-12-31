@@ -31,8 +31,8 @@ it stands. Findings on other lines were reviewed in an earlier round and are dro
   `--include-nits`, `--max-findings all`.
 - No `--include-pre-existing`, no `--comment`, no check of the version.
 
-**"Each round's findings"**, after the return from Review. All six lines of the
-paragraph change: the first two get new words, and the rest is rewrapped. It
+**"Each round's findings"**, after the return from Review. The first five of
+the paragraph's six lines change: two get new words, the others are rewrapped. It
 becomes:
 
 ```markdown

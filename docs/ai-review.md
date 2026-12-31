@@ -40,8 +40,8 @@ of its model provider; a reviewer from another provider is tracked in #1.
   gets is judged by the skill's own words, whatever severity it came with and
   however old the code is
   ([SKILL-7.20](specs/stage-skills/spec.md#scenario-skill-720-the-local-review-finds-only-a-nit)).
-  A later round looks only at the fixes, so a nit elsewhere that it finds is
-  dropped; the round that `risk:medium` and above add after the workflow's
+  A later round looks only at the fixes, so a finding elsewhere is dropped,
+  unless it is a gap in an earlier fix; the round that `risk:medium` and above add after the workflow's
   review reads the whole diff
   ([SKILL-7.17](specs/stage-skills/spec.md#scenario-skill-717-a-clean-workflow-review-at-medium-risk)).
   In an interactive session `--max-findings all` stays in force for your own

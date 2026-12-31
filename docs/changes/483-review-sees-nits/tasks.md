@@ -101,7 +101,7 @@ SKILL-7.17). In `docs/installing.md` the requirements name Claude Code 2.1.339 o
 - **Complexity:** low
 - **Owns:** none
 - **Covers:** SKILL-1.12, SKILL-7.20
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the criteria of the issue, the delta and `design.md`.
 Search `skills/` and `docs/` for another place that says how `/gimli:review` calls the
