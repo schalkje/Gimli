@@ -67,7 +67,7 @@ line included, as the run on PR #522 was made with the old words.
 - **Complexity:** low
 - **Owns:** `skills/review/SKILL.md`, `scripts/tests/fixtures/text/SKILL-7.20.txt`, `scripts/tests/fixtures/text/SKILL-7.21.txt`
 - **Covers:** SKILL-7.3, SKILL-7.21
-- **Status:** todo
+- **Status:** done
 
 In step 4, write the words of `test-design.md`, and write the text rows. `SKILL.md` stays
 below 500 lines; rewrap no other paragraph. Run `sh scripts/tests/skills_test.sh`.
