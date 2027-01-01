@@ -109,7 +109,7 @@ with this task. Build saves no evidence: the times come from CI on the pull requ
 - **Complexity:** high
 - **Owns:** `scripts/trace.sh`, `scripts/tests/trace_test.sh`, `scripts/README.md`, `docs/changes/513-tests-side-by-side/test-design.md`
 - **Covers:** TRACE-7.5
-- **Status:** todo
+- **Status:** done
 
 The findings of Review on pull request #518. All four are fixed here:
 

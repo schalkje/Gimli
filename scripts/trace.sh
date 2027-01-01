@@ -42,13 +42,16 @@
 # TRACE_JOBS in the environment is how many test files may run at the same time.
 # Unset, empty or 1: one after another. Any other value than a whole number above 0
 # exits 2 before a test runs. Use more than 1 only where the test files share
-# nothing, such as a file, a port or a database. Standard output and the exit status
-# stay the same; the messages about files that failed then come after the last file
-# has finished, in byte order. <i> is the place of the file in byte order, whatever
-# starts first. A file that leaves no exit status, because what ran it was stopped,
-# is named as "trace.sh: <test file> gave no result" and counts as one that exits
-# non-zero. Side by side, an interrupt or TERM stops the running files, and exits
-# 130. The test files do not get TRACE_JOBS.
+# nothing, such as a file, a port or a database, and none depends on getting an
+# interrupt or a hangup itself: side by side they ignore both. Standard output and the
+# exit status stay the same; the messages about files that failed then come after the
+# last file has finished, in byte order. <i> is the place of the file in byte order,
+# whatever starts first. A file that leaves no exit status, because what ran it was
+# stopped, is named as "trace.sh: <test file> gave no result" and counts as one that
+# exits non-zero. Side by side, an interrupt, a hangup or TERM sends TERM to the
+# running files and the processes below them, waits up to 10 seconds for the files to
+# end, and exits 130; a file that has not ended then is named as
+# "trace.sh: <test file> still runs". The test files do not get TRACE_JOBS.
 
 set -eu
 
@@ -307,46 +310,105 @@ claim() {
 # does not run. An ID from $! would not do: until that process is a new sh, it
 # has the traps of this script, and a TERM is lost.
 worker() {
-  # Ctrl+C reaches every process of the run. bash does not let a background
-  # command ignore it where the script has a trap for it. The test file would
-  # then get the interrupt, and from stop a TERM too, which can cut short what
-  # it cleans up.
-  trap '' INT
+  # Ctrl+C reaches every process of the run, and so does closing the terminal.
+  # bash does not let a background command ignore Ctrl+C where the script has a
+  # trap for it. The test file would then get that signal, and from stop a TERM
+  # too, which can cut short what it cleans up.
+  trap '' HUP INT
   while IFS=: read -r size i f; do
     [ -e "$WORK/go" ] || break
     claim "$i" || continue
     started "$i" "$f"
     st=0
-    TRACE_RUNNING=$RUNNING sh -c 'echo $$ > "$1/$2.pid"; [ -e "$1/go" ] || exit 1; exec sh "$3"' \
+    # The outer redirection hides what the shell says about a file that stop ended.
+    { TRACE_RUNNING=$RUNNING sh -c 'echo $$ > "$1/$2.pid"; [ -e "$1/go" ] || exit 1; exec sh "$3"' \
       sh "$WORK" "$i" "$f" > "$WORK/$i.out" 2> "$WORK/$i.err" < /dev/null || st=$?
+    } 2> /dev/null
     echo "$st" > "$WORK/$i.st"
     finished
   done < "$WORK/queue"
   : > "$WORK/$1.ended"
 }
 
-# stop: end the workers, then the test files that run, and exit. They get TERM,
-# because a command started in the background ignores an interrupt. What has
-# ended is left out: its process ID may be another process by now.
+# to_stop <"ID ID ...">: of these test files, and of every process below them, the
+# process IDs, a parent before what it started. Without a ps that knows -ef, only
+# the files. A file that is no child of a worker is left out: its worker got a
+# signal, and then the file most likely got it too (timeout signals the whole
+# process group), or its ID is another process by now.
+to_stop() {
+  ps -ef 2> /dev/null | awk -v files="$1" -v workers="$WORKERS" '
+    NR == 1 { known = ($2 == "PID" && $3 == "PPID") }
+    # The user name comes first. It can hold a space, and can be a number.
+    NR > 1 && known {
+      for (c = 2; c < NF; c++)
+        if ($c ~ /^[0-9]+$/ && $(c + 1) ~ /^[0-9]+$/) {
+          parent[$c] = $(c + 1)
+          below[$(c + 1)] = below[$(c + 1)] " " $c
+          break
+        }
+    }
+    END {
+      k = split(workers, list)
+      for (j = 1; j <= k; j++) worker[list[j]] = 1
+      n = top = split(files, todo)
+      for (i = 1; i <= n; i++) {
+        if (seen[todo[i]]++) continue
+        if (known && i <= top && !(parent[todo[i]] in worker)) continue
+        print todo[i]
+        k = split(below[todo[i]], list)
+        for (j = 1; j <= k; j++) todo[++n] = list[j]
+      }
+    }
+  '
+}
+
+# stop: end the test files that run, then the workers, and exit. A sh with a trap
+# acts on a TERM only when the command it waits for ends, so what runs below a
+# test file gets a TERM too, just after the file: the other way round the file
+# could go on with its next command. Each gets one TERM, and what a file starts
+# after that gets none, because it may be cleaning up.
 stop() {
-  trap '' INT TERM
+  trap '' HUP INT TERM
   rm -f "$WORK/go"
+  # Git Bash loses a signal to a process that is just becoming another one (exec).
+  sleep 1
+  left=""
+  pids=""
+  i=0
+  while [ "$i" -lt "$n" ]; do
+    i=$((i + 1))
+    if [ -s "$WORK/$i.pid" ] && [ ! -e "$WORK/$i.st" ]; then
+      read -r pid < "$WORK/$i.pid" || continue
+      left="$left $i:$pid"
+      pids="$pids $pid"
+    fi
+  done
+  pids=$(to_stop "$pids") || :
+  [ -z "$pids" ] || kill -TERM $pids 2> /dev/null || :
+  # The workers still live, so that a file that has ended is gone at once.
+  tries=0
+  while :; do
+    running=$left
+    left=""
+    for f in $running; do
+      if [ ! -e "$WORK/${f%:*}.st" ] && kill -0 "${f#*:}" 2> /dev/null; then
+        left="$left $f"
+      fi
+    done
+    [ -n "$left" ] && [ "$tries" -lt 10 ] || break
+    tries=$((tries + 1))
+    sleep 1
+  done
+  for f in $left; do
+    echo "trace.sh: $(basename "$(sed -n "${f%:*}p" "$WORK/testlist")") still runs" >&2
+  done
+  # What has ended is left out: its process ID may be another process by now.
   w=0
   for pid in $WORKERS; do
     w=$((w + 1))
     [ -e "$WORK/$w.ended" ] || kill -TERM "$pid" 2> /dev/null || :
   done
   wait 2> /dev/null || :
-  # Git Bash loses a signal to a process that is just becoming another one (exec).
-  # A second TERM instead could cut short what a test file cleans up.
-  sleep 1
-  i=0
-  while [ "$i" -lt "$n" ]; do
-    i=$((i + 1))
-    if [ -s "$WORK/$i.pid" ] && [ ! -e "$WORK/$i.st" ]; then
-      read -r pid < "$WORK/$i.pid" && kill -TERM "$pid" 2> /dev/null || :
-    fi
-  done
   exit 130
 }
 
@@ -381,19 +443,19 @@ else
   # A signal while they start is noted, and handled when all are known.
   WORKERS=""
   stopped=""
-  trap 'stopped=1' INT TERM
+  trap 'stopped=1' HUP INT TERM
   w=0
   while [ "$w" -lt "$JOBS" ]; do
     w=$((w + 1))
     worker "$w" &
     WORKERS="$WORKERS $!"
   done
-  trap stop INT TERM
+  trap stop HUP INT TERM
   [ -z "$stopped" ] || stop
   for pid in $WORKERS; do
     wait "$pid" || :
   done
-  trap 'exit 130' INT TERM
+  trap 'exit 130' HUP INT TERM
 
   i=0
   while IFS= read -r f; do

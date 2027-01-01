@@ -2073,8 +2073,54 @@ mkI() {
   done
 }
 
-# check_stopped <label>: the run on fixture I, with status _st and standard
-# output in $D/out, was stopped. A test file that still runs is ended.
+# mkL <case> <signal>: the fixture L of the test design. Each file waits for a
+# long command, which makes the mark and sends the signal, so the file is surely
+# waiting then. The command has a process of its own below it. The cleanup of the
+# file takes a second, so that a second signal or a run that ends too soon shows.
+mkL() {
+  fx "$1"
+  mkspec a "CAP-1.1|not yet: r"
+  mkdir "$D/started"
+  mkawait 150
+  mkawait 25 "$D/await25.sh"
+  lines \
+    ". '$D/await.sh'" \
+    'sleep 40 &' \
+    'echo $! > "$1.sleep.pid"' \
+    ": > '$D/started/'\"\${1##*/}\"" \
+    "await holds '$D/started' 2 || exit 9" \
+    "if (set -C; : > '$D/sent') 2> /dev/null; then kill -$2 \"\$(cat '$D/pid')\"; fi" \
+    'wait' > "$D/long.sh"
+  for _f in a b c; do
+    mktest "${_f}_test.sh" \
+      'trap "exit 1" HUP INT TERM' \
+      'trap "sleep 1; : > \"$0.clean\"" EXIT' \
+      'echo $$ > "$0.pid"' \
+      "sh '$D/long.sh' \"\$0\"" \
+      ': > "$0.end"' \
+      'exit 0'
+  done
+}
+
+# check_clean <label>: two test files have cleaned up, and two did start. Call it
+# right after the run: trace.sh waits for that.
+check_clean() {
+  _n=0
+  _clean=0
+  for _f in "$D/started"/*; do
+    [ -e "$_f" ] || continue
+    _n=$((_n + 1))
+    [ ! -e "$T/${_f##*/}.clean" ] || _clean=$((_clean + 1))
+  done
+  if [ "$_n" -eq 2 ] && [ "$_clean" -eq 2 ]; then
+    ok "$1, the files that started had cleaned up when trace.sh ended"
+  else
+    not_ok "$1, the files that started had cleaned up when trace.sh ended: $_n started, $_clean cleaned up, standard error '$(cat "$TMP/err")'"
+  fi
+}
+
+# check_stopped <label>: the run on fixture I or L, with status _st and standard
+# output in $D/out, was stopped. A process of a test file that still runs is ended.
 check_stopped() {
   _o=$(cat "$D/out")
   if [ "$_st" -eq 130 ] && [ -z "$_o" ]; then
@@ -2147,6 +2193,27 @@ else
   check_stopped "TRACE-7.5: c, INT to the process group"
   check_no_file "TRACE-7.5: c, a_test.sh gets no interrupt of its own" "$T/a_test.sh.int"
   check_no_file "TRACE-7.5: c, b_test.sh gets no interrupt of its own" "$T/b_test.sh.int"
+fi
+
+mkL 75d TERM
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+check_clean "TRACE-7.5: d, TERM during a command"
+check_stopped "TRACE-7.5: d, TERM during a command"
+
+# e: a worker in CI makes this file ignore a hangup too; env gives the default back.
+_env=
+for _e in env 'env --default-signal=HUP'; do
+  [ "$($_e sh -c 'trap "echo got" HUP; kill -HUP $$' 2> /dev/null)" != got ] || { _env=$_e; break; }
+done
+if [ -n "$_env" ]; then
+  mkL 75e HUP
+  $_env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+  _st=$?
+  check_clean "TRACE-7.5: e, HUP during a command"
+  check_stopped "TRACE-7.5: e, HUP during a command"
+else
+  echo "skip TRACE-7.5: e, HUP: a hangup is ignored here, and env --default-signal=HUP cannot give a command the default back"
 fi
 
 # ---- TRACE-7.6: A test file without a result

@@ -14,6 +14,7 @@ Messages of `trace.sh`, each one line on standard error:
 |---|---|
 | `TRACE_JOBS` is refused | `trace.sh: TRACE_JOBS must be a whole number above 0, got '<value>'` |
 | A test file leaves no exit status | `trace.sh: <test file> gave no result` |
+| A test file still runs 10 seconds after it was stopped | `trace.sh: <test file> still runs` |
 
 - **Values.** Accepted: digits only, at least one of them not `0`. So `08` is eight, and
   must not be read as octal; `00`, `+2`, a space or a carriage return are refused. Of two
@@ -35,9 +36,13 @@ Messages of `trace.sh`, each one line on standard error:
     files, which the code must allow for.
 - **The worker is the parent of the test file's `sh`** and is not the main process, so
   `$PPID` in a test file is the worker. TRACE-7.6 relies on it.
-- **Stopped (TRACE-7.5).** The code stops the `sh` of each test file it started, not
-  what that file started itself. It prints nothing on standard output. Whether it waits for
-  the files to end, and what else is on standard error, is free; the tests allow for both.
+- **Stopped (TRACE-7.5).** The code sends TERM once to the `sh` of each test file it started
+  and to every process below it, and then waits for the files to end, 10 seconds at most
+  (decision 10). A process that a file starts after that gets no signal, as it may be
+  cleaning up. Nor does a file whose worker is gone: a TERM to the whole process group, as
+  `timeout` sends it, ends the worker and has reached the file already. A test file gets no
+  interrupt or hangup of its own. Nothing is printed on standard output; what else is on
+  standard error is free, and the tests allow for it.
 - **Start order.** Largest first is decision 7 of the design, not a promise of the spec, so no
   case checks it. The files of 7.1 and 7.4 get larger in byte order, so that a start
   by size shows in the cases if it changes the numbers or the run one after another.
@@ -156,7 +161,7 @@ it comes at the end. No sleep is needed.
 
 ### TRACE-7.5: Interrupted
 
-Implemented by: T4.
+Implemented by: T4, and cases d and e by T7.
 
 A `sh` that starts a command in the background makes it ignore an interrupt, and it cannot
 undo that. So the test does not run `trace.sh` in the background, and a test file
@@ -175,11 +180,21 @@ Fixture I: `CAP-1.1|not yet: r` and three test files with the same lines. Each f
    (`set -C`), so once;
 4. calls `await false`, which takes at least 30 seconds, then makes `$0.end` and exits 0.
 
+Fixture L: as I, but each file waits for one long command, as most of Gimli's own tests do.
+Each file has `trap "exit 1" HUP INT TERM`, and a trap for `EXIT` that sleeps 1 second and
+then makes `$0.clean`. It writes `$$` to `$0.pid`, runs `sh $D/long.sh` in the foreground,
+then makes `$0.end` and exits 0. `long.sh` starts a `sleep 40` and writes its process ID to
+`$0.sleep.pid`, then does steps 1 (the mark only), 2 and 3 of fixture I, and waits for the
+`sleep`. So the file is surely waiting for a command when the signal is sent, and there is a
+process below that command.
+
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
 | a | normal | I, signal `TERM` | Status 130, nothing on standard output; `$D/sent` exists; for each `.pid` file `kill -0` fails within 25 tries of `await`; then `$D/started` holds exactly two files, and there is no `.end` file |
 | b | normal | I, signal `INT`, the command above run through `env --default-signal=INT` | The same |
 | c | normal | I, signal `INT` to the whole process group (`kill -INT -<pid>`), which is what Ctrl+C does; the command of case b run by `bash` with `set -m`, which gives it a group of its own | The same; and there is no `.int` file: a test file that gets an interrupt and then a TERM can be cut short while it cleans up |
+| d | normal | L, signal `TERM` | As case a, the `.sleep.pid` files included. Before that, right after the run: both files that started have their `.clean` file |
+| e | normal | L, signal `HUP` | The same as d |
 
 - Case b needs that option because `trace_test.sh` itself ignores an interrupt when a worker in CI
   runs it. Try first whether
@@ -189,6 +204,13 @@ Fixture I: `CAP-1.1|not yet: r` and three test files with the same lines. Each f
 - Case c needs `bash` and `set -m`, and the probe of case b. Without one of them it prints a
   `skip` line too. Cases a and b signal only `trace.sh`, so they do not see an
   interrupt that reaches a test file.
+- The `.clean` files of d and e show that the files were stopped through their trap, that
+  nothing cut the cleanup short, and that `trace.sh` waited for it.
+- Case e runs through `env` alone when that leaves a hangup at its default, or else through
+  `env --default-signal=HUP`, because a worker in CI makes `trace_test.sh` ignore a hangup.
+  When neither works it prints a `skip` line; case d still shows the same way of stopping.
+- Two things have no case, to keep the slowest test file from getting slower, and were tried
+  by hand: a file that outlasts the 10 seconds, and a TERM to the whole process group.
 - 25 tries are far fewer than the 150 of step 4, so a file that was not stopped is still there.
   The absent `.end` shows that `trace.sh` did not just wait for the files to end.
 - When a file was not stopped, the test ends it with `kill -KILL` after the check.
