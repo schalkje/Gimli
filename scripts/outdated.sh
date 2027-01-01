@@ -44,7 +44,7 @@ ref_in() {
 }
 
 # limited <git argument>...: git without its errors, a question or a login window, for
-# at most 10 seconds. The user's own way to reach the server is left as it is.
+# at most 30 seconds. The user's own way to reach the server is left as it is.
 limited() {
   GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git "$@" < /dev/null 2> /dev/null &
   _job=$!
