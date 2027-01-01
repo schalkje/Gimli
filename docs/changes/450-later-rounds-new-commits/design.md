@@ -53,7 +53,8 @@ This section is the plan's Documentation entry.
 
 - `docs/specs/stage-skills/spec.md`: the delta.
 - `docs/ai-review.md`: the bullet "Local review" in "Behaviour worth knowing".
-- `skills/review/SKILL.md`: step 4, "The local review".
+- `skills/review/SKILL.md`: step 4, "The local review" and the paragraph on the cap; step 5,
+  the review that the workflow posts after the last push.
 
 `docs/lifecycle.md` says how many rounds there are and that a local review of the whole
 diff is among them. It does not say what a later round reads, so it stays.
