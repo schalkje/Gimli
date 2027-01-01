@@ -48,7 +48,8 @@ ref_in() {
 limited() {
   GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git "$@" < /dev/null 2> /dev/null &
   _job=$!
-  (sleep 30; kill "$_job") > /dev/null 2>&1 &
+  # A second at a time: killing the guard does not end the sleep below it.
+  (_left=30; while [ "$_left" -gt 0 ]; do sleep 1; _left=$((_left - 1)); done; kill "$_job") > /dev/null 2>&1 &
   _guard=$!
   { wait "$_job"; _status=$?; kill "$_guard"; wait "$_guard"; } 2> /dev/null
   return "$_status"
