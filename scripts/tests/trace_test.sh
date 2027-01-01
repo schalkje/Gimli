@@ -3,13 +3,14 @@
 #
 #   sh scripts/tests/trace_test.sh
 #
-# Covers TRACE-1.1 to TRACE-6.3 in docs/specs/traceability/spec.md; the cases
+# Covers TRACE-1.1 to TRACE-7.7 in docs/specs/traceability/spec.md; the cases
 # are in docs/changes/65-traceability/test-design.md and, for TRACE-1.7, 1.8,
 # 3.1, 3.4, 5.4 b, 5.5 and 5.6, docs/changes/68-traceability-gaps/test-design.md.
 # The cases for TRACE-1.7 i to o, 1.8 and 2.3 f are in
 # docs/changes/71-trace-skips/test-design.md, and for TRACE-4.4 in
 # docs/changes/213-fast-setup-test/test-design.md, and for TRACE-6 in
-# docs/changes/492-short-path/test-design.md. Two hooks force the skips of
+# docs/changes/492-short-path/test-design.md, and for TRACE-7 in
+# docs/changes/513-tests-side-by-side/test-design.md. Two hooks force the skips of
 # TRACE-1.8, both unset by default:
 #   TRACE_TEST_NO_LOCALE=1       find no locale, so 1.8 a and b print skip lines
 #   TRACE_TEST_NO_SYSTEM_SORT=1  find no system sort, so 1.8 d prints a skip line
@@ -20,6 +21,8 @@
 # no gh.
 
 set -u
+# The cases run one after another unless they say otherwise (run_jobs).
+unset TRACE_JOBS
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 TRACE="$HERE/../trace.sh"
@@ -1124,7 +1127,7 @@ mktest b_test.sh 'exit 0'
 chk "TRACE-4.4: c, a slow file and a quick one run" 0 "CAP-1.1 not-yet r"
 _sa=$(secs 1 2 a_test.sh)
 _sb=$(secs 2 2 b_test.sh)
-if [ -n "$_sa" ] && [ "$_sa" -ge 3 ] && [ "$_sa" -le 59 ] && [ -n "$_sb" ] && [ "$_sb" -le 2 ]; then
+if [ -n "$_sa" ] && [ "$_sa" -ge 3 ] && [ "$_sa" -le 59 ] && [ -n "$_sb" ] && [ "$_sb" -lt "$_sa" ]; then
   ok "TRACE-4.4: c, each duration is that file's own, in seconds"
 else
   not_ok "TRACE-4.4: c, each duration is that file's own, in seconds: got '$_sa' and '$_sb' in '$(cat "$TMP/err")'"
@@ -1773,6 +1776,641 @@ mkF 63e
 printf '%s\n' '#### Scenario CAP-1.1: Copy' >> "$S/a/spec.md"
 part "TRACE-6.3: e, an ID used twice fails --documents" --documents 1 "$(lines "$_docs" 'CAP-1.1 tested a_test.sh')"
 check_err "TRACE-6.3: e, standard error names it" "duplicate scenario ID CAP-1.1"
+
+# ---- TRACE-7.1: Several files at the same time
+
+# run_jobs <value> [<option>]: trace.sh with TRACE_JOBS set to the value, on
+# the fixture folders; sets _out and _st, standard error in $TMP/err.
+run_jobs() {
+  _v=$1
+  shift
+  _out=$(env TRACE_JOBS="$_v" sh "$TRACE" "$@" "$S" "$T" 2> "$TMP/err" < /dev/null)
+  _st=$?
+}
+
+# by_place <n>: $TMP/err.place is standard error with its first 2 x <n> lines
+# grouped by the <i> of "[<i>/", in the order they came within a group, and the
+# lines without one before all groups; the other lines follow unchanged. Side by
+# side, the progress lines of different files mix.
+by_place() {
+  awk -v head="$((2 * $1))" '
+    NR <= head && match($0, /\[[0-9]+\//) {
+      i = substr($0, RSTART + 1, RLENGTH - 2) + 0
+      group[i] = group[i] $0 "\n"
+      if (i > max) max = i
+      next
+    }
+    NR <= head { other = other $0 "\n"; next }
+    { rest = rest $0 "\n" }
+    END {
+      printf "%s", other
+      for (i = 1; i <= max; i++) printf "%s", group[i]
+      printf "%s", rest
+    }
+  ' "$TMP/err" > "$TMP/err.place"
+}
+
+# mkawait <tries> [file]: $D/await.sh (or the file), which a test file sources.
+# await <command>... tries the command until it succeeds, and returns 1 after
+# that many tries, so no test file waits without a limit.
+mkawait() {
+  cat > "${2:-$D/await.sh}" <<EOF
+await() {
+  _try=0
+  while [ "\$_try" -lt $1 ]; do
+    "\$@" && return 0
+    _try=\$((_try + 1))
+    sleep 0.2 2> /dev/null || sleep 1
+  done
+  return 1
+}
+# holds <folder> <n>: the folder holds n files or more.
+holds() {
+  set -- "\$2" "\$1"/*
+  [ -e "\$2" ] && [ \$((\$# - 1)) -ge "\$1" ]
+}
+# gone <process ID>: no such process.
+gone() {
+  ! kill -0 "\$1" 2> /dev/null
+}
+EOF
+}
+
+# check_unset <label> <file>...: each file holds exactly "unset".
+check_unset() {
+  _label=$1
+  shift
+  _wrong=
+  for _f in "$@"; do
+    _held=$(cat "$_f" 2> /dev/null)
+    [ "$_held" = unset ] || _wrong="$_wrong ${_f##*/} holds '$_held'"
+  done
+  if [ -z "$_wrong" ]; then
+    ok "$_label"
+  else
+    not_ok "$_label:$_wrong"
+  fi
+}
+
+# mkO <case> <tries>: the fixture O of the test design. Each file notes in
+# $0.n how many files run while it does.
+mkO() {
+  fx "$1"
+  mkspec a "CAP-1.1|not yet: r"
+  mkdir "$D/on" "$D/started"
+  mkawait "$2"
+  for _f in a b c; do
+    mktest "${_f}_test.sh" \
+      ". '$D/await.sh'" \
+      'name=${0##*/}' \
+      'echo "$name" >> "$0.calls"' \
+      'echo "${TRACE_JOBS-unset}" > "$0.env"' \
+      "mkdir '$D/on/'\"\$name\"" \
+      ": > '$D/started/'\"\$name\"" \
+      'late=' \
+      "await holds '$D/started' 2 || late=1" \
+      "[ -n \"\$late\" ] || holds '$D/started' 3 || sleep 1" \
+      "set -- '$D/on'/*" \
+      'echo $# > "$0.n"' \
+      "rmdir '$D/on/'\"\$name\"" \
+      '[ -z "$late" ] || exit 9' \
+      'exit 0'
+  done
+  # b and c are longer, so that a start by size is not one in byte order.
+  echo '# longer' >> "$T/b_test.sh"
+  printf '%s\n' '# longer' '# longer still' >> "$T/c_test.sh"
+}
+
+# overlap <label>: in fixture O two files ran at the same time, and never three.
+overlap() {
+  _two=
+  _wrong=
+  _seen=
+  for _f in a b c; do
+    _held=$(cat "$T/${_f}_test.sh.n" 2> /dev/null | tr -d ' ')
+    _seen="$_seen '$_held'"
+    case $_held in
+      1) ;;
+      2) _two=1 ;;
+      *) _wrong=1 ;;
+    esac
+  done
+  if [ -n "$_two" ] && [ -z "$_wrong" ]; then
+    ok "$1"
+    return 0
+  fi
+  not_ok "$1: the files saw$_seen running"
+  return 1
+}
+
+mkO 71a 150
+run_jobs 2
+check_last "TRACE-7.1: a, three files with two jobs pass" 0 "CAP-1.1 not-yet r"
+overlap "TRACE-7.1: a, two files run at the same time, never three"
+_calls=$(cat "$T/a_test.sh.calls" "$T/b_test.sh.calls" "$T/c_test.sh.calls" 2> /dev/null)
+if [ "$_calls" = "$(lines a_test.sh b_test.sh c_test.sh)" ]; then
+  ok "TRACE-7.1: a, each file runs once"
+else
+  not_ok "TRACE-7.1: a, each file runs once: the calls were '$_calls'"
+fi
+by_place 3
+check_errs "TRACE-7.1: a, a started and a finished line for each file, numbered in byte order" \
+  "$(progress 1 3 a_test.sh; progress 2 3 b_test.sh; progress 3 3 c_test.sh)" "$TMP/err.place"
+# The same run shows TRACE-7.7.
+check_unset "TRACE-7.7: a, TRACE_JOBS=2 is not set in a test file" \
+  "$T/a_test.sh.env" "$T/b_test.sh.env" "$T/c_test.sh.env"
+
+fx 71b
+mkspec a CAP-1.1 CAP-1.2
+mktest a_test.sh 'echo x >> "$0.calls"' "echo 'ok CAP-1.1: works'"
+mktest "c d_test.sh" 'echo x >> "$0.calls"' "echo 'ok CAP-1.2: works'"
+run_jobs 08
+check_last "TRACE-7.1: b, more jobs than files, with a leading zero" 0 \
+  "$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 tested c d_test.sh')"
+_calls=$(cat "$T/a_test.sh.calls" "$T/c d_test.sh.calls" 2> /dev/null)
+if [ "$_calls" = "$(lines x x)" ]; then
+  ok "TRACE-7.1: b, each file runs once"
+else
+  not_ok "TRACE-7.1: b, each file runs once: the calls were '$_calls'"
+fi
+by_place 2
+check_errs "TRACE-7.1: b, only the progress of the two files" \
+  "$(progress 1 2 a_test.sh; progress 2 2 'c d_test.sh')" "$TMP/err.place"
+
+fx 71c
+mkspec a "CAP-1.1|not yet: r"
+run_jobs 2
+check_last "TRACE-7.1: c, an empty tests folder" 0 "CAP-1.1 not-yet r"
+check_errs "TRACE-7.1: c, nothing on standard error" ""
+
+# d, trial break: one after another, no file sees another.
+mkO 71d 0
+run_jobs 1
+if (overlap "inner") > /dev/null; then
+  not_ok "TRACE-7.1: d, trial break: the overlap check passed on files run one after another"
+else
+  ok "TRACE-7.1: d, trial break: the overlap check fails on files run one after another"
+fi
+
+# ---- TRACE-7.2: The same report
+
+# a_test.sh is the first in byte order to check CAP-1.1 and, side by side, ends
+# after c_test.sh, which checks it too.
+fx 72a
+mkspec a CAP-1.1 CAP-1.2 CAP-1.3
+mkawait 150
+mktest a_test.sh \
+  ". '$D/await.sh'" \
+  "if [ -e '$D/side' ]; then await grep -q 'c_test.sh finished' '$TMP/err' || exit 9; fi" \
+  "echo 'ok CAP-1.1: works'" "echo 'ok CAP-1.2: works'" 'exit 0'
+mktest b_test.sh "echo 'FAIL CAP-1.2: broken'" 'exit 1'
+mkcheck c_test.sh 0 "ok CAP-1.1" "ok CAP-1.2"
+mktest d_test.sh "echo 'FAIL CAP-1.3: broken'" 'exit 0'
+_same=$(lines 'CAP-1.1 tested a_test.sh' 'CAP-1.2 failing b_test.sh' 'CAP-1.3 failing d_test.sh')
+chk "TRACE-7.2: a, the report one after another" 1 "$_same"
+: > "$D/side"
+run_jobs 4
+check_last "TRACE-7.2: a, the same report and status with four jobs" 1 "$_same"
+
+mkF 72b
+run_jobs 2 --documents
+check_last "TRACE-7.2: b, --documents with two jobs gives the report of one after another" 0 "$_docs"
+check_no_file "TRACE-7.2: b, the unmarked file did not run" "$T/b_test.sh.ran"
+
+# ---- TRACE-7.3: Messages about failing files
+
+# a_test.sh ends last, whatever starts first.
+fx 73a
+mkspec a "CAP-1.1|not yet: r"
+mkdir "$D/started"
+mkawait 150
+mktest a_test.sh \
+  ". '$D/await.sh'" \
+  ": > '$D/started/a'" \
+  "await test -e '$D/started/b' || exit 9" \
+  "await grep -q 'b_test.sh finished' '$TMP/err' || exit 9" \
+  "await grep -q 'c_test.sh finished' '$TMP/err' || exit 9" \
+  "printf '%s\\n' a1 a2 a3 a4 a5 a6 >&2" \
+  'exit 3'
+mktest b_test.sh \
+  ". '$D/await.sh'" \
+  ": > '$D/started/b'" \
+  "await test -e '$D/started/a' || exit 9" \
+  'echo b1 >&2' \
+  'exit 4'
+mktest c_test.sh "echo 'FAIL NOPE-1.1: x'" 'exit 0'
+run_jobs 2
+check_last "TRACE-7.3: a, two failing files that run at the same time fail the run" 1 "CAP-1.1 not-yet r"
+by_place 3
+check_errs "TRACE-7.3: a, the messages follow the last finished line, in byte order, each with its own lines" \
+  "$(progress 1 3 a_test.sh; progress 2 3 b_test.sh; progress 3 3 c_test.sh
+     lines 'trace.sh: a_test.sh exited 3' '  a2' '  a3' '  a4' '  a5' '  a6' \
+       'trace.sh: b_test.sh exited 4' '  b1' 'trace.sh: c_test.sh printed a FAIL line but exited 0')" \
+  "$TMP/err.place"
+
+# ---- TRACE-7.4: Not asked for, or a wrong value
+
+# The fixture Q of the test design.
+fx 74q
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh 'echo "${TRACE_JOBS-unset}" > "$0.env"' 'exit 3'
+mktest b_test.sh '# longer' 'echo "${TRACE_JOBS-unset}" > "$0.env"' 'exit 0'
+# Whole and in this order: the message about a_test.sh comes before b_test.sh
+# starts only when the files run one after another.
+_one=$(progress 1 2 a_test.sh; lines 'trace.sh: a_test.sh exited 3'; progress 2 2 b_test.sh)
+chk "TRACE-7.4: a, without TRACE_JOBS" 1 "CAP-1.1 not-yet r"
+check_errs "TRACE-7.4: a, the files run one after another" "$_one"
+rm -f "${T:?}"/*.env
+run_jobs ''
+check_last "TRACE-7.4: b, an empty TRACE_JOBS" 1 "CAP-1.1 not-yet r"
+check_errs "TRACE-7.4: b, the files run one after another" "$_one"
+check_unset "TRACE-7.7: b, an empty TRACE_JOBS is not set in a test file" "$T/a_test.sh.env" "$T/b_test.sh.env"
+rm -f "${T:?}"/*.env
+run_jobs 1
+check_last "TRACE-7.4: c, TRACE_JOBS=1" 1 "CAP-1.1 not-yet r"
+check_errs "TRACE-7.4: c, the files run one after another" "$_one"
+check_unset "TRACE-7.7: b, TRACE_JOBS=1 is not set in a test file" "$T/a_test.sh.env" "$T/b_test.sh.env"
+
+fx 74d
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh ': > "$0.ran"' 'exit 0'
+for _val in 0 -1 2x 1.5 00; do
+  run_jobs "$_val"
+  check_last "TRACE-7.4: d, '$_val' exits 2 with no output" 2 ""
+  check_err_is "TRACE-7.4: d, '$_val' is named on standard error" \
+    "trace.sh: TRACE_JOBS must be a whole number above 0, got '$_val'"
+done
+check_no_file "TRACE-7.4: d, no test file was run" "$T/a_test.sh.ran"
+
+# ---- TRACE-7.5: Interrupted
+
+# A sh that starts a command in the background makes it ignore an interrupt,
+# which it cannot undo. So trace.sh does not run in the background here, and a
+# test file sends the signal. RUN75 writes the process ID of trace.sh to the
+# file given first; exec keeps that ID.
+RUN75='echo $$ > "$1"; shift; exec sh "$@"'
+
+# mkI <case> <signal> [<prefix>]: the fixture I of the test design. The first
+# file to see a second one running sends the signal, once, to the process ID of
+# trace.sh, with the prefix "-" to its whole process group.
+mkI() {
+  fx "$1"
+  mkspec a "CAP-1.1|not yet: r"
+  mkdir "$D/started"
+  mkawait 150
+  mkawait 25 "$D/await25.sh"
+  for _f in a b c; do
+    mktest "${_f}_test.sh" \
+      ". '$D/await.sh'" \
+      'trap ": > \"$0.int\"" INT' \
+      'echo $$ > "$0.pid"' \
+      ": > '$D/started/'\"\${0##*/}\"" \
+      "await holds '$D/started' 2 || exit 9" \
+      "if (set -C; : > '$D/sent') 2> /dev/null; then kill -$2 \"${3-}\$(cat '$D/pid')\"; fi" \
+      'await false' \
+      ': > "$0.end"' \
+      'exit 0'
+  done
+}
+
+# mkL <case> <signal>: the fixture L of the test design. Each file waits for a
+# long command, which makes the mark and sends the signal, so the file is surely
+# waiting then. The command has a process of its own below it. The cleanup of the
+# file takes a second, so that a second signal or a run that ends too soon shows.
+mkL() {
+  fx "$1"
+  mkspec a "CAP-1.1|not yet: r"
+  mkdir "$D/started"
+  mkawait 150
+  mkawait 25 "$D/await25.sh"
+  lines \
+    ". '$D/await.sh'" \
+    'sleep 40 &' \
+    'echo $! > "$1.sleep.pid"' \
+    ": > '$D/started/'\"\${1##*/}\"" \
+    "await holds '$D/started' 2 || exit 9" \
+    "if (set -C; : > '$D/sent') 2> /dev/null; then kill -$2 \"\$(cat '$D/pid')\"; fi" \
+    'wait' > "$D/long.sh"
+  for _f in a b c; do
+    mktest "${_f}_test.sh" \
+      'trap "exit 1" HUP INT TERM' \
+      'trap "sleep 1; : > \"$0.clean\"" EXIT' \
+      'echo $$ > "$0.pid"' \
+      "sh '$D/long.sh' \"\$0\"" \
+      ': > "$0.end"' \
+      'exit 0'
+  done
+}
+
+# check_clean <label>: two test files have cleaned up, and two did start. Call it
+# right after the run: trace.sh waits for that.
+check_clean() {
+  _n=0
+  _clean=0
+  for _f in "$D/started"/*; do
+    [ -e "$_f" ] || continue
+    _n=$((_n + 1))
+    [ ! -e "$T/${_f##*/}.clean" ] || _clean=$((_clean + 1))
+  done
+  if [ "$_n" -eq 2 ] && [ "$_clean" -eq 2 ]; then
+    ok "$1, the files that started had cleaned up when trace.sh ended"
+  else
+    not_ok "$1, the files that started had cleaned up when trace.sh ended: $_n started, $_clean cleaned up, standard error '$(cat "$TMP/err")'"
+  fi
+}
+
+# check_stopped <label>: the run on fixture I or L, with status _st and standard
+# output in $D/out, was stopped. A process of a test file that still runs is ended.
+check_stopped() {
+  _o=$(cat "$D/out")
+  if [ "$_st" -eq 130 ] && [ -z "$_o" ]; then
+    ok "$1, status 130 and no output"
+  else
+    not_ok "$1, status 130 and no output: got '$_o' status $_st, standard error '$(cat "$TMP/err")'"
+  fi
+  if [ -e "$D/sent" ]; then
+    ok "$1, the signal was sent"
+  else
+    not_ok "$1, the signal was not sent"
+  fi
+  _left=
+  for _f in "$T"/*.pid; do
+    [ -e "$_f" ] || continue
+    _p=$(cat "$_f")
+    if ! (. "$D/await25.sh" && await gone "$_p"); then
+      _left="$_left ${_f##*/}"
+      kill -KILL "$_p" 2> /dev/null
+    fi
+  done
+  if [ -z "$_left" ]; then
+    ok "$1, the running test files are stopped"
+  else
+    not_ok "$1, the running test files are stopped: still running:$_left"
+  fi
+  _n=0
+  for _f in "$D/started"/*; do
+    [ ! -e "$_f" ] || _n=$((_n + 1))
+  done
+  _ended=
+  for _f in "$T"/*.end; do
+    [ ! -e "$_f" ] || _ended="$_ended ${_f##*/}"
+  done
+  if [ "$_n" -eq 2 ] && [ -z "$_ended" ]; then
+    ok "$1, no other file starts and none runs to its end"
+  else
+    not_ok "$1, no other file starts and none runs to its end: $_n started, ended:$_ended"
+  fi
+}
+
+mkI 75a TERM
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+check_stopped "TRACE-7.5: a, TERM"
+
+# b and c: env gives trace.sh the default for an interrupt back, which this
+# file ignores when a worker in CI runs it.
+_got=$(env --default-signal=INT sh -c 'trap "echo got" INT; kill -INT $$' 2> /dev/null)
+if [ "$_got" = got ]; then
+  mkI 75b INT
+  env --default-signal=INT TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+  _st=$?
+  check_stopped "TRACE-7.5: b, INT"
+else
+  echo "skip TRACE-7.5: b, INT: env --default-signal=INT cannot give a command the default for an interrupt here"
+fi
+
+# c: the signal goes to the whole process group, as with Ctrl+C. bash with
+# set -m gives the command a group of its own; the exit after it keeps bash
+# from becoming the command, which would leave it in this group.
+if [ "$_got" != got ]; then
+  echo "skip TRACE-7.5: c, INT to the process group: env --default-signal=INT cannot give a command the default for an interrupt here"
+elif ! bash -c 'set -m; sh -c "kill -0 -\$\$"; exit $?' > /dev/null 2>&1; then
+  echo "skip TRACE-7.5: c, INT to the process group: no bash whose set -m gives a command a process group of its own"
+else
+  mkI 75c INT -
+  bash -c 'set -m; "$@"; exit $?' _ env --default-signal=INT TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+  _st=$?
+  check_stopped "TRACE-7.5: c, INT to the process group"
+  check_no_file "TRACE-7.5: c, a_test.sh gets no interrupt of its own" "$T/a_test.sh.int"
+  check_no_file "TRACE-7.5: c, b_test.sh gets no interrupt of its own" "$T/b_test.sh.int"
+fi
+
+mkL 75d TERM
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+check_clean "TRACE-7.5: d, TERM during a command"
+check_stopped "TRACE-7.5: d, TERM during a command"
+
+# e: a worker in CI makes this file ignore a hangup too; env gives the default back.
+_env=
+for _e in env 'env --default-signal=HUP'; do
+  [ "$($_e sh -c 'trap "echo got" HUP; kill -HUP $$' 2> /dev/null)" != got ] || { _env=$_e; break; }
+done
+if [ -n "$_env" ]; then
+  mkL 75e HUP
+  $_env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+  _st=$?
+  check_clean "TRACE-7.5: e, HUP during a command"
+  check_stopped "TRACE-7.5: e, HUP during a command"
+else
+  echo "skip TRACE-7.5: e, HUP: a hangup is ignored here, and env --default-signal=HUP cannot give a command the default back"
+fi
+
+# g: an awk that comes first on PATH sends the hangup when trace.sh reads the spec.
+if [ -n "$_env" ]; then
+  fx 75g
+  mkspec a "CAP-1.1|not yet: r"
+  mktest a_test.sh ': > "$0.ran"' 'exit 0'
+  mktest b_test.sh ': > "$0.ran"' 'exit 0'
+  mkdir "$D/bin" "$D/tmp"
+  lines '#!/bin/sh' \
+    "if (set -C; : > '$D/sent') 2> /dev/null; then kill -HUP \"\$(cat '$D/pid')\"; fi" \
+    "exec '$(command -v awk)' \"\$@\"" > "$D/bin/awk"
+  chmod +x "$D/bin/awk"
+  $_env PATH="$D/bin:$PATH" TMPDIR="$D/tmp" TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+  _st=$?
+  if [ -e "$D/sent" ] && [ "$_st" -eq 130 ] && [ -z "$(cat "$D/out")$(ls -A "$D/tmp")" ] &&
+    [ ! -e "$T/a_test.sh.ran" ] && [ ! -e "$T/b_test.sh.ran" ]; then
+    ok "TRACE-7.5: g, HUP before the test files start, status 130 and nothing left behind"
+  else
+    not_ok "TRACE-7.5: g, HUP before the test files start: status $_st, left '$(ls -A "$D/tmp")', output '$(cat "$D/out")', standard error '$(cat "$TMP/err")'"
+  fi
+else
+  echo "skip TRACE-7.5: g, HUP before the test files start: as case e"
+fi
+
+# h: a ps that comes first on PATH shows a user name that ends in a number.
+mkL 75h TERM
+mkdir "$D/bin"
+lines '#!/bin/sh' \
+  "'$(command -v ps)' \"\$@\" | sed '1!s/^ *[^ ][^ ]*/Student 2/'" > "$D/bin/ps"
+chmod +x "$D/bin/ps"
+env PATH="$D/bin:$PATH" TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+check_clean "TRACE-7.5: h, TERM with a user name that ends in a number"
+check_stopped "TRACE-7.5: h, TERM with a user name that ends in a number"
+
+# f: trace.sh is killed outright, which no trap sees. A file sends the signal once
+# two have started; each then waits until trace.sh is gone, notes its worker and
+# ends. When both workers are gone, neither can still take the third file. The run
+# leaves its work folder behind, so it gets a temporary folder of its own.
+fx 75f
+mkspec a "CAP-1.1|not yet: r"
+mkdir "$D/started" "$D/workers" "$D/tmp"
+mkawait 150
+for _f in a b c; do
+  mktest "${_f}_test.sh" \
+    ". '$D/await.sh'" \
+    'name=${0##*/}' \
+    ": > '$D/started/'\"\$name\"" \
+    "await holds '$D/started' 2 || exit 9" \
+    "if (set -C; : > '$D/sent') 2> /dev/null; then kill -KILL \"\$(cat '$D/pid')\"; fi" \
+    "await gone \"\$(cat '$D/pid')\" || exit 9" \
+    "echo \"\$PPID\" > '$D/'\"\$name.worker\"" \
+    "mv '$D/'\"\$name.worker\" '$D/workers/'\"\$name\"" \
+    ': > "$0.end"' \
+    'exit 0'
+done
+env TMPDIR="$D/tmp" TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_gone=
+if (. "$D/await.sh" && await holds "$D/workers" 2); then
+  _gone=1
+  for _f in "$D/workers"/*; do
+    _p=$(cat "$_f")
+    (. "$D/await.sh" && await gone "$_p") || _gone=
+  done
+fi
+_n=0
+_ended=0
+for _f in "$D/started"/*; do
+  [ -e "$_f" ] || continue
+  _n=$((_n + 1))
+  [ ! -e "$T/${_f##*/}.end" ] || _ended=$((_ended + 1))
+done
+if [ -e "$D/sent" ] && [ -n "$_gone" ] && [ "$_n" -eq 2 ] && [ "$_ended" -eq 2 ]; then
+  ok "TRACE-7.5: f, killed outright, no other file starts"
+else
+  not_ok "TRACE-7.5: f, killed outright, no other file starts: $_n started, $_ended ended, workers gone '$_gone', standard error '$(cat "$TMP/err")'"
+fi
+
+# ---- TRACE-7.6: A test file without a result
+
+# A test file stops its own worker, which is its parent. The shell may print a
+# line of its own about that, so standard error is not compared whole.
+
+# check_noresult <label> <expected>: the lines that name a file without a
+# result are exactly these.
+check_noresult() {
+  _got=$(grep '^trace\.sh: .* gave no result$' "$TMP/err")
+  if [ "$_got" = "$2" ]; then
+    ok "$1"
+  else
+    not_ok "$1: standard error was '$(cat "$TMP/err")'"
+  fi
+}
+
+fx 76a
+mkspec a CAP-1.1 CAP-1.2
+mktest a_test.sh "echo 'ok CAP-1.1: works'" 'echo boom >&2' 'kill -KILL "$PPID"' 'exit 0'
+mkcheck b_test.sh 0 "ok CAP-1.2"
+run_jobs 2
+check_last "TRACE-7.6: a, a file without a result fails the run, its scenarios are failing" 1 \
+  "$(lines 'CAP-1.1 failing a_test.sh' 'CAP-1.2 tested b_test.sh')"
+check_noresult "TRACE-7.6: a, standard error names only that file" "trace.sh: a_test.sh gave no result"
+check_line "TRACE-7.6: a, followed by the end of its standard error" "$TMP/err" "  boom"
+
+# Two workers and three files that stop theirs: one file never starts.
+fx 76b
+mkspec a "CAP-1.1|not yet: r"
+for _f in a b c; do
+  mktest "${_f}_test.sh" 'kill -KILL "$PPID"' 'exit 0'
+done
+run_jobs 2
+check_last "TRACE-7.6: b, the missing results alone fail the run" 1 "CAP-1.1 not-yet r"
+check_noresult "TRACE-7.6: b, each file is named, the one never started too, in byte order" \
+  "$(lines 'trace.sh: a_test.sh gave no result' 'trace.sh: b_test.sh gave no result' 'trace.sh: c_test.sh gave no result')"
+
+# c to f: a file that goes on after its worker was stopped.
+
+# mkOrphan <case> <line for the trap of a_test.sh> <line>...: a_test.sh stops its worker and
+# goes on with a long command; the other lines are those of b_test.sh.
+mkOrphan() {
+  fx "$1"
+  mkspec a "CAP-1.1|not yet: r"
+  mkawait 150
+  mktest a_test.sh \
+    "trap \"$2 exit 1\" TERM" \
+    'trap ": > \"$0.clean\"" EXIT' \
+    'echo "$$" > "$0.pid"' \
+    'kill -KILL "$PPID"' \
+    ': > "$0.alone"' \
+    'sleep 40' \
+    ': > "$0.end"' \
+    'exit 0'
+  shift 2
+  mktest b_test.sh "$@"
+}
+
+# end_orphan: end a_test.sh where it still runs, so that it does not outlive this test.
+end_orphan() {
+  [ -e "$T/a_test.sh.clean" ] || kill -KILL "$(cat "$T/a_test.sh.pid")" 2> /dev/null || :
+}
+
+# check_orphan <label>: a_test.sh was stopped, has cleaned up and is gone.
+check_orphan() {
+  if [ -e "$T/a_test.sh.clean" ] && [ ! -e "$T/a_test.sh.end" ] && ! grep -q 'still runs' "$TMP/err" &&
+    (. "$D/await.sh" && await gone "$(cat "$T/a_test.sh.pid")"); then
+    ok "$1, the file without its worker is stopped and has cleaned up"
+  else
+    not_ok "$1, the file without its worker is stopped and has cleaned up: left '$(ls "$T")', standard error '$(cat "$TMP/err")'"
+    end_orphan
+  fi
+}
+
+# c: a ps that comes first on PATH shows a letter that is not ASCII as "??".
+mkOrphan 76c-josé '' 'exit 0'
+mkdir "$D/bin"
+lines '#!/bin/sh' "'$(command -v ps)' \"\$@\" | LC_ALL=C sed 's#76c-jos[^/]*/#76c-jos??/#g'" > "$D/bin/ps"
+chmod +x "$D/bin/ps"
+_out=$(env PATH="$D/bin:$PATH" COLUMNS=40 TRACE_JOBS=2 sh "$TRACE" "$S" "$T" 2> "$TMP/err" < /dev/null)
+_st=$?
+check_orphan "TRACE-7.6: c, at the end of the run"
+check_last "TRACE-7.6: c, it fails the run" 1 "CAP-1.1 not-yet r"
+check_noresult "TRACE-7.6: c, standard error names only that file" "trace.sh: a_test.sh gave no result"
+
+# The lines name the folder of the case, which mkOrphan has yet to make.
+_d=$TMP/76d
+mkOrphan 76d '' ". '$_d/await.sh'" "await test -e '$_d/tests/a_test.sh.alone' || exit 9" \
+  "kill -TERM \"\$(cat '$_d/pid')\"" 'sleep 40'
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+_out=$(cat "$D/out")
+check_orphan "TRACE-7.6: d, TERM after the worker was stopped"
+check_last "TRACE-7.6: d, TERM after the worker was stopped, status 130 and no output" 130 ""
+
+mkOrphan 76e "kill -TERM \$(cat '$TMP/76e/pid');" 'exit 0'
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+_out=$(cat "$D/out")
+check_orphan "TRACE-7.6: e, TERM while trace.sh stops the file"
+check_last "TRACE-7.6: e, TERM while trace.sh stops the file, status 130 and no output" 130 ""
+
+# f: ps shows the file in another folder, as when its ID is now the process of a file
+# with the same name in another worktree. That one must get no TERM.
+mkOrphan 76f '' 'exit 0'
+mkdir "$D/bin"
+lines '#!/bin/sh' "'$(command -v ps)' \"\$@\" | sed 's#/76f/#/other/#g'" > "$D/bin/ps"
+chmod +x "$D/bin/ps"
+_out=$(env PATH="$D/bin:$PATH" TRACE_JOBS=2 sh "$TRACE" "$S" "$T" 2> "$TMP/err" < /dev/null)
+_st=$?
+if [ -e "$T/a_test.sh.alone" ] && [ ! -e "$T/a_test.sh.clean" ]; then
+  ok "TRACE-7.6: f, a file of that name in another folder gets no TERM"
+else
+  not_ok "TRACE-7.6: f, a file of that name in another folder gets no TERM: left '$(ls "$T")'"
+fi
+check_line "TRACE-7.6: f, it is named" "$TMP/err" "trace.sh: a_test.sh still runs"
+check_last "TRACE-7.6: f, it fails the run" 1 "CAP-1.1 not-yet r"
+end_orphan
 
 # ---- Trial break: the helper must be able to fail
 

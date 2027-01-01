@@ -714,7 +714,7 @@ It reads `<specs>/*/spec.md`, except `_template`, and without an option runs eve
 `<tests>/*_test.sh` with `sh`, so a full run takes several minutes on
 Windows. The output is one line per scenario, `<ID> <status> <source>`, in
 the byte order of the spec paths whatever the locale; test files run in byte
-order too:
+order too, unless several run side by side (below):
 
 | Status | Meaning | Source |
 |---|---|---|
@@ -750,10 +750,49 @@ Gimli's own CI uses both, in the job `trace` of `.github/workflows/ci.yml`:
   them, such as one that looks for a forbidden text, is not found this way; the push to
   `main` still runs it.
 
-For each test file, standard error also gets `trace.sh: [<i>/<n>] <test file>
-started` when the file starts and `trace.sh: [<i>/<n>] <test file> finished in
-<s> s` when it ends, whatever its result, so a long run shows it is working
-(TRACE-4). Standard output still holds only the scenario lines.
+**Side by side**
+([TRACE-7](../docs/specs/traceability/spec.md#requirement-trace-7-run-test-files-side-by-side)).
+The environment variable `TRACE_JOBS` is how many test files may run at the same time.
+It is off by default: unset, empty or `1` runs them one after another. Any other value
+than a whole number above 0 exits 2 before a test runs. It is a variable and not an
+option, so that a CI step with it still runs the test command that `CLAUDE.md` lists.
+
+```sh
+TRACE_JOBS=4 scripts/trace.sh
+```
+
+- Another repository can use it safely when its test files share nothing, such as a
+  file, a port or a database, and none depends on getting an interrupt or a hangup itself:
+  side by side they ignore both, and a `sh` cannot undo that.
+- The largest test files start first; the report keeps the byte order.
+- Standard output and the exit status are as one after another. On standard error, the
+  messages about files that failed come after the last file has finished, in byte order,
+  and `<i>` in the progress lines is the file's place in byte order, whatever starts first.
+- A test file that leaves no exit status fails the run (exit 1), with the message
+  `trace.sh: <test file> gave no result`. If it still runs after the others have finished,
+  because only what ran it was killed, it is stopped as below, at once. That needs a
+  `ps -ef` whose line has the path of the file; without it the file is only named, as
+  `still runs`.
+- An interrupt, a hangup or `TERM` stops the test files that run, and the exit status is
+  then 130. Each of them gets one `TERM`, and so does every process that `ps -ef` shows
+  below it: a `sh` with a trap waits for its running command before it acts. A file whose
+  worker is gone gets its `TERM` about 5 seconds later, if `ps -ef` shows its path. Then
+  `trace.sh` waits until the files have ended, so that they can clean up. It usually takes
+  a few seconds. A file that has not ended 10 seconds later is left running, with the
+  message `trace.sh: <test file> still runs`. Where `ps` has no `-ef`, only the files get
+  `TERM`. A process that starts after `ps` was read gets no signal, and a cleanup that was
+  already under way can be cut short. However `trace.sh` ends, `kill -KILL` included, no
+  other test file starts, except one that was being started at that moment.
+
+Gimli's own CI sets it to 4, one per core of GitHub's standard machines for public
+repositories, on both systems.
+
+**Standard error and exit status.** For each test file, standard error also gets
+`trace.sh: [<i>/<n>] <test file> started` when the file starts and
+`trace.sh: [<i>/<n>] <test file> finished in <s> s` when it ends, whatever its result,
+so a long run shows it is working (TRACE-4). A file that leaves no exit status gets no
+`finished` line. Standard output still holds only the
+scenario lines.
 
 Standard error names each test file that exits non-zero, with the last
 five lines of its standard error; each code block left open; each
@@ -773,8 +812,9 @@ format is in the [spec format](../docs/specs/README.md).
 | Exit | Meaning |
 |---|---|
 | 0 | No scenario is uncovered or failing, every test file exited 0, and every scenario heading is well formed with its own ID |
-| 1 | A scenario is uncovered or failing, a test file exited non-zero or printed a `FAIL` line, or a scenario heading is malformed or reuses an ID |
-| 2 | Usage error: not zero or two arguments, an option in front not counted, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
+| 1 | A scenario is uncovered or failing, a test file exited non-zero, left no exit status or printed a `FAIL` line, a scenario heading is malformed or reuses an ID, or a code block is left open |
+| 2 | Usage error: not zero or two arguments, an option in front not counted, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported. Also a wrong value of `TRACE_JOBS` |
+| 130 | An interrupt or `TERM` stopped the run; side by side, a hangup too |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
 why they are so is [Gimli's ADR 0005](../docs/adr/0005-traceability.md).
@@ -887,7 +927,9 @@ to that file ([`trace.sh`](#tracesh)).
 `ok <ID>: <description>` for a passing check and `FAIL <ID>: ...` for a
 failing one, each starting in column 1; one or more spaces after `ok` or
 `FAIL` are allowed. It exits non-zero when any check fails. A full run of `trace.sh` runs every
-`scripts/tests/*_test.sh`, so tests are POSIX shell, fast and offline.
+`scripts/tests/*_test.sh`, so tests are POSIX shell, fast and offline. CI runs four of
+them at the same time (`TRACE_JOBS`), so a test shares no file, port or fixed path with
+another, and has no tight time limit: the others can slow it down.
 
 A check that cannot run on a machine prints
 `skip <ID>: <description>: <reason>` instead, never an `ok` line, so
