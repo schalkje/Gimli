@@ -41,7 +41,8 @@ repository that uses Gimli notices nothing.
    could mix with other lines. The `started` and `finished` lines are still written
    at once, each in one write.
 6. **A file without a result fails the run.** When a worker dies, its file has no exit
-   status. That is a failure, never a pass.
+   status. That is a failure, never a pass. A file that still runs when all workers are gone
+   is stopped as in decision 10, if `ps -ef` shows that its process is still that file.
 7. **The largest files start first.** A long test that starts last makes the whole run
    wait. Size is a fair guess of duration that nobody has to maintain. With the
    times of run 53017494741 and four workers it gives about 205 seconds, against

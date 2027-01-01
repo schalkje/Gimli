@@ -153,3 +153,20 @@ What the rule must do, each found or already right:
 5. `trace.sh` killed outright (`kill -KILL`): no other file starts. New case f.
 6. What starts after `ps` was read gets no signal, and a cleanup already under way can be
    cut short: said where the rule stands.
+
+### T9: The last two findings on stopping
+
+- **Stream:** A
+- **Depends on:** T8
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `scripts/trace.sh`, `scripts/tests/trace_test.sh`, `scripts/README.md`, `docs/specs/traceability/spec.md`, `docs/changes/513-tests-side-by-side/specs/traceability/delta.md`, `docs/changes/513-tests-side-by-side/design.md`, `docs/changes/513-tests-side-by-side/test-design.md`
+- **Covers:** TRACE-7.5, TRACE-7.6
+- **Status:** done
+
+The owner asked for both after the last review. Build did this task itself.
+
+1. A user name that ends in a separate number, such as `Student 2`, hid the process IDs in
+   `ps -ef`, so that no test file was stopped. Case h of TRACE-7.5.
+2. A test file whose worker was killed went on after `trace.sh` had ended. It is now stopped
+   when all workers are gone. Case c of TRACE-7.6.

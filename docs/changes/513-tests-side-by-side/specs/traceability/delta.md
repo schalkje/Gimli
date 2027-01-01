@@ -18,7 +18,8 @@ than one at a time, the messages of TRACE-4 about a file that failed SHALL follo
 after the last file has finished, in the byte order of the files, each together
 with its lines. The `<i>` of TRACE-4.4 SHALL be the place of the file in that
 order, whatever the order in which the files start. A test file that leaves no exit status SHALL
-fail the run.
+fail the run. When such a file still runs after the other files have finished, and `ps -ef`
+shows it, the system SHALL stop it in the same way as below before it ends.
 
 With more than one at a time, an interrupt, a hangup or a request to stop SHALL stop
 the run. The system SHALL send one TERM to each test file that a worker is running and
@@ -72,6 +73,7 @@ moment.
 - **GIVEN** `TRACE_JOBS=2` and a test file whose worker is stopped before the file ends
 - **WHEN** `scripts/trace.sh` ends
 - **THEN** standard error names the file as one without a result
+- **AND** the file, if it still ran after the others had finished, got a TERM
 - **AND** it exits with status 1
 
 #### Scenario TRACE-7.7: The setting stays out of the tests

@@ -2239,6 +2239,17 @@ else
   echo "skip TRACE-7.5: g, HUP before the test files start: as case e"
 fi
 
+# h: a ps that comes first on PATH shows a user name that ends in a number.
+mkL 75h TERM
+mkdir "$D/bin"
+lines '#!/bin/sh' \
+  "'$(command -v ps)' \"\$@\" | sed '1!s/^ *[^ ][^ ]*/Student 2/'" > "$D/bin/ps"
+chmod +x "$D/bin/ps"
+env PATH="$D/bin:$PATH" TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+check_clean "TRACE-7.5: h, TERM with a user name that ends in a number"
+check_stopped "TRACE-7.5: h, TERM with a user name that ends in a number"
+
 # f: trace.sh is killed outright, which no trap sees. A file sends the signal once
 # two have started; each then waits until trace.sh is gone, notes its worker and
 # ends. When both workers are gone, neither can still take the third file. The run
@@ -2318,6 +2329,29 @@ run_jobs 2
 check_last "TRACE-7.6: b, the missing results alone fail the run" 1 "CAP-1.1 not-yet r"
 check_noresult "TRACE-7.6: b, each file is named, the one never started too, in byte order" \
   "$(lines 'trace.sh: a_test.sh gave no result' 'trace.sh: b_test.sh gave no result' 'trace.sh: c_test.sh gave no result')"
+
+# A file that goes on after its worker was stopped.
+fx 76c
+mkspec a "CAP-1.1|not yet: r"
+mktest a_test.sh \
+  'trap "exit 1" TERM' \
+  'trap ": > \"$0.clean\"" EXIT' \
+  'echo $$ > "$0.pid"' \
+  'kill -KILL "$PPID"' \
+  'sleep 40' \
+  ': > "$0.end"' \
+  'exit 0'
+mktest b_test.sh 'exit 0'
+run_jobs 2
+_p=$(cat "$T/a_test.sh.pid")
+if [ -e "$T/a_test.sh.clean" ] && [ ! -e "$T/a_test.sh.end" ] && ! kill -0 "$_p" 2> /dev/null; then
+  ok "TRACE-7.6: c, a file that goes on without its worker is stopped and has cleaned up"
+else
+  not_ok "TRACE-7.6: c, a file that goes on without its worker is stopped and has cleaned up: left '$(ls "$T")', standard error '$(cat "$TMP/err")'"
+  kill -KILL "$_p" 2> /dev/null
+fi
+check_last "TRACE-7.6: c, it fails the run" 1 "CAP-1.1 not-yet r"
+check_noresult "TRACE-7.6: c, standard error names only that file" "trace.sh: a_test.sh gave no result"
 
 # ---- Trial break: the helper must be able to fail
 

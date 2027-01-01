@@ -34,6 +34,8 @@ Messages of `trace.sh`, each one line on standard error:
     `failing`, with that file as the source, also when it printed `ok`.
   - A file that no worker started, because all workers died, is one too. It has no output
     files, which the code must allow for.
+  - One that still runs when all workers are gone gets a TERM, as does what runs below it, and
+    `trace.sh` waits for it as in TRACE-7.5.
 - **The worker is the parent of the test file's `sh`** and is not the main process, so
   `$PPID` in a test file is the worker. TRACE-7.6 relies on it.
 - **Stopped (TRACE-7.5).** However `trace.sh` ends, no other test file starts: a worker
@@ -200,6 +202,7 @@ process below that command.
 | e | normal | L, signal `HUP` | The same as d |
 | f | edge | F75, `kill -KILL` to the process in `$D/pid` | `$D/sent` exists; the two running files end; once both their workers are gone, `$D/started` holds exactly two files, each with its `.end` file |
 | g | edge | Two test files that leave a `.ran` file, and an `awk` first on `PATH` that sends `HUP` to the process in `$D/pid` once, while `trace.sh` reads the spec. A `TMPDIR` of its own | Status 130, nothing on standard output, no `.ran` file, and the `TMPDIR` is empty. Skipped where e is |
+| h | edge | L, signal `TERM`, and a `ps` first on `PATH` that replaces each user name by `Student 2` | The same as d: a user name that ends in a number does not hide the process IDs |
 
 Fixture F75: `CAP-1.1|not yet: r` and three test files with the same lines. Each makes its
 mark in `$D/started`, waits until two files have made theirs, sends the signal as in step 3
@@ -241,6 +244,7 @@ about the killed worker, so these cases look for lines and do not compare standa
 |---|---|---|---|
 | a | failure | CAP-1.1 and CAP-1.2; `a_test.sh` prints `ok CAP-1.1: works`, writes `boom` to standard error, stops its worker and exits 0; `b_test.sh` prints `ok CAP-1.2: works`; `run_jobs 2` | Status 1, `CAP-1.1 failing a_test.sh` and `CAP-1.2 tested b_test.sh`; the lines of standard error that match `^trace\.sh: .* gave no result$` are exactly `trace.sh: a_test.sh gave no result`; `  boom` is a line of it |
 | b | failure | `CAP-1.1\|not yet: r`; `a_test.sh`, `b_test.sh` and `c_test.sh` each stop their worker and exit 0; `run_jobs 2`, so one file never starts | Status 1, `CAP-1.1 not-yet r`; the matching lines are exactly those of `a_test.sh`, `b_test.sh` and `c_test.sh`, in that order |
+| c | failure | `CAP-1.1\|not yet: r`; `a_test.sh` has a trap that leaves a `.clean` file, stops its worker, and then runs `sleep 40`; `b_test.sh` exits 0; `run_jobs 2` | Status 1, `CAP-1.1 not-yet r`; the matching line is that of `a_test.sh`; right after the run its `.clean` file is there and its process is gone, and there is no `.end` file |
 
 Case b is the one where nothing but the missing result can fail the run.
 

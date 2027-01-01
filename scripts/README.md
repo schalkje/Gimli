@@ -769,7 +769,8 @@ TRACE_JOBS=4 scripts/trace.sh
   messages about files that failed come after the last file has finished, in byte order,
   and `<i>` in the progress lines is the file's place in byte order, whatever starts first.
 - A test file that leaves no exit status fails the run (exit 1), with the message
-  `trace.sh: <test file> gave no result`.
+  `trace.sh: <test file> gave no result`. If it still runs after the others have finished,
+  because only what ran it was killed, it is stopped as below; that needs `ps -ef`.
 - An interrupt, a hangup or `TERM` stops the test files that run, and the exit status is
   then 130. Each of them gets one `TERM`, and so does every process that `ps -ef` shows
   below it: a `sh` with a trap waits for its running command before it acts. Then
