@@ -52,7 +52,7 @@ then ends with `--include-pre-existing`. Still 499 lines at most.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.3, SKILL-7.21
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec. SKILL-7.21 goes after SKILL-7.20.
 

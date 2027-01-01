@@ -608,8 +608,9 @@ merge.
   expectation
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
-  after the first as in SKILL-7.21, except the round of SKILL-7.14 and SKILL-7.17,
-  and it fixes a gap in an earlier fix by restating the rule as a whole
+  after the first as in SKILL-7.21, except the round of SKILL-7.14 and SKILL-7.17 and
+  a review that the workflow posts, and it fixes a gap in an earlier fix by restating
+  the rule as a whole
 - **AND** it stops when a round finds nothing important, above `risk:low` not
   before the round of SKILL-7.14 or SKILL-7.17, without asking the owner between
   rounds, other than SKILL-7.18
@@ -826,18 +827,22 @@ merge.
 #### Scenario SKILL-7.21: A later round reads only the new commits
 
 - **GIVEN** a review whose previous round led to a fix in place, and a next round that is
-  not the one of SKILL-7.14 or SKILL-7.17
+  a local review and not the one of SKILL-7.14 or SKILL-7.17
 - **WHEN** `/gimli:review <issue>` starts that round
 - **THEN** it gives the local review the commits since the previous round as its target,
-  `<previous>..<head sha>`, and not the pull request
+  `<previous>..<head sha>`, and not the pull request, with `<previous>` the head that the
+  previous round reviewed
+- **AND** it asks for findings on code from before those commits too, with
+  `--include-pre-existing`
 - **AND** it looks itself, for each finding these commits fix, for other places where the
   same rule stands, and takes one that is still wrong as a finding, a gap in that fix
   unless it is a nit
-- **AND** it keeps a finding about lines these commits changed, about something elsewhere
-  that they made wrong, or about a gap in an earlier fix, and drops any other
+- **AND** of the local review's findings it keeps those about lines these commits changed,
+  about something elsewhere that they made wrong, or about a gap in an earlier fix, and
+  drops any other
 - **AND** its `## AI review` comment names the scope of the round
 
-**Verified by:** fixture PR #522 at `risk:low`: `claude -p "/gimli:review 521"` on Opus 5.6 called `code-review` with `medium 522 --include-nits --max-findings all`, fixed two findings in place, then called it with `medium 486a2795c27d76bf958a237fa05d206c6fe5ecb1..d0b44113d6cd52a25efafc534230f8f0d5fe6ab0 --include-nits --max-findings all` and searched the repository itself for other places of both fixed rules; its [`## AI review`](https://github.com/schalkje/Gimli/pull/522#issuecomment-8291119188) names that scope. Round 1 had found every place, so which findings a later round keeps is checked in the skill's text.
+**Verified by:** not yet: a fixture run in the Test stage of #450.
 
 ### Requirement SKILL-8: Merge
 
