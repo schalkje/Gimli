@@ -776,7 +776,9 @@ TRACE_JOBS=4 scripts/trace.sh
   `trace.sh` waits until the files have ended, so that they can clean up. It usually takes
   a few seconds. A file that has not ended 10 seconds later is left running, with the
   message `trace.sh: <test file> still runs`. Where `ps` has no `-ef`, only the files get
-  `TERM`.
+  `TERM`. A process that starts after `ps` was read gets no signal, and a cleanup that was
+  already under way can be cut short. However `trace.sh` ends, `kill -KILL` included, no
+  other test file starts, except one that was being started at that moment.
 
 Gimli's own CI sets it to 4, one per core of GitHub's standard machines for public
 repositories, on both systems.

@@ -51,7 +51,8 @@
 # exits non-zero. Side by side, an interrupt, a hangup or TERM sends TERM to the
 # running files and the processes below them, waits up to 10 seconds for the files to
 # end, and exits 130; a file that has not ended then is named as
-# "trace.sh: <test file> still runs". The test files do not get TRACE_JOBS.
+# "trace.sh: <test file> still runs"; killed outright, it starts no other file
+# either. The test files do not get TRACE_JOBS.
 
 set -eu
 
@@ -304,7 +305,9 @@ claim() {
 }
 
 # worker <number>: run the next file that no worker has taken, until none is
-# left or $WORK/go is gone. It has no trap for TERM, so that ends it at once.
+# left, $WORK/go is gone or the main process is. A main process that was killed
+# outright removes nothing, so the worker also asks for it ($$ is its ID here
+# too). The worker has no trap for TERM, so that ends it at once.
 # The sh of the test file first writes its process ID, then looks for
 # $WORK/go, and becomes the test file: so stop either finds the ID, or the file
 # does not run. An ID from $! would not do: until that process is a new sh, it
@@ -317,6 +320,7 @@ worker() {
   trap '' HUP INT
   while IFS=: read -r size i f; do
     [ -e "$WORK/go" ] || break
+    kill -0 $$ 2> /dev/null || break
     claim "$i" || continue
     started "$i" "$f"
     st=0
@@ -365,8 +369,9 @@ to_stop() {
 # stop: end the test files that run, then the workers, and exit. A sh with a trap
 # acts on a TERM only when the command it waits for ends, so what runs below a
 # test file gets a TERM too, just after the file: the other way round the file
-# could go on with its next command. Each gets one TERM, and what a file starts
-# after that gets none, because it may be cleaning up.
+# could go on with its next command. Each gets one TERM. What starts after ps was
+# read gets none, because the file may be cleaning up by then; a cleanup that was
+# already under way can be cut short.
 stop() {
   trap '' HUP INT TERM
   rm -f "$WORK/go"

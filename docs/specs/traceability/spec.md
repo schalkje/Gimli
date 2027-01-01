@@ -324,6 +324,15 @@ with its lines. The `<i>` of TRACE-4.4 SHALL be the place of the file in that
 order, whatever the order in which the files start. A test file that leaves no exit status SHALL
 fail the run.
 
+With more than one at a time, an interrupt, a hangup or a request to stop SHALL stop
+the run. The system SHALL send one TERM to each test file that a worker is running and
+to each process that `ps -ef` shows below it at that moment, start no other file, wait
+at most 10 seconds for the files to end, name on standard error each file that still
+runs, and exit with status 130. A process that starts after that look gets no signal, and a
+cleanup already under way can be cut short. Once the system has ended, however it
+ended, no further test file SHALL start, except one that was being started at that
+moment.
+
 #### Scenario TRACE-7.1: Several files at the same time
 
 - **GIVEN** `TRACE_JOBS=2` and three test files
@@ -355,9 +364,12 @@ fail the run.
 #### Scenario TRACE-7.5: Interrupted
 
 - **GIVEN** test files that run at the same time
-- **WHEN** `scripts/trace.sh` gets an interrupt or a request to stop
-- **THEN** it stops the test files it started, starts no other, and exits with status
+- **WHEN** `scripts/trace.sh` gets an interrupt, a hangup or a request to stop
+- **THEN** it sends the running test files and the commands they wait for one TERM,
+  starts no other file, waits at most 10 seconds for them to end, and exits with status
   130
+- **AND** a file that has not ended then is named as `trace.sh: <test file> still runs`
+- **AND** killed outright, it starts no other file either
 
 #### Scenario TRACE-7.6: A test file without a result
 

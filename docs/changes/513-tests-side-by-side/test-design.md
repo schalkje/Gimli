@@ -36,13 +36,16 @@ Messages of `trace.sh`, each one line on standard error:
     files, which the code must allow for.
 - **The worker is the parent of the test file's `sh`** and is not the main process, so
   `$PPID` in a test file is the worker. TRACE-7.6 relies on it.
-- **Stopped (TRACE-7.5).** The code sends TERM once to the `sh` of each test file it started
-  and to every process below it, and then waits for the files to end, 10 seconds at most
-  (decision 10). A process that a file starts after that gets no signal, as it may be
-  cleaning up. Nor does a file whose worker is gone: a TERM to the whole process group, as
-  `timeout` sends it, ends the worker and has reached the file already. A test file gets no
-  interrupt or hangup of its own. Nothing is printed on standard output; what else is on
-  standard error is free, and the tests allow for it.
+- **Stopped (TRACE-7.5).** However `trace.sh` ends, no other test file starts: a worker
+  takes the next file only while the main process lives. An interrupt, a hangup and TERM
+  stop the run: each running file gets one TERM, and so does every process that `ps -ef`
+  shows below it at that moment. Then `trace.sh` waits at most 10 seconds for the files to
+  end, names each one that still runs, and exits 130 (decision 10). What starts after `ps`
+  was read gets no signal, and a cleanup that was already under way can be cut short. Nor
+  does a file whose worker is gone get one: a TERM to the whole process group, as `timeout`
+  sends it, ends the worker and has reached the file already. A test file gets no interrupt
+  or hangup of its own. Nothing is printed on standard output; what else is on standard
+  error is free, and the tests allow for it.
 - **Start order.** Largest first is decision 7 of the design, not a promise of the spec, so no
   case checks it. The files of 7.1 and 7.4 get larger in byte order, so that a start
   by size shows in the cases if it changes the numbers or the run one after another.
@@ -161,7 +164,7 @@ it comes at the end. No sleep is needed.
 
 ### TRACE-7.5: Interrupted
 
-Implemented by: T4, and cases d and e by T7.
+Implemented by: T4, cases d and e by T7, and case f by T8.
 
 A `sh` that starts a command in the background makes it ignore an interrupt, and it cannot
 undo that. So the test does not run `trace.sh` in the background, and a test file
@@ -195,6 +198,15 @@ process below that command.
 | c | normal | I, signal `INT` to the whole process group (`kill -INT -<pid>`), which is what Ctrl+C does; the command of case b run by `bash` with `set -m`, which gives it a group of its own | The same; and there is no `.int` file: a test file that gets an interrupt and then a TERM can be cut short while it cleans up |
 | d | normal | L, signal `TERM` | As case a, the `.sleep.pid` files included. Before that, right after the run: both files that started have their `.clean` file |
 | e | normal | L, signal `HUP` | The same as d |
+| f | edge | F75, `kill -KILL` to the process in `$D/pid` | `$D/sent` exists; the two running files end; once both their workers are gone, `$D/started` holds exactly two files, each with its `.end` file |
+
+Fixture F75: `CAP-1.1|not yet: r` and three test files with the same lines. Each makes its
+mark in `$D/started`, waits until two files have made theirs, sends the signal as in step 3
+of fixture I, waits until the process in `$D/pid` is gone, writes `$PPID`, its worker, to a
+file in `$D/workers`, then makes `$0.end` and exits 0. The test waits until both workers are
+gone, so a third file that a worker took would have started by then: the case does not
+depend on time. An outright kill leaves the work folder of `trace.sh` behind, so the run
+gets a `TMPDIR` of its own in the test's temporary folder.
 
 - Case b needs that option because `trace_test.sh` itself ignores an interrupt when a worker in CI
   runs it. Try first whether

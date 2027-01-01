@@ -2216,6 +2216,49 @@ else
   echo "skip TRACE-7.5: e, HUP: a hangup is ignored here, and env --default-signal=HUP cannot give a command the default back"
 fi
 
+# f: trace.sh is killed outright, which no trap sees. A file sends the signal once
+# two have started; each then waits until trace.sh is gone, notes its worker and
+# ends. When both workers are gone, neither can still take the third file. The run
+# leaves its work folder behind, so it gets a temporary folder of its own.
+fx 75f
+mkspec a "CAP-1.1|not yet: r"
+mkdir "$D/started" "$D/workers" "$D/tmp"
+mkawait 150
+for _f in a b c; do
+  mktest "${_f}_test.sh" \
+    ". '$D/await.sh'" \
+    'name=${0##*/}' \
+    ": > '$D/started/'\"\$name\"" \
+    "await holds '$D/started' 2 || exit 9" \
+    "if (set -C; : > '$D/sent') 2> /dev/null; then kill -KILL \"\$(cat '$D/pid')\"; fi" \
+    "await gone \"\$(cat '$D/pid')\" || exit 9" \
+    "echo \"\$PPID\" > '$D/'\"\$name.worker\"" \
+    "mv '$D/'\"\$name.worker\" '$D/workers/'\"\$name\"" \
+    ': > "$0.end"' \
+    'exit 0'
+done
+env TMPDIR="$D/tmp" TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_gone=
+if (. "$D/await.sh" && await holds "$D/workers" 2); then
+  _gone=1
+  for _f in "$D/workers"/*; do
+    _p=$(cat "$_f")
+    (. "$D/await.sh" && await gone "$_p") || _gone=
+  done
+fi
+_n=0
+_ended=0
+for _f in "$D/started"/*; do
+  [ -e "$_f" ] || continue
+  _n=$((_n + 1))
+  [ ! -e "$T/${_f##*/}.end" ] || _ended=$((_ended + 1))
+done
+if [ -e "$D/sent" ] && [ -n "$_gone" ] && [ "$_n" -eq 2 ] && [ "$_ended" -eq 2 ]; then
+  ok "TRACE-7.5: f, killed outright, no other file starts"
+else
+  not_ok "TRACE-7.5: f, killed outright, no other file starts: $_n started, $_ended ended, workers gone '$_gone', standard error '$(cat "$TMP/err")'"
+fi
+
 # ---- TRACE-7.6: A test file without a result
 
 # A test file stops its own worker, which is its parent. The shell may print a
