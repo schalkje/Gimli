@@ -9,7 +9,7 @@ completes it. The format is in
 
 | Stream | Tasks | Concern |
 |---|---|---|
-| A | T1, T3, T6 | The test cases, `trace.sh` itself, and the final review |
+| A | T1, T3, T6, T7 | The test cases, `trace.sh` itself, the final review, and the fixes after Review |
 | B | T2, T5 | The living spec and the documentation |
 | C | T4 | The tests |
 
@@ -100,3 +100,32 @@ Reads the whole change against the spec and the design. Also looks in all test f
 for what they could share when they run together, and for limits on time that a busy
 machine can break, as the design's Risks say. Build commits the fixes of its findings
 with this task. Build saves no evidence: the times come from CI on the pull request.
+
+### T7: Stop a test file that is busy with a command
+
+- **Stream:** A
+- **Depends on:** T6
+- **Kind:** implement
+- **Complexity:** high
+- **Owns:** `scripts/trace.sh`, `scripts/tests/trace_test.sh`, `scripts/README.md`, `docs/changes/513-tests-side-by-side/test-design.md`
+- **Covers:** TRACE-7.5
+- **Status:** todo
+
+The findings of Review on pull request #518. All four are fixed here:
+
+1. Side by side, an interrupt or TERM ends `trace.sh` with 130 while a test file that has
+   `trap 'exit 1' HUP INT TERM` and a long running command goes on. Build decision 10 of
+   the design in `stop`. What a test file cleans up in its trap must not be cut short: read
+   the processes below a file before it gets its TERM, and never send it a second one while
+   it may be cleaning up.
+2. A hangup leaves the workers and the test files running. It leads to `stop` too, side by
+   side only.
+3. The advice on when to use `TRACE_JOBS`, in `scripts/README.md` and in the header of
+   `trace.sh`, also says that no test file may depend on getting an interrupt itself.
+4. The rules for writing a test in `scripts/README.md`, section Tests, say that CI runs
+   four files at the same time: a test shares no file, port or fixed path with another and
+   has no tight time limit.
+
+Adds cases to TRACE-7.5 in `test-design.md` and `trace_test.sh`: a test file with such a
+trap and a long running command, which also shows that its cleanup was done; and a hangup.
+Corrects what the README and the test design say about stopping.

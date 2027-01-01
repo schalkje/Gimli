@@ -53,6 +53,13 @@ repository that uses Gimli notices nothing.
 9. **Four in CI.** One per core: GitHub's [standard machines](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
    for public repositories have four, on Linux and on Windows.
 
+10. **Stopping ends what a test file is waiting for, and waits for the file.** A `sh` with a
+   trap acts on a TERM only when its running command ends, and that command ignores an
+   interrupt. So `stop` reads from `ps -ef` which processes each running test file has
+   below it, sends TERM to the file and to those, and waits until the files have ended,
+   with a limit. A file that still runs then is named on standard error. A hangup of
+   `trace.sh` stops a run side by side too.
+
 ## Where it lands
 
 - `scripts/trace.sh`: the workers, and `TRACE_JOBS` in the header.
