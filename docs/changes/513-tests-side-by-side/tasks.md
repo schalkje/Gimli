@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** high
 - **Owns:** `docs/changes/513-tests-side-by-side/test-design.md`
 - **Covers:** TRACE-7.1, TRACE-7.2, TRACE-7.3, TRACE-7.4, TRACE-7.5, TRACE-7.6, TRACE-7.7
-- **Status:** todo
+- **Status:** done
 
 Decides the cases for each scenario, for `scripts/tests/trace_test.sh`. Shows that files
 overlap, and how many, by files the tests write themselves, not by how long a run
