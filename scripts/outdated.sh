@@ -20,7 +20,7 @@
 #
 # It changes no checkout; in the project it keeps what it fetched in the ref
 # refs/gimli/origin-head. A fetch asks nothing, opens no login window
-# and gets 10 seconds. It always exits 0: a notice never stops a skill.
+# and gets 30 seconds. It always exits 0: a notice never stops a skill.
 # See scripts/README.md; the test is scripts/tests/outdated_test.sh.
 
 set -u
@@ -48,7 +48,7 @@ ref_in() {
 limited() {
   GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git "$@" < /dev/null 2> /dev/null &
   _job=$!
-  (sleep 10; kill "$_job") > /dev/null 2>&1 &
+  (sleep 30; kill "$_job") > /dev/null 2>&1 &
   _guard=$!
   { wait "$_job"; _status=$?; kill "$_guard"; wait "$_guard"; } 2> /dev/null
   return "$_status"
