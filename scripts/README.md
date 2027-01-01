@@ -190,7 +190,7 @@ project names: the `ref` of the `gimli` marketplace in `.claude/settings.json` o
 default branch of the project's `origin`, fetched first and kept in the ref
 `refs/gimli/origin-head` for a run without a network. A checkout can be behind that,
 so its own copy counts only when `origin`'s cannot be read. A shallow clone is not
-fetched into. A fetch gets 10 seconds, asks nothing and opens no login window.
+fetched into. A fetch gets 30 seconds, asks nothing and opens no login window.
 
 When the two differ, older or newer, the notice names both and the commands of
 [installing](../docs/installing.md#pin-update-and-see-what-changed) that bring the
