@@ -9,7 +9,7 @@ completes it. The format is in
 
 | Stream | Tasks | Concern |
 |---|---|---|
-| A | T1, T3, T6, T7 | The test cases, `trace.sh` itself, the final review, and the fixes after Review |
+| A | T1, T3, T6, T7, T8 | The test cases, `trace.sh` itself, the final review, and the fixes after Review |
 | B | T2, T5 | The living spec and the documentation |
 | C | T4 | The tests |
 
@@ -129,3 +129,27 @@ The findings of Review on pull request #518. All four are fixed here:
 Adds cases to TRACE-7.5 in `test-design.md` and `trace_test.sh`: a test file with such a
 trap and a long running command, which also shows that its cleanup was done; and a hangup.
 Corrects what the README and the test design say about stopping.
+
+### T8: One rule for stopping
+
+- **Stream:** A
+- **Depends on:** T7
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `scripts/trace.sh`, `scripts/tests/trace_test.sh`, `scripts/README.md`, `docs/specs/traceability/spec.md`, `docs/changes/513-tests-side-by-side/specs/traceability/delta.md`, `docs/changes/513-tests-side-by-side/test-design.md`
+- **Covers:** TRACE-7.5
+- **Status:** todo
+
+Review found gaps in T7's fix. Decision 10 of the design is now the whole rule. It holds
+in every place that has it: TRACE-7 and TRACE-7.5 in the spec and the delta, the header and
+comments of `trace.sh`, the section `trace.sh` of `scripts/README.md`, and the test design.
+
+What the rule must do, each found or already right:
+
+1. An interrupt, a hangup or TERM stops the running files, starts no other, and exits 130.
+2. A file that waits for a long command is stopped, and its cleanup is done.
+3. A test file gets no interrupt or hangup of its own.
+4. A file that has not ended after 10 seconds is named, and the spec says so.
+5. `trace.sh` killed outright (`kill -KILL`): no other file starts. New case f.
+6. What starts after `ps` was read gets no signal, and a cleanup already under way can be
+   cut short: said where the rule stands.

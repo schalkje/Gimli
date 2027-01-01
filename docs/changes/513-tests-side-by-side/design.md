@@ -53,12 +53,14 @@ repository that uses Gimli notices nothing.
 9. **Four in CI.** One per core: GitHub's [standard machines](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
    for public repositories have four, on Linux and on Windows.
 
-10. **Stopping ends what a test file is waiting for, and waits for the file.** A `sh` with a
-   trap acts on a TERM only when its running command ends, and that command ignores an
-   interrupt. So `stop` reads from `ps -ef` which processes each running test file has
-   below it, sends TERM to the file and to those, and waits until the files have ended,
-   with a limit. A file that still runs then is named on standard error. A hangup of
-   `trace.sh` stops a run side by side too.
+10. **One rule for stopping.** However `trace.sh` ends, no other test file starts: a worker
+   takes the next file only while the main process lives. An interrupt, a hangup and TERM
+   stop the run: each running file gets one TERM, and so does every process that
+   `ps -ef` shows below it at that moment, because a `sh` with a trap waits for its running
+   command and that command ignores an interrupt. Then `trace.sh` waits at most 10 seconds
+   for the files to end and clean up, names each one that still runs, and exits 130.
+   So a file is either ended or named, and never forgotten. What starts after `ps` was read
+   gets no signal, and a cleanup that was already under way can be cut short.
 
 ## Where it lands
 
@@ -69,6 +71,8 @@ repository that uses Gimli notices nothing.
   messages, when it is safe to use, and exit status 2 for a wrong value.
 - `scripts/tests/trace_test.sh`: the cases of TRACE-7.
 - `scripts/tests/ci_systems_test.sh`: it compares the text of the CI steps.
+- `scripts/tests/skill_trial_test.sh`: one case had a time limit that a busy machine can
+  break, found by the final review.
 
 No ADR: the choices bind nothing outside `trace.sh` and are easy to reverse.
 
