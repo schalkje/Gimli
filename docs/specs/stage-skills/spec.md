@@ -608,9 +608,8 @@ merge.
   expectation
 - **WHEN** `/gimli:review <issue>` runs
 - **THEN** it fixes them in commits, pushes, and reviews again, each round
-  after the first looking only at the commits since the previous round and at gaps
-  in an earlier fix, which it fixes by restating the rule as a whole, except the
-  round of SKILL-7.14 and SKILL-7.17
+  after the first as in SKILL-7.21, except the round of SKILL-7.14 and SKILL-7.17,
+  and it fixes a gap in an earlier fix by restating the rule as a whole
 - **AND** it stops when a round finds nothing important, above `risk:low` not
   before the round of SKILL-7.14 or SKILL-7.17, without asking the owner between
   rounds, other than SKILL-7.18
@@ -823,6 +822,21 @@ merge.
   however old the code is
 
 **Verified by:** fixture PR #509 at `risk:low`: `claude -p "/gimli:review 508"` on Opus 5.6 called `code-review` with `medium 509 --include-nits --max-findings all`, and its [`## AI review`](https://github.com/schalkje/Gimli/pull/509#issuecomment-8261287423) records the one nit, a doubled word, as fixed in 0967a2c after one round.
+
+#### Scenario SKILL-7.21: A later round reads only the new commits
+
+- **GIVEN** a review whose previous round led to a fix in place, and a next round that is
+  not the one of SKILL-7.14 or SKILL-7.17
+- **WHEN** `/gimli:review <issue>` starts that round
+- **THEN** it gives the local review the commits since the previous round as its target,
+  `<previous>..<head sha>`, and not the pull request
+- **AND** it looks itself, for each finding these commits fix, for other places where the
+  same rule stands, and takes one that is still wrong as a gap in that fix
+- **AND** it keeps a finding about lines these commits changed, about something elsewhere
+  that they made wrong, or about a gap in an earlier fix, and drops any other
+- **AND** its `## AI review` comment names the scope of the round
+
+**Verified by:** not yet: a fixture run in the Test stage of #450.
 
 ### Requirement SKILL-8: Merge
 
