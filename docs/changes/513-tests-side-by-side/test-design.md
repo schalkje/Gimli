@@ -164,7 +164,7 @@ it comes at the end. No sleep is needed.
 
 ### TRACE-7.5: Interrupted
 
-Implemented by: T4, cases d and e by T7, and case f by T8.
+Implemented by: T4, cases d and e by T7, case f by T8, and case g by Build after Review.
 
 A `sh` that starts a command in the background makes it ignore an interrupt, and it cannot
 undo that. So the test does not run `trace.sh` in the background, and a test file
@@ -199,6 +199,7 @@ process below that command.
 | d | normal | L, signal `TERM` | As case a, the `.sleep.pid` files included. Before that, right after the run: both files that started have their `.clean` file |
 | e | normal | L, signal `HUP` | The same as d |
 | f | edge | F75, `kill -KILL` to the process in `$D/pid` | `$D/sent` exists; the two running files end; once both their workers are gone, `$D/started` holds exactly two files, each with its `.end` file |
+| g | edge | Two test files that leave a `.ran` file, and an `awk` first on `PATH` that sends `HUP` to the process in `$D/pid` once, while `trace.sh` reads the spec. A `TMPDIR` of its own | Status 130, nothing on standard output, no `.ran` file, and the `TMPDIR` is empty. Skipped where e is |
 
 Fixture F75: `CAP-1.1|not yet: r` and three test files with the same lines. Each makes its
 mark in `$D/started`, waits until two files have made theirs, sends the signal as in step 3

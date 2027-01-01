@@ -2216,6 +2216,29 @@ else
   echo "skip TRACE-7.5: e, HUP: a hangup is ignored here, and env --default-signal=HUP cannot give a command the default back"
 fi
 
+# g: an awk that comes first on PATH sends the hangup when trace.sh reads the spec.
+if [ -n "$_env" ]; then
+  fx 75g
+  mkspec a "CAP-1.1|not yet: r"
+  mktest a_test.sh ': > "$0.ran"' 'exit 0'
+  mktest b_test.sh ': > "$0.ran"' 'exit 0'
+  mkdir "$D/bin" "$D/tmp"
+  lines '#!/bin/sh' \
+    "if (set -C; : > '$D/sent') 2> /dev/null; then kill -HUP \"\$(cat '$D/pid')\"; fi" \
+    "exec '$(command -v awk)' \"\$@\"" > "$D/bin/awk"
+  chmod +x "$D/bin/awk"
+  $_env PATH="$D/bin:$PATH" TMPDIR="$D/tmp" TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+  _st=$?
+  if [ -e "$D/sent" ] && [ "$_st" -eq 130 ] && [ -z "$(cat "$D/out")$(ls -A "$D/tmp")" ] &&
+    [ ! -e "$T/a_test.sh.ran" ] && [ ! -e "$T/b_test.sh.ran" ]; then
+    ok "TRACE-7.5: g, HUP before the test files start, status 130 and nothing left behind"
+  else
+    not_ok "TRACE-7.5: g, HUP before the test files start: status $_st, left '$(ls -A "$D/tmp")', output '$(cat "$D/out")', standard error '$(cat "$TMP/err")'"
+  fi
+else
+  echo "skip TRACE-7.5: g, HUP before the test files start: as case e"
+fi
+
 # f: trace.sh is killed outright, which no trap sees. A file sends the signal once
 # two have started; each then waits until trace.sh is gone, notes its worker and
 # ends. When both workers are gone, neither can still take the third file. The run

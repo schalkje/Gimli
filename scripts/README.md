@@ -786,7 +786,8 @@ repositories, on both systems.
 **Standard error and exit status.** For each test file, standard error also gets
 `trace.sh: [<i>/<n>] <test file> started` when the file starts and
 `trace.sh: [<i>/<n>] <test file> finished in <s> s` when it ends, whatever its result,
-so a long run shows it is working (TRACE-4). Standard output still holds only the
+so a long run shows it is working (TRACE-4). A file that leaves no exit status gets no
+`finished` line. Standard output still holds only the
 scenario lines.
 
 Standard error names each test file that exits non-zero, with the last

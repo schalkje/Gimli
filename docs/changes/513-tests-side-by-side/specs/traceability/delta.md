@@ -91,8 +91,9 @@ an ID (TRACE-1), and with status 0 otherwise. It SHALL name on standard error ea
 exits non-zero, with its status, followed by the last five lines of that
 file's standard error, and each that exits 0 but prints a `FAIL` line. It
 SHALL write a line to standard error when each test file starts and when it
-finishes, with its duration, whatever its result. Standard output holds only
-the scenario lines.
+finishes, with its duration, whatever its result; a file that leaves no exit
+status (TRACE-7) gets no line when it finishes. Standard output holds only the
+scenario lines.
 
 Its scenarios do not change.
 

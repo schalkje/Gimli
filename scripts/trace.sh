@@ -133,6 +133,8 @@ RUNNING=${TRACE_RUNNING:+$TRACE_RUNNING
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 trap 'exit 130' INT TERM
+# Side by side, a hangup stops the run too, also before a test file runs.
+[ "$JOBS" = 1 ] || trap 'exit 130' HUP
 : > "$WORK/records"
 BAD=0
 
