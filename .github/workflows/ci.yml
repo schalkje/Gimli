@@ -27,6 +27,10 @@
 # scripts/merge-check.sh that each of the two systems has a check.
 # On Windows the steps run in Git Bash.
 #
+# TRACE_JOBS makes trace.sh run four test files at the same time, one for each core of
+# GitHub's standard machines for public repositories, Linux and Windows alike. It is a
+# variable and not an option, so the steps still run the test command CLAUDE.md lists.
+#
 # The tests run offline and without gh, so "trace" needs no secrets and only
 # read access to the repository. "systems" also reads the runs and jobs of this
 # workflow, so it alone has "actions: read", and only its last step gets the token.
@@ -119,6 +123,7 @@ jobs:
         id: trace
         env:
           EVENT: ${{ github.event_name }}
+          TRACE_JOBS: 4
         run: |
           if [ "$EVENT" = pull_request ] &&
             git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null &&
@@ -135,6 +140,8 @@ jobs:
       # Without a list nothing is removed and the step would prove nothing, so it fails.
       - name: Run the tests that read no documents without them
         if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'
+        env:
+          TRACE_JOBS: 4
         run: |
           documents=$(sh scripts/short-path.sh list)
           if [ -z "$documents" ]; then

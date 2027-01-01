@@ -27,9 +27,10 @@ SCRIPT=$HERE/../ci-systems.sh
 NL='
 '
 
-# The tests run in Actions too, which sets the first two. trace.sh sets the last, and
-# refuses to run the tests of the small repository while it is there.
-unset GITHUB_RUN_ID GITHUB_RUN_ATTEMPT TRACE_RUNNING
+# The tests run in Actions too, which sets the first two. trace.sh sets the third, and
+# refuses to run the tests of the small repository while it is there. With the last,
+# those tests would not note their names in a fixed order.
+unset GITHUB_RUN_ID GITHUB_RUN_ATTEMPT TRACE_RUNNING TRACE_JOBS
 
 # --- The stub gh ------------------------------------------------------------
 
@@ -529,11 +530,11 @@ group_yml() {
   counts i 1 'runner[.]os'
   counts i 2 'EVENT: ${{ github.event_name }}$'
   has i 'name: trace (${{ matrix.os }})'
-  has i "- name: $STEP_TRACE$NL        id: trace$NL        env:$NL          EVENT: \${{ github.event_name }}$NL        run: |$NL" \
-    "the step with id: trace and EVENT"
+  has i "- name: $STEP_TRACE$NL        id: trace$NL        env:$NL          EVENT: \${{ github.event_name }}$NL          TRACE_JOBS: 4$NL        run: |$NL" \
+    "the step with id: trace, EVENT and TRACE_JOBS"
   K=SKILL-15.10
-  has d "- name: $STEP_WITHOUT$NL        if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'$NL        run: |$NL" \
-    "the step with if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'"
+  has d "- name: $STEP_WITHOUT$NL        if: runner.os == 'Linux' && steps.trace.outputs.part == 'all'$NL        env:$NL          TRACE_JOBS: 4$NL        run: |$NL" \
+    "the step with if: runner.os == 'Linux' && steps.trace.outputs.part == 'all', and TRACE_JOBS"
 }
 
 # --- The steps of the job trace ----------------------------------------------

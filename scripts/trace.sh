@@ -38,6 +38,17 @@
 # Standard error gets a line when each test file starts and another when it
 # finishes: "trace.sh: [<i>/<n>] <test file> started" and
 # "... finished in <s> s".
+#
+# TRACE_JOBS in the environment is how many test files may run at the same time.
+# Unset, empty or 1: one after another. Any other value than a whole number above 0
+# exits 2 before a test runs. Use more than 1 only where the test files share
+# nothing, such as a file, a port or a database. Standard output and the exit status
+# stay the same; the messages about files that failed then come after the last file
+# has finished, in byte order. <i> is the place of the file in byte order, whatever
+# starts first. A file that leaves no exit status, because what ran it was stopped,
+# is named as "trace.sh: <test file> gave no result" and counts as one that exits
+# non-zero. An interrupt or TERM stops the running files, and exits 130. The test
+# files do not get TRACE_JOBS.
 
 set -eu
 
@@ -49,6 +60,26 @@ case ${1:-} in
   --documents) PART=documents; shift ;;
   --not-documents) PART=not-documents; shift ;;
 esac
+
+# How many test files at the same time. The tests must not see the setting.
+JOBS=${TRACE_JOBS:-1}
+unset TRACE_JOBS
+case $JOBS in
+  *[!0-9]*) good="" ;;
+  *[1-9]*) good=1 ;;
+  *) good="" ;;
+esac
+if [ -z "$good" ]; then
+  printf "trace.sh: TRACE_JOBS must be a whole number above 0, got '%s'\n" "$JOBS" >&2
+  exit 2
+fi
+# Without leading zeros, which would make it octal in the shell's arithmetic.
+while :; do
+  case $JOBS in
+    0*) JOBS=${JOBS#0} ;;
+    *) break ;;
+  esac
+done
 
 case $# in
   0) if [ -n "${TRACE_RUNNING:-}" ]; then
@@ -122,9 +153,9 @@ set +f
 # as Windows' sort.exe; where the system path has no sort, as on NixOS, the
 # sort on PATH.
 if (command -p sort < /dev/null) > /dev/null 2>&1; then
-  csort() { LC_ALL=C command -p sort; }
+  csort() { LC_ALL=C command -p sort "$@"; }
 else
-  csort() { LC_ALL=C sort; }
+  csort() { LC_ALL=C sort "$@"; }
 fi
 for f in "$SPECS"/*/spec.md; do
   [ -e "$f" ] || continue
@@ -199,8 +230,8 @@ while IFS= read -r f; do
 done < "$WORK/speclist"
 
 # Check records "R<TAB>file<TAB>exit<TAB>ok|FAIL<TAB>ID", one per check line.
-# Test files run in byte order; each sees the tests folders being run, its own
-# included, in TRACE_RUNNING.
+# Test files are listed in byte order; each sees the tests folders being run, its
+# own included, in TRACE_RUNNING.
 for f in "$TESTS"/*_test.sh; do
   [ -e "$f" ] || continue
   if [ "$PART" != all ]; then
@@ -216,27 +247,39 @@ for f in "$TESTS"/*_test.sh; do
 done | csort > "$WORK/testlist"
 # BSD wc pads its number with spaces; the arithmetic drops them.
 n=$(($(wc -l < "$WORK/testlist")))
-i=0
-while IFS= read -r f; do
-  i=$((i + 1))
-  progress="trace.sh: [$i/$n] $(basename "$f")"
+
+# started <i> <file>: say that the file starts, and note the time.
+started() {
+  progress="trace.sh: [$1/$n] $(basename "$2")"
   printf '%s started\n' "$progress" >&2
   t0=$(date +%s)
-  st=0
-  TRACE_RUNNING=$RUNNING sh "$f" > "$WORK/out" 2> "$WORK/err" < /dev/null || st=$?
+}
+
+# finished: say that the file of the last started has finished.
+finished() {
   secs=$(($(date +%s) - t0))
   # The clock can step back during a run.
   [ "$secs" -ge 0 ] || secs=0
   printf '%s finished in %s s\n' "$progress" "$secs" >&2
-  if [ "$st" -ne 0 ]; then
+}
+
+# result <file> <exit status, or empty> <its output> <its errors>: the message
+# about a file that failed, and the check records. No exit status is a failure.
+result() {
+  base=$(basename "$1")
+  if [ "$2" != 0 ]; then
     BAD=1
-    echo "trace.sh: $(basename "$f") exited $st" >&2
-    tail -n 5 "$WORK/err" | sed 's/^/  /' >&2
-  elif grep -q '^FAIL' "$WORK/out"; then
+    if [ -n "$2" ]; then
+      echo "trace.sh: $base exited $2" >&2
+    else
+      echo "trace.sh: $base gave no result" >&2
+    fi
+    tail -n 5 "$4" | sed 's/^/  /' >&2
+  elif grep -q '^FAIL' "$3"; then
     BAD=1
-    echo "trace.sh: $(basename "$f") printed a FAIL line but exited 0" >&2
+    echo "trace.sh: $base printed a FAIL line but exited 0" >&2
   fi
-  awk -v base="$(basename "$f")" -v st="$st" '
+  awk -v base="$base" -v st="${2:-1}" '
     { sub(/\r$/, "") }
     /^ok +[A-Z]+-[0-9]+\.[0-9]+:/ {
       match($0, /[A-Z]+-[0-9]+\.[0-9]+:/)
@@ -246,8 +289,119 @@ while IFS= read -r f; do
       match($0, /[A-Z]+-[0-9]+\.[0-9]+:/)
       print "R\t" base "\t" st "\tFAIL\t" substr($0, RSTART, RLENGTH - 1)
     }
-  ' "$WORK/out" >> "$WORK/records"
-done < "$WORK/testlist"
+  ' "$3" >> "$WORK/records"
+}
+
+# claim <i>: take the file, which only one worker can. The shell creates the
+# claim itself and fails if it exists (set -C); mkdir is not safe for this
+# everywhere (scripts/README.md, Portability traps).
+claim() {
+  [ ! -e "$WORK/$1.claim" ] || return 1
+  (set -C; : > "$WORK/$1.claim") 2> /dev/null
+}
+
+# worker <number>: run the next file that no worker has taken, until none is
+# left or $WORK/go is gone. It has no trap for TERM, so that ends it at once.
+# The sh of the test file first writes its process ID, then looks for
+# $WORK/go, and becomes the test file: so stop either finds the ID, or the file
+# does not run. An ID from $! would not do: until that process is a new sh, it
+# has the traps of this script, and a TERM is lost.
+worker() {
+  # Ctrl+C reaches every process of the run. bash does not let a background
+  # command ignore it where the script has a trap for it, and a worker that it
+  # ended would leave its test file running.
+  trap '' INT
+  while IFS=: read -r size i f; do
+    [ -e "$WORK/go" ] || break
+    claim "$i" || continue
+    started "$i" "$f"
+    st=0
+    TRACE_RUNNING=$RUNNING sh -c 'echo $$ > "$1/$2.pid"; [ -e "$1/go" ] || exit 1; exec sh "$3"' \
+      sh "$WORK" "$i" "$f" > "$WORK/$i.out" 2> "$WORK/$i.err" < /dev/null || st=$?
+    echo "$st" > "$WORK/$i.st"
+    finished
+  done < "$WORK/queue"
+  : > "$WORK/$1.ended"
+}
+
+# stop: end the workers, then the test files that run, and exit. They get TERM,
+# because a command started in the background ignores an interrupt. What has
+# ended is left out: its process ID may be another process by now.
+stop() {
+  trap '' INT TERM
+  rm -f "$WORK/go"
+  w=0
+  for pid in $WORKERS; do
+    w=$((w + 1))
+    [ -e "$WORK/$w.ended" ] || kill -TERM "$pid" 2> /dev/null || :
+  done
+  wait 2> /dev/null || :
+  # Git Bash loses a signal to a process that is just becoming another one (exec).
+  # A second TERM instead could cut short what a test file cleans up.
+  sleep 1
+  i=0
+  while [ "$i" -lt "$n" ]; do
+    i=$((i + 1))
+    if [ -s "$WORK/$i.pid" ] && [ ! -e "$WORK/$i.st" ]; then
+      read -r pid < "$WORK/$i.pid" && kill -TERM "$pid" 2> /dev/null || :
+    fi
+  done
+  exit 130
+}
+
+if [ "$JOBS" = 1 ]; then
+  i=0
+  while IFS= read -r f; do
+    i=$((i + 1))
+    started "$i" "$f"
+    st=0
+    TRACE_RUNNING=$RUNNING sh "$f" > "$WORK/out" 2> "$WORK/err" < /dev/null || st=$?
+    finished
+    result "$f" "$st" "$WORK/out" "$WORK/err"
+  done < "$WORK/testlist"
+else
+  # The queue, "size:i:file" per line: the largest file first, because a long
+  # test that starts last makes the whole run wait. Each file gets empty output
+  # files, also for when no worker lives to start it.
+  i=0
+  while IFS= read -r f; do
+    i=$((i + 1))
+    : > "$WORK/$i.out"
+    : > "$WORK/$i.err"
+    size=$({ wc -c < "$f"; } 2> /dev/null) || size=0
+    printf '%s:%s:%s\n' "$((size))" "$i" "$f"
+  done < "$WORK/testlist" | csort -t : -k 1,1nr -k 2,2n > "$WORK/queue"
+
+  # No more workers than files. The number can be too long for the arithmetic.
+  if [ "${#JOBS}" -gt "${#n}" ] || [ "$JOBS" -gt "$n" ]; then
+    JOBS=$n
+  fi
+  : > "$WORK/go"
+  # A signal while they start is noted, and handled when all are known.
+  WORKERS=""
+  stopped=""
+  trap 'stopped=1' INT TERM
+  w=0
+  while [ "$w" -lt "$JOBS" ]; do
+    w=$((w + 1))
+    worker "$w" &
+    WORKERS="$WORKERS $!"
+  done
+  trap stop INT TERM
+  [ -z "$stopped" ] || stop
+  for pid in $WORKERS; do
+    wait "$pid" || :
+  done
+  trap 'exit 130' INT TERM
+
+  i=0
+  while IFS= read -r f; do
+    i=$((i + 1))
+    st=""
+    [ ! -e "$WORK/$i.st" ] || read -r st < "$WORK/$i.st" || st=""
+    result "$f" "$st" "$WORK/$i.out" "$WORK/$i.err"
+  done < "$WORK/testlist"
+fi
 
 # Combine: order and text from the S and V records, checks from the R records.
 awk -F'\t' -v part="$PART" '

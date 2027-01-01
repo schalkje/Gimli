@@ -48,7 +48,7 @@ Adds requirement TRACE-7 as the delta has it, after TRACE-6.
 - **Complexity:** high
 - **Owns:** `scripts/trace.sh`, `.github/workflows/ci.yml`, `scripts/tests/ci_systems_test.sh`
 - **Covers:** TRACE-7.1, TRACE-7.2, TRACE-7.3, TRACE-7.4, TRACE-7.5, TRACE-7.6, TRACE-7.7
-- **Status:** todo
+- **Status:** done
 
 Builds decisions 1 to 9 of the design in `trace.sh`, and describes `TRACE_JOBS` in its
 header. Sets `TRACE_JOBS: 4` on both steps of the job `trace` that run tests, with the reason
