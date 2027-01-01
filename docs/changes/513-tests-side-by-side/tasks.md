@@ -68,8 +68,9 @@ are stopped with TERM.
 - **Status:** todo
 
 Adds the cases of `test-design.md` in the style of the file, and names them in its
-header. The existing cases stay as they are: they prove that nothing changes without
-`TRACE_JOBS`.
+header. The existing cases prove that nothing changes without `TRACE_JOBS`, so they stay
+as they are, except TRACE-4.4 c: it compares a duration with a fixed 2 seconds, which a
+busy machine can break by chance, and now compares it with the slow file's.
 
 ### T5: Document TRACE_JOBS
 
