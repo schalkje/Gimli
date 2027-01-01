@@ -90,7 +90,7 @@ what it says about the whole-diff round of `risk:medium` and above, with its lin
 - **Complexity:** low
 - **Owns:** none
 - **Covers:** SKILL-7.3, SKILL-7.21
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the criteria of the issue, the delta and `design.md`. Search
 `skills/` and `docs/`, merged change folders aside, for another place that says what a

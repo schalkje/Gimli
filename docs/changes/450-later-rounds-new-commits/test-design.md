@@ -48,8 +48,8 @@ and above. Do not ask it to post: its findings come back to this run. In round 1
 below, which review the whole diff, `<target>` is `<pr>`, for example `medium 42 --include-nits --max-findings all`.
 In each other later round it is `<previous>..<head sha>`, both full SHAs, `<previous>` being the head that the previous
 round reviewed, for example `medium <previous>..<head sha> --include-nits --max-findings all`. Say that scope, then:
-1. Also when that review finds nothing, search for the other places where the rule of each finding these commits
-   fix stands (step 1 of section 8 of `../_shared/preamble.md`): one still wrong is a finding of the round, a gap.
+1. Also when that review finds nothing, search for the other places where the rule of each finding these commits fix
+   stands (step 1 of section 8 of `../_shared/preamble.md`): one still wrong is a finding of the round, a gap unless a nit.
 2. Of the review's findings, keep only those about lines these commits changed, about something elsewhere that they
    made wrong, and a gap in an earlier fix wherever it stands. Drop any other before you judge the round's findings.
 ```
@@ -93,12 +93,12 @@ review/SKILL.md|never|that the change makes no worse
 `scripts/tests/fixtures/text/SKILL-7.21.txt`, new:
 
 ```text
-review/SKILL.md|says|which review the whole diff, <target> is <pr>
+review/SKILL.md|says|In round 1 and in the round of "Medium and above" below, which review the whole diff, <target> is <pr>
 review/SKILL.md|says|In each other later round it is <previous>..<head sha>, both full SHAs
 review/SKILL.md|says|<previous> being the head that the previous round reviewed
 review/SKILL.md|says|for example medium <previous>..<head sha> --include-nits --max-findings all
 review/SKILL.md|says|Also when that review finds nothing, search for the other places where the rule of each finding these commits fix stands (step 1 of section 8 of ../_shared/preamble.md)
-review/SKILL.md|says|one still wrong is a finding of the round, a gap.
+review/SKILL.md|says|one still wrong is a finding of the round, a gap unless a nit.
 review/SKILL.md|says|keep only those about lines these commits changed, about something elsewhere that they made wrong, and a gap in an earlier fix wherever it stands. Drop any other
 review/SKILL.md|never|keep only the findings on lines git diff <previous>..HEAD changed
 review/SKILL.md|never|Findings on other lines were reviewed in an earlier round and are dropped.

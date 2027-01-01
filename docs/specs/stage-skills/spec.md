@@ -831,7 +831,8 @@ merge.
 - **THEN** it gives the local review the commits since the previous round as its target,
   `<previous>..<head sha>`, and not the pull request
 - **AND** it looks itself, for each finding these commits fix, for other places where the
-  same rule stands, and takes one that is still wrong as a gap in that fix
+  same rule stands, and takes one that is still wrong as a finding, a gap in that fix
+  unless it is a nit
 - **AND** it keeps a finding about lines these commits changed, about something elsewhere
   that they made wrong, or about a gap in an earlier fix, and drops any other
 - **AND** its `## AI review` comment names the scope of the round

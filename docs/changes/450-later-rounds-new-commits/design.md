@@ -27,7 +27,7 @@ could see, another place where a fixed rule is still wrong, Review looks for its
 3. **Review looks for the other places itself.** For each finding that the new commits
    fix, it searches where else the same rule stands, as step 1 of section 8 of the
    [preamble](../../../skills/_shared/preamble.md) says. A place that is still wrong is a
-   finding of the round, marked as a gap. A search costs far less than a second reading of
+   finding of the round, marked as a gap unless it is a nit. A search costs far less than a second reading of
    the whole diff.
 4. **Three kinds of finding count in a later round:** about lines these commits changed,
    about something elsewhere that these commits made wrong, or a gap in an earlier fix.
