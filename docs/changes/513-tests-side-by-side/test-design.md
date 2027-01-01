@@ -169,16 +169,17 @@ which would wait for a worker that was left behind.
 
 Fixture I: `CAP-1.1|not yet: r` and three test files with the same lines. Each file:
 
-1. writes `$$` to `$0.pid`, then makes its mark in `$D/started`;
+1. makes `$0.int` when it gets an interrupt, writes `$$` to `$0.pid`, then makes its mark in `$D/started`;
 2. waits until two files have made their mark;
-3. sends the signal to the process in `$D/pid`, if its `mkdir "$D/sent"` succeeds, so once;
+3. sends the signal to the process in `$D/pid`, if it can create the file `$D/sent`
+   (`set -C`), so once;
 4. calls `await false`, which takes at least 30 seconds, then makes `$0.end` and exits 0.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
 | a | normal | I, signal `TERM` | Status 130, nothing on standard output; `$D/sent` exists; for each `.pid` file `kill -0` fails within 25 tries of `await`; then `$D/started` holds exactly two files, and there is no `.end` file |
 | b | normal | I, signal `INT`, the command above run through `env --default-signal=INT` | The same |
-| c | normal | I, signal `INT` to the whole process group (`kill -INT -<pid>`), which is what Ctrl+C does; the command of case b run by `bash` with `set -m`, which gives it a group of its own | The same |
+| c | normal | I, signal `INT` to the whole process group (`kill -INT -<pid>`), which is what Ctrl+C does; the command of case b run by `bash` with `set -m`, which gives it a group of its own | The same; and there is no `.int` file: a test file that gets an interrupt and then a TERM can be cut short while it cleans up |
 
 - Case b needs that option because `trace_test.sh` itself ignores an interrupt when a worker in CI
   runs it. Try first whether
@@ -186,8 +187,8 @@ Fixture I: `CAP-1.1|not yet: r` and three test files with the same lines. Each f
   `got`. If not, print a `skip TRACE-7.5: b, ...` line with the reason; case a still proves
   the scenario.
 - Case c needs `bash` and `set -m`, and the probe of case b. Without one of them it prints a
-  `skip` line too. Cases a and b signal only `trace.sh`, so they do not see a worker that
-  Ctrl+C ends while its test file runs on.
+  `skip` line too. Cases a and b signal only `trace.sh`, so they do not see an
+  interrupt that reaches a test file.
 - 25 tries are far fewer than the 150 of step 4, so a file that was not stopped is still there.
   The absent `.end` shows that `trace.sh` did not just wait for the files to end.
 - When a file was not stopped, the test ends it with `kill -KILL` after the check.

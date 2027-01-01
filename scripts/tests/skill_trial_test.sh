@@ -281,12 +281,12 @@ group_pipe() {
 group_holder() {
   fresh
   # A process that is not found, with the output of claude open.
-  echo "(cd / && exec env -u SKILL_TRIAL sleep 60) & echo \$! > \"\$STUB/pid\"" > "$STUB/act"
+  echo "(cd / && exec env -u SKILL_TRIAL sleep 300) & echo \$! > \"\$STUB/pid\"" > "$STUB/act"
   _from=$(date +%s)
   run
   _took=$(($(date +%s) - _from))
   kill "$(cat "$STUB/pid")" 2> /dev/null
-  [ "$RC" -eq 0 ] && [ "$_took" -lt 50 ] && called '^issue close 41'
+  [ "$RC" -eq 0 ] && [ "$_took" -lt 200 ] && called '^issue close 41'
   report "a process that holds the output open does not keep the script waiting" $?
 }
 

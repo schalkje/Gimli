@@ -94,7 +94,7 @@ changes on standard error, and exit status 2 for a wrong value.
 - **Complexity:** high
 - **Owns:** none
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Reads the whole change against the spec and the design. Also looks in all test files
 for what they could share when they run together, and for limits on time that a busy

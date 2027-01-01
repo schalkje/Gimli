@@ -2062,6 +2062,7 @@ mkI() {
   for _f in a b c; do
     mktest "${_f}_test.sh" \
       ". '$D/await.sh'" \
+      'trap ": > \"$0.int\"" INT' \
       'echo $$ > "$0.pid"' \
       ": > '$D/started/'\"\${0##*/}\"" \
       "await holds '$D/started' 2 || exit 9" \
@@ -2144,6 +2145,8 @@ else
   bash -c 'set -m; "$@"; exit $?' _ env --default-signal=INT TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
   _st=$?
   check_stopped "TRACE-7.5: c, INT to the process group"
+  check_no_file "TRACE-7.5: c, a_test.sh gets no interrupt of its own" "$T/a_test.sh.int"
+  check_no_file "TRACE-7.5: c, b_test.sh gets no interrupt of its own" "$T/b_test.sh.int"
 fi
 
 # ---- TRACE-7.6: A test file without a result

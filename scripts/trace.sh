@@ -47,8 +47,8 @@
 # has finished, in byte order. <i> is the place of the file in byte order, whatever
 # starts first. A file that leaves no exit status, because what ran it was stopped,
 # is named as "trace.sh: <test file> gave no result" and counts as one that exits
-# non-zero. An interrupt or TERM stops the running files, and exits 130. The test
-# files do not get TRACE_JOBS.
+# non-zero. Side by side, an interrupt or TERM stops the running files, and exits
+# 130. The test files do not get TRACE_JOBS.
 
 set -eu
 
@@ -308,8 +308,9 @@ claim() {
 # has the traps of this script, and a TERM is lost.
 worker() {
   # Ctrl+C reaches every process of the run. bash does not let a background
-  # command ignore it where the script has a trap for it, and a worker that it
-  # ended would leave its test file running.
+  # command ignore it where the script has a trap for it. The test file would
+  # then get the interrupt, and from stop a TERM too, which can cut short what
+  # it cleans up.
   trap '' INT
   while IFS=: read -r size i f; do
     [ -e "$WORK/go" ] || break
