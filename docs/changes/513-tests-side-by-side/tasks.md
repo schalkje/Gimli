@@ -80,7 +80,7 @@ busy machine can break by chance, and now compares it with the slow file's.
 - **Complexity:** medium
 - **Owns:** `scripts/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Section `trace.sh`: what `TRACE_JOBS` does, that it is off by default, when another
 repository can use it safely (its test files share no file, port or database), what

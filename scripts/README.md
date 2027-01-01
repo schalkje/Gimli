@@ -714,7 +714,7 @@ It reads `<specs>/*/spec.md`, except `_template`, and without an option runs eve
 `<tests>/*_test.sh` with `sh`, so a full run takes several minutes on
 Windows. The output is one line per scenario, `<ID> <status> <source>`, in
 the byte order of the spec paths whatever the locale; test files run in byte
-order too:
+order too, unless several run side by side (below):
 
 | Status | Meaning | Source |
 |---|---|---|
@@ -750,10 +750,37 @@ Gimli's own CI uses both, in the job `trace` of `.github/workflows/ci.yml`:
   them, such as one that looks for a forbidden text, is not found this way; the push to
   `main` still runs it.
 
-For each test file, standard error also gets `trace.sh: [<i>/<n>] <test file>
-started` when the file starts and `trace.sh: [<i>/<n>] <test file> finished in
-<s> s` when it ends, whatever its result, so a long run shows it is working
-(TRACE-4). Standard output still holds only the scenario lines.
+**Side by side**
+([TRACE-7](../docs/specs/traceability/spec.md#requirement-trace-7-run-test-files-side-by-side)).
+The environment variable `TRACE_JOBS` is how many test files may run at the same time.
+It is off by default: unset, empty or `1` runs them one after another. Any other value
+than a whole number above 0 exits 2 before a test runs. It is a variable and not an
+option, so that a CI step with it still runs the test command that `CLAUDE.md` lists.
+
+```sh
+TRACE_JOBS=4 scripts/trace.sh
+```
+
+- Another repository can use it safely when its test files share nothing, such as a
+  file, a port or a database.
+- The largest test files start first; the report keeps the byte order.
+- Standard output and the exit status are as one after another. On standard error, the
+  messages about files that failed come after the last file has finished, in byte order,
+  and `<i>` in the progress lines is the file's place in byte order, whatever starts first.
+- A test file that leaves no exit status fails the run (exit 1), with the message
+  `trace.sh: <test file> gave no result`.
+- An interrupt stops the test files that run, and the exit status is then 130; side by
+  side this takes about a second. A test file that runs side by side ignores an interrupt
+  itself, so it gets `TERM`.
+
+Gimli's own CI sets it to 4, one per core of GitHub's standard machines for public
+repositories, on both systems.
+
+**Standard error and exit status.** For each test file, standard error also gets
+`trace.sh: [<i>/<n>] <test file> started` when the file starts and
+`trace.sh: [<i>/<n>] <test file> finished in <s> s` when it ends, whatever its result,
+so a long run shows it is working (TRACE-4). Standard output still holds only the
+scenario lines.
 
 Standard error names each test file that exits non-zero, with the last
 five lines of its standard error; each code block left open; each
@@ -773,8 +800,9 @@ format is in the [spec format](../docs/specs/README.md).
 | Exit | Meaning |
 |---|---|
 | 0 | No scenario is uncovered or failing, every test file exited 0, and every scenario heading is well formed with its own ID |
-| 1 | A scenario is uncovered or failing, a test file exited non-zero or printed a `FAIL` line, or a scenario heading is malformed or reuses an ID |
-| 2 | Usage error: not zero or two arguments, an option in front not counted, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported |
+| 1 | A scenario is uncovered or failing, a test file exited non-zero, left no exit status or printed a `FAIL` line, a scenario heading is malformed or reuses an ID, or a code block is left open |
+| 2 | Usage error: not zero or two arguments, an option in front not counted, or a path that is not a folder or cannot be read; or no arguments outside a git repository; or no arguments inside a test it runs (`TRACE_RUNNING` is set); or a tests folder that a run above it is already running. `TRACE_RUNNING` holds those folders as physical paths, one per line, compared as folders (`test -ef`), so another spelling or letter case of the same folder is caught. A folder path that holds a newline is not supported. Also a wrong value of `TRACE_JOBS` |
+| 130 | An interrupt or `TERM` stopped the run |
 
 The rules are the [traceability spec](../docs/specs/traceability/spec.md);
 why they are so is [Gimli's ADR 0005](../docs/adr/0005-traceability.md).
