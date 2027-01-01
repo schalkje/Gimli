@@ -29,9 +29,11 @@ repository that uses Gimli notices nothing.
    run all of it again locally.
 2. **Off unless asked for.** Tests of another repository may share a file, a port
    or a database. Only that repository can know.
-3. **Workers that claim by `mkdir`.** A `mkdir` succeeds for one worker only.
-   It works in every `sh`; `wait -n` does not, and with `xargs -P` an interrupt does
-   not reliably reach the tests.
+3. **Workers that claim a file by creating one.** The shell creates a file that must not
+   exist yet (`set -C`), which succeeds for one worker only. `mkdir` can succeed for two at
+   the same moment on Ubuntu 26.04 ([portability traps](../../../scripts/README.md)).
+   `wait -n` does not work in every `sh`, and with `xargs -P` an interrupt does not
+   reliably reach the tests.
 4. **One after another keeps its present path.** With one job the files run in the
    main process, as now: the message about a failing file comes right after it,
    and Ctrl+C reaches the test directly.

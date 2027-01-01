@@ -178,12 +178,16 @@ Fixture I: `CAP-1.1|not yet: r` and three test files with the same lines. Each f
 |---|---|---|---|
 | a | normal | I, signal `TERM` | Status 130, nothing on standard output; `$D/sent` exists; for each `.pid` file `kill -0` fails within 25 tries of `await`; then `$D/started` holds exactly two files, and there is no `.end` file |
 | b | normal | I, signal `INT`, the command above run through `env --default-signal=INT` | The same |
+| c | normal | I, signal `INT` to the whole process group (`kill -INT -<pid>`), which is what Ctrl+C does; the command of case b run by `bash` with `set -m`, which gives it a group of its own | The same |
 
 - Case b needs that option because `trace_test.sh` itself ignores an interrupt when a worker in CI
   runs it. Try first whether
   `env --default-signal=INT sh -c 'trap "echo got" INT; kill -INT $$' 2> /dev/null` prints
   `got`. If not, print a `skip TRACE-7.5: b, ...` line with the reason; case a still proves
   the scenario.
+- Case c needs `bash` and `set -m`, and the probe of case b. Without one of them it prints a
+  `skip` line too. Cases a and b signal only `trace.sh`, so they do not see a worker that
+  Ctrl+C ends while its test file runs on.
 - 25 tries are far fewer than the 150 of step 4, so a file that was not stopped is still there.
   The absent `.end` shows that `trace.sh` did not just wait for the files to end.
 - When a file was not stopped, the test ends it with `kill -KILL` after the check.
