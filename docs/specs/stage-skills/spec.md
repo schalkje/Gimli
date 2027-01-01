@@ -617,7 +617,7 @@ merge.
 - **AND** its `## AI review` comment lists every finding as fixed, with its
   commit, dismissed, with the reason, or accepted as in SKILL-7.18
 
-**Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939): round 1's finding fixed in place in 24c26ac, round 2 a local review of `8ede707..24c26ac`, no question to the owner.
+**Verified by:** not yet: a fixture run in the Test stage of #450.
 
 #### Scenario SKILL-7.4: The round cap
 
@@ -838,11 +838,12 @@ merge.
   same rule stands, and takes one that is still wrong as a finding, a gap in that fix
   unless it is a nit
 - **AND** of the local review's findings it keeps those about lines these commits changed,
-  about something elsewhere that they made wrong, or about a gap in an earlier fix, and
-  drops any other
+  about something elsewhere that they made wrong, or about a gap in an earlier fix, but
+  no fault older than the pull request that is not such a gap
+- **AND** it drops any other, without a line in `## AI review`
 - **AND** its `## AI review` comment names the scope of the round
 
-**Verified by:** fixture PR #524 at `risk:low`: `claude -p "/gimli:review 523"` on Opus 5.6 called `code-review` with `medium 524 --include-nits --max-findings all`, fixed a finding in place, then called it with `medium f6345e84bc628f49f73a08ee1d7dfaebe1ff178a..61b2e40fdb43e0cae561350786d0d7f70a1f7543 --include-nits --max-findings all --include-pre-existing` and searched the repository itself for other places of the fixed rule. Its [`## AI review`](https://github.com/schalkje/Gimli/pull/524#issuecomment-8291948777) names that scope, one finding it kept and two it left out. Round 1 had found every place, so what happens to a place that only the search finds is checked in the skill's text.
+**Verified by:** not yet: a fixture run in the Test stage of #450.
 
 ### Requirement SKILL-8: Merge
 
