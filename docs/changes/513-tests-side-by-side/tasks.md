@@ -36,7 +36,7 @@ the trial break. Keep the cases few and quick: `trace_test.sh` is the slowest fi
 - **Complexity:** low
 - **Owns:** `docs/specs/traceability/spec.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 Adds requirement TRACE-7 as the delta has it, after TRACE-6.
 

@@ -70,7 +70,19 @@ fail the run.
 
 ## MODIFIED
 
-None.
+### Requirement TRACE-4: Exit status
+
+The system SHALL exit with status 1 when any scenario is `uncovered` or
+`failing`, a test file exits non-zero, leaves no exit status (TRACE-7) or
+prints any line starting `FAIL`, or a scenario heading is malformed or reuses
+an ID (TRACE-1), and with status 0 otherwise. It SHALL name on standard error each test file that
+exits non-zero, with its status, followed by the last five lines of that
+file's standard error, and each that exits 0 but prints a `FAIL` line. It
+SHALL write a line to standard error when each test file starts and when it
+finishes, with its duration, whatever its result. Standard output holds only
+the scenario lines.
+
+Its scenarios do not change.
 
 ## REMOVED
 
