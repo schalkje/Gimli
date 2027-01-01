@@ -44,12 +44,13 @@ of its model provider; a reviewer from another provider is tracked in #1.
   A later round reads only the commits since the previous round. It asks for
   findings on older code too, with `--include-pre-existing`, since a gap in a
   fix can sit there. Review also looks for the other places of a fixed rule
-  itself, and those always count. Of the local review's findings, it keeps
-  those about lines these commits changed, about something elsewhere that they
-  made wrong, or about a gap in an earlier fix; any other is dropped
+  itself, and one that is still wrong always counts. Of the local review's
+  findings, it keeps those about lines these commits changed, about something
+  elsewhere that they made wrong, or about a gap in an earlier fix; any other is
+  dropped
   ([SKILL-7.21](specs/stage-skills/spec.md#scenario-skill-721-a-later-round-reads-only-the-new-commits)).
   A review that the workflow posts after the last push reads the whole pull
-  request, so none of its findings is dropped.
+  request, so none of its findings is dropped and no search is added.
   The round that `risk:medium` and above add after the workflow's review reads
   the whole diff
   ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk),

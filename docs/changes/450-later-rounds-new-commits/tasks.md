@@ -103,7 +103,7 @@ round only, and the three kinds are of the local review's findings, not of Revie
 - **Complexity:** low
 - **Owns:** none
 - **Covers:** SKILL-7.3, SKILL-7.21
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the criteria of the issue, the delta and `design.md`. Search
 `skills/` and `docs/`, merged change folders aside, for another place that says what a

@@ -118,6 +118,7 @@ review/SKILL.md|says|Of the review's findings, never of the search's, keep only 
 review/SKILL.md|says|Judge the review it posts as round 1 is: drop none of its findings and add no search.
 review/SKILL.md|never|keep only the findings on lines git diff <previous>..HEAD changed
 review/SKILL.md|never|Findings on other lines were reviewed in an earlier round and are dropped.
+review/SKILL.md|says|with the number of rounds and each later round's scope
 ```
 
 SKILL-7.3 needs no row of its own. The row of `restate.txt`,
@@ -133,7 +134,7 @@ SKILL-7.20.
 
 On the skills of `origin/main` (`SKILLS_DIR=<copy of them>`): two
 `FAIL text SKILL-7.20:` lines (rows 2 and 4) and twelve `FAIL text SKILL-7.21:`
-(all but row 7).
+(all but rows 7 and 14, which the old skill already has).
 
 Either way `FAIL text SKILL-12.1:` follows, as it needs every row to pass.
 
