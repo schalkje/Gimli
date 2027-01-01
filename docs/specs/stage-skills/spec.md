@@ -842,7 +842,7 @@ merge.
   drops any other
 - **AND** its `## AI review` comment names the scope of the round
 
-**Verified by:** not yet: a fixture run in the Test stage of #450.
+**Verified by:** fixture PR #524 at `risk:low`: `claude -p "/gimli:review 523"` on Opus 5.6 called `code-review` with `medium 524 --include-nits --max-findings all`, fixed a finding in place, then called it with `medium f6345e84bc628f49f73a08ee1d7dfaebe1ff178a..61b2e40fdb43e0cae561350786d0d7f70a1f7543 --include-nits --max-findings all --include-pre-existing` and searched the repository itself for other places of the fixed rule. Its [`## AI review`](https://github.com/schalkje/Gimli/pull/524#issuecomment-8291948777) names that scope, one finding it kept and two it left out. Round 1 had found every place, so what happens to a place that only the search finds is checked in the skill's text.
 
 ### Requirement SKILL-8: Merge
 
