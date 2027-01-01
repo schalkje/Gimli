@@ -19,7 +19,7 @@ could see, another place where a fixed rule is still wrong, Review looks for its
 ## Decisions
 
 1. **The target of a later round is `<previous>..<head sha>`,** both as full SHAs, with the
-   same effort and flags. `code-review` takes a Git revision range
+   same effort and flags, and `--include-pre-existing` added at the end (decision 7). `code-review` takes a Git revision range
    ([documentation](https://code.claude.com/docs/en/code-review-local.md)). A SHA means the
    same in every checkout, `HEAD` does not.
 2. **The whole-diff rounds keep the pull request number:** round 1, and the round that
@@ -29,7 +29,7 @@ could see, another place where a fixed rule is still wrong, Review looks for its
    [preamble](../../../skills/_shared/preamble.md) says. A place that is still wrong is a
    finding of the round, marked as a gap unless it is a nit. A search costs far less than a second reading of
    the whole diff.
-4. **Three kinds of finding count in a later round:** about lines these commits changed,
+4. **Three kinds of finding of the local review count in a later round:** about lines these commits changed,
    about something elsewhere that these commits made wrong, or a gap in an earlier fix.
    The second kind is new: a document that the fix made untrue could not be seen in an
    earlier round, and was dropped until now. Any other finding is dropped, as before.
@@ -37,6 +37,15 @@ could see, another place where a fixed rule is still wrong, Review looks for its
    flags go with every local round.
 6. **No ADR.** [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md) sets the
    rounds per tier, and that does not change.
+7. **A later round asks for findings on older code too.** For a range, all but the new commits
+   is older code to `code-review`, also the rest of the pull request, and it leaves findings on
+   that out unless asked. A gap on a line that the fix did not change would then be lost.
+   Decision 4 drops what does not count. The whole-diff rounds do not get the flag.
+8. **Each round notes the head it reviews, when it starts.** That is `<previous>` for the next
+   round. Afterwards the fixes have moved the head.
+9. **The search and the filter belong to a local review of a range.** A review that the workflow
+   posts after the last push reads the whole pull request, so it is judged as round 1 is: nothing
+   is dropped and no search is added.
 
 ## Where it lands
 
