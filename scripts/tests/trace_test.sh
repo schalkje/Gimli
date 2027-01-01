@@ -2330,28 +2330,61 @@ check_last "TRACE-7.6: b, the missing results alone fail the run" 1 "CAP-1.1 not
 check_noresult "TRACE-7.6: b, each file is named, the one never started too, in byte order" \
   "$(lines 'trace.sh: a_test.sh gave no result' 'trace.sh: b_test.sh gave no result' 'trace.sh: c_test.sh gave no result')"
 
-# A file that goes on after its worker was stopped.
-fx 76c
-mkspec a "CAP-1.1|not yet: r"
-mktest a_test.sh \
-  'trap "exit 1" TERM' \
-  'trap ": > \"$0.clean\"" EXIT' \
-  'echo $$ > "$0.pid"' \
-  'kill -KILL "$PPID"' \
-  'sleep 40' \
-  ': > "$0.end"' \
-  'exit 0'
-mktest b_test.sh 'exit 0'
-run_jobs 2
-_p=$(cat "$T/a_test.sh.pid")
-if [ -e "$T/a_test.sh.clean" ] && [ ! -e "$T/a_test.sh.end" ] && ! kill -0 "$_p" 2> /dev/null; then
-  ok "TRACE-7.6: c, a file that goes on without its worker is stopped and has cleaned up"
-else
-  not_ok "TRACE-7.6: c, a file that goes on without its worker is stopped and has cleaned up: left '$(ls "$T")', standard error '$(cat "$TMP/err")'"
-  kill -KILL "$_p" 2> /dev/null
-fi
+# c to e: a file that goes on after its worker was stopped.
+
+# mkO <case> <line for the trap of a_test.sh> <line>...: a_test.sh stops its worker and
+# goes on with a long command; the other lines are those of b_test.sh.
+mkO() {
+  fx "$1"
+  mkspec a "CAP-1.1|not yet: r"
+  mkawait 150
+  mktest a_test.sh \
+    "trap \"$2 exit 1\" TERM" \
+    'trap ": > \"$0.clean\"" EXIT' \
+    'kill -KILL "$PPID"' \
+    ': > "$0.alone"' \
+    'sleep 40' \
+    ': > "$0.end"' \
+    'exit 0'
+  shift 2
+  mktest b_test.sh "$@"
+}
+
+# check_orphan <label>: a_test.sh was stopped and has cleaned up.
+check_orphan() {
+  if [ -e "$T/a_test.sh.clean" ] && [ ! -e "$T/a_test.sh.end" ] && ! grep -q 'still runs' "$TMP/err"; then
+    ok "$1, the file without its worker is stopped and has cleaned up"
+  else
+    not_ok "$1, the file without its worker is stopped and has cleaned up: left '$(ls "$T")', standard error '$(cat "$TMP/err")'"
+  fi
+}
+
+mkO 76c '' 'exit 0'
+mkdir "$D/bin"
+lines '#!/bin/sh' "'$(command -v ps)' \"\$@\" | sed 's#$T/#/jos??/#g'" > "$D/bin/ps"
+chmod +x "$D/bin/ps"
+_out=$(env PATH="$D/bin:$PATH" COLUMNS=40 TRACE_JOBS=2 sh "$TRACE" "$S" "$T" 2> "$TMP/err" < /dev/null)
+_st=$?
+check_orphan "TRACE-7.6: c, at the end of the run"
 check_last "TRACE-7.6: c, it fails the run" 1 "CAP-1.1 not-yet r"
 check_noresult "TRACE-7.6: c, standard error names only that file" "trace.sh: a_test.sh gave no result"
+
+# The lines name the folder of the case, which mkO has yet to make.
+_d=$TMP/76d
+mkO 76d '' ". '$_d/await.sh'" "await test -e '$_d/tests/a_test.sh.alone' || exit 9" \
+  "kill -TERM \"\$(cat '$_d/pid')\"" 'sleep 40'
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+_out=$(cat "$D/out")
+check_orphan "TRACE-7.6: d, TERM after the worker was stopped"
+check_last "TRACE-7.6: d, TERM after the worker was stopped, status 130 and no output" 130 ""
+
+mkO 76e "kill -TERM \$(cat '$TMP/76e/pid');" 'exit 0'
+env TRACE_JOBS=2 sh -c "$RUN75" _ "$D/pid" "$TRACE" "$S" "$T" > "$D/out" 2> "$TMP/err" < /dev/null
+_st=$?
+_out=$(cat "$D/out")
+check_orphan "TRACE-7.6: e, TERM while trace.sh stops the file"
+check_last "TRACE-7.6: e, TERM while trace.sh stops the file, status 130 and no output" 130 ""
 
 # ---- Trial break: the helper must be able to fail
 

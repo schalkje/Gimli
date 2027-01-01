@@ -48,11 +48,11 @@
 # last file has finished, in byte order. <i> is the place of the file in byte order,
 # whatever starts first. A file that leaves no exit status, because what ran it was
 # stopped, is named as "trace.sh: <test file> gave no result" and counts as one that
-# exits non-zero; if it still runs at the end, it is stopped as below. Side by side, an interrupt, a hangup or TERM sends TERM to the
-# running files and the processes below them, waits up to 10 seconds for the files to
-# end, and exits 130; a file that has not ended then is named as
-# "trace.sh: <test file> still runs"; killed outright, it starts no other file
-# either. The test files do not get TRACE_JOBS.
+# exits non-zero; if it still runs at the end, it is stopped as below. Side by side,
+# an interrupt, a hangup or TERM sends TERM to the running files and the processes
+# below them, waits up to 10 seconds for the files to end, and exits 130; a file that
+# has not ended then is named as "trace.sh: <test file> still runs"; killed outright,
+# it starts no other file either. The test files do not get TRACE_JOBS.
 
 set -eu
 
@@ -336,16 +336,17 @@ worker() {
   : > "$WORK/$1.ended"
 }
 
-# to_stop <"i:ID i:ID ..."> <"ID ID ...">: of these test files, and of every process
-# below them, the process IDs, a parent before what it started. The second argument is
-# the workers, when a signal stops the run. A file that is no child of one is then left
-# out: its worker got a signal, and then the file most likely got it too (timeout
-# signals the whole process group), or its ID is another process by now. Without that
-# argument the workers are gone, and a file counts when its process still names it. With
-# a ps that does not know -ef, only the files, or without workers nothing.
+# to_stop <worked | orphaned> <"i:ID i:ID ...">: of these test files, and of every
+# process below them, the process IDs, a parent before what it started.
+#   worked    the files that a worker runs. Without a ps that knows -ef, all of them.
+#   orphaned  the files whose worker is gone. Their ID can be another process by now, so
+#             only those whose line in ps names the file. ps can show a letter that is
+#             not ASCII as "?", and cuts its lines at COLUMNS: so the name alone is
+#             compared, without such letters.
 to_stop() {
-  ps -ef 2> /dev/null | awk -v files="$1" -v workers="$2" '
-    FNR == NR { path[FNR] = $0; next }
+  (unset COLUMNS; ps -ef 2> /dev/null) | LC_ALL=C awk -v mode="$1" -v files="$2" -v workers="$WORKERS" '
+    function plain(s) { gsub(/[^ -~]|[?]/, "", s); return s }
+    FNR == NR { sub(/.*\//, ""); name[FNR] = plain($0); next }
     FNR == 1 { known = ($2 == "PID" && $3 == "PPID"); cpu = ($4 == "C") }
     # The user name comes first. It can hold a space, and can be or end in a number.
     # So the two IDs are the numbers with the right columns after them: C, STIME, TTY
@@ -356,7 +357,7 @@ to_stop() {
             (cpu ? $(c + 4) !~ /^[0-9]+$/ && $(c + 5) ~ /:/ : $(c + 2) !~ /^[0-9]+$/)) {
           parent[$c] = $(c + 1)
           below[$(c + 1)] = below[$(c + 1)] " " $c
-          row[$c] = $0
+          row[$c] = plain($0)
           break
         }
     }
@@ -367,12 +368,14 @@ to_stop() {
       for (i = 1; i <= top; i++) {
         split(todo[i], part, ":")
         todo[i] = part[2]
-        file[i] = path[part[1]]
+        file[i] = name[part[1]]
       }
       for (i = 1; i <= n; i++) {
         if (i <= top) {
-          if (workers == "" && !index(row[todo[i]], file[i])) continue
-          if (workers != "" && known && !(parent[todo[i]] in worker)) continue
+          own = (parent[todo[i]] in worker)
+          if (mode == "worked" && known && !own) continue
+          named = index(row[todo[i]], "/" file[i]) || index(row[todo[i]], " " file[i])
+          if (mode == "orphaned" && (own || !named)) continue
         }
         if (seen[todo[i]]++) continue
         print todo[i]
@@ -396,43 +399,46 @@ unfinished() {
   done
 }
 
-# await_left: wait at most 10 seconds for the files in left to end, and name each one
-# that still runs then.
-await_left() {
+# lives <ID>: the process still runs. One that has ended stays a zombie ("Z") when
+# nothing collects it, as in a container. A ps without -o says nothing about that.
+lives() {
+  kill -0 "$1" 2> /dev/null || return 1
+  case $(ps -o stat= -p "$1" 2> /dev/null) in
+    Z*) return 1 ;;
+  esac
+}
+
+# end_left <worked | orphaned>: send a TERM to these files of left and to what runs below
+# them, wait at most 10 seconds for all of left to end, and name each one that still runs
+# then, also one that got no TERM. After "worked" the orphaned ones get theirs halfway: a
+# signal to the whole process group, as timeout sends it, ends the worker and has reached
+# its file already, which then cleans up.
+end_left() {
+  # Git Bash loses a signal to a process that is just becoming another one (exec).
+  sleep 1
+  unfinished
+  pids=$(to_stop "$1" "$left") || :
+  [ -z "$pids" ] || kill -TERM $pids 2> /dev/null || :
   tries=0
   while :; do
     running=$left
     left=""
     for f in $running; do
-      if [ ! -e "$WORK/${f%:*}.st" ] && kill -0 "${f#*:}" 2> /dev/null; then
+      if [ ! -e "$WORK/${f%:*}.st" ] && lives "${f#*:}"; then
         left="$left $f"
       fi
     done
     [ -n "$left" ] && [ "$tries" -lt 10 ] || break
     tries=$((tries + 1))
+    if [ "$tries" -eq 5 ] && [ "$1" = worked ]; then
+      pids=$(to_stop orphaned "$left") || :
+      [ -z "$pids" ] || kill -TERM $pids 2> /dev/null || :
+    fi
     sleep 1
   done
   for f in $left; do
     echo "trace.sh: $(basename "$(sed -n "${f%:*}p" "$WORK/testlist")") still runs" >&2
   done
-}
-
-# left_behind: end the test files whose worker was killed, once all workers are gone.
-left_behind() {
-  unfinished
-  [ -n "$left" ] || return 0
-  sleep 1 # as in stop
-  pids=$(to_stop "$left" "") || :
-  [ -n "$pids" ] || return 0
-  kill -TERM $pids 2> /dev/null || :
-  running=$left
-  left=""
-  for f in $running; do
-    for pid in $pids; do
-      [ "$pid" != "${f#*:}" ] || left="$left $f"
-    done
-  done
-  await_left
 }
 
 # stop: end the test files that run, then the workers, and exit. A sh with a trap
@@ -444,13 +450,8 @@ left_behind() {
 stop() {
   trap '' HUP INT TERM
   rm -f "$WORK/go"
-  # Git Bash loses a signal to a process that is just becoming another one (exec).
-  sleep 1
-  unfinished
-  pids=$(to_stop "$left" "$WORKERS") || :
-  [ -z "$pids" ] || kill -TERM $pids 2> /dev/null || :
   # The workers still live, so that a file that has ended is gone at once.
-  await_left
+  end_left worked
   # What has ended is left out: its process ID may be another process by now.
   w=0
   for pid in $WORKERS; do
@@ -504,8 +505,14 @@ else
   for pid in $WORKERS; do
     wait "$pid" || :
   done
-  left_behind
+  # A file whose worker was killed can still run. A signal now must not cut this short,
+  # nor reach the IDs of the workers, which are gone: it is noted, and handled after.
+  trap 'stopped=1' HUP INT TERM
+  WORKERS=""
+  unfinished
+  [ -z "$left" ] || (trap '' HUP INT TERM; end_left orphaned) || :
   trap 'exit 130' HUP INT TERM
+  [ -z "$stopped" ] || exit 130
 
   i=0
   while IFS= read -r f; do

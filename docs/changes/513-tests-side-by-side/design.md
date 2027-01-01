@@ -42,7 +42,7 @@ repository that uses Gimli notices nothing.
    at once, each in one write.
 6. **A file without a result fails the run.** When a worker dies, its file has no exit
    status. That is a failure, never a pass. A file that still runs when all workers are gone
-   is stopped as in decision 10, if `ps -ef` shows that its process is still that file.
+   is stopped as in decision 10.
 7. **The largest files start first.** A long test that starts last makes the whole run
    wait. Size is a fair guess of duration that nobody has to maintain. With the
    times of run 53017494741 and four workers it gives about 205 seconds, against
@@ -60,6 +60,9 @@ repository that uses Gimli notices nothing.
    `ps -ef` shows below it at that moment, because a `sh` with a trap waits for its running
    command and that command ignores an interrupt. Then `trace.sh` waits at most 10 seconds
    for the files to end and clean up, names each one that still runs, and exits 130.
+   A file whose worker is gone gets its TERM only halfway, because a signal to the whole
+   process group ends the worker and has reached the file already; and only if its line in
+   `ps -ef` still names the file, because its ID can be another process by now.
    So a file is either ended or named, and never forgotten. What starts after `ps` was read
    gets no signal, and a cleanup that was already under way can be cut short.
 

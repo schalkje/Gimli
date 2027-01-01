@@ -34,8 +34,8 @@ Messages of `trace.sh`, each one line on standard error:
     `failing`, with that file as the source, also when it printed `ok`.
   - A file that no worker started, because all workers died, is one too. It has no output
     files, which the code must allow for.
-  - One that still runs when all workers are gone gets a TERM, as does what runs below it, and
-    `trace.sh` waits for it as in TRACE-7.5.
+  - One that still runs when all workers are gone is stopped as in TRACE-7.5, a signal to
+    `trace.sh` at that moment included, which then exits 130 afterwards.
 - **The worker is the parent of the test file's `sh`** and is not the main process, so
   `$PPID` in a test file is the worker. TRACE-7.6 relies on it.
 - **Stopped (TRACE-7.5).** However `trace.sh` ends, no other test file starts: a worker
@@ -43,9 +43,10 @@ Messages of `trace.sh`, each one line on standard error:
   stop the run: each running file gets one TERM, and so does every process that `ps -ef`
   shows below it at that moment. Then `trace.sh` waits at most 10 seconds for the files to
   end, names each one that still runs, and exits 130 (decision 10). What starts after `ps`
-  was read gets no signal, and a cleanup that was already under way can be cut short. Nor
-  does a file whose worker is gone get one: a TERM to the whole process group, as `timeout`
-  sends it, ends the worker and has reached the file already. A test file gets no interrupt
+  was read gets no signal, and a cleanup that was already under way can be cut short. A file
+  whose worker is gone gets its TERM after about 5 seconds, if its line in `ps -ef` still names
+  it: a TERM to the whole process group, as `timeout` sends it, ends the worker and has
+  reached the file already. A test file gets no interrupt
   or hangup of its own. Nothing is printed on standard output; what else is on standard
   error is free, and the tests allow for it.
 - **Start order.** Largest first is decision 7 of the design, not a promise of the spec, so no
@@ -166,7 +167,7 @@ it comes at the end. No sleep is needed.
 
 ### TRACE-7.5: Interrupted
 
-Implemented by: T4, cases d and e by T7, case f by T8, and case g by Build after Review.
+Implemented by: T4, cases d and e by T7, case f by T8, and case g by Build after Review, T9.
 
 A `sh` that starts a command in the background makes it ignore an interrupt, and it cannot
 undo that. So the test does not run `trace.sh` in the background, and a test file
@@ -233,7 +234,7 @@ gets a `TMPDIR` of its own in the test's temporary folder.
 
 ### TRACE-7.6: A test file without a result
 
-Implemented by: T4.
+Implemented by: T4, T9.
 
 A test file stops its own worker with `kill -KILL "$PPID"`, as `task_commit_test.sh` does
 with its parent. That works in Git Bash, and no trap of the worker can catch it. The test file
@@ -244,7 +245,9 @@ about the killed worker, so these cases look for lines and do not compare standa
 |---|---|---|---|
 | a | failure | CAP-1.1 and CAP-1.2; `a_test.sh` prints `ok CAP-1.1: works`, writes `boom` to standard error, stops its worker and exits 0; `b_test.sh` prints `ok CAP-1.2: works`; `run_jobs 2` | Status 1, `CAP-1.1 failing a_test.sh` and `CAP-1.2 tested b_test.sh`; the lines of standard error that match `^trace\.sh: .* gave no result$` are exactly `trace.sh: a_test.sh gave no result`; `  boom` is a line of it |
 | b | failure | `CAP-1.1\|not yet: r`; `a_test.sh`, `b_test.sh` and `c_test.sh` each stop their worker and exit 0; `run_jobs 2`, so one file never starts | Status 1, `CAP-1.1 not-yet r`; the matching lines are exactly those of `a_test.sh`, `b_test.sh` and `c_test.sh`, in that order |
-| c | failure | `CAP-1.1\|not yet: r`; `a_test.sh` has a trap that leaves a `.clean` file, stops its worker, and then runs `sleep 40`; `b_test.sh` exits 0; `run_jobs 2` | Status 1, `CAP-1.1 not-yet r`; the matching line is that of `a_test.sh`; right after the run its `.clean` file is there and its process is gone, and there is no `.end` file |
+| c | failure | `CAP-1.1\|not yet: r`; `a_test.sh` has a trap that leaves a `.clean` file, stops its worker, and then runs `sleep 40`; `b_test.sh` exits 0; `COLUMNS=40`, and a `ps` first on `PATH` that shows the folder of the files as `/jos??`; `run_jobs 2` | Status 1, `CAP-1.1 not-yet r`; the matching line is that of `a_test.sh`; right after the run its `.clean` file is there, there is no `.end` file, and no line says `still runs` |
+| d | failure | As c, without the `ps` and `COLUMNS`, but `b_test.sh` waits until `a_test.sh` has stopped its worker, sends `TERM` to `trace.sh` and waits for a TERM | Status 130, and for `a_test.sh` the same files and no `still runs` |
+| e | failure | As c, without the `ps` and `COLUMNS`, but the trap of `a_test.sh`, which runs when `trace.sh` stops it at the end, sends `TERM` to `trace.sh` first | The same as d |
 
 Case b is the one where nothing but the missing result can fail the run.
 

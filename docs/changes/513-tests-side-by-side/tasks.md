@@ -9,7 +9,7 @@ completes it. The format is in
 
 | Stream | Tasks | Concern |
 |---|---|---|
-| A | T1, T3, T6, T7, T8 | The test cases, `trace.sh` itself, the final review, and the fixes after Review |
+| A | T1, T3, T6, T7, T8, T9 | The test cases, `trace.sh` itself, the final review, and the fixes after Review |
 | B | T2, T5 | The living spec and the documentation |
 | C | T4 | The tests |
 
@@ -169,4 +169,4 @@ The owner asked for both after the last review. Build did this task itself.
 1. A user name that ends in a separate number, such as `Student 2`, hid the process IDs in
    `ps -ef`, so that no test file was stopped. Case h of TRACE-7.5.
 2. A test file whose worker was killed went on after `trace.sh` had ended. It is now stopped
-   when all workers are gone. Case c of TRACE-7.6.
+   when all workers are gone, and when a signal stops the run. Cases c, d and e of TRACE-7.6.
