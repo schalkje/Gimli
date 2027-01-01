@@ -48,11 +48,12 @@
 # last file has finished, in byte order. <i> is the place of the file in byte order,
 # whatever starts first. A file that leaves no exit status, because what ran it was
 # stopped, is named as "trace.sh: <test file> gave no result" and counts as one that
-# exits non-zero; if it still runs at the end, it is stopped as below. Side by side,
-# an interrupt, a hangup or TERM sends TERM to the running files and the processes
-# below them, waits up to 10 seconds for the files to end, and exits 130; a file that
-# has not ended then is named as "trace.sh: <test file> still runs"; killed outright,
-# it starts no other file either. The test files do not get TRACE_JOBS.
+# exits non-zero; if it still runs at the end, it is stopped as below, when ps -ef shows
+# its path. Side by side, an interrupt, a hangup or TERM sends TERM to the running files
+# and the processes below them, waits up to 10 seconds for the files to end, and exits
+# 130; a file that has not ended then is named as "trace.sh: <test file> still runs". A file whose worker
+# is gone gets its TERM about 5 seconds after the others. Killed outright, trace.sh
+# starts no other file either. The test files do not get TRACE_JOBS.
 
 set -eu
 
@@ -340,13 +341,13 @@ worker() {
 # process below them, the process IDs, a parent before what it started.
 #   worked    the files that a worker runs. Without a ps that knows -ef, all of them.
 #   orphaned  the files whose worker is gone. Their ID can be another process by now, so
-#             only those whose line in ps names the file. ps can show a letter that is
-#             not ASCII as "?", and cuts its lines at COLUMNS: so the name alone is
-#             compared, without such letters.
+#             only those whose line in ps has the path of the file, as it was started.
+#             ps can show a letter that is not ASCII as "?", so the paths are compared
+#             without such letters, and cuts its lines at COLUMNS, so that is unset.
 to_stop() {
   (unset COLUMNS; ps -ef 2> /dev/null) | LC_ALL=C awk -v mode="$1" -v files="$2" -v workers="$WORKERS" '
     function plain(s) { gsub(/[^ -~]|[?]/, "", s); return s }
-    FNR == NR { sub(/.*\//, ""); name[FNR] = plain($0); next }
+    FNR == NR { path[FNR] = plain($0); next }
     FNR == 1 { known = ($2 == "PID" && $3 == "PPID"); cpu = ($4 == "C") }
     # The user name comes first. It can hold a space, and can be or end in a number.
     # So the two IDs are the numbers with the right columns after them: C, STIME, TTY
@@ -368,14 +369,13 @@ to_stop() {
       for (i = 1; i <= top; i++) {
         split(todo[i], part, ":")
         todo[i] = part[2]
-        file[i] = name[part[1]]
+        file[i] = path[part[1]]
       }
       for (i = 1; i <= n; i++) {
         if (i <= top) {
           own = (parent[todo[i]] in worker)
           if (mode == "worked" && known && !own) continue
-          named = index(row[todo[i]], "/" file[i]) || index(row[todo[i]], " " file[i])
-          if (mode == "orphaned" && (own || !named)) continue
+          if (mode == "orphaned" && (own || !index(row[todo[i]], " " file[i]))) continue
         }
         if (seen[todo[i]]++) continue
         print todo[i]
@@ -444,9 +444,10 @@ end_left() {
 # stop: end the test files that run, then the workers, and exit. A sh with a trap
 # acts on a TERM only when the command it waits for ends, so what runs below a
 # test file gets a TERM too, just after the file: the other way round the file
-# could go on with its next command. Each gets one TERM. What starts after ps was
-# read gets none, because the file may be cleaning up by then; a cleanup that was
-# already under way can be cut short.
+# could go on with its next command. Each gets one TERM: a file that a worker runs at
+# once, one whose worker is gone about 5 seconds later (end_left). What starts after ps
+# was read gets none, because the file may be cleaning up by then; a cleanup that was
+# already under way can be cut short, also by that later TERM when it takes longer.
 stop() {
   trap '' HUP INT TERM
   rm -f "$WORK/go"

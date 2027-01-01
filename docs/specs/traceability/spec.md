@@ -324,16 +324,18 @@ after the last file has finished, in the byte order of the files, each together
 with its lines. The `<i>` of TRACE-4.4 SHALL be the place of the file in that
 order, whatever the order in which the files start. A test file that leaves no exit status SHALL
 fail the run. When such a file still runs after the other files have finished, the system
-SHALL, before it ends, stop it in the same way as below, if its line in `ps -ef` still
-names the file, and name it if it still runs then.
+SHALL, before it ends, send it and each process below it one TERM at once, if its line in
+`ps -ef` still has the path of the file, wait at most 10 seconds for it to end, and name
+it if it still runs then.
 
 With more than one at a time, an interrupt, a hangup or a request to stop SHALL stop
 the run. The system SHALL send one TERM to each test file that a worker is running and
 to each process that `ps -ef` shows below it at that moment, start no other file, wait
 at most 10 seconds for the files to end, name on standard error each file that still
-runs, and exit with status 130. A file whose worker is gone gets its TERM after about 5 of
-those seconds, if its line in `ps -ef` still names it. A process that starts after that look gets no signal, and a
-cleanup already under way can be cut short. Once the system has ended, however it
+runs, and exit with status 130. On such a signal, a file whose worker is gone gets its
+TERM after about 5 of those seconds, if its line in `ps -ef` still has its path. A process
+that starts after that look gets no signal, and a cleanup already under way can be cut
+short. Once the system has ended, however it
 ended, no further test file SHALL start, except one that was being started at that
 moment.
 

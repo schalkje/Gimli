@@ -770,11 +770,13 @@ TRACE_JOBS=4 scripts/trace.sh
   and `<i>` in the progress lines is the file's place in byte order, whatever starts first.
 - A test file that leaves no exit status fails the run (exit 1), with the message
   `trace.sh: <test file> gave no result`. If it still runs after the others have finished,
-  because only what ran it was killed, it is stopped as below. That needs a `ps -ef` whose
-  line names the file; without it the file is only named, as `still runs`.
+  because only what ran it was killed, it is stopped as below, at once. That needs a
+  `ps -ef` whose line has the path of the file; without it the file is only named, as
+  `still runs`.
 - An interrupt, a hangup or `TERM` stops the test files that run, and the exit status is
   then 130. Each of them gets one `TERM`, and so does every process that `ps -ef` shows
-  below it: a `sh` with a trap waits for its running command before it acts. Then
+  below it: a `sh` with a trap waits for its running command before it acts. A file whose
+  worker is gone gets its `TERM` about 5 seconds later, if `ps -ef` shows its path. Then
   `trace.sh` waits until the files have ended, so that they can clean up. It usually takes
   a few seconds. A file that has not ended 10 seconds later is left running, with the
   message `trace.sh: <test file> still runs`. Where `ps` has no `-ef`, only the files get
