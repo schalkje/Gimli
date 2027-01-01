@@ -157,13 +157,7 @@ refuses.
 
 ## Testing
 
-The project's test commands, run from the repository root. `/gimli:test` proves
-each by CI or by a local run:
-
-- `scripts/trace.sh`: runs every `scripts/tests/*_test.sh` and reports each
-  spec scenario as tested, evidenced, not yet, failing or uncovered. For a pull
-  request of documents only, CI runs just the tests that read documents, and that
-  counts as this command (`scripts/README.md`, section `trace.sh`).
+- `sh -n scripts/outdated.sh`: the fixture's check.
 
 ## Conventions
 
