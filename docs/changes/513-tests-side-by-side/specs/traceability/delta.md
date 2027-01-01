@@ -1,0 +1,81 @@
+# Delta: traceability
+
+Part of the [change folder for #513](../../design.md). Changes the
+[traceability spec](../../../../specs/traceability/spec.md). The format is in
+[`docs/changes/README.md`](../../../README.md#spec-deltas).
+
+## ADDED
+
+### Requirement TRACE-7: Run test files side by side
+
+With the environment variable `TRACE_JOBS` set to a whole number above 0, the system
+SHALL run at most that many test files at the same time. Unset or empty, it SHALL run
+them one after another. Any other value SHALL be refused with exit status 2, before
+a test runs. The variable SHALL NOT reach the test files.
+
+Standard output and the exit status SHALL be the same as one after another. With more
+than one at a time, the messages of TRACE-4 about a file that failed SHALL follow
+after the last file has finished, in the byte order of the files, each together
+with its lines. The `<i>` of TRACE-4.4 SHALL be the place of the file in that
+order, whatever the order in which the files start. A test file that leaves no exit status SHALL
+fail the run.
+
+#### Scenario TRACE-7.1: Several files at the same time
+
+- **GIVEN** `TRACE_JOBS=2` and three test files
+- **WHEN** `scripts/trace.sh` runs
+- **THEN** two of them run at the same time, and never three
+- **AND** each file runs once
+
+#### Scenario TRACE-7.2: The same report
+
+- **GIVEN** test files that pass and fail, two of which check the same scenario
+- **WHEN** `scripts/trace.sh` runs one after another and with `TRACE_JOBS=4`
+- **THEN** standard output and the exit status of both runs are the same
+
+#### Scenario TRACE-7.3: Messages about failing files
+
+- **GIVEN** two test files that run at the same time and both fail
+- **WHEN** `scripts/trace.sh` runs with `TRACE_JOBS=2`
+- **THEN** standard error holds, after the last `finished` line, for each of them
+  `trace.sh: <test file> exited <status>` followed by its own last lines, in
+  byte order
+
+#### Scenario TRACE-7.4: Not asked for, or a wrong value
+
+- **WHEN** `scripts/trace.sh` runs without `TRACE_JOBS`, or with it empty
+- **THEN** the test files run one after another
+- **AND** with the value `0`, `-1`, `2x` or `1.5` it exits with status 2, names the
+  value on standard error and runs no test file
+
+#### Scenario TRACE-7.5: Interrupted
+
+- **GIVEN** test files that run at the same time
+- **WHEN** `scripts/trace.sh` gets an interrupt or a request to stop
+- **THEN** it stops the test files it started, starts no other, and exits with status
+  130
+
+#### Scenario TRACE-7.6: A test file without a result
+
+- **GIVEN** `TRACE_JOBS=2` and a test file whose worker is stopped before the file ends
+- **WHEN** `scripts/trace.sh` ends
+- **THEN** standard error names the file as one without a result
+- **AND** it exits with status 1
+
+#### Scenario TRACE-7.7: The setting stays out of the tests
+
+- **GIVEN** `TRACE_JOBS=2`
+- **WHEN** a test file runs
+- **THEN** `TRACE_JOBS` is not set in its environment
+
+## MODIFIED
+
+None.
+
+## REMOVED
+
+None.
+
+## Retired by this change
+
+None.
