@@ -46,6 +46,15 @@ could see, another place where a fixed rule is still wrong, Review looks for its
 9. **The search and the filter belong to a local review of a range.** A review that the workflow
    posts after the last push reads the whole pull request, so it is judged as round 1 is: nothing
    is dropped and no search is added.
+10. **A fault older than the pull request does not count, unless it is a gap in an earlier fix.**
+    The flag of decision 7 asks for older code to find such gaps. It also brings old, unrelated
+    faults on a line that a fix happens to touch, which a whole-diff round does not ask for. A
+    fault that the pull request itself brought counts on a changed line, also when an earlier
+    round missed it. This is the whole rule on what a later round keeps; the places of decision 3
+    are not filtered.
+11. **A dropped finding gets no line in `## AI review`.** It is no finding of the round.
+12. **The head is noted where a round starts:** in step 2 for the workflow's review as round 1,
+    in step 4 for a local review, and in step 5 for a review posted after the last push.
 
 ## Where it lands
 
@@ -53,8 +62,8 @@ This section is the plan's Documentation entry.
 
 - `docs/specs/stage-skills/spec.md`: the delta.
 - `docs/ai-review.md`: the bullet "Local review" in "Behaviour worth knowing".
-- `skills/review/SKILL.md`: step 4, "The local review" and the paragraph on the cap; step 5,
-  the review that the workflow posts after the last push.
+- `skills/review/SKILL.md`: step 2, the workflow's review as round 1; step 4, "The local
+  review"; step 5, the review that the workflow posts after the last push.
 
 `docs/lifecycle.md` says how many rounds there are and that a local review of the whole
 diff is among them. It does not say what a later round reads, so it stays.

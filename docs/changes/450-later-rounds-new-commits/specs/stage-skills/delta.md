@@ -20,8 +20,9 @@ Part of the [change folder for #450](../../design.md). Changes the
   same rule stands, and takes one that is still wrong as a finding, a gap in that fix
   unless it is a nit
 - **AND** of the local review's findings it keeps those about lines these commits changed,
-  about something elsewhere that they made wrong, or about a gap in an earlier fix, and
-  drops any other
+  about something elsewhere that they made wrong, or about a gap in an earlier fix, but
+  no fault older than the pull request that is not such a gap
+- **AND** it drops any other, without a line in `## AI review`
 - **AND** its `## AI review` comment names the scope of the round
 
 **Verified by:** not yet: a fixture run in the Test stage of #450.
@@ -43,7 +44,7 @@ Part of the [change folder for #450](../../design.md). Changes the
 - **AND** its `## AI review` comment lists every finding as fixed, with its
   commit, dismissed, with the reason, or accepted as in SKILL-7.18
 
-**Verified by:** [fixture PR #107](https://github.com/schalkje/Gimli/pull/107#issuecomment-7458790939): round 1's finding fixed in place in 24c26ac, round 2 a local review of `8ede707..24c26ac`, no question to the owner.
+**Verified by:** not yet: a fixture run in the Test stage of #450.
 
 ## REMOVED
 
