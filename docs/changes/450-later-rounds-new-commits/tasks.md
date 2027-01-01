@@ -1,0 +1,97 @@
+# Tasks: Later review rounds read only the new commits
+
+Part of the [change folder for #450](design.md).
+
+Build starts the tasks `scripts/tasks.sh` names, several at once when they
+are in different streams, and sets each task's status in the commit that
+completes it. The format is in
+[`docs/changes/README.md`](../README.md#tasksmd).
+
+| Stream | Tasks | Concern |
+|---|---|---|
+| A | T1, T3, T5 | The cases, the skill and its text checks, the final review |
+| B | T2 | The spec |
+| C | T4 | The document |
+
+### T1: Decide the cases
+
+- **Stream:** A
+- **Depends on:** none
+- **Kind:** test-design
+- **Complexity:** medium
+- **Owns:** `docs/changes/450-later-rounds-new-commits/test-design.md`
+- **Covers:** SKILL-7.3, SKILL-7.21
+- **Status:** todo
+
+Write the exact words that the paragraph "The local review" in step 4 of the Review skill
+gets, for decisions 1 to 4 of `design.md`. `SKILL.md` has 499 lines and must stay below
+500, so the paragraph keeps its number of lines or the file loses some elsewhere in step 4.
+Write the exact rows of the new file `scripts/tests/fixtures/text/SKILL-7.21.txt`, and the
+changed rows of `SKILL-7.20.txt`, whose call and example name `<pr>`. Say which rows fail on
+the skill of `origin/main`.
+
+Design the fixture run of the Test stage by hand, as in
+`docs/changes/483-review-sees-nits/test-design.md`, "Fixture run (Test stage)": a pull
+request at `risk:low` without workflows, so that round 1 is the local review of the whole
+diff. Plant one important flaw that a review at effort `medium` surely finds and that is
+fixed in place, so that round 2 follows. Also plant a second place, in a file the change
+touches, where the same rule is wrong, in such a way that it is worth seeing whether
+Review looks for it. Say what the run must show: the arguments of both `code-review`
+calls, the search for the other places, the scope in `## AI review`, and the time and
+tokens of both rounds; and what it cannot show when round 1 already reports both places.
+
+### T2: Apply the spec delta
+
+- **Stream:** B
+- **Depends on:** none
+- **Kind:** spec
+- **Complexity:** low
+- **Owns:** `docs/specs/stage-skills/spec.md`
+- **Covers:** SKILL-7.3, SKILL-7.21
+- **Status:** todo
+
+Apply the delta to the stage skills spec. SKILL-7.21 goes after SKILL-7.20.
+
+### T3: Give a later round the new commits in the Review skill
+
+- **Stream:** A
+- **Depends on:** T1
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `skills/review/SKILL.md`, `scripts/tests/fixtures/text/SKILL-7.20.txt`, `scripts/tests/fixtures/text/SKILL-7.21.txt`
+- **Covers:** SKILL-7.3, SKILL-7.21
+- **Status:** todo
+
+In step 4, write the words of `test-design.md`, and write the text rows. `SKILL.md` stays
+below 500 lines; rewrap no other paragraph. Run `sh scripts/tests/skills_test.sh`.
+
+### T4: Update the document on the AI review
+
+- **Stream:** C
+- **Depends on:** none
+- **Kind:** docs
+- **Complexity:** low
+- **Owns:** `docs/ai-review.md`
+- **Covers:** none
+- **Status:** todo
+
+In "Behaviour worth knowing", the bullet "Local review", replace the sentence that starts
+"A later round looks only at the fixes" by what decisions 1, 3 and 4 of `design.md` say, in
+two or three sentences: a later round reads only the commits since the previous round,
+Review itself looks for the other places of a fixed rule, and which findings count. Keep
+what it says about the whole-diff round of `risk:medium` and above, with its links. Link to
+`specs/stage-skills/spec.md#scenario-skill-721-a-later-round-reads-only-the-new-commits`.
+
+### T5: Review the whole change
+
+- **Stream:** A
+- **Depends on:** T2, T3, T4
+- **Kind:** review
+- **Complexity:** low
+- **Owns:** none
+- **Covers:** SKILL-7.3, SKILL-7.21
+- **Status:** todo
+
+Read the whole diff against the criteria of the issue, the delta and `design.md`. Search
+`skills/` and `docs/`, merged change folders aside, for another place that says what a
+later round reads or which of its findings count.
