@@ -44,11 +44,16 @@ ref_in() {
 }
 
 # limited <git argument>...: git without its errors, a question or a login window, for
-# at most 30 seconds. The user's own way to reach the server is left as it is.
+# about 30 seconds. The user's own way to reach the server is left as it is.
 limited() {
   GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git "$@" < /dev/null 2> /dev/null &
   _job=$!
-  (sleep 30; kill "$_job") > /dev/null 2>&1 &
+  # Short sleeps, because the one that runs when the guard is stopped runs on.
+  (
+    _left=30
+    while [ "$_left" -gt 0 ]; do sleep 2; _left=$((_left - 2)); done
+    kill "$_job"
+  ) > /dev/null 2>&1 &
   _guard=$!
   { wait "$_job"; _status=$?; kill "$_guard"; wait "$_guard"; } 2> /dev/null
   return "$_status"
