@@ -65,7 +65,7 @@ are stopped with TERM.
 - **Complexity:** high
 - **Owns:** `scripts/tests/trace_test.sh`
 - **Covers:** TRACE-7.1, TRACE-7.2, TRACE-7.3, TRACE-7.4, TRACE-7.5, TRACE-7.6, TRACE-7.7
-- **Status:** todo
+- **Status:** done
 
 Adds the cases of `test-design.md` in the style of the file, and names them in its
 header. The existing cases prove that nothing changes without `TRACE_JOBS`, so they stay
