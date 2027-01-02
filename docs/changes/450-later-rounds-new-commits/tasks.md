@@ -55,7 +55,7 @@ words of the skill, the rows and the cases. Name the fixture run on PR #527 as m
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-7.3, SKILL-7.21
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec. SKILL-7.21 goes after SKILL-7.20.
 
