@@ -21,7 +21,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/450-later-rounds-new-commits/test-design.md`
 - **Covers:** SKILL-7.3, SKILL-7.21
-- **Status:** todo
+- **Status:** done
 
 Write the exact words that the paragraph "The local review" in step 4 of the Review skill
 gets, for decisions 1 to 4 of `design.md`. `SKILL.md` has 499 lines and must stay below
