@@ -48,6 +48,9 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
 10. **A gap that only Build recognises is not checked,** such as one in a follow-up issue: the note
     has no mark for it. The skill's text still asks for the same work.
 11. **No ADR.** It applies ADR 0014 and adds no stage or approval.
+12. **The cases stand in the deviation comment,** below the `Cases tried:` line, one list item each.
+   In the first fixture run the number was there and the cases nowhere, so nobody could check them.
+   The script does not count them: AC2 asks for the two lines.
 
 ## Where it lands
 

@@ -11,7 +11,7 @@ completes it. The format is in
 |---|---|---|
 | A | T1, T3, T6 | The cases, the script and its test, the final review |
 | B | T2 | The spec |
-| C | T4 | The skills and their text checks |
+| C | T4, T7 | The skills and their text checks |
 | D | T5 | The other documents |
 
 ### T1: Decide the cases
@@ -101,14 +101,46 @@ where `CLAUDE.md` and `README.md` list the helpers.
 ### T6: Review the whole change
 
 - **Stream:** A
-- **Depends on:** T2, T3, T4, T5
+- **Depends on:** T2, T3, T4, T5, T7
 - **Kind:** review
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** done
+- **Status:** todo
 
 Read the whole diff against the issue, the design and the spec. Try the rule of decision 6 and the
 record of decision 4 on cases of your own, at least twelve, with the script itself: can a return
 with a gap pass without the record, and can one without a gap be held up? Check that the skills,
 the spec and `scripts/README.md` say the same, and that Build cannot push before the check.
+
+After the return from Test: read what changed since `0780092`, and apply it to a return with and
+without a change folder. Are the cases in the deviation comment in both, and only there?
+
+### T7: Put the cases in the deviation comment
+
+- **Stream:** C
+- **Depends on:** T4
+- **Kind:** implement
+- **Complexity:** low
+- **Owns:** `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `docs/specs/stage-skills/spec.md`, `docs/changes/530-rule-tried-on-cases/specs/stage-skills/delta.md`, `docs/changes/530-rule-tried-on-cases/test-design.md`
+- **Covers:** SKILL-16.1
+- **Status:** todo
+
+After the return from Test: in the fixture run Build wrote `Cases tried: 12.` and the cases nowhere.
+Decision 12 of `design.md`: the cases stand in the deviation comment, below that line. The words:
+
+- `preamble.md`, section 8, end of step 5, after the `Cases tried:` line: "Below that line stands
+  every case as a list item: `- <case>: <outcome>, right.`, or `right, stricter than needed.`"
+- `build/SKILL.md`, step 3: "**Without a change folder:** do it yourself." without the rest of that
+  sentence, and then "The deviation list then gets the two lines of step 5 of that section, with
+  every case and its outcome below the second."
+- `build/SKILL.md`, step 5, item 1: "the two lines of a rule written anew" gets "and its cases".
+- `delegating.md`, step 3: the request ends with the `Cases tried:` line "and below it every case as
+  a list item, with its outcome and whether that is right".
+- SKILL-16.1, spec and delta: a line "**AND** every case stands in the `## Build: deviation` comment,
+  with its outcome by the words and whether that is right".
+- `SKILL-16.1.txt`: a row for the first two and for the request; change rows whose words changed.
+- `test-design.md`: the same words and rows, the number of rows, case a, and the fixture run: the
+  cases are expected in the comment, as many as the number says, and not in a message.
+
+`gap-record.sh` stays as it is: it looks for the two lines, as AC2 says.
