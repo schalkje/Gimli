@@ -45,13 +45,13 @@ of its model provider; a reviewer from another provider is tracked in #1.
   findings on older code too, with `--include-pre-existing`, since a gap in a
   fix can sit there. Review also looks for the other places of a fixed rule
   itself, and one that is still wrong always counts. Of the local review's
-  findings, it keeps only those about lines these commits changed, about
-  something elsewhere that they made wrong, or about a gap in an earlier fix.
-  A fault older than the pull request counts only when it is such a gap. The
-  rest is dropped, without a line in `## AI review`
+  findings, these count: a fault that these commits caused, triggered or made
+  worse, wherever it stands; a fault that the pull request brought, on a line
+  they changed; and a gap in an earlier fix, wherever it stands. Review
+  dismisses any other, with the reason that it is not about these commits
   ([SKILL-7.21](specs/stage-skills/spec.md#scenario-skill-721-a-later-round-reads-only-the-new-commits)).
   A review that the workflow posts after the last push reads the whole pull
-  request, so none of its findings is dropped and no search is added.
+  request, so all its findings count and no search is added.
   The round that `risk:medium` and above add after the workflow's review reads
   the whole diff
   ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk),

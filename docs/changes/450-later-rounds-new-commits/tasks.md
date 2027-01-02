@@ -90,7 +90,7 @@ After the third return from Review: the new words and rows of `test-design.md`. 
 - **Complexity:** low
 - **Owns:** `docs/ai-review.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 In "Behaviour worth knowing", the bullet "Local review", replace the sentence that starts
 "A later round looks only at the fixes" by what decisions 1, 3 and 4 of `design.md` say, in
