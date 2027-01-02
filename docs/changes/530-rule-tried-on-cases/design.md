@@ -36,7 +36,7 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
 6. **When it is needed:** a `Stage: review → build` record since the newest `Stage: build → test`
    record has a line with the mark, unless that line starts with `Dismissed in Review:`,
    `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`. Those four need nothing from
-   Build. The mark is the word `gap` or `gaps`, then the word `fix`, then a commit, in this order and
+   Build. The mark is the word `gap` or `gaps`, then the word `fix` or `fixes`, then a commit, in this order and
    whatever stands between. The Review skill asks for the commit in every mark; all 14 real marks
    have these three, and no plain sentence in those notes has.
 7. **Where it looks:** in the file, and in the `## Build: deviation` records posted since that
