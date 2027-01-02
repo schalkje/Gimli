@@ -33,7 +33,8 @@ could see, another place where a fixed rule is still wrong, Review looks for its
    exceptions to it:
    - a fault that the new commits caused, triggered or made worse, wherever it stands, also in
      code older than the pull request;
-   - a fault that the pull request brought, so not there at `git merge-base origin/<base> HEAD`,
+   - a fault that the pull request brought, so not there or not reached at
+     `git merge-base origin/<base> HEAD`,
      on a line that the new commits changed, also when an earlier round missed it;
    - a gap in an earlier fix, wherever it stands and however old.
 

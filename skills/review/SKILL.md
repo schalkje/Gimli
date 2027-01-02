@@ -178,8 +178,8 @@ round reviewed. A range call ends with `--include-pre-existing`, without which o
 `medium <previous>..<head sha> --include-nits --max-findings all --include-pre-existing`. Say that scope. For a range only:
 1. Also when that review finds nothing, search for the other places where the rule of each finding these commits fix
    stands (step 1 of section 8 of `../_shared/preamble.md`): one still wrong is a finding of the round, a gap unless a nit.
-2. Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse,
-   wherever it stands; a fault the pull request brought (not there at `git merge-base origin/<base> HEAD`), on a line they
+2. Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse, wherever
+   it stands; a fault the pull request brought (not there or not reached at `git merge-base origin/<base> HEAD`), on a line they
    changed; and a gap in an earlier fix wherever it stands. Dismiss any other, with the reason: not about these commits.
 
 A local round **counts** only when its output ends with its findings or with its "No issues found" summary. Output

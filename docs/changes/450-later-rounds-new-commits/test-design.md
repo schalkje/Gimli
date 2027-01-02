@@ -36,9 +36,9 @@ that the skill states a rule, not that a run follows it.
 - "Caused, triggered or made worse": without these commits the fault would not
   be there, would not be reached, or would do less harm. A document or comment
   that they made untrue is a fault they caused.
-- "The pull request brought": not there at
-  `git merge-base origin/<base> HEAD`, also what its change made untrue or made
-  the code reach. A fault that was there is older, also where the pull request
+- "The pull request brought": not there or not reached at
+  `git merge-base origin/<base> HEAD`, so also what its change made untrue. Any
+  other fault is older, also where the pull request
   or a fix has since edited, moved or rewrapped the line.
 - A finding that does not count is dismissed, whatever its severity: its line in
   `## AI review` is `dismissed: not about these commits`, it gets no fix and no
@@ -79,8 +79,8 @@ round reviewed. A range call ends with `--include-pre-existing`, without which o
 `medium <previous>..<head sha> --include-nits --max-findings all --include-pre-existing`. Say that scope. For a range only:
 1. Also when that review finds nothing, search for the other places where the rule of each finding these commits fix
    stands (step 1 of section 8 of `../_shared/preamble.md`): one still wrong is a finding of the round, a gap unless a nit.
-2. Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse,
-   wherever it stands; a fault the pull request brought (not there at `git merge-base origin/<base> HEAD`), on a line they
+2. Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse, wherever
+   it stands; a fault the pull request brought (not there or not reached at `git merge-base origin/<base> HEAD`), on a line they
    changed; and a gap in an earlier fix wherever it stands. Dismiss any other, with the reason: not about these commits.
 ```
 
@@ -127,7 +127,7 @@ review/SKILL.md|says|for example medium <previous>..<head sha> --include-nits --
 review/SKILL.md|never|medium 42 --include-nits --max-findings all --include-pre-existing
 review/SKILL.md|says|For a range only: 1. Also when that review finds nothing, search for the other places where the rule of each finding these commits fix stands (step 1 of section 8 of ../_shared/preamble.md)
 review/SKILL.md|says|one still wrong is a finding of the round, a gap unless a nit.
-review/SKILL.md|says|Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse, wherever it stands; a fault the pull request brought (not there at git merge-base origin/<base> HEAD), on a line they changed; and a gap in an earlier fix wherever it stands.
+review/SKILL.md|says|Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse, wherever it stands; a fault the pull request brought (not there or not reached at git merge-base origin/<base> HEAD), on a line they changed; and a gap in an earlier fix wherever it stands.
 review/SKILL.md|says|Dismiss any other, with the reason: not about these commits.
 review/SKILL.md|says|Judge the review it posts as round 1 is: all its findings count, and add no search.
 review/SKILL.md|never|keep only the findings on lines git diff <previous>..HEAD changed
