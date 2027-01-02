@@ -259,6 +259,10 @@ rec 1 "$BT"
 rec 2 "$GAP"
 rec 4 "${RET}Returned from Review: b.md needs Build, it changes a spec."
 check $S "p: a later return without a gap does not clear one" 1 "$RC" 2 7
+ret 'Returned from Review: a.md (gaps in the fix 1fd2895) needs Build, why.'
+check $S "q: the mark in the plural, as on #439" 1 "$RC" 2 7
+ret 'Returned from Review: a.md, a gap in an earlier fix, needs Build, why.'
+check $S "r: the mark in other words" 1 "$RC" 2 7
 
 # ------------------------------------------------- SKILL-16.4: no gap
 

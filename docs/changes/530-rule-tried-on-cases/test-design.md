@@ -56,7 +56,8 @@ missing: a line "Cases tried: <number>. <what they changed, or that all were rig
   No other move counts for either.
 - The records are read in the order `comments.sh` prints them. A move to Test
   clears every return before it.
-- A return **has a gap** when a line of it holds `gap in the fix`, in any case,
+- A return **has a gap** when a line of it holds `gap` or `gaps`, `in`, and then
+  `fix` with no `.`, `;`, `:` or bracket between, in any case (`gap in the fix`),
   and that line does not start with `Dismissed in Review:`,
   `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`.
 - The record is needed when a return with a gap is left. **That return** is the
@@ -86,7 +87,7 @@ The same for the return notes and the deviation text:
 - Before a line is compared: remove every `*` and backquote, then leading white
   space, then one list marker (`-`, `+`, `1.` or `1)` followed by white space),
   then leading and trailing white space.
-- "Starts with" is case-sensitive. Only the search for `gap in the fix` is not.
+- "Starts with" is case-sensitive. Only the search for the mark is not.
 - The words must start the line. Words later in a line, or behind `>` or `#`,
   do not count.
 - A mark that a hand-made line break cuts in two (`gap in the` / `fix`) is not
@@ -182,7 +183,7 @@ Then the new words are tried on cases, as step 4 of that section says, before
 anything is pushed:
 
 - **With a change folder:** the final review task (Kind `review`) does it. Set
-  that task to `todo`, add the tasks that fix the rule to its Depends on, and
+  that task to `todo`, add every task of this return to its Depends on, and
   commit that; add a new review task when there is none or a cycle would arise.
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
   means. Only its `Cases tried:` line goes in the deviation list, never one of the
@@ -202,9 +203,10 @@ words unchanged.
    deferred steps of this run to a file in your scratchpad, below a first line
    `## Build: deviation`, one entry per item with the plan step it concerns and
    the reason. Leave out anything an existing `## Build: deviation` comment
-   already records, but never the two lines of a rule written anew for this
-   return (section 3, "Implement"), each at the start of a line of its own. With
-   nothing new, write no file. Then run this, without `<path>` when there is no file:
+   already records. For the two lines of a rule written anew (section 3,
+   "Implement"), only a comment posted since this return counts; each stands at the
+   start of a line of its own. With nothing new, write no file. Then run this,
+   without `<path>` when there is no file:
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/scripts/gap-record.sh" <n> <path>
@@ -251,10 +253,11 @@ a `review` task's findings (after `Evidence saved in Build" in step 3 of
 ```markdown
    A case with a wrong outcome is never left open, and not fixed with an exception:
    write the rule anew, as step 3 of section 8 of `../_shared/preamble.md` says.
-   Commit that with git before the task's own commit, set the `head` line of the
-   record of step 4 to the new commit, and call the
-   review task again with the same request, until no case is wrong. That call is
-   no failed attempt.
+   Do this before you fix any other finding. Commit it with git, set the `head` line
+   of the record of step 4 to the new commit, and call the review task again, until
+   no case is wrong. Its packet then also holds every case of the earlier calls, with
+   its outcome and what was changed for it: all of them are tried again, and the
+   `Cases tried:` line is about all calls together. Such a call is no failed attempt.
 ```
 
 `skills/build/SKILL.md` stays below 500 lines.
@@ -275,7 +278,7 @@ build/SKILL.md|says|Without a change folder: do it yourself
 build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that section.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
-build/delegating.md|says|call the review task again with the same request, until no case is wrong
+build/delegating.md|says|Its packet then also holds every case of the earlier calls
 build/SKILL.md|says|Only its Cases tried: line goes in the deviation list, never one of the agent that wrote the rule.
 ```
 
@@ -284,7 +287,7 @@ build/SKILL.md|says|Only its Cases tried: line goes in the deviation list, never
 ```text
 build/SKILL.md|says|Write the deviation text and check it, on every run.
 build/SKILL.md|says|scripts/gap-record.sh" <n> <path>
-build/SKILL.md|says|but never the two lines of a rule written anew for this return
+build/SKILL.md|says|only a comment posted since this return counts
 build/SKILL.md|says|Exit 1: it names each line that is missing.
 build/SKILL.md|says|Ask nobody, and do not push.
 build/SKILL.md|says|never write a line for work that was not done
@@ -369,6 +372,8 @@ All cases use `BASE` unless they say otherwise. Every case expects exit 1 and
 | n | edge | `BASE` with `GAP` edited after it was posted; its text still has the gap | R then C |
 | o | edge | `BT` T1, `GAP` T2, `BT` T3, `GAP` T5; no file; a record at T4 holds both lines | R then C |
 | p | edge | `BT` T1, `GAP` T2, `RET(Returned from Review: b.md needs Build, it changes a spec.)` T4; no file | R then C |
+| q | edge | `BT`, then `RET(Returned from Review: a.md (gaps in the fix 1fd2895) needs Build, why.)`, a form from #439 | R then C |
+| r | edge | `BT`, then `RET(Returned from Review: a.md, a gap in an earlier fix, needs Build, why.)` | R then C |
 
 ### SKILL-16.4: No gap
 

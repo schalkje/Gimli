@@ -8,7 +8,7 @@
 # Exit 0: nothing is missing. Exit 1: a line is missing. Exit 2: usage error.
 # Exit 3: a read failed.
 # It reads the records with comments.sh and never calls gh itself.
-# See scripts/README.md and skills/build/SKILL.md, step 5.
+# See scripts/README.md and skills/build/SKILL.md, section 5.
 
 # No set -e: every exit here is explicit, so a stray failure can never
 # surface as exit 1 and be read as "missing".
@@ -84,7 +84,8 @@ function norm(s) {
 
 function has_gap(s,   i, k, words) {
   s = norm(s)
-  if (!index(tolower(s), "gap in the fix")) return 0
+  # Also "gaps in the fix" and "gap in an earlier fix", as people write it.
+  if (tolower(s) !~ /gaps?[ \t]+in[ \t]+[^.;:()]*fix/) return 0
   k = split(SETTLED, words, "|")
   for (i = 1; i <= k; i++) if (index(s, words[i]) == 1) return 0
   return 1

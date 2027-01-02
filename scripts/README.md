@@ -146,8 +146,9 @@ scripts/gap-record.sh 7          # no deviation file yet
 ```
 
 The record is needed when Review returned the issue to Build with a gap in an
-earlier fix. Review marks that with `gap in the fix`, in any case, on a line
-of its return. A return is a `Stage: review → build` record. Only returns after
+earlier fix. Review marks that with `(gap in the fix <sha>)` on a line of its
+return. Other forms count too, such as `gaps in the fix` or `gap in an earlier fix`,
+in any case: a form too many costs a record, a form missed lets a gap through. A return is a `Stage: review → build` record. Only returns after
 the newest `Stage: build → test` count. A line does not count when it starts
 with `Dismissed in Review:`, `Accepted in Review:`, `Open in Review:` or
 `Fixed in Review:`. Any other line with the mark counts.

@@ -34,7 +34,8 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    is needed and there. Scripts decide, skills judge
    ([ADR 0014](../../adr/0014-scripts-decide-skills-judge.md)): it looks for lines, not for quality.
 6. **When it is needed:** a `Stage: review → build` record since the newest `Stage: build → test`
-   record has `gap in the fix` in a line that does not start with `Dismissed in Review:`,
+   record has the mark `gap in the fix`, or a form of it such as `gaps in the fix`, in a line that
+   does not start with `Dismissed in Review:`,
    `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`. Those four need nothing from
    Build. Any other line counts, so an unusual note asks for the record rather than passes.
 7. **Where it looks:** in the file, and in the `## Build: deviation` records posted since that

@@ -9,5 +9,5 @@ build/SKILL.md|says|Without a change folder: do it yourself
 build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that section.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
-build/delegating.md|says|call the review task again with the same request, until no case is wrong
+build/delegating.md|says|Its packet then also holds every case of the earlier calls
 build/SKILL.md|says|Only its Cases tried: line goes in the deviation list, never one of the agent that wrote the rule.

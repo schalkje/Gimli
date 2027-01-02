@@ -230,7 +230,7 @@ Then the new words are tried on cases, as step 4 of that section says, before
 anything is pushed:
 
 - **With a change folder:** the final review task (Kind `review`) does it. Set
-  that task to `todo`, add the tasks that fix the rule to its Depends on, and
+  that task to `todo`, add every task of this return to its Depends on, and
   commit that; add a new review task when there is none or a cycle would arise.
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
   means. Only its `Cases tried:` line goes in the deviation list, never one of the
@@ -313,9 +313,10 @@ a pull request behind it:
    deferred steps of this run to a file in your scratchpad, below a first line
    `## Build: deviation`, one entry per item with the plan step it concerns and
    the reason. Leave out anything an existing `## Build: deviation` comment
-   already records, but never the two lines of a rule written anew for this
-   return (section 3, "Implement"), each at the start of a line of its own. With
-   nothing new, write no file. Then run this, without `<path>` when there is no file:
+   already records. For the two lines of a rule written anew (section 3,
+   "Implement"), only a comment posted since this return counts; each stands at the
+   start of a line of its own. With nothing new, write no file. Then run this,
+   without `<path>` when there is no file:
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/scripts/gap-record.sh" <n> <path>

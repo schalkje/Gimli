@@ -245,10 +245,11 @@ For each task it names:
 
    A case with a wrong outcome is never left open, and not fixed with an exception:
    write the rule anew, as step 3 of section 8 of `../_shared/preamble.md` says.
-   Commit that with git before the task's own commit, set the `head` line of the
-   record of step 4 to the new commit, and call the
-   review task again with the same request, until no case is wrong. That call is
-   no failed attempt.
+   Do this before you fix any other finding. Commit it with git, set the `head` line
+   of the record of step 4 to the new commit, and call the review task again, until
+   no case is wrong. Its packet then also holds every case of the earlier calls, with
+   its outcome and what was changed for it: all of them are tried again, and the
+   `Cases tried:` line is about all calls together. Such a call is no failed attempt.
 
    The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
