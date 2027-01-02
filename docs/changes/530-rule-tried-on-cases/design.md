@@ -45,9 +45,10 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    standard output, 2 usage, 3 a read failed.
 9. **Build writes the deviation text and runs the script before it pushes.** At exit 1 it does the
    missing work and runs it again; it asks nobody. At exit 3, and when that work cannot be done, such
-   as for a deferred fix, it stops as for any failed command. When a person drops the finding, Build
+   as for a deferred fix, it stops as for any failed command. When a person drops every finding with the mark, Build
    records that with a move to Test and back: the check looks only at returns since the last move to
    Test. So the way out needs no line that Build could write on its own.
+   When only some are dropped, the work for the others gives the record, without those moves.
 10. **A gap that only Build recognises is not checked,** such as one in a follow-up issue: the note
     has no mark for it. The skill's text still asks for the same work.
 11. **No ADR.** It applies ADR 0014 and adds no stage or approval.

@@ -114,8 +114,9 @@ For each task it names:
 
    On a return for a gap in an earlier fix (step 3 of `SKILL.md`), the packet of
    the final review task also holds the list of step 2 of section 8 of
-   `../_shared/preamble.md`, with every earlier finding written out, the
-   places where the rule now stands, and this request:
+   `../_shared/preamble.md`, with every earlier finding written out, each
+   wrong case that a comment since this return names (`comments.sh all <n> "## Build: incomplete"`),
+   the places where the rule now stands, and this request:
 
    ```text
    Try each rule that was written anew on cases. Take every case of the list,

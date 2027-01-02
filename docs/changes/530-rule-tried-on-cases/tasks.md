@@ -106,7 +106,7 @@ where `CLAUDE.md` and `README.md` list the helpers.
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** todo
+- **Status:** done
 
 Read the whole diff against the issue, the design and the spec. Try the rule of decision 6 and the
 record of decision 4 on cases of your own, at least twelve, with the script itself: can a return

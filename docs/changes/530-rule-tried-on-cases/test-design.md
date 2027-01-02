@@ -222,12 +222,15 @@ words unchanged.
      Ask nobody, and do not push. With the `Cases tried:` line come the cases below
      it. When that work added a commit, do the Gate (section 4) again. When the
      work cannot be done, such as for a deferred fix, a command failed, as below:
-     never write a line for work that was not done. Only when a person says that
-     the finding is dropped, no rule is rewritten: run
-     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."`
+     never write a line for work that was not done. Only when the user in this
+     session, or someone with a role on the issue, says that every finding with the
+     mark is dropped, no rule is rewritten: run
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Gap dropped: <findings>, by <login>: <why>."`
      and
      `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Back in Build after a dropped gap."`,
-     and run the check again.
+     and run the check again. When only some are dropped, do the work for the others
+     and name the dropped ones in the deviation list, without these moves, which would
+     lift the check for all of them.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.
@@ -244,8 +247,9 @@ at the end of item 3:
 ````markdown
    On a return for a gap in an earlier fix (step 3 of `SKILL.md`), the packet of
    the final review task also holds the list of step 2 of section 8 of
-   `../_shared/preamble.md`, with every earlier finding written out, the
-   places where the rule now stands, and this request:
+   `../_shared/preamble.md`, with every earlier finding written out, each
+   wrong case that a comment since this return names (`comments.sh all <n> "## Build: incomplete"`),
+   the places where the rule now stands, and this request:
 
    ```text
    Try each rule that was written anew on cases. Take every case of the list,
@@ -293,6 +297,7 @@ build/SKILL.md|says|Without a change folder: do it yourself
 build/SKILL.md|says|The deviation list then gets, for each rule that was written anew, the two lines of step 5 of that section, with every case and its outcome below the second.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
+build/delegating.md|says|each wrong case that a comment since this return names
 build/delegating.md|says|and below it every case as a list item, with its outcome and whether that is right
 build/delegating.md|says|For more than one rule, give that line and its cases for each.
 build/delegating.md|says|Its packet then also holds every case of the earlier calls
@@ -311,8 +316,9 @@ build/SKILL.md|says|Exit 1: it names each line that is missing.
 build/SKILL.md|says|Ask nobody, and do not push.
 build/SKILL.md|says|never write a line for work that was not done
 build/SKILL.md|says|With the Cases tried: line come the cases below it.
-build/SKILL.md|says|Only when a person says that the finding is dropped, no rule is rewritten
-build/SKILL.md|says|stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."
+build/SKILL.md|says|says that every finding with the mark is dropped, no rule is rewritten
+build/SKILL.md|says|When only some are dropped, do the work for the others
+build/SKILL.md|says|stage.sh" <n> test "Gap dropped: <findings>, by <login>: <why>."
 build/SKILL.md|says|stage.sh" <n> build "Back in Build after a dropped gap."
 build/SKILL.md|says|which of the five steps completed
 build/SKILL.md|says|If step 5 posted the Stage: build → test comment
@@ -325,7 +331,7 @@ them `Before the push, go through the list again and name for each entry` and
 `reports what step 5 records; you put it in the deviation list`.
 
 **Trial break of the rows.** `sh scripts/tests/skills_test.sh` with the two new
-files and before the skills change: 18 `FAIL text SKILL-16.1:` and 14
+files and before the skills change: 19 `FAIL text SKILL-16.1:` and 15
 `FAIL text SKILL-16.3:` lines, and then `FAIL text SKILL-12.1:`, as that needs
 every row to pass.
 

@@ -329,12 +329,15 @@ a pull request behind it:
      Ask nobody, and do not push. With the `Cases tried:` line come the cases below
      it. When that work added a commit, do the Gate (section 4) again. When the
      work cannot be done, such as for a deferred fix, a command failed, as below:
-     never write a line for work that was not done. Only when a person says that
-     the finding is dropped, no rule is rewritten: run
-     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."`
+     never write a line for work that was not done. Only when the user in this
+     session, or someone with a role on the issue, says that every finding with the
+     mark is dropped, no rule is rewritten: run
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Gap dropped: <findings>, by <login>: <why>."`
      and
      `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Back in Build after a dropped gap."`,
-     and run the check again.
+     and run the check again. When only some are dropped, do the work for the others
+     and name the dropped ones in the deviation list, without these moves, which would
+     lift the check for all of them.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.

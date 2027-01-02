@@ -5,8 +5,9 @@ build/SKILL.md|says|Exit 1: it names each line that is missing.
 build/SKILL.md|says|Ask nobody, and do not push.
 build/SKILL.md|says|never write a line for work that was not done
 build/SKILL.md|says|With the Cases tried: line come the cases below it.
-build/SKILL.md|says|Only when a person says that the finding is dropped, no rule is rewritten
-build/SKILL.md|says|stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."
+build/SKILL.md|says|says that every finding with the mark is dropped, no rule is rewritten
+build/SKILL.md|says|When only some are dropped, do the work for the others
+build/SKILL.md|says|stage.sh" <n> test "Gap dropped: <findings>, by <login>: <why>."
 build/SKILL.md|says|stage.sh" <n> build "Back in Build after a dropped gap."
 build/SKILL.md|says|which of the five steps completed
 build/SKILL.md|says|If step 5 posted the Stage: build → test comment

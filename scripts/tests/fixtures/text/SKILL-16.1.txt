@@ -10,6 +10,7 @@ build/SKILL.md|says|Without a change folder: do it yourself
 build/SKILL.md|says|The deviation list then gets, for each rule that was written anew, the two lines of step 5 of that section, with every case and its outcome below the second.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
+build/delegating.md|says|each wrong case that a comment since this return names
 build/delegating.md|says|and below it every case as a list item, with its outcome and whether that is right
 build/delegating.md|says|For more than one rule, give that line and its cases for each.
 build/delegating.md|says|Its packet then also holds every case of the earlier calls
