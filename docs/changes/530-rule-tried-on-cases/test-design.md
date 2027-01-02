@@ -185,7 +185,8 @@ anything is pushed:
   that task to `todo`, add the tasks that fix the rule to its Depends on, and
   commit that; add a new review task when there is none or a cycle would arise.
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
-  means.
+  means. Only its `Cases tried:` line goes in the deviation list, never one of the
+  agent that wrote the rule.
 - **Without a change folder:** do it yourself, and write the cases and their
   outcomes in a message.
 
@@ -202,8 +203,8 @@ words unchanged.
    `## Build: deviation`, one entry per item with the plan step it concerns and
    the reason. Leave out anything an existing `## Build: deviation` comment
    already records, but never the two lines of a rule written anew for this
-   return (step 3). With nothing new, write no file. Then run this, without
-   `<path>` when there is no file:
+   return (section 3, "Implement"), each at the start of a line of its own. With
+   nothing new, write no file. Then run this, without `<path>` when there is no file:
 
    ```sh
    "${CLAUDE_PLUGIN_ROOT}/scripts/gap-record.sh" <n> <path>
@@ -211,9 +212,9 @@ words unchanged.
 
    - **Exit 0:** go on.
    - **Exit 1:** it names each line that is missing. Do the work that the line
-     stands for, as step 3 says, write the line into the file, and run it again.
+     stands for, as section 3 says, write the line into the file, and run it again.
      Ask nobody, and do not push. When that work added a commit, do the Gate
-     (step 4) again. When the work cannot be done, such as for a deferred fix, a
+     (section 4) again. When the work cannot be done, such as for a deferred fix, a
      command failed, as below: never write a line for work that was not done.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
@@ -223,7 +224,7 @@ words unchanged.
 Below the list, change "which of the four steps completed" to "which of the five
 steps completed", and "If step 4 posted the `Stage: build → test` comment" to
 "If step 5 posted the `Stage: build → test` comment". "for a stop in step 3"
-stays: it is step 3 of the skill.
+becomes `for a stop in section 3, "Implement"`.
 
 **`skills/build/delegating.md`, step 3 (the context packet).** A new paragraph
 at the end of item 3:
@@ -231,8 +232,8 @@ at the end of item 3:
 ````markdown
    On a return for a gap in an earlier fix (step 3 of `SKILL.md`), the packet of
    the final review task also holds the list of step 2 of section 8 of
-   `../_shared/preamble.md`, with every earlier finding written out, and this
-   request:
+   `../_shared/preamble.md`, with every earlier finding written out, the
+   places where the rule now stands, and this request:
 
    ```text
    Try each rule that was written anew on cases. Take every case of the list,
@@ -248,9 +249,10 @@ a `review` task's findings (after `Evidence saved in Build" in step 3 of
 `SKILL.md`.`):
 
 ```markdown
-   A case with a wrong outcome is not fixed with an exception: write the rule
-   anew, as step 3 of section 8 of `../_shared/preamble.md` says. Commit what you
-   changed with git, put the new commit in the record of step 4, and call the
+   A case with a wrong outcome is never left open, and not fixed with an exception:
+   write the rule anew, as step 3 of section 8 of `../_shared/preamble.md` says.
+   Commit that with git before the task's own commit, set the `head` line of the
+   record of step 4 to the new commit, and call the
    review task again with the same request, until no case is wrong. That call is
    no failed attempt.
 ```
@@ -274,6 +276,7 @@ build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
 build/delegating.md|says|call the review task again with the same request, until no case is wrong
+build/SKILL.md|says|Only its Cases tried: line goes in the deviation list, never one of the agent that wrote the rule.
 ```
 
 `scripts/tests/fixtures/text/SKILL-16.3.txt`, the whole file:
@@ -296,7 +299,7 @@ them `Before the push, go through the list again and name for each entry` and
 `reports what step 5 records; you put it in the deviation list`.
 
 **Trial break of the rows.** `sh scripts/tests/skills_test.sh` with the two new
-files and before the skills change: 12 `FAIL text SKILL-16.1:` and 10
+files and before the skills change: 13 `FAIL text SKILL-16.1:` and 10
 `FAIL text SKILL-16.3:` lines, and then `FAIL text SKILL-12.1:`, as that needs
 every row to pass.
 
