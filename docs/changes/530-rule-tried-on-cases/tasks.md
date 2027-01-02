@@ -60,7 +60,7 @@ Apply the delta to the stage skills spec. SKILL-16 goes after SKILL-15.
 - **Complexity:** medium
 - **Owns:** `scripts/gap-record.sh`, `scripts/tests/gap_record_test.sh`, `scripts/lib.sh`
 - **Covers:** SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** todo
+- **Status:** done
 
 Write `scripts/gap-record.sh` as decisions 5 to 8 say. It reads the records with `comments.sh`,
 as `merge-check.sh` does, and never calls `gh` itself. Write the test for the cases of
