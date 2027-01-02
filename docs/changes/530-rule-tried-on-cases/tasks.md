@@ -211,7 +211,7 @@ back to Build with that in the note, after which no record is needed".
 - **Complexity:** low
 - **Owns:** `docs/architecture/agents.md`, `docs/architecture/README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 After the return from Review. In `agents.md`, the table under "Context packet" gets a row for what the
 final review gets on a return for a gap in an earlier fix: the list of cases, the places of the rule
