@@ -328,7 +328,7 @@ rule as a whole:
    files are records: leave them out, and leave them as they are.
 2. List what the rule must do: every case that one of those places already has
    right, and every finding on the rule so far that was not dismissed or accepted. A finding that a
-   `No rule rewritten:` line names after `dropped by` is left out, as one that was dismissed. Those of
+   `No rule rewritten:` line names after `dropped by` is left out, as one that was dismissed, unless Review returned it again since. Those of
    earlier runs are in what these print, for this change, and for a follow-up
    issue also for the pull request it names and the issue that one closes:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return

@@ -251,7 +251,7 @@ deviation list then always gets, also when no check asks for it, a line of its o
 Repeat the line of the return whole only when this holds for every finding with the
 mark on it. Else leave it out: `No rule rewritten: dropped by <login>: <the finding>, <why>.`
 The check before the push then still asks for the record of the other. Never write one
-for a finding that you yourself think is wrong.
+only because you yourself think that a finding is wrong.
 
 The deviation list gets, for each rule that was written anew, the two lines
 of step 5 of that section, with every case and its outcome below the second.
