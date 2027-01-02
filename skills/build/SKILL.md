@@ -24,8 +24,8 @@ follow it with:
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
-  way, a conflict with the base cannot be resolved, or Build stops as "Stopping" in `delegating.md` (step 3) says, post one
-  comment headed `## Build: incomplete`.
+  way, a conflict with the base cannot be resolved, a third try of the cases has a wrong one (step 3), or Build stops as
+  "Stopping" in `delegating.md` (step 3) says, post one comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
   thing again; it does not apply to these two headings, which report what
@@ -47,6 +47,7 @@ branch, no worktree, no comment, no label change.
   ```sh
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <n> "## Plan"
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: incomplete"
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
   ```
 
@@ -224,7 +225,38 @@ need more than one kind of task, each gets its own places with the list and thos
 steps and is set to `todo`, and one writes the rule first: the others depend on it
 and take over its words. Add new tasks where a cycle would arise. The agent gets
 all of it with the task's section of `tasks.md` and reports what step 5 records;
-you put it in the deviation list.
+you put it in the deviation list. Write into the task's text too that the agent leaves
+out the new cases of step 4 and the line `Cases tried:` of step 5: both come next.
+
+Then the new words are tried on cases, as step 4 of that section says, before
+anything is pushed:
+
+- **With a change folder:** the final review task (Kind `review`) does it. Set
+  that task to `todo`, add every task of this return to its Depends on, and
+  commit that; add a new review task when there is none or a cycle would arise.
+  `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
+  means. Only its `Cases tried:` line, with the cases below it, goes in the
+  deviation list, never one of the agent that wrote the rule.
+- **Without a change folder:** do it yourself, also on each wrong case that a
+  `## Build: incomplete` comment since this return names. After the third try of all
+  the cases in which one is wrong, stop with `## Build: incomplete`, which names the case.
+
+No rule is rewritten for a finding in two cases only: the user in this session, or
+someone with a role, on the issue or the pull request, says since this return that it
+is dropped, or its line only looks like Review's mark `(gap in the fix <sha>)`. The
+deviation list then always gets, also when no check asks for it, a line of its own:
+
+- dropped: `No rule rewritten: <the line of the return>: dropped by <login>: <the finding>, <why>.`
+- no mark: `No rule rewritten: <the line of the return>: no mark of a gap, <why>.`
+
+Repeat the line of the return whole only when this holds for every finding with the
+mark on it. Else leave it out: `No rule rewritten: dropped by <login>: <the finding>, <why>.`
+The check before the push then still asks for the record of the other. For a dropped
+finding `<why>` gives the reason, and a link to the comment that says so or the words
+"said in the session". Never write one only because you yourself think that a finding is wrong.
+
+The deviation list gets, for each rule that was written anew, the two lines
+of step 5 of that section, with every case and its outcome below the second.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
@@ -237,7 +269,7 @@ leave it for the Test stage.
 
 When the final review or the evidence task is deferred only because another task
 is, do its work yourself on what was built, once no agent runs and no task can
-start. Commit what it gives with git, as an ordinary commit: `task-commit.sh` is
+start. The stop after the third try of the cases holds then too. Commit what it gives with git, as an ordinary commit: `task-commit.sh` is
 for the tasks of agents. The task stays `deferred`, and its deviation entry says
 that Build did it.
 
@@ -295,14 +327,33 @@ list (or "none").
 In this order, so that a failure part way never leaves a stage claim without
 a pull request behind it:
 
-1. `git push -u origin <branch>`.
-2. Post the deviations and deferred steps of this run as one issue comment
-   headed `## Build: deviation`, one entry per item with the plan step it
-   concerns and the reason. Leave out anything an existing
-   `## Build: deviation` comment already records, and post nothing when
-   there is nothing new. Save the body to a file in your scratchpad and pass
-   it with `--body-file`.
-3. On a first build without a pull request, open the draft pull request:
+1. Write the deviation text and check it, on every run. Write the deviations and
+   deferred steps of this run to a file in your scratchpad, below a first line
+   `## Build: deviation`, one entry per item with the plan step it concerns and
+   the reason. Leave out anything an existing `## Build: deviation` comment
+   already records. For the two lines of a rule written anew and its cases (section 3,
+   "Implement"), and for a `No rule rewritten:` line, only a comment posted since this
+   return counts; each of these is a line of its own. Then take over the deviation text
+   that a `## Build: incomplete` comment holds and no deviation comment does, those lines
+   only from a comment posted since this return: the check reads the file, not that comment. With nothing new, write no file. Then run this,
+   without `<path>` when there is no file:
+
+   ```sh
+   "${CLAUDE_PLUGIN_ROOT}/scripts/gap-record.sh" <n> <path>
+   ```
+
+   - **Exit 0:** go on.
+   - **Exit 1:** it names each line that is missing. Do the work that the line
+     stands for, as section 3 says, write the line into the file, and run it again.
+     Ask nobody, and do not push. With the `Cases tried:` line come the cases below
+     it. When that work added a commit, do the Gate (section 4) again. When the
+     work cannot be done, such as for a deferred fix, a command failed, as below:
+     never write a line for work that was not done. For a
+     finding without a rewritten rule, section 3 says which line to write.
+   - **Any other status:** a command failed, as below.
+2. `git push -u origin <branch>`.
+3. Post that file, when there is one, as one issue comment with `--body-file`.
+4. On a first build without a pull request, open the draft pull request:
 
    ```sh
    gh pr create --draft --base main --title "<issue title without the [Work item]: prefix>" --body-file <path>
@@ -315,20 +366,23 @@ a pull request behind it:
 
    On a first build on Plan's pull request, or on re-entry, push only. The
    existing pull request picks up the commits.
-4. `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Draft PR #<pr>."` On re-entry, say what the
+5. `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Draft PR #<pr>."` On re-entry, say what the
    return note asked for, for example
    `"Review findings addressed on PR #<pr>."`.
 
 If any command fails, for example because a `claude -p` run lacks permission
 for `git push` or `gh pr create`, stop there and do not move the stage. Post
 one issue comment headed `## Build: incomplete` saying exactly which of the
-four steps completed, which failed, and the error (or, for a stop in
-step 3, what "Stopping" names), so the record is on the
-issue and not only in a transcript; then report the same to the user. The
+five steps completed, which failed, and the error (or, for a stop in
+section 3, "Implement", what "Stopping" names, or the wrong case), so the record is on the
+issue and not only in a transcript; then report the same to the user. When the
+deviation comment is not posted yet, the deviation list so far, in its file or not, goes in
+that `## Build: incomplete` comment, without the two lines of a rule that still has a wrong
+case, and the next run takes it over into its file. The
 next run of this skill resumes from the existing branch and does not repeat
 the completed steps.
 
-If step 4 posted the `Stage: build → test` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
+If step 5 posted the `Stage: build → test` comment, hand on: tell the user in a sentence what was finished and what comes next, then invoke the Skill
 tool with skill `gimli:test` and arguments `<n>`, the number alone. Hand on only
 after a stage move this run made, in an interactive and a non-interactive run
 alike. A declined publish confirmation, a

@@ -327,7 +327,8 @@ rule as a whole:
    stands. Merged change folders, accepted ADRs on the base branch and vendored
    files are records: leave them out, and leave them as they are.
 2. List what the rule must do: every case that one of those places already has
-   right, and every finding on the rule so far that was not dismissed or accepted. Those of
+   right, and every finding on the rule so far that was not dismissed or accepted. A finding that a
+   `No rule rewritten:` line names after `dropped by` is left out, as one that was dismissed, unless Review returned it again since. Those of
    earlier runs are in what these print, for this change, and for a follow-up
    issue also for the pull request it names and the issue that one closes:
    `"${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"`, the return
@@ -350,11 +351,18 @@ rule as a whole:
    or by a reference to the one place that has it.
 4. Before the push, go through the list again and name for each entry the
    words or the line that answer it; a stricter answer counts. One without an
-   answer: back to 3.
+   answer: back to 3. In Build, new cases are tried as well, as step 3 of
+   `/gimli:build` asks: cases that try to break the rule; apply the words,
+   literally, to every case, old and new, as a reader who knows only the words; a
+   stricter outcome is right; a case with a wrong outcome: back to 3; do not add
+   an exception for that case, and try all the cases again.
 5. Record which it became and why: `Safe rule without exceptions: <why it is
    safe>.`, or `Rule with exceptions: <each exception and where it occurs>.` When
-   Review made the fix, that goes on the finding's line in `## AI review`; when
-   Build did, it is an entry of its `## Build: deviation` comment.
+   Review made the fix, that goes on the finding's line in `## AI review`. When
+   Build did, its `## Build: deviation` comment has two lines of their own, each
+   starting with these words: that record, and `Cases tried: <number>. <what they
+   changed, or that all were right>.` Below that line stands every case as a list
+   item: `- <case>: <outcome>, right.`, or `right, stricter than needed.`
 
 ## 9. A pull request that conflicts
 

@@ -133,6 +133,64 @@ A failure exits 3, never 0 or 1, so a caller cannot mistake it for a decision.
 The number may be an issue or a pull request. The heading is trimmed of
 trailing whitespace like the comment's first line, and must be one line.
 
+## gap-record.sh
+
+Decide whether Build must write a record of a rewritten rule before it pushes.
+The rule is [SKILL-16](../docs/specs/stage-skills/spec.md#requirement-skill-16-a-rewritten-rule-is-tried-before-review).
+The script looks for lines. It does not judge them
+([Gimli's ADR 0014](../docs/adr/0014-scripts-decide-skills-judge.md)).
+
+```sh
+scripts/gap-record.sh 7 <path>   # exit 0 nothing missing, 1 named lines missing
+scripts/gap-record.sh 7          # no deviation file yet
+```
+
+The record is needed when Review returned the issue to Build with a gap in an
+earlier fix. A return is a `Stage: review → build` record, and a move to Test
+is a `Stage: build → test` one. `stage.sh` names every stage label there was
+before the arrow, so a move also counts when `review`, or `build`, is one of
+several there, as in `Stage: review merge → build`. Only returns after the
+newest move to Test count. Review marks a gap with
+`(gap in the fix <sha>)` on a line of its return. A line has the mark when it
+holds, in this order and whatever stands between, the word `gap` or `gaps`, the
+word `fix` or `fixes` and a commit, in any case. A word ends at any character that is no
+letter or digit, so `prefix` and `fixture` are not the word `fix`. A commit is
+a word of 7 to 40 hexadecimal characters. A line does not count when it starts
+with `Dismissed in Review:`, `Accepted in Review:`, `Open in Review:` or
+`Fixed in Review:`. Any other line with the mark counts.
+
+The script reads the deviation file, if one is given, and every
+`## Build: deviation` comment posted after that return. Each of the two lines
+may be in either place. Each rule that was written anew has its own two lines,
+but the script cannot know how many rules the marks are about, so one pair is
+enough for it.
+
+No rule is rewritten for a finding that a person dropped, or for a line that
+only looks like the mark. A `No rule rewritten:` line, in the same places, says
+so. It clears a marked line only when it repeats the whole text of that line, so
+that one dropped finding does not hide another. When every marked line of the
+returns since the newest move to Test is cleared, neither of the two lines is
+needed. Otherwise both are.
+
+- **Rule line:** starts with `Safe rule without exceptions:` or
+  `Rule with exceptions:`, then text with a letter or digit in it. Text that
+  starts with `<why it is safe>` or `<each exception and where it occurs>` does
+  not count, so the words of the skill as they stand do not.
+- **Cases line:** starts with `Cases tried:`, then a whole number above 0
+  and the end of the line or a character that is no letter or digit.
+- **No rule line:** starts with `No rule rewritten:`, then the whole marked
+  line, then the end of the line or a character that is no letter or digit.
+
+Before a line is compared, the script removes `*` and backquotes, leading
+white space and one list marker. The start of a line is case-sensitive.
+
+| Exit | Meaning | stdout |
+|---|---|---|
+| 0 | No record is needed, or a `No rule rewritten:` line clears each marked line, or both lines are there | `not needed: no return from Review with a gap since the last move to Test`, `found: why no rule was rewritten`, or `found: the record of the rewritten rule` |
+| 1 | A line is missing | one `missing:` line for each missing line, the rule line first |
+| 2 | Usage error: not one or two arguments, or a non-numeric issue. `gh` is not called. | usage or error on stderr |
+| 3 | A read failed, or `lib.sh` is not next to the script. A failed read is never 0 or 1. | error on stderr, naming what could not be read |
+
 ## conflicts.sh
 
 Say whether the branch of this worktree conflicts with its base branch. What a
@@ -833,6 +891,7 @@ sh scripts/tests/skills_test.sh
 sh scripts/tests/notes_test.sh
 sh scripts/tests/stage_test.sh
 sh scripts/tests/guard_test.sh
+sh scripts/tests/gap_record_test.sh
 sh scripts/tests/conflicts_test.sh
 sh scripts/tests/merge_fixture_test.sh
 sh scripts/tests/outdated_test.sh
@@ -888,6 +947,10 @@ the real two. Its cases for the `--jq` filters need `jq` in the same way.
 `guard_test.sh` checks the rule of [`guard.sh`](#guardsh), its exit statuses and
 whose comment counts, with a `gh` stub. Its cases for the `--jq` filter need
 `jq` in the same way.
+`gap_record_test.sh` checks the rule of [`gap-record.sh`](#gap-recordsh), its exit
+statuses and the two lines, with a `gh` stub. It runs the real `comments.sh`
+too. The cases are named after the scenarios of SKILL-16. It also checks that a
+copy of the script with one rule changed is caught. It needs no `jq`.
 `conflicts_test.sh` checks [`conflicts.sh`](#conflictssh) on scratch
 repositories with a remote on disk.
 `pr_section_test.sh` checks [`pr-section.sh`](#pr-sectionsh) byte for byte, with
@@ -1183,7 +1246,7 @@ the Gimli entries it is `failed` and standard error shows them.
 ## lib.sh
 
 Not a command. A library of helpers sourced by `stage.sh`, `risk.sh`,
-`guard.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `short-path.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `protect-tags.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
+`guard.sh`, `gap-record.sh`, `conflicts.sh`, `comments.sh`, `ci.sh`, `ci-systems.sh`, `short-path.sh`, `merge-check.sh`, `pr-section.sh`, `record.sh`, `protect-main.sh`, `protect-tags.sh`, `route.sh`, `tasks.sh`, `task-commit.sh`, `trace.sh` and `setup.sh` with `. "$(dirname "$0")/lib.sh"`, so it is
 found next to the calling script whatever the working directory. It holds only what at least two
 of them use: usage printing from the caller's header comment, the issue-number
 check, argument and note parsing (including the refusal of a note with the

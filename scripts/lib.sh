@@ -4,7 +4,8 @@
 #
 # Holds only what at least two of stage.sh, risk.sh, guard.sh, conflicts.sh,
 # ci.sh, ci-systems.sh, comments.sh, merge-check.sh, pr-section.sh, record.sh, short-path.sh,
-# protect-main.sh, protect-tags.sh, route.sh, tasks.sh and trace.sh use.
+# protect-main.sh, protect-tags.sh, route.sh, tasks.sh, trace.sh and
+# gap-record.sh use.
 # Rules that belong to one script, such as the order of comment and label
 # changes, stay in that script. See scripts/README.md.
 

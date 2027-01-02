@@ -111,6 +111,22 @@ For each task it names:
    it. For a stream worktree, add that it is a fresh checkout without
    gitignored files, such as dependency installs, and that other tasks run
    at the same time in other worktrees.
+
+   On a return for a gap in an earlier fix (step 3 of `SKILL.md`), the packet of
+   the final review task also holds the list of step 2 of section 8 of
+   `../_shared/preamble.md`, with every earlier finding written out, each
+   wrong case that a comment since this return names (`comments.sh all <n> "## Build: incomplete"`),
+   the places where the rule now stands, and this request:
+
+   ```text
+   Try each rule that was written anew on cases. Take every case of the list,
+   and add new ones that try to break the rule. Apply the words literally, as a
+   reader who knows only the words. A stricter outcome is right. Before the line
+   "Processes started:", give the line
+   "Cases tried: <number>. <what they changed, or that all were right>."
+   and below it every case as a list item, with its outcome and whether that
+   is right. For more than one rule, give that line and its cases for each.
+   ```
 4. The first time you reach this step, run `git fetch origin` and record,
    in the change's worktree, its branch
    (`git symbolic-ref HEAD`, without `refs/heads/`) and `HEAD` (`git rev-parse HEAD`), the
@@ -228,7 +244,20 @@ For each task it names:
    in this task's commit, recorded as a deviation, or record it in the
    deviation list as left open; none is dropped.
    Such a fix can make evidence outdated that an earlier task saved: see "Evidence
-   saved in Build" in step 3 of `SKILL.md`. The attempt failed
+   saved in Build" in step 3 of `SKILL.md`.
+
+   A case with a wrong outcome is never left open, and not fixed with an exception:
+   write the rule anew, as step 3 of section 8 of `../_shared/preamble.md` says.
+   Do this before you fix any other finding. Commit it with git, set the `head` line
+   of the record of step 4 to the new commit, and call the review task again, until
+   no case is wrong. Its packet then also holds every case of the earlier calls, with
+   its outcome and what was changed for it: all of them are tried again, and the
+   `Cases tried:` line is about all calls together. Such a call is no failed attempt.
+   After the third call with a wrong case, stop as "Stopping" says and name the
+   case. After the last call, both lines are about the final words, so the rule line
+   is written again when the words changed.
+
+   The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
    step 5 found nothing changed and counts that as failed, reverted a second stray change or found a
    path of the task in the change's worktree, or the
@@ -332,7 +361,8 @@ branch (step 5, or before or after a commit of step 9 or a deferral), the change
 held a path no running task owns, in step 5 or before a patch, or a patch
 did not apply (step 8), `task-commit.sh` ended in a way that step 9 says to stop
 for, in step 9 or a deferral, a
-stream worktree could not be added (step 1), or
+stream worktree could not be added (step 1), a third call of the final review had
+a wrong case too, counted as step 7 does, or
 `tasks.sh` exited with status 2 while agents ran: start
 nothing more and return nothing to an agent; wait for the agents still
 running, with the `sleep` of step 4 and its question to an agent whose command may
@@ -347,5 +377,7 @@ worktree on a branch, by the worktree's path; the change branch when a
 commit's parent was not the recorded `HEAD`), the paths found in the change's worktree, or the task
 whose patch did not apply, or the task whose commit `task-commit.sh` did not make or record, with its message, and the tasks whose work was discarded or left
 uncommitted, which stay `todo`, and, when a commit's parent was not the
-recorded `HEAD`, the commit Build made and its task, for the user to resolve. Then report, as
+recorded `HEAD`, the commit Build made and its task, for the user to resolve. After a third call with a wrong
+case it names that case. It also holds the deviation list so far, as step 5 of `SKILL.md` says,
+without entries about work that was discarded. Then report, as
 step 6 of `SKILL.md` says.
