@@ -78,7 +78,7 @@ executable in git, as the others are.
 - **Complexity:** low
 - **Owns:** `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `scripts/tests/fixtures/text/SKILL-16.3.txt`, `scripts/tests/fixtures/text/restate.txt`
 - **Covers:** SKILL-16.1, SKILL-16.3
-- **Status:** todo
+- **Status:** done
 
 Put the words and rows of `test-design.md` in place, each action in the step where it is taken
 (Principles in `docs/architecture/README.md`).

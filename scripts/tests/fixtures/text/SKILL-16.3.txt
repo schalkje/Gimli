@@ -1,0 +1,10 @@
+build/SKILL.md|says|Write the deviation text and check it, on every run.
+build/SKILL.md|says|scripts/gap-record.sh" <n> <path>
+build/SKILL.md|says|but never the two lines of a rule written anew for this return
+build/SKILL.md|says|Exit 1: it names each line that is missing.
+build/SKILL.md|says|Ask nobody, and do not push.
+build/SKILL.md|says|never write a line for work that was not done
+build/SKILL.md|says|which of the five steps completed
+build/SKILL.md|says|If step 5 posted the Stage: build → test comment
+build/SKILL.md|never|which of the four steps completed
+build/SKILL.md|never|If step 4 posted the Stage: build → test comment

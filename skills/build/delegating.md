@@ -111,6 +111,19 @@ For each task it names:
    it. For a stream worktree, add that it is a fresh checkout without
    gitignored files, such as dependency installs, and that other tasks run
    at the same time in other worktrees.
+
+   On a return for a gap in an earlier fix (step 3 of `SKILL.md`), the packet of
+   the final review task also holds the list of step 2 of section 8 of
+   `../_shared/preamble.md`, with every earlier finding written out, the
+   places where the rule now stands, and this request:
+
+   ```text
+   Try each rule that was written anew on cases. Take every case of the list,
+   and add new ones that try to break the rule. Apply the words literally, as a
+   reader who knows only the words. Report each case with its outcome and
+   whether that is right; a stricter outcome is right. End with the line
+   "Cases tried: <number>. <what they changed, or that all were right>."
+   ```
 4. The first time you reach this step, run `git fetch origin` and record,
    in the change's worktree, its branch
    (`git symbolic-ref HEAD`, without `refs/heads/`) and `HEAD` (`git rev-parse HEAD`), the
@@ -228,7 +241,16 @@ For each task it names:
    in this task's commit, recorded as a deviation, or record it in the
    deviation list as left open; none is dropped.
    Such a fix can make evidence outdated that an earlier task saved: see "Evidence
-   saved in Build" in step 3 of `SKILL.md`. The attempt failed
+   saved in Build" in step 3 of `SKILL.md`.
+
+   A case with a wrong outcome is never left open, and not fixed with an exception:
+   write the rule anew, as step 3 of section 8 of `../_shared/preamble.md` says.
+   Commit that with git before the task's own commit, set the `head` line of the
+   record of step 4 to the new commit, and call the
+   review task again with the same request, until no case is wrong. That call is
+   no failed attempt.
+
+   The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,
    step 5 found nothing changed and counts that as failed, reverted a second stray change or found a
    path of the task in the change's worktree, or the

@@ -1,0 +1,13 @@
+_shared/preamble.md|says|Then add new cases that try to break the rule.
+_shared/preamble.md|says|Apply the words, literally, to every case, old and new
+_shared/preamble.md|says|a stricter outcome is right
+_shared/preamble.md|says|do not add an exception for that case
+_shared/preamble.md|says|Cases tried: <number>. <what they changed, or that all were right>.
+_shared/preamble.md|never|One without an answer: back to 3.
+build/SKILL.md|says|With a change folder: the final review task (Kind review) does it.
+build/SKILL.md|says|Without a change folder: do it yourself
+build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that section.
+build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
+build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
+build/delegating.md|says|call the review task again with the same request, until no case is wrong
+build/SKILL.md|says|Only its Cases tried: line goes in the deviation list, never one of the agent that wrote the rule.

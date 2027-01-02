@@ -349,12 +349,18 @@ rule as a whole:
    thought of is not enough. Then replace the text in every place, by the new text
    or by a reference to the one place that has it.
 4. Before the push, go through the list again and name for each entry the
-   words or the line that answer it; a stricter answer counts. One without an
-   answer: back to 3.
+   words or the line that answer it; a stricter answer counts. Then add new
+   cases that try to break the rule. Apply the words, literally, to every case,
+   old and new, as a reader who knows only the words. Write each case with its
+   outcome and whether that is right; a stricter outcome is right. An entry
+   without an answer, or a case with a wrong outcome: back to 3. Write the rule
+   anew, do not add an exception for that case, and try all the cases again.
 5. Record which it became and why: `Safe rule without exceptions: <why it is
    safe>.`, or `Rule with exceptions: <each exception and where it occurs>.` When
-   Review made the fix, that goes on the finding's line in `## AI review`; when
-   Build did, it is an entry of its `## Build: deviation` comment.
+   Review made the fix, that goes on the finding's line in `## AI review`. When
+   Build did, its `## Build: deviation` comment has two lines of their own, each
+   starting with these words: that record, and `Cases tried: <number>. <what they
+   changed, or that all were right>.`
 
 ## 9. A pull request that conflicts
 
