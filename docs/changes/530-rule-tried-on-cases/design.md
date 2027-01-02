@@ -20,7 +20,8 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
 
 1. **The cases are applied to the words, literally.** The list has every earlier finding on the
    rule, every case the rule had right before, and new cases meant to break it. Each has an
-   outcome by the words and says whether that is right. This is step 4 of section 8, made wider.
+   outcome by the words and says whether that is right. This is step 4 of section 8, made wider, so
+   Review tries the cases too for a fix it makes in place; its record stays as it is.
 2. **The final review task does it,** as its agent did not write the rule; Build puts the request
    and the list of earlier findings in its prompt. Without a change folder there is no such task,
    and Build does it itself.
@@ -41,7 +42,8 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
 8. **Exit statuses** as in the other scripts: 0 nothing is missing, 1 something is, named on
    standard output, 2 usage, 3 a read failed.
 9. **Build writes the deviation text and runs the script before it pushes.** At exit 1 it does the
-   missing work and runs it again; it asks nobody. At exit 3 it stops as for any failed command.
+   missing work and runs it again; it asks nobody. At exit 3, and when that work cannot be done, such
+   as for a deferred fix, it stops as for any failed command.
 10. **A gap that only Build recognises is not checked,** such as one in a follow-up issue: the note
     has no mark for it. The skill's text still asks for the same work.
 11. **No ADR.** It applies ADR 0014 and adds no stage or approval.
@@ -54,7 +56,8 @@ This section is the plan's Documentation entry.
 - `scripts/README.md`: a section `gap-record.sh`, its test under "Tests", the list in `lib.sh`.
 - `skills/_shared/preamble.md`: section 8, steps 4 and 5.
 - `skills/build/SKILL.md`: step 3, the paragraph on a gap, and step 5, before the push.
-- `skills/build/delegating.md`: step 3, what the final review gets on such a return.
+- `skills/build/delegating.md`: step 3, what the final review gets on such a return, and step 7,
+  what Build does with a case that has a wrong outcome.
 - `CLAUDE.md`, Repository layout: the list of helpers in `scripts/`.
 - `README.md`: the row of `scripts/README.md` in the documentation map, when it names the scripts.
 

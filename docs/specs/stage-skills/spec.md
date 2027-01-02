@@ -16,11 +16,13 @@ Part of the [Gimli specs](../README.md).
   the shared grilling method
   [`_shared/grilling.md`](../../../skills/_shared/grilling.md), and the scripts
   [`scripts/ci.sh`](../../../scripts/ci.sh),
-  [`scripts/comments.sh`](../../../scripts/comments.sh) and
+  [`scripts/comments.sh`](../../../scripts/comments.sh),
+  [`scripts/gap-record.sh`](../../../scripts/gap-record.sh) and
   [`scripts/short-path.sh`](../../../scripts/short-path.sh);
   checked by [`scripts/tests/skills_test.sh`](../../../scripts/tests/skills_test.sh),
   [`scripts/tests/ci_test.sh`](../../../scripts/tests/ci_test.sh),
-  [`scripts/tests/comments_test.sh`](../../../scripts/tests/comments_test.sh)
+  [`scripts/tests/comments_test.sh`](../../../scripts/tests/comments_test.sh),
+  [`scripts/tests/gap_record_test.sh`](../../../scripts/tests/gap_record_test.sh)
   and [`scripts/tests/short_path_test.sh`](../../../scripts/tests/short_path_test.sh).
 - **Decisions:** [Gimli's ADR 0006](../../adr/0006-stage-skills-hand-on.md),
   [Gimli's ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md),
@@ -1509,7 +1511,8 @@ rewritten rule on cases and record that before it pushes.
   earlier fix
 - **WHEN** `/gimli:build <issue>` has written the rule anew
 - **THEN** the words of the rule are applied literally to a list of cases: every earlier
-  finding on that rule, every case it had right before, and new ones meant to break it
+  finding on that rule that was not dismissed or accepted, every case it had right before,
+  and new ones meant to break it
 - **AND** the final review task does this for a change with a change folder, and Build
   itself for one without
 - **AND** a case with a wrong outcome leads to the rule being written anew, not to an
@@ -1519,23 +1522,28 @@ rewritten rule on cases and record that before it pushes.
 
 #### Scenario SKILL-16.2: The record is there
 
-- **GIVEN** such a return, and a deviation text with a line `Safe rule without exceptions:`
-  or `Rule with exceptions:` and a line `Cases tried:` with a number
+- **GIVEN** such a return, and a line `Safe rule without exceptions:` or `Rule with
+  exceptions:` with a reason, and a line `Cases tried:` with a number above 0
+- **AND** each of them in the deviation file, or in a `## Build: deviation` record posted
+  since that return
 - **WHEN** `scripts/gap-record.sh <issue> <file>` runs
 - **THEN** it exits 0
 
 #### Scenario SKILL-16.3: The record is missing
 
-- **GIVEN** such a return, and a deviation text that lacks one of these lines, or none
+- **GIVEN** such a return, and one of these lines in neither of these places
 - **WHEN** `scripts/gap-record.sh <issue> [<file>]` runs
 - **THEN** it exits 1 and names each line that is missing
 - **AND** `/gimli:build` does the missing work and does not push before the script exits 0,
   without a question to the owner
+- **AND** when that work cannot be done, `/gimli:build` stops without a push and posts
+  `## Build: incomplete`
 
 #### Scenario SKILL-16.4: No gap
 
-- **GIVEN** an issue that Review never returned, whose return marks no gap, or marks one only
-  in a finding that Review dismissed, accepted, left open or fixed
+- **GIVEN** an issue that Review never returned since its last move to Test, or whose returns
+  since then mark no gap, or mark one only in a finding that Review dismissed, accepted, left
+  open or fixed
 - **WHEN** `scripts/gap-record.sh <issue> [<file>]` runs
 - **THEN** it exits 0 and asks for nothing
 
