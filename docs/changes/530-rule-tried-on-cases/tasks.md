@@ -48,7 +48,7 @@ run can read.
 - **Complexity:** low
 - **Owns:** `docs/specs/stage-skills/spec.md`
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** todo
+- **Status:** done
 
 Apply the delta to the stage skills spec. SKILL-16 goes after SKILL-15.
 
