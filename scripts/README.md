@@ -10,7 +10,7 @@ Bash tool on Windows (Git Bash) and Linux. Nothing is tested on macOS.
 
 What works on one machine and fails on another. Each of these made a script or
 test of Gimli fail; add one only when it has. They hold for any POSIX shell
-script.
+script. The column "Seen on" names where it failed.
 
 | Trap | Seen on | Instead |
 |---|---|---|
