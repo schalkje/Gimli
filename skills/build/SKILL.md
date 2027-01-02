@@ -225,7 +225,7 @@ need more than one kind of task, each gets its own places with the list and thos
 steps and is set to `todo`, and one writes the rule first: the others depend on it
 and take over its words. Add new tasks where a cycle would arise. The agent gets
 all of it with the task's section of `tasks.md` and reports what step 5 records;
-you put it in the deviation list.
+you put it in the deviation list. It tries no new cases: those come next.
 
 Then the new words are tried on cases, as step 4 of that section says, before
 anything is pushed:
@@ -250,7 +250,8 @@ deviation list then always gets, also when no check asks for it, a line of its o
 
 Repeat the line of the return whole only when this holds for every finding with the
 mark on it. Else leave it out: `No rule rewritten: dropped by <login>: <the finding>, <why>.`
-The check before the push then still asks for the record of the other. Never write one
+`<why>` links the comment that says so, or says that it was said in the session. The
+check before the push then still asks for the record of the other. Never write one
 only because you yourself think that a finding is wrong.
 
 The deviation list gets, for each rule that was written anew, the two lines
@@ -332,7 +333,7 @@ a pull request behind it:
    already records, and take over the deviation text that a `## Build: incomplete`
    comment holds and no deviation comment does. For the two lines of a rule written anew and its cases
    (section 3, "Implement"), and for a `No rule rewritten:` line, only a comment posted
-   since this return counts; each of these is a line of its own. With nothing new, write no file. Then run this,
+   since this return counts, a `## Build: incomplete` one too; each of these is a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh
