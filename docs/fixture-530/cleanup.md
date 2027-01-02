@@ -2,4 +2,4 @@
 
 Every run of the build server writes one log file.
 
-A log file may be deleted when it is older than 30 days, unless it is the log of a run that failed.
+A log file is deleted only when the build server shows that its run succeeded and ended more than 30 days ago. Every other log file is kept.
