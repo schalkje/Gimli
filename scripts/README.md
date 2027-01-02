@@ -146,20 +146,26 @@ scripts/gap-record.sh 7          # no deviation file yet
 ```
 
 The record is needed when Review returned the issue to Build with a gap in an
-earlier fix. Review marks that with `(gap in the fix <sha>)` on a line of its
-return. Other forms count too, such as `gaps in the fix` or `gap in an earlier fix`,
-in any case: a form too many costs a record, a form missed lets a gap through. A return is a `Stage: review → build` record. Only returns after
-the newest `Stage: build → test` count. A line does not count when it starts
+earlier fix. A return is a `Stage: review → build` record. Only returns after
+the newest `Stage: build → test` count. Review marks a gap with
+`(gap in the fix <sha>)` on a line of its return. A line has the mark when it
+holds, in this order and whatever stands between, the word `gap` or `gaps`, the
+word `fix` or `fixes` and a commit, in any case. A word ends at any character that is no
+letter or digit, so `prefix` and `fixture` are not the word `fix`. A commit is
+a word of 7 to 40 hexadecimal characters. A line does not count when it starts
 with `Dismissed in Review:`, `Accepted in Review:`, `Open in Review:` or
 `Fixed in Review:`. Any other line with the mark counts.
 
 The script reads the deviation file, if one is given, and every
 `## Build: deviation` comment posted after that return. Each of the two lines
-may be in either place.
+may be in either place. Each rule that was written anew has its own two lines,
+but the script cannot know how many rules the marks are about, so one pair is
+enough for it.
 
 - **Rule line:** starts with `Safe rule without exceptions:` or
-  `Rule with exceptions:`, then text with a letter or digit in it that does not
-  start with `<`, so the words of the skill as they stand do not count.
+  `Rule with exceptions:`, then text with a letter or digit in it. Text that
+  starts with `<why it is safe>` or `<each exception and where it occurs>` does
+  not count, so the words of the skill as they stand do not.
 - **Cases line:** starts with `Cases tried:`, then a whole number above 0
   and the end of the line or a character that is no letter or digit.
 

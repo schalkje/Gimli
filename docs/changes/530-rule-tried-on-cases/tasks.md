@@ -158,7 +158,7 @@ Decision 12 of `design.md`: the cases stand in the deviation comment, below that
 - **Complexity:** medium
 - **Owns:** `scripts/gap-record.sh`, `scripts/tests/gap_record_test.sh`, `scripts/README.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `scripts/tests/fixtures/text/SKILL-16.3.txt`, `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/530-rule-tried-on-cases/specs/stage-skills/delta.md`, `docs/changes/530-rule-tried-on-cases/test-design.md`
 - **Covers:** SKILL-16.1, SKILL-16.3, SKILL-16.4
-- **Status:** todo
+- **Status:** done
 
 Apply decisions 1, 6, 9, 13, 14 and 15 of `design.md` as they read now.
 

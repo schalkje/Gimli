@@ -56,9 +56,11 @@ missing: a line "Cases tried: <number>. <what they changed, or that all were rig
   No other move counts for either.
 - The records are read in the order `comments.sh` prints them. A move to Test
   clears every return before it.
-- A return **has a gap** when a line of it holds `gap` or `gaps`, `in`, and then
-  `fix` with no `.`, `;`, `:` or bracket between, in any case (`gap in the fix`),
-  and that line does not start with `Dismissed in Review:`,
+- A return **has a gap** when a line of it holds, in this order and whatever
+  stands between, the word `gap` or `gaps`, the word `fix` or `fixes` and a
+  commit, in any case (`gap in the fix 1a2b3c4`). A word ends at any character that is no letter
+  or digit; a commit is a word of 7 to 40 hexadecimal characters. And that line
+  does not start with `Dismissed in Review:`,
   `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`.
 - The record is needed when a return with a gap is left. **That return** is the
   newest one with a gap.
@@ -71,7 +73,8 @@ missing: a line "Cases tried: <number>. <what they changed, or that all were rig
   `created` is later than that of that return. Each line may come from either.
 - **Rule line:** starts with `Safe rule without exceptions:` or
   `Rule with exceptions:`, and what follows holds a letter or digit (`A-Z`,
-  `a-z`, `0-9`) and does not start with `<`.
+  `a-z`, `0-9`) and does not start with the placeholder `<why it is safe>` or
+  `<each exception and where it occurs>`.
 - **Cases line:** starts with `Cases tried:`, then a whole number above 0,
   then the end of the line or a character that is no letter or digit. The text
   after the number is not checked.
@@ -161,12 +164,12 @@ Write these as given. The wrapping may differ, but no new line may start with
 
 ```markdown
 4. Before the push, go through the list again and name for each entry the
-   words or the line that answer it; a stricter answer counts. Then add new
-   cases that try to break the rule. Apply the words, literally, to every case,
-   old and new, as a reader who knows only the words. Write each case with its
-   outcome and whether that is right; a stricter outcome is right. An entry
-   without an answer, or a case with a wrong outcome: back to 3. Write the rule
-   anew, do not add an exception for that case, and try all the cases again.
+   words or the line that answer it; a stricter answer counts. One without an
+   answer: back to 3. In Build, new cases are tried as well, as step 3 of
+   `/gimli:build` asks: cases that try to break the rule. Apply the words,
+   literally, to every case, old and new, as a reader who knows only the words; a
+   stricter outcome is right. A case with a wrong outcome: back to 3. Do not add
+   an exception for that case, and try all the cases again.
 5. Record which it became and why: `Safe rule without exceptions: <why it is
    safe>.`, or `Rule with exceptions: <each exception and where it occurs>.` When
    Review made the fix, that goes on the finding's line in `## AI review`. When
@@ -191,8 +194,8 @@ anything is pushed:
   deviation list, never one of the agent that wrote the rule.
 - **Without a change folder:** do it yourself.
 
-The deviation list then gets the two lines of step 5 of that section, with every
-case and its outcome below the second.
+The deviation list then gets, for each rule that was written anew, the two lines
+of step 5 of that section, with every case and its outcome below the second.
 ```
 
 **`skills/build/SKILL.md`, step 5.** The first sentence stays. The list becomes
@@ -216,9 +219,15 @@ words unchanged.
    - **Exit 0:** go on.
    - **Exit 1:** it names each line that is missing. Do the work that the line
      stands for, as section 3 says, write the line into the file, and run it again.
-     Ask nobody, and do not push. When that work added a commit, do the Gate
-     (section 4) again. When the work cannot be done, such as for a deferred fix, a
-     command failed, as below: never write a line for work that was not done.
+     Ask nobody, and do not push. With the `Cases tried:` line come the cases below
+     it. When that work added a commit, do the Gate (section 4) again. When the
+     work cannot be done, such as for a deferred fix, a command failed, as below:
+     never write a line for work that was not done. Only when a person says that
+     the finding is dropped, no rule is rewritten: run
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."`
+     and
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Back in Build after a dropped gap."`,
+     and run the check again.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.
@@ -244,7 +253,7 @@ at the end of item 3:
    reader who knows only the words. A stricter outcome is right. End with the line
    "Cases tried: <number>. <what they changed, or that all were right>."
    and below it every case as a list item, with its outcome and whether that
-   is right.
+   is right. For more than one rule, give that line and its cases for each.
    ```
 ````
 
@@ -260,6 +269,9 @@ a `review` task's findings (after `Evidence saved in Build" in step 3 of
    no case is wrong. Its packet then also holds every case of the earlier calls, with
    its outcome and what was changed for it: all of them are tried again, and the
    `Cases tried:` line is about all calls together. Such a call is no failed attempt.
+   After the third call with a wrong case, stop as "Stopping" says and name the
+   case. After the last call, both lines are about the final words, so the rule line
+   is written again when the words changed.
 ```
 
 `skills/build/SKILL.md` stays below 500 lines.
@@ -269,21 +281,24 @@ a `review` task's findings (after `Evidence saved in Build" in step 3 of
 `scripts/tests/fixtures/text/SKILL-16.1.txt`, the whole file:
 
 ```text
-_shared/preamble.md|says|Then add new cases that try to break the rule.
+_shared/preamble.md|says|In Build, new cases are tried as well, as step 3 of /gimli:build asks: cases that try to break the rule.
 _shared/preamble.md|says|Apply the words, literally, to every case, old and new
 _shared/preamble.md|says|a stricter outcome is right
-_shared/preamble.md|says|do not add an exception for that case
+_shared/preamble.md|says|Do not add an exception for that case, and try all the cases again.
 _shared/preamble.md|says|Cases tried: <number>. <what they changed, or that all were right>.
 _shared/preamble.md|says|Below that line stands every case as a list item
-_shared/preamble.md|never|One without an answer: back to 3.
+_shared/preamble.md|says|A case with a wrong outcome: back to 3.
 build/SKILL.md|says|With a change folder: the final review task (Kind review) does it.
 build/SKILL.md|says|Without a change folder: do it yourself
-build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that section, with every case and its outcome below the second.
+build/SKILL.md|says|The deviation list then gets, for each rule that was written anew, the two lines of step 5 of that section, with every case and its outcome below the second.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
 build/delegating.md|says|and below it every case as a list item, with its outcome and whether that is right
+build/delegating.md|says|For more than one rule, give that line and its cases for each.
 build/delegating.md|says|Its packet then also holds every case of the earlier calls
 build/SKILL.md|says|Only its Cases tried: line, with the cases below it, goes in the deviation list, never one of the agent that wrote the rule.
+build/delegating.md|says|After the third call with a wrong case, stop as "Stopping" says and name the case.
+build/delegating.md|says|After the last call, both lines are about the final words
 ```
 
 `scripts/tests/fixtures/text/SKILL-16.3.txt`, the whole file:
@@ -295,6 +310,10 @@ build/SKILL.md|says|only a comment posted since this return counts
 build/SKILL.md|says|Exit 1: it names each line that is missing.
 build/SKILL.md|says|Ask nobody, and do not push.
 build/SKILL.md|says|never write a line for work that was not done
+build/SKILL.md|says|With the Cases tried: line come the cases below it.
+build/SKILL.md|says|Only when a person says that the finding is dropped, no rule is rewritten
+build/SKILL.md|says|stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."
+build/SKILL.md|says|stage.sh" <n> build "Back in Build after a dropped gap."
 build/SKILL.md|says|which of the five steps completed
 build/SKILL.md|says|If step 5 posted the Stage: build → test comment
 build/SKILL.md|never|which of the four steps completed
@@ -306,7 +325,7 @@ them `Before the push, go through the list again and name for each entry` and
 `reports what step 5 records; you put it in the deviation list`.
 
 **Trial break of the rows.** `sh scripts/tests/skills_test.sh` with the two new
-files and before the skills change: 15 `FAIL text SKILL-16.1:` and 10
+files and before the skills change: 18 `FAIL text SKILL-16.1:` and 14
 `FAIL text SKILL-16.3:` lines, and then `FAIL text SKILL-12.1:`, as that needs
 every row to pass.
 
@@ -343,7 +362,7 @@ All cases use `BASE` unless they say otherwise. Every case expects exit 0, the
 | Case | Kind | Given (fixture) |
 |---|---|---|
 | a | normal | The file `FULL` |
-| b | normal | A file with `Rule with exceptions: a dry run, in scripts/ci.sh.` and `Cases tried: 3. One changed the words.` |
+| b | normal | A file with `Rule with exceptions: <sha> lines, in ci.sh.` and `Cases tried: 3. One changed the words.` |
 | c | edge | A file with `**Safe rule without exceptions:** it stops.` and ``  1. `Cases tried:` 4, all right`` |
 | d | edge | A file with a byte order mark and CRLF, whose first line is the rule line, and `Cases tried: 1.` |
 | e | edge | No file; a `## Build: deviation` record at T4 holds both lines, its body with `\r\n` |
@@ -364,20 +383,21 @@ All cases use `BASE` unless they say otherwise. Every case expects exit 1 and
 | b | normal | A file with only the cases line | R |
 | c | normal | A file with only the rule line | C |
 | d | edge | An empty file | R then C |
-| e | edge | A file with `Safe rule without exceptions: <why it is safe>.` and `Cases tried: <number>. <what they changed, or that all were right>.` | R then C |
+| e | edge | A file with `Safe rule without exceptions: <why it is safe>.`, `Rule with exceptions: <each exception and where it occurs>.` and `Cases tried: <number>. <what they changed, or that all were right>.` | R then C |
 | f | edge | A file with `Rule with exceptions: ...` and `Cases tried:` | R then C |
 | g | failure | A file with the rule line of `FULL`, `Cases tried: 0. None.`, `Cases tried: all of them.` and `Cases tried: 3rd time.` | C |
 | h | edge | A file with `- Step 3: Safe rule without exceptions: it stops.` and `cases tried: 4.` | R then C |
 | i | failure | No file; a deviation record at T2, before the return, holds both lines | R then C |
 | j | failure | No file; a comment by someone without a role at T4 holds `## Build: deviation` and both lines | R then C |
-| k | edge | `BT`, then `RET(Also from the review: a.md (gap in the fix 1a2b3c4), line 3.)` | R then C |
+| k | edge | `BT`, then `RET(Also from the review: a.md (gaps in the fixes 31eb457 and 1fd2895), line 3.)` | R then C |
 | l | edge | `BT`, then `RET` with `Dismissed in Review: a.md (gap in the fix 1a2b3c4): wrong.` and `- **Gap In The Fix** 9f8e7d6 in b.md` | R then C |
 | m | edge | Only `GAP`, no move to Test at all; then `Stage: build → plan` and `Stage: plan → build` | R then C |
 | n | edge | `BASE` with `GAP` edited after it was posted; its text still has the gap | R then C |
 | o | edge | `BT` T1, `GAP` T2, `BT` T3, `GAP` T5; no file; a record at T4 holds both lines | R then C |
 | p | edge | `BT` T1, `GAP` T2, `RET(Returned from Review: b.md needs Build, it changes a spec.)` T4; no file | R then C |
 | q | edge | `BT`, then `RET(Returned from Review: a.md (gaps in the fix 1fd2895) needs Build, why.)`, a form from #439 | R then C |
-| r | edge | `BT`, then `RET(Returned from Review: a.md, a gap in an earlier fix, needs Build, why.)` | R then C |
+| r | edge | `BT`, then `RET(Returned from Review: a.md, a gap in an earlier fix, 1a2b3c4, needs Build, why.)` | R then C |
+| s | edge | `BT`, then `RET(Returned from Review: a.md (gap in the setup.sh fix 1a2b3c4) needs Build, why.)` | R then C |
 
 ### SKILL-16.4: No gap
 
@@ -396,9 +416,10 @@ Every case expects exit 0, the `not needed:` line and 1 call.
 | g | edge | As d, the second line `Fixed in Review: b.md (gap in the fix 1a2b3c4) in 5d6e7f8.` |
 | h | edge | `GAP`, then `BT`: the return is before the newest move to Test |
 | i | edge | `BT`, then the body of `GAP` in a comment by someone without a role |
-| j | edge | `BT`, then `Stage: review → test` and `Stage: test → build`, each with a line holding `gap in the fix` |
-| k | edge | `BT`, then a `## Build: deviation` record and a plain comment that hold `gap in the fix` |
+| j | edge | `BT`, then `Stage: review → test` and `Stage: test → build`, each with a line holding `gap in the fix 1a2b3c4` |
+| k | edge | `BT`, then a `## Build: deviation` record and a plain comment that hold `gap in the fix 1a2b3c4` |
 | l | edge | `BT`, no return; an empty file is given |
+| m | edge | `BT`, then `RET` with `Returned from Review: a.md needs Build, why.` and the lines `there is a gap in the test fixture of 1a2b3c4`, `a gap in the prefix check of 1a2b3c4`, `no gap in an earlier fix`, `a range can leave out a gap in an earlier fix on an unchanged line` and `SKILL-7.20 has the same gap; docs/specs/stage-skills/spec.md:150` |
 
 ### SKILL-16.5: A failed read is no pass
 

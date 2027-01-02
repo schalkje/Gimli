@@ -123,7 +123,7 @@ For each task it names:
    reader who knows only the words. A stricter outcome is right. End with the line
    "Cases tried: <number>. <what they changed, or that all were right>."
    and below it every case as a list item, with its outcome and whether that
-   is right.
+   is right. For more than one rule, give that line and its cases for each.
    ```
 4. The first time you reach this step, run `git fetch origin` and record,
    in the change's worktree, its branch
@@ -251,6 +251,9 @@ For each task it names:
    no case is wrong. Its packet then also holds every case of the earlier calls, with
    its outcome and what was changed for it: all of them are tried again, and the
    `Cases tried:` line is about all calls together. Such a call is no failed attempt.
+   After the third call with a wrong case, stop as "Stopping" says and name the
+   case. After the last call, both lines are about the final words, so the rule line
+   is written again when the words changed.
 
    The attempt failed
    (ROUTE-8) when the report says the task is not done, a check failed,

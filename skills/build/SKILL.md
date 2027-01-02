@@ -23,7 +23,8 @@ follow it with:
 - writes a non-interactive run may make: **none, unless the issue carries
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
-  request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
+  request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and for a dropped finding
+  `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build` (step 5), and, if publishing fails part
   way, a conflict with the base cannot be resolved, or Build stops as "Stopping" in `delegating.md` (step 3) says, post one
   comment headed `## Build: incomplete`.
   Nothing else. The
@@ -237,8 +238,8 @@ anything is pushed:
   deviation list, never one of the agent that wrote the rule.
 - **Without a change folder:** do it yourself.
 
-The deviation list then gets the two lines of step 5 of that section, with every
-case and its outcome below the second.
+The deviation list then gets, for each rule that was written anew, the two lines
+of step 5 of that section, with every case and its outcome below the second.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
@@ -325,9 +326,15 @@ a pull request behind it:
    - **Exit 0:** go on.
    - **Exit 1:** it names each line that is missing. Do the work that the line
      stands for, as section 3 says, write the line into the file, and run it again.
-     Ask nobody, and do not push. When that work added a commit, do the Gate
-     (section 4) again. When the work cannot be done, such as for a deferred fix, a
-     command failed, as below: never write a line for work that was not done.
+     Ask nobody, and do not push. With the `Cases tried:` line come the cases below
+     it. When that work added a commit, do the Gate (section 4) again. When the
+     work cannot be done, such as for a deferred fix, a command failed, as below:
+     never write a line for work that was not done. Only when a person says that
+     the finding is dropped, no rule is rewritten: run
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test "Gap dropped: <finding>, by <login>: <why>."`
+     and
+     `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> build "Back in Build after a dropped gap."`,
+     and run the check again.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.

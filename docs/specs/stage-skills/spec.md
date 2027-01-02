@@ -1540,6 +1540,8 @@ rewritten rule on cases and record that before it pushes.
   without a question to the owner
 - **AND** when that work cannot be done, `/gimli:build` stops without a push and posts
   `## Build: incomplete`
+- **AND** when a person drops the finding, the issue goes to Test and back to Build with
+  that in the note, after which no record is needed
 
 #### Scenario SKILL-16.4: No gap
 

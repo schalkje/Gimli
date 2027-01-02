@@ -176,8 +176,8 @@ S=SKILL-16.2
 base
 check $S "a: the file FULL" 0 "$FOUND" 2 7 "$FULL"
 base
-file 'Rule with exceptions: a dry run, in scripts/ci.sh.' 'Cases tried: 3. One changed the words.'
-check $S "b: a rule with exceptions" 0 "$FOUND" 2 7 "$F"
+file 'Rule with exceptions: <sha> lines, in ci.sh.' 'Cases tried: 3. One changed the words.'
+check $S "b: a rule with exceptions whose text starts with <" 0 "$FOUND" 2 7 "$F"
 base
 file '**Safe rule without exceptions:** it stops.' '  1. `Cases tried:` 4, all right'
 check $S "c: lines with marks and a list number" 0 "$FOUND" 2 7 "$F"
@@ -215,6 +215,7 @@ base
 check $S "d: an empty file" 1 "$RC" 2 7 "$F"
 base
 file 'Safe rule without exceptions: <why it is safe>.' \
+  'Rule with exceptions: <each exception and where it occurs>.' \
   'Cases tried: <number>. <what they changed, or that all were right>.'
 check $S "e: the placeholders" 1 "$RC" 2 7 "$F"
 base
@@ -234,7 +235,7 @@ check $S "i: a record from before the return" 1 "$RC" 2 7
 base
 comment false 4 "$BOTH"
 check $S "j: a comment by someone without a role" 1 "$RC" 2 7
-ret 'Also from the review: a.md (gap in the fix 1a2b3c4), line 3.'
+ret 'Also from the review: a.md (gaps in the fixes 31eb457 and 1fd2895), line 3.'
 check $S "k: a gap in an additional finding" 1 "$RC" 2 7
 ret 'Dismissed in Review: a.md (gap in the fix 1a2b3c4): wrong.\n- **Gap In The Fix** 9f8e7d6 in b.md'
 check $S "l: a second line with a gap, in other letters" 1 "$RC" 2 7
@@ -261,8 +262,10 @@ rec 4 "${RET}Returned from Review: b.md needs Build, it changes a spec."
 check $S "p: a later return without a gap does not clear one" 1 "$RC" 2 7
 ret 'Returned from Review: a.md (gaps in the fix 1fd2895) needs Build, why.'
 check $S "q: the mark in the plural, as on #439" 1 "$RC" 2 7
-ret 'Returned from Review: a.md, a gap in an earlier fix, needs Build, why.'
+ret 'Returned from Review: a.md, a gap in an earlier fix, 1a2b3c4, needs Build, why.'
 check $S "r: the mark in other words" 1 "$RC" 2 7
+ret 'Returned from Review: a.md (gap in the setup.sh fix 1a2b3c4) needs Build, why.'
+check $S "s: a full stop inside the mark" 1 "$RC" 2 7
 
 # ------------------------------------------------- SKILL-16.4: no gap
 
@@ -297,18 +300,26 @@ comment false 3 "$GAP"
 check $S "i: a return by someone without a role" 0 "$NOT" 1 7
 reset
 rec 1 "$BT"
-rec 2 'Stage: review → test\n\ngap in the fix'
-rec 3 'Stage: test → build\n\ngap in the fix'
+rec 2 'Stage: review → test\n\ngap in the fix 1a2b3c4'
+rec 3 'Stage: test → build\n\ngap in the fix 1a2b3c4'
 check $S "j: other moves that name a gap" 0 "$NOT" 1 7
 reset
 rec 1 "$BT"
-rec 2 "${DEV}gap in the fix"
-rec 3 'A gap in the fix, I think.'
+rec 2 "${DEV}gap in the fix 1a2b3c4"
+rec 3 'A gap in the fix 1a2b3c4, I think.'
 check $S "k: a deviation record and a comment that name a gap" 0 "$NOT" 1 7
 reset
 rec 1 "$BT"
 : > "$F"
 check $S "l: no return and an empty file" 0 "$NOT" 1 7 "$F"
+# None of these lines has the mark: no word "fix", or no commit after it.
+PLAIN='there is a gap in the test fixture of 1a2b3c4'
+PLAIN="$PLAIN"'\na gap in the prefix check of 1a2b3c4'
+PLAIN="$PLAIN"'\nno gap in an earlier fix'
+PLAIN="$PLAIN"'\na range can leave out a gap in an earlier fix on an unchanged line'
+PLAIN="$PLAIN"'\nSKILL-7.20 has the same gap; docs/specs/stage-skills/spec.md:150'
+ret "$WHY$PLAIN"
+check $S "m: plain lines that name a gap" 0 "$NOT" 1 7
 
 # ------------------------------------------------- SKILL-16.5: a failed read
 

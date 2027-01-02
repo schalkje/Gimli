@@ -82,10 +82,25 @@ function norm(s) {
   return s
 }
 
+# The mark: the word gap or gaps, later fix or fixes, later a commit. Whole
+# words, so that "prefix" and "fixture" are not "fix". A commit is 7 to 40
+# hexadecimal characters, counted here as old mawk has no {7,40}.
+function has_mark(s,   i, n, word, seen) {
+  n = split(tolower(s), word, /[^a-z0-9]+/)
+  for (i = 1; i <= n; i++) {
+    if (seen == 0) {
+      if (word[i] == "gap" || word[i] == "gaps") seen = 1
+    } else if (seen == 1) {
+      if (word[i] == "fix" || word[i] == "fixes") seen = 2
+    } else if (word[i] ~ /^[0-9a-f]+$/ && length(word[i]) >= 7 && length(word[i]) <= 40)
+      return 1
+  }
+  return 0
+}
+
 function has_gap(s,   i, k, words) {
   s = norm(s)
-  # Also "gaps in the fix" and "gap in an earlier fix", as people write it.
-  if (tolower(s) !~ /gaps?[ \t]+in[ \t]+[^.;:()]*fix/) return 0
+  if (!has_mark(s)) return 0
   k = split(SETTLED, words, "|")
   for (i = 1; i <= k; i++) if (index(s, words[i]) == 1) return 0
   return 1
@@ -95,7 +110,9 @@ function is_rule(s, words) {
   if (index(s, words) != 1) return 0
   s = substr(s, length(words) + 1)
   sub(/^[ \t\r\f\v]+/, "", s)
-  return s ~ /[A-Za-z0-9]/ && substr(s, 1, 1) != "<"
+  # Not the words of the skill as they stand.
+  if (index(s, "<why it is safe>") == 1 || index(s, "<each exception and where it occurs>") == 1) return 0
+  return s ~ /[A-Za-z0-9]/
 }
 
 function is_cases(s) {
