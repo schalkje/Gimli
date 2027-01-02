@@ -34,7 +34,7 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    is needed and there. Scripts decide, skills judge
    ([ADR 0014](../../adr/0014-scripts-decide-skills-judge.md)): it looks for lines, not for quality.
 6. **When it is needed:** a `Stage: review → build` record since the newest `Stage: build → test`
-   record has a line with the mark, unless that line starts with `Dismissed in Review:`,
+   record, either also with more old stages before the arrow, has a line with the mark, unless that line starts with `Dismissed in Review:`,
    `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`. Those four need nothing from
    Build. The mark is the word `gap` or `gaps`, then the word `fix` or `fixes`, then a commit, in this order and
    whatever stands between. The Review skill asks for the commit in every mark; all 14 real marks
@@ -45,10 +45,12 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    standard output, 2 usage, 3 a read failed.
 9. **Build writes the deviation text and runs the script before it pushes.** At exit 1 it does the
    missing work and runs it again; it asks nobody. At exit 3, and when that work cannot be done, such
-   as for a deferred fix, it stops as for any failed command. When a person drops every finding with the mark, Build
-   records that with a move to Test and back: the check looks only at returns since the last move to
-   Test. So the way out needs no line that Build could write on its own.
-   When only some are dropped, the work for the others gives the record, without those moves.
+   as for a deferred fix, it stops as for any failed command. No rule is rewritten for a finding that a
+   person dropped, or for a line that only looks like the mark. Each gets a line `No rule rewritten:
+   <finding>: <why>.` in the deviation comment, and the script asks for nothing when there are as many
+   different ones as marked lines. So one dropped finding does not clear another, the return note stays
+   the newest, no stage is claimed, and the next Review can read what was dropped. Build could write
+   such a line without a reason, as it could write the other two; the comment shows it.
 10. **A gap that only Build recognises is not checked,** such as one in a follow-up issue: the note
     has no mark for it. The skill's text still asks for the same work.
 11. **No ADR.** It applies ADR 0014 and adds no stage or approval.
@@ -57,8 +59,8 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    The script does not count them: AC2 asks for the two lines.
 13. **Only the placeholders themselves are refused** as the text of the rule line: `<why it is safe>`
     and `<each exception and where it occurs>`. A real reason may start with `<`.
-14. **At most three calls of the final review for wrong cases.** Then Build stops and names the case: an
-    unattended run has to end.
+14. **At most three times a wrong case,** in the calls of the final review or in Build's own tries. Then
+    Build stops and names the case: an unattended run has to end.
 15. **Each rule has its own two lines.** The script cannot know how many rules the marks are about, so
     one pair is enough for it; `scripts/README.md` says so.
 
@@ -72,6 +74,7 @@ This section is the plan's Documentation entry.
 - `skills/build/SKILL.md`: step 3, the paragraph on a gap, and step 5, before the push.
 - `skills/build/delegating.md`: step 3, what the final review gets on such a return, and step 7,
   what Build does with a case that has a wrong outcome.
+- `skills/review/SKILL.md`, step 4: a finding that a person dropped in Build is dismissed.
 - `docs/architecture/agents.md`: the context packet of the final review.
 - `docs/architecture/README.md`: the script in the row "Scripts".
 - `CLAUDE.md`, Repository layout: the list of helpers in `scripts/`.
@@ -83,5 +86,5 @@ This section is the plan's Documentation entry.
 
 - **The line is written without the work.** The script cannot see that. The number of cases and
   what they changed make an empty claim visible to the next review.
-- **Build stops on a note that only looks like a gap.** It does not stop: it writes the record, at
-  the cost of a few minutes.
+- **A note that only looks like a gap** costs a line `No rule rewritten:` that says so, as in
+  decision 9.

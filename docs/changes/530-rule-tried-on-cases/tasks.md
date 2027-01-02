@@ -9,7 +9,7 @@ completes it. The format is in
 
 | Stream | Tasks | Concern |
 |---|---|---|
-| A | T1, T3, T6, T8 | The cases, the script and its test, the final review |
+| A | T1, T3, T6, T8, T10 | The cases, the script and its test, the final review |
 | B | T2 | The spec |
 | C | T4, T7 | The skills and their text checks |
 | D | T5, T9 | The other documents |
@@ -101,12 +101,12 @@ where `CLAUDE.md` and `README.md` list the helpers.
 ### T6: Review the whole change
 
 - **Stream:** A
-- **Depends on:** T2, T3, T4, T5, T7, T8, T9
+- **Depends on:** T2, T3, T4, T5, T7, T8, T9, T10
 - **Kind:** review
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** done
+- **Status:** todo
 
 Read the whole diff against the issue, the design and the spec. Try the rule of decision 6 and the
 record of decision 4 on cases of your own, at least twelve, with the script itself: can a return
@@ -120,6 +120,9 @@ After the return from Review: read what changed since `3a9a4f0` with the same ey
 a return with a gap in an earlier fix: try the rule of decision 6 on cases, as the packet asks. Then
 apply the changed skill words to a return with and without a change folder, one where a person drops
 the finding, and one where the third call still finds a wrong case.
+
+After the second return from Review: read what changed since `e927e3b`. The rule that was written anew is
+now decision 9, what Build does for a finding without a rewritten rule.
 
 ### T7: Put the cases in the deviation comment
 
@@ -217,3 +220,64 @@ After the return from Review. In `agents.md`, the table under "Context packet" g
 final review gets on a return for a gap in an earlier fix: the list of cases, the places of the rule
 and the request to try it, from `skills/build/delegating.md`, step 3. In `README.md`, the row
 "Scripts" names `gap-record.sh`: looking, before Build pushes, for the record of a rewritten rule.
+
+### T10: Record a finding without a rewritten rule by a line, and fix the other findings of the second review
+
+- **Stream:** A
+- **Depends on:** T8, T9
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `scripts/gap-record.sh`, `scripts/tests/gap_record_test.sh`, `scripts/README.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `scripts/tests/fixtures/text/SKILL-16.3.txt`, `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `skills/review/SKILL.md`, `docs/architecture/agents.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/530-rule-tried-on-cases/specs/stage-skills/delta.md`, `docs/changes/530-rule-tried-on-cases/test-design.md`
+- **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4
+- **Status:** todo
+
+After the second return from Review. Apply decisions 6, 7, 9 and 14 of `design.md` as they read now.
+
+**A. The line `No rule rewritten:`** (decision 9) is the rule for a dropped finding, a gap in the fix
+e927e3b. It replaces the two stage moves everywhere: in the script, `scripts/README.md`, the skill,
+its rows, the spec, the delta and `test-design.md`. In the script:
+
+- Count the marked lines of all returns since the newest move to Test, each line once per return.
+- Count the different `No rule rewritten:` lines in the places of decision 7. Such a line starts with
+  these words, then text with a letter or digit that does not start with `<finding>`. The same text in
+  the file and in a comment is one.
+- As many or more of these lines as marked lines: exit 0, `found: why no rule was rewritten`.
+  Otherwise the two lines are needed as before; with both there, exit 0 as now. When they are not and
+  there is at least one `No rule rewritten:` line, the `missing:` lines come as now.
+
+Cases: one marked line and one such line; two marked lines and one such line (the two lines are
+missing); two and two; two marked lines, one such line and both record lines; the same line in the file
+and a comment with two marked lines (missing); the placeholder; such a line from before the return.
+
+**B. Stage moves with several old stages.** `stage.sh` writes every stage label there was, such as
+`Stage: review merge → build`. Such a move counts as a return when `review` is among the old stages,
+and as a move to Test when `build` is. Cases for both, and `Stage: merge → build` is no return.
+
+**C. The words,** with rows for the sentences that matter, and the same words in `test-design.md`:
+
+- `build/SKILL.md`, section 0: take out the move back to Build for a dropped finding.
+- `build/SKILL.md`, section 5, item 1, exit 1, in place of the two moves: "No rule is rewritten for a
+  finding in two cases only: the user in this session, or someone with a role on the issue, says that it
+  is dropped, or its line only looks like the mark. Then write one line for each such line of the
+  return: `No rule rewritten: <finding>: dropped by <login>, <why>.` or `No rule rewritten: <finding>:
+  no mark of a gap, <why>.` For every other finding the work is done and its lines are written, also
+  when the script does not ask for them." Never one for a finding that Build itself thinks is wrong.
+- `build/SKILL.md`, where a failed command of section 5 is described: when the deviation comment is not
+  posted yet, the text of its file goes in the `## Build: incomplete` comment, and the next run takes
+  it over into its file.
+- `build/SKILL.md`, section 3, "Without a change folder": after the third time that a case is wrong,
+  stop with `## Build: incomplete`, which names the case.
+- `delegating.md`, step 3: the line `Cases tried:` and its cases come before the line `Processes
+  started:`, instead of "End with".
+- `preamble.md`, section 8, step 4: one clause "In Build" that holds all the new sentences, so that
+  none reads as a duty of Review. Step 2: a finding that a `No rule rewritten:` line says a person
+  dropped is left out, as one that was dismissed.
+- `review/SKILL.md`, step 4, "Each round's findings": a finding that a `No rule rewritten:` line of a
+  `## Build: deviation` comment says a person dropped is dismissed with that line as the reason, unless
+  the code it is about changed since.
+- `agents.md`, the row on the rewritten rule: also each wrong case of a run that stopped, and the cases
+  of earlier calls with their outcome.
+
+**D. Spec and delta.** SKILL-16.1: after the third time that a case is wrong, Build stops without a push
+and names the case. SKILL-16.3: the line in place of the two moves. SKILL-16.4 as it needs for B. The
+requirement and the delta stay the same text.
