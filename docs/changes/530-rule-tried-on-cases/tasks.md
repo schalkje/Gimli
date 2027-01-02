@@ -91,7 +91,7 @@ Put the words and rows of `test-design.md` in place, each action in the step whe
 - **Complexity:** low
 - **Owns:** `scripts/README.md`, `CLAUDE.md`, `README.md`
 - **Covers:** none
-- **Status:** todo
+- **Status:** done
 
 As "Where it lands" in `design.md` says: a section `gap-record.sh` in `scripts/README.md` after
 `guard.sh`, in the form of that section, with what it reads, when the record is needed, what counts
