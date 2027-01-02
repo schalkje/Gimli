@@ -361,7 +361,8 @@ branch (step 5, or before or after a commit of step 9 or a deferral), the change
 held a path no running task owns, in step 5 or before a patch, or a patch
 did not apply (step 8), `task-commit.sh` ended in a way that step 9 says to stop
 for, in step 9 or a deferral, a
-stream worktree could not be added (step 1), or
+stream worktree could not be added (step 1), a third call of the final review
+still found a wrong case (step 7), or
 `tasks.sh` exited with status 2 while agents ran: start
 nothing more and return nothing to an agent; wait for the agents still
 running, with the `sleep` of step 4 and its question to an agent whose command may
@@ -376,5 +377,6 @@ worktree on a branch, by the worktree's path; the change branch when a
 commit's parent was not the recorded `HEAD`), the paths found in the change's worktree, or the task
 whose patch did not apply, or the task whose commit `task-commit.sh` did not make or record, with its message, and the tasks whose work was discarded or left
 uncommitted, which stay `todo`, and, when a commit's parent was not the
-recorded `HEAD`, the commit Build made and its task, for the user to resolve. Then report, as
+recorded `HEAD`, the commit Build made and its task, or the case that is still wrong, for the user to resolve, with the
+deviation list so far as step 5 of `SKILL.md` says. Then report, as
 step 6 of `SKILL.md` says.
