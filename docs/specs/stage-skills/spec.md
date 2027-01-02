@@ -1517,6 +1517,8 @@ rewritten rule on cases and record that before it pushes.
   itself for one without
 - **AND** a case with a wrong outcome leads to the rule being written anew, not to an
   exception for that case
+- **AND** every case stands in the `## Build: deviation` comment, with its outcome by the
+  words and whether that is right
 
 **Verified by:** not yet: a fixture run in the Test stage of #530.
 

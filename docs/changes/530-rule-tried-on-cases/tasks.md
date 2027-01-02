@@ -124,7 +124,7 @@ without a change folder. Are the cases in the deviation comment in both, and onl
 - **Complexity:** low
 - **Owns:** `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `docs/specs/stage-skills/spec.md`, `docs/changes/530-rule-tried-on-cases/specs/stage-skills/delta.md`, `docs/changes/530-rule-tried-on-cases/test-design.md`
 - **Covers:** SKILL-16.1
-- **Status:** todo
+- **Status:** done
 
 After the return from Test: in the fixture run Build wrote `Cases tried: 12.` and the cases nowhere.
 Decision 12 of `design.md`: the cases stand in the deviation comment, below that line. The words:

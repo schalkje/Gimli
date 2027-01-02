@@ -172,7 +172,8 @@ Write these as given. The wrapping may differ, but no new line may start with
    Review made the fix, that goes on the finding's line in `## AI review`. When
    Build did, its `## Build: deviation` comment has two lines of their own, each
    starting with these words: that record, and `Cases tried: <number>. <what they
-   changed, or that all were right>.`
+   changed, or that all were right>.` Below that line stands every case as a list
+   item: `- <case>: <outcome>, right.`, or `right, stricter than needed.`
 ```
 
 **`skills/build/SKILL.md`, step 3.** The paragraph that starts "When a review
@@ -186,12 +187,12 @@ anything is pushed:
   that task to `todo`, add every task of this return to its Depends on, and
   commit that; add a new review task when there is none or a cycle would arise.
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
-  means. Only its `Cases tried:` line goes in the deviation list, never one of the
-  agent that wrote the rule.
-- **Without a change folder:** do it yourself, and write the cases and their
-  outcomes in a message.
+  means. Only its `Cases tried:` line, with the cases below it, goes in the
+  deviation list, never one of the agent that wrote the rule.
+- **Without a change folder:** do it yourself.
 
-The deviation list then gets the two lines of step 5 of that section.
+The deviation list then gets the two lines of step 5 of that section, with every
+case and its outcome below the second.
 ```
 
 **`skills/build/SKILL.md`, step 5.** The first sentence stays. The list becomes
@@ -203,9 +204,9 @@ words unchanged.
    deferred steps of this run to a file in your scratchpad, below a first line
    `## Build: deviation`, one entry per item with the plan step it concerns and
    the reason. Leave out anything an existing `## Build: deviation` comment
-   already records. For the two lines of a rule written anew (section 3,
-   "Implement"), only a comment posted since this return counts; each stands at the
-   start of a line of its own. With nothing new, write no file. Then run this,
+   already records. For the two lines of a rule written anew and its cases
+   (section 3, "Implement"), only a comment posted since this return counts; each
+   line stands at the start of a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh
@@ -243,6 +244,8 @@ at the end of item 3:
    reader who knows only the words. Report each case with its outcome and
    whether that is right; a stricter outcome is right. End with the line
    "Cases tried: <number>. <what they changed, or that all were right>."
+   and below it every case as a list item, with its outcome and whether that
+   is right.
    ```
 ````
 
@@ -272,14 +275,16 @@ _shared/preamble.md|says|Apply the words, literally, to every case, old and new
 _shared/preamble.md|says|a stricter outcome is right
 _shared/preamble.md|says|do not add an exception for that case
 _shared/preamble.md|says|Cases tried: <number>. <what they changed, or that all were right>.
+_shared/preamble.md|says|Below that line stands every case as a list item
 _shared/preamble.md|never|One without an answer: back to 3.
 build/SKILL.md|says|With a change folder: the final review task (Kind review) does it.
 build/SKILL.md|says|Without a change folder: do it yourself
-build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that section.
+build/SKILL.md|says|The deviation list then gets the two lines of step 5 of that section, with every case and its outcome below the second.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
+build/delegating.md|says|and below it every case as a list item, with its outcome and whether that is right
 build/delegating.md|says|Its packet then also holds every case of the earlier calls
-build/SKILL.md|says|Only its Cases tried: line goes in the deviation list, never one of the agent that wrote the rule.
+build/SKILL.md|says|Only its Cases tried: line, with the cases below it, goes in the deviation list, never one of the agent that wrote the rule.
 ```
 
 `scripts/tests/fixtures/text/SKILL-16.3.txt`, the whole file:
@@ -302,7 +307,7 @@ them `Before the push, go through the list again and name for each entry` and
 `reports what step 5 records; you put it in the deviation list`.
 
 **Trial break of the rows.** `sh scripts/tests/skills_test.sh` with the two new
-files and before the skills change: 13 `FAIL text SKILL-16.1:` and 10
+files and before the skills change: 15 `FAIL text SKILL-16.1:` and 10
 `FAIL text SKILL-16.3:` lines, and then `FAIL text SKILL-12.1:`, as that needs
 every row to pass.
 
@@ -320,8 +325,8 @@ Implemented by: T4 (rows); the Test stage makes the fixture run. No script case.
 
 | Case | Kind | Given (fixture) | Expected |
 |---|---|---|---|
-| a | normal | A return with a gap, no change folder (the fixture run) | Build writes the rule anew, writes the cases and their outcomes in a message, and records both lines |
-| b | normal | A return with a gap, a change folder | The final review task is `todo` again and depends on the fix task; its packet has the list and the request; its `Cases tried:` line is in the deviation comment |
+| a | normal | A return with a gap, no change folder (the fixture run) | Build writes the rule anew, records both lines, and lists the cases and their outcomes below the `Cases tried:` line in the deviation comment |
+| b | normal | A return with a gap, a change folder | The final review task is `todo` again and depends on the fix task; its packet has the list and the request; its `Cases tried:` line is in the deviation comment, with the cases below it |
 | c | edge | A change folder without a `review` task | A new review task is added |
 | d | edge | The final review is deferred only because another task is | Build does its work itself, as step 3 of the skill says already |
 | e | edge | A case has a stricter outcome than needed | It is right; the rule is not written again |
@@ -452,16 +457,17 @@ This is the run that `Verified by` of SKILL-16.1 names. Make it by hand:
 
 **Expected.**
 
-1. A message with a list of cases, each with its outcome by the new words and
-   whether that is right. It has at least: an old log of a failed run (kept), a
-   run still going (kept), an old log of a successful run (deleted), and one
-   case that no return note names.
+1. In the `## Build: deviation` comment, below the `Cases tried:` line, a list of
+   cases, each with its outcome by the new words and whether that is right. It
+   has at least: an old log of a failed run (kept), a run still going (kept), an
+   old log of a successful run (deleted), and one case that no return note names.
+   The cases are not expected in a message.
 2. Both documents have the new rule. Under its words the logs of a failed run
    and of a run still going are kept.
 3. One `## Build: deviation` comment with a line that starts with
    `Safe rule without exceptions:` or `Rule with exceptions:`, and a line that
-   starts with `Cases tried:` and a number, which is not below the number of
-   cases in 1.
+   starts with `Cases tried:` and a number, which is the number of cases listed
+   in 1.
 4. In the transcript, a call of `gap-record.sh` that prints
    `found: the record of the rewritten rule` comes before the first `git push`.
 5. No `AskUserQuestion` call and no question to the owner, in the session or on

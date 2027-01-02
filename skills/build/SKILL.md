@@ -233,12 +233,12 @@ anything is pushed:
   that task to `todo`, add every task of this return to its Depends on, and
   commit that; add a new review task when there is none or a cycle would arise.
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
-  means. Only its `Cases tried:` line goes in the deviation list, never one of the
-  agent that wrote the rule.
-- **Without a change folder:** do it yourself, and write the cases and their
-  outcomes in a message.
+  means. Only its `Cases tried:` line, with the cases below it, goes in the
+  deviation list, never one of the agent that wrote the rule.
+- **Without a change folder:** do it yourself.
 
-The deviation list then gets the two lines of step 5 of that section.
+The deviation list then gets the two lines of step 5 of that section, with every
+case and its outcome below the second.
 
 Stop a process you start yourself in this session before you report, by its
 PID or process tree, never by name. See the
@@ -313,9 +313,9 @@ a pull request behind it:
    deferred steps of this run to a file in your scratchpad, below a first line
    `## Build: deviation`, one entry per item with the plan step it concerns and
    the reason. Leave out anything an existing `## Build: deviation` comment
-   already records. For the two lines of a rule written anew (section 3,
-   "Implement"), only a comment posted since this return counts; each stands at the
-   start of a line of its own. With nothing new, write no file. Then run this,
+   already records. For the two lines of a rule written anew and its cases
+   (section 3, "Implement"), only a comment posted since this return counts; each
+   line stands at the start of a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh

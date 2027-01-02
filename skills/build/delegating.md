@@ -123,6 +123,8 @@ For each task it names:
    reader who knows only the words. Report each case with its outcome and
    whether that is right; a stricter outcome is right. End with the line
    "Cases tried: <number>. <what they changed, or that all were right>."
+   and below it every case as a list item, with its outcome and whether that
+   is right.
    ```
 4. The first time you reach this step, run `git fetch origin` and record,
    in the change's worktree, its branch

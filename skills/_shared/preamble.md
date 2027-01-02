@@ -360,7 +360,8 @@ rule as a whole:
    Review made the fix, that goes on the finding's line in `## AI review`. When
    Build did, its `## Build: deviation` comment has two lines of their own, each
    starting with these words: that record, and `Cases tried: <number>. <what they
-   changed, or that all were right>.`
+   changed, or that all were right>.` Below that line stands every case as a list
+   item: `- <case>: <outcome>, right.`, or `right, stricter than needed.`
 
 ## 9. A pull request that conflicts
 
