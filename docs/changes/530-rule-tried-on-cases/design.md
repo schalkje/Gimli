@@ -49,7 +49,8 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    as for a deferred fix, it stops as for any failed command. No rule is rewritten for a finding that a
    person dropped, or for a line that only looks like the mark. A line `No rule rewritten:
    <the line of the return>: <why>.` in the deviation comment says so and clears that line for the
-   script, and no other line. So one dropped finding does not hide another, also one on the same
+   script, and no other line. It names a dropped finding after `dropped by`, as other findings can
+   stand on the same line, and Build writes it where it decides, in section 3, not only when the script asks. So one dropped finding does not hide another, also one on the same
    line; the return note stays the newest, no stage is claimed, and the next Review can read what was
    dropped. Build could write such a line without a reason, as it could write the other two; the
    comment shows it.

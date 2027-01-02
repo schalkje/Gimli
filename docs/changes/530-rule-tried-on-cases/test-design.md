@@ -171,8 +171,8 @@ Write these as given. The wrapping may differ, but no new line may start with
 `>` inside a sentence that a text row quotes.
 
 **`skills/_shared/preamble.md`, section 8.** In step 2, after "not dismissed or
-accepted." comes: "A finding that a `No rule rewritten:` line says a person
-dropped is left out, as one that was dismissed." Steps 4 and 5 become:
+accepted." comes: "A finding that a `No rule rewritten:` line names after
+`dropped by` is left out, as one that was dismissed." Steps 4 and 5 become:
 
 ```markdown
 4. Before the push, go through the list again and name for each entry the
@@ -208,7 +208,20 @@ anything is pushed:
   `## Build: incomplete` comment since this return names. After the third try of all
   the cases in which one is wrong, stop with `## Build: incomplete`, which names the case.
 
-The deviation list then gets, for each rule that was written anew, the two lines
+No rule is rewritten for a finding in two cases only: the user in this session, or
+someone with a role, on the issue or the pull request, says since this return that it
+is dropped, or its line only looks like Review's mark `(gap in the fix <sha>)`. The
+deviation list then always gets, also when no check asks for it, a line of its own:
+
+- dropped: `No rule rewritten: <the line of the return>: dropped by <login>: <the finding>, <why>.`
+- no mark: `No rule rewritten: <the line of the return>: no mark of a gap, <why>.`
+
+Repeat the line of the return whole only when this holds for every finding with the
+mark on it. Else leave it out: `No rule rewritten: dropped by <login>: <the finding>, <why>.`
+The check before the push then still asks for the record of the other. Never write one
+for a finding that you yourself think is wrong.
+
+The deviation list gets, for each rule that was written anew, the two lines
 of step 5 of that section, with every case and its outcome below the second.
 ```
 
@@ -237,17 +250,8 @@ words unchanged.
      Ask nobody, and do not push. With the `Cases tried:` line come the cases below
      it. When that work added a commit, do the Gate (section 4) again. When the
      work cannot be done, such as for a deferred fix, a command failed, as below:
-     never write a line for work that was not done. No rule is rewritten for a
-     finding in two cases only: the user in this session, or someone with a role, on
-     the issue or the pull request, says since this return that it is dropped, or its
-     line only looks like Review's mark `(gap in the fix <sha>)`. Then write, on one
-     line, `No rule rewritten: <the line of the return>: dropped by <login>, <why>.` or
-     `No rule rewritten: <the line of the return>: no mark of a gap, <why>.` Repeat that
-     line whole only when this holds for every finding with the mark on it. Else name only
-     the dropped finding: the script then still asks for the record of the other. For
-     every other finding the work is done and its lines are written, also when the
-     script does not ask for them. Never one for a finding that you yourself think is
-     wrong.
+     never write a line for work that was not done. For a
+     finding without a rewritten rule, section 3 says which line to write.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.
@@ -306,7 +310,7 @@ a `review` task's findings (after `Evidence saved in Build" in step 3 of
 
 **`skills/review/SKILL.md`, step 4, "Each round's findings".** After "One that is
 wrong is **dismissed** with the reason." comes: "A finding that a `No rule
-rewritten:` line of a `## Build: deviation` comment says a person dropped is
+rewritten:` line of a `## Build: deviation` comment names after `dropped by` is
 dismissed with that line as the reason, unless the code it is about changed
 since."
 
@@ -326,7 +330,7 @@ _shared/preamble.md|says|Below that line stands every case as a list item
 _shared/preamble.md|says|a case with a wrong outcome: back to 3;
 build/SKILL.md|says|With a change folder: the final review task (Kind review) does it.
 build/SKILL.md|says|Without a change folder: do it yourself
-build/SKILL.md|says|The deviation list then gets, for each rule that was written anew, the two lines of step 5 of that section, with every case and its outcome below the second.
+build/SKILL.md|says|The deviation list gets, for each rule that was written anew, the two lines of step 5 of that section, with every case and its outcome below the second.
 build/delegating.md|says|the packet of the final review task also holds the list of step 2 of section 8
 build/delegating.md|says|Apply the words literally, as a reader who knows only the words.
 build/delegating.md|says|each wrong case that a comment since this return names
@@ -352,16 +356,17 @@ build/SKILL.md|says|never write a line for work that was not done
 build/SKILL.md|says|With the Cases tried: line come the cases below it.
 build/SKILL.md|says|No rule is rewritten for a finding in two cases only
 build/SKILL.md|says|says since this return that it is dropped, or its line only looks like Review's mark (gap in the fix <sha>).
-build/SKILL.md|says|No rule rewritten: <the line of the return>: dropped by <login>, <why>.
+build/SKILL.md|says|No rule rewritten: <the line of the return>: dropped by <login>: <the finding>, <why>.
 build/SKILL.md|says|No rule rewritten: <the line of the return>: no mark of a gap, <why>.
-build/SKILL.md|says|Repeat that line whole only when this holds for every finding with the mark on it.
-build/SKILL.md|says|For every other finding the work is done and its lines are written, also when the script does not ask for them.
-build/SKILL.md|says|Never one for a finding that you yourself think is wrong.
+build/SKILL.md|says|The deviation list then always gets, also when no check asks for it, a line of its own
+build/SKILL.md|says|Repeat the line of the return whole only when this holds for every finding with the mark on it.
+build/SKILL.md|says|Else leave it out: No rule rewritten: dropped by <login>: <the finding>, <why>.
+build/SKILL.md|says|Never write one for a finding that you yourself think is wrong.
 build/SKILL.md|says|without the two lines of a rule that still has a wrong case, and the next run takes it over into its file.
 build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: incomplete"
 build/SKILL.md|says|take over the deviation text that a ## Build: incomplete comment holds
-_shared/preamble.md|says|A finding that a No rule rewritten: line says a person dropped is left out, as one that was dismissed.
-review/SKILL.md|says|says a person dropped is dismissed with that line as the reason, unless the code it is about changed since.
+_shared/preamble.md|says|A finding that a No rule rewritten: line names after dropped by is left out, as one that was dismissed.
+review/SKILL.md|says|comment names after dropped by is dismissed with that line as the reason, unless the code it is about changed since.
 build/SKILL.md|says|which of the five steps completed
 build/SKILL.md|says|If step 5 posted the Stage: build → test comment
 build/SKILL.md|never|which of the four steps completed
@@ -373,7 +378,7 @@ them `Before the push, go through the list again and name for each entry` and
 `reports what step 5 records; you put it in the deviation list`.
 
 **Trial break of the rows.** `sh scripts/tests/skills_test.sh` with the two new
-files and before the skills change: 21 `FAIL text SKILL-16.1:` and 19
+files and before the skills change: 21 `FAIL text SKILL-16.1:` and 24
 `FAIL text SKILL-16.3:` lines, and then `FAIL text SKILL-12.1:`, as that needs
 every row to pass.
 

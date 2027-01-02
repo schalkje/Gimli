@@ -7,16 +7,17 @@ build/SKILL.md|says|never write a line for work that was not done
 build/SKILL.md|says|With the Cases tried: line come the cases below it.
 build/SKILL.md|says|No rule is rewritten for a finding in two cases only
 build/SKILL.md|says|says since this return that it is dropped, or its line only looks like Review's mark (gap in the fix <sha>).
-build/SKILL.md|says|No rule rewritten: <the line of the return>: dropped by <login>, <why>.
+build/SKILL.md|says|No rule rewritten: <the line of the return>: dropped by <login>: <the finding>, <why>.
 build/SKILL.md|says|No rule rewritten: <the line of the return>: no mark of a gap, <why>.
-build/SKILL.md|says|Repeat that line whole only when this holds for every finding with the mark on it.
-build/SKILL.md|says|For every other finding the work is done and its lines are written, also when the script does not ask for them.
-build/SKILL.md|says|Never one for a finding that you yourself think is wrong.
+build/SKILL.md|says|The deviation list then always gets, also when no check asks for it, a line of its own
+build/SKILL.md|says|Repeat the line of the return whole only when this holds for every finding with the mark on it.
+build/SKILL.md|says|Else leave it out: No rule rewritten: dropped by <login>: <the finding>, <why>.
+build/SKILL.md|says|Never write one for a finding that you yourself think is wrong.
 build/SKILL.md|says|without the two lines of a rule that still has a wrong case, and the next run takes it over into its file.
 build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: incomplete"
 build/SKILL.md|says|take over the deviation text that a ## Build: incomplete comment holds
-_shared/preamble.md|says|A finding that a No rule rewritten: line says a person dropped is left out, as one that was dismissed.
-review/SKILL.md|says|says a person dropped is dismissed with that line as the reason, unless the code it is about changed since.
+_shared/preamble.md|says|A finding that a No rule rewritten: line names after dropped by is left out, as one that was dismissed.
+review/SKILL.md|says|comment names after dropped by is dismissed with that line as the reason, unless the code it is about changed since.
 build/SKILL.md|says|which of the five steps completed
 build/SKILL.md|says|If step 5 posted the Stage: build → test comment
 build/SKILL.md|never|which of the four steps completed

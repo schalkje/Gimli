@@ -233,6 +233,9 @@ and the request to try it, from `skills/build/delegating.md`, step 3. In `README
 
 After the second return from Review. Apply decisions 6, 7, 9 and 14 of `design.md` as they read now.
 
+(The counting below was replaced after the first call of T6: a line clears only the marked line that it
+repeats, as decision 9 now says.)
+
 **A. The line `No rule rewritten:`** (decision 9) is the rule for a dropped finding, a gap in the fix
 e927e3b. It replaces the two stage moves everywhere: in the script, `scripts/README.md`, the skill,
 its rows, the spec, the delta and `test-design.md`. In the script:

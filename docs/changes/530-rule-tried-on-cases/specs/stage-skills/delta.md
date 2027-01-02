@@ -51,10 +51,10 @@ rewritten rule on cases and record that before it pushes.
   `## Build: incomplete`
 - **AND** for a finding with the mark that a person dropped since that return, or whose line
   only looks like the mark, no rule is rewritten: a line `No rule rewritten:` in the
-  deviation text says why, and one that repeats the whole marked line clears that line and
-  no other; with every marked line cleared the script exits 0
-- **AND** `/gimli:review` dismisses a finding that such a line says a person dropped, unless
-  the code it is about changed since
+  deviation text says why and names a dropped finding after `dropped by`, also when the
+  script asks for nothing; one that repeats the whole marked line clears that line and no other; with every marked line cleared the script exits 0
+- **AND** `/gimli:review` dismisses a finding that such a line names after `dropped by`, unless the
+  code it is about changed since
 
 #### Scenario SKILL-16.4: No gap
 

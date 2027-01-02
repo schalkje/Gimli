@@ -194,7 +194,7 @@ loop does not end before it. It counts towards the cap. At `risk:low` no round i
 
 **Each round's findings.** Read each against the code, and judge it by the words below, whatever severity the review gave it and however old
 the code is. One that is wrong is **dismissed** with the reason. A finding that a `No rule rewritten:` line of a `## Build: deviation`
-comment says a person dropped is dismissed with that line as the reason, unless the code it is about changed since. The rest are
+comment names after `dropped by` is dismissed with that line as the reason, unless the code it is about changed since. The rest are
 **important** (a bug, a security problem, a broken project rule or document, an acceptance criterion not met) or **nits** (wording, style or
 formatting with no effect on behaviour or on what a document says). Mark a finding that is a **gap in an earlier fix**, as section 8, "A second
 finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that fix; read the earlier findings, with the commands of its step 2, before you judge the first round's.

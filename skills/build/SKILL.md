@@ -240,7 +240,20 @@ anything is pushed:
   `## Build: incomplete` comment since this return names. After the third try of all
   the cases in which one is wrong, stop with `## Build: incomplete`, which names the case.
 
-The deviation list then gets, for each rule that was written anew, the two lines
+No rule is rewritten for a finding in two cases only: the user in this session, or
+someone with a role, on the issue or the pull request, says since this return that it
+is dropped, or its line only looks like Review's mark `(gap in the fix <sha>)`. The
+deviation list then always gets, also when no check asks for it, a line of its own:
+
+- dropped: `No rule rewritten: <the line of the return>: dropped by <login>: <the finding>, <why>.`
+- no mark: `No rule rewritten: <the line of the return>: no mark of a gap, <why>.`
+
+Repeat the line of the return whole only when this holds for every finding with the
+mark on it. Else leave it out: `No rule rewritten: dropped by <login>: <the finding>, <why>.`
+The check before the push then still asks for the record of the other. Never write one
+for a finding that you yourself think is wrong.
+
+The deviation list gets, for each rule that was written anew, the two lines
 of step 5 of that section, with every case and its outcome below the second.
 
 Stop a process you start yourself in this session before you report, by its
@@ -332,17 +345,8 @@ a pull request behind it:
      Ask nobody, and do not push. With the `Cases tried:` line come the cases below
      it. When that work added a commit, do the Gate (section 4) again. When the
      work cannot be done, such as for a deferred fix, a command failed, as below:
-     never write a line for work that was not done. No rule is rewritten for a
-     finding in two cases only: the user in this session, or someone with a role, on
-     the issue or the pull request, says since this return that it is dropped, or its
-     line only looks like Review's mark `(gap in the fix <sha>)`. Then write, on one
-     line, `No rule rewritten: <the line of the return>: dropped by <login>, <why>.` or
-     `No rule rewritten: <the line of the return>: no mark of a gap, <why>.` Repeat that
-     line whole only when this holds for every finding with the mark on it. Else name only
-     the dropped finding: the script then still asks for the record of the other. For
-     every other finding the work is done and its lines are written, also when the
-     script does not ask for them. Never one for a finding that you yourself think is
-     wrong.
+     never write a line for work that was not done. For a
+     finding without a rewritten rule, section 3 says which line to write.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.
