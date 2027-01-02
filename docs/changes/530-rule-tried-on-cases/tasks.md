@@ -22,7 +22,7 @@ completes it. The format is in
 - **Complexity:** medium
 - **Owns:** `docs/changes/530-rule-tried-on-cases/test-design.md`
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** todo
+- **Status:** done
 
 Decide the cases of `scripts/gap-record.sh` with their exact output and exit status, for
 decisions 4 to 8 of `design.md`: the notes as Review writes them (`skills/review/SKILL.md`, step 6),
