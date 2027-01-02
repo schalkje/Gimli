@@ -167,11 +167,10 @@ enough for it.
 
 No rule is rewritten for a finding that a person dropped, or for a line that
 only looks like the mark. A `No rule rewritten:` line, in the same places, says
-so for each. The script counts the marked lines of all returns since the newest
-move to Test, each line once for each return, and the different lines of this
-kind; the same text in the file and in a comment is one. With as many or more
-of these lines as marked lines, neither of the two lines is needed. With fewer,
-both are.
+so. It clears a marked line only when it repeats the whole text of that line, so
+that one dropped finding does not hide another. When every marked line of the
+returns since the newest move to Test is cleared, neither of the two lines is
+needed. Otherwise both are.
 
 - **Rule line:** starts with `Safe rule without exceptions:` or
   `Rule with exceptions:`, then text with a letter or digit in it. Text that
@@ -179,15 +178,15 @@ both are.
   not count, so the words of the skill as they stand do not.
 - **Cases line:** starts with `Cases tried:`, then a whole number above 0
   and the end of the line or a character that is no letter or digit.
-- **No rule line:** starts with `No rule rewritten:`, then text with a letter
-  or digit in it that does not start with `<finding>`.
+- **No rule line:** starts with `No rule rewritten:`, then the whole marked
+  line, then the end of the line or a character that is no letter or digit.
 
 Before a line is compared, the script removes `*` and backquotes, leading
 white space and one list marker. The start of a line is case-sensitive.
 
 | Exit | Meaning | stdout |
 |---|---|---|
-| 0 | No record is needed, or each marked line has a line that says why no rule was rewritten, or both lines are there | `not needed: no return from Review with a gap since the last move to Test`, `found: why no rule was rewritten`, or `found: the record of the rewritten rule` |
+| 0 | No record is needed, or a `No rule rewritten:` line clears each marked line, or both lines are there | `not needed: no return from Review with a gap since the last move to Test`, `found: why no rule was rewritten`, or `found: the record of the rewritten rule` |
 | 1 | A line is missing | one `missing:` line for each missing line, the rule line first |
 | 2 | Usage error: not one or two arguments, or a non-numeric issue. `gh` is not called. | usage or error on stderr |
 | 3 | A read failed, or `lib.sh` is not next to the script. A failed read is never 0 or 1. | error on stderr, naming what could not be read |

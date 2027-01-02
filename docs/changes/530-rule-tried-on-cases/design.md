@@ -34,11 +34,12 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    is needed and there. Scripts decide, skills judge
    ([ADR 0014](../../adr/0014-scripts-decide-skills-judge.md)): it looks for lines, not for quality.
 6. **When it is needed:** a `Stage: review → build` record since the newest `Stage: build → test`
-   record, either also with more old stages before the arrow, has a line with the mark, unless that line starts with `Dismissed in Review:`,
+   record has a line with the mark, unless that line starts with `Dismissed in Review:`,
    `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`. Those four need nothing from
    Build. The mark is the word `gap` or `gaps`, then the word `fix` or `fixes`, then a commit, in this order and
    whatever stands between. The Review skill asks for the commit in every mark; all 14 real marks
-   have these three, and no plain sentence in those notes has.
+   have these three, and no plain sentence in those notes has. A move that
+   `stage.sh` wrote with more than one old stage counts too.
 7. **Where it looks:** in the file, and in the `## Build: deviation` records posted since that
    return, so that a run that resumes after it posted the comment passes.
 8. **Exit statuses** as in the other scripts: 0 nothing is missing, 1 something is, named on
@@ -46,11 +47,12 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
 9. **Build writes the deviation text and runs the script before it pushes.** At exit 1 it does the
    missing work and runs it again; it asks nobody. At exit 3, and when that work cannot be done, such
    as for a deferred fix, it stops as for any failed command. No rule is rewritten for a finding that a
-   person dropped, or for a line that only looks like the mark. Each gets a line `No rule rewritten:
-   <finding>: <why>.` in the deviation comment, and the script asks for nothing when there are as many
-   different ones as marked lines. So one dropped finding does not clear another, the return note stays
-   the newest, no stage is claimed, and the next Review can read what was dropped. Build could write
-   such a line without a reason, as it could write the other two; the comment shows it.
+   person dropped, or for a line that only looks like the mark. A line `No rule rewritten:
+   <the line of the return>: <why>.` in the deviation comment says so and clears that line for the
+   script, and no other line. So one dropped finding does not hide another, also one on the same
+   line; the return note stays the newest, no stage is claimed, and the next Review can read what was
+   dropped. Build could write such a line without a reason, as it could write the other two; the
+   comment shows it.
 10. **A gap that only Build recognises is not checked,** such as one in a follow-up issue: the note
     has no mark for it. The skill's text still asks for the same work.
 11. **No ADR.** It applies ADR 0014 and adds no stage or approval.
@@ -59,7 +61,7 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    The script does not count them: AC2 asks for the two lines.
 13. **Only the placeholders themselves are refused** as the text of the rule line: `<why it is safe>`
     and `<each exception and where it occurs>`. A real reason may start with `<`.
-14. **At most three times a wrong case,** in the calls of the final review or in Build's own tries. Then
+14. **At most three tries of the cases with a wrong one,** in calls of the final review or by Build itself. Then
     Build stops and names the case: an unattended run has to end.
 15. **Each rule has its own two lines.** The script cannot know how many rules the marks are about, so
     one pair is enough for it; `scripts/README.md` says so.

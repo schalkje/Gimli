@@ -18,4 +18,4 @@ build/delegating.md|says|Its packet then also holds every case of the earlier ca
 build/SKILL.md|says|Only its Cases tried: line, with the cases below it, goes in the deviation list, never one of the agent that wrote the rule.
 build/delegating.md|says|After the third call with a wrong case, stop as "Stopping" says and name the case.
 build/delegating.md|says|After the last call, both lines are about the final words
-build/SKILL.md|says|After the third time that a case is wrong, stop with ## Build: incomplete, which names the case.
+build/SKILL.md|says|After the third try of all the cases in which one is wrong, stop with ## Build: incomplete, which names the case.

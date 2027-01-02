@@ -1519,8 +1519,8 @@ rewritten rule on cases and record that before it pushes.
   exception for that case
 - **AND** every case stands in the `## Build: deviation` comment, with its outcome by the
   words and whether that is right
-- **AND** after the third time that a case is wrong, `/gimli:build` stops without a push and
-  names the case
+- **AND** after the third try of all the cases in which one is wrong, `/gimli:build` stops
+  without a push and names the case
 
 **Verified by:** [fixture #535](https://github.com/schalkje/Gimli/issues/535#issuecomment-8303719166): Build rewrote the rule, tried it on 12 cases and listed them in the comment; one case showed a wrong outcome, and the rule was written anew before the push. A change without a change folder; the path of the final review task is held by text checks.
 
@@ -1535,18 +1535,20 @@ rewritten rule on cases and record that before it pushes.
 
 #### Scenario SKILL-16.3: The record is missing
 
-- **GIVEN** such a return, one of these lines in neither of these places, and fewer
-  different `No rule rewritten:` lines there than marked lines
+- **GIVEN** such a return, one of these lines in neither of these places, and a marked line
+  that no `No rule rewritten:` line there repeats
 - **WHEN** `scripts/gap-record.sh <issue> [<file>]` runs
 - **THEN** it exits 1 and names each line that is missing
 - **AND** `/gimli:build` does the missing work and does not push before the script exits 0,
   without a question to the owner
 - **AND** when that work cannot be done, `/gimli:build` stops without a push and posts
   `## Build: incomplete`
-- **AND** for a finding with the mark that a person dropped, or whose line only looks like
-  the mark, no rule is rewritten: the deviation text has a line `No rule rewritten:
-  <finding>: <why>.`; with as many different ones as marked lines the script exits 0, and
-  with fewer the record is still needed
+- **AND** for a finding with the mark that a person dropped since that return, or whose line
+  only looks like the mark, no rule is rewritten: a line `No rule rewritten:` in the
+  deviation text says why, and one that repeats the whole marked line clears that line and
+  no other; with every marked line cleared the script exits 0
+- **AND** `/gimli:review` dismisses a finding that such a line says a person dropped, unless
+  the code it is about changed since
 
 #### Scenario SKILL-16.4: No gap
 

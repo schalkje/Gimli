@@ -39,17 +39,18 @@ if [ $# -eq 2 ]; then
   { [ -f "$2" ] && [ -r "$2" ]; } || cannot_read "$2"
   GAP_FILE=$2
 fi
-export GAP_FILE
+GAP_MARKS=""
+export GAP_FILE GAP_MARKS
 
 # A return with one of these first on the line with the gap asks nothing of Build.
 SETTLED='Dismissed in Review:|Accepted in Review:|Open in Review:|Fixed in Review:'
 
 # Input: the rows of one comments.sh read. The exit status is the verdict, and
 # none is one that a failing awk gives:
-#   9 a record is needed (since and the number of marked lines on stdout), or
-#     both lines are there
+#   9 a record is needed (since on stdout, then the marked lines), or both lines
+#     are there
 #  10 none is needed, or a line is missing (named on stdout)
-#  13 a line says for each marked line why no rule was rewritten
+#  13 each marked line has a line that says why no rule was rewritten
 #  11 the read was not whole   12 the file could not be read
 RULES='
 # The value of a string field as it stands there, without its quotes; sets ok.
@@ -125,20 +126,27 @@ function is_cases(s) {
   return s ~ /^0*[1-9][0-9]*([^A-Za-z0-9]|$)/ # a number above 0
 }
 
-# A line that says why no rule was rewritten for a finding, and not the words of
-# the skill as they stand.
-function is_norule(s) {
-  if (index(s, "No rule rewritten:") != 1) return 0
-  s = substr(s, 19)
-  sub(/^[ \t\r\f\v]+/, "", s)
-  return index(s, "<finding>") != 1 && s ~ /[A-Za-z0-9]/
+# A line "No rule rewritten:" that repeats a whole marked line clears that line,
+# and no other: one dropped finding must not hide another.
+function clear(s,   i, c) {
+  if (index(s, "No rule rewritten:") != 1) return
+  s = norm(substr(s, 19))
+  for (i in mark) {
+    c = substr(s, length(i) + 1, 1)
+    if (index(s, i) == 1 && c !~ /[A-Za-z0-9]/) delete mark[i]
+  }
 }
 
 function look(s) {
   s = norm(s)
-  if (is_norule(s) && !(s in said)) { said[s] = 1; none++ } # the same text is one
+  clear(s)
   if (is_rule(s, "Safe rule without exceptions:") || is_rule(s, "Rule with exceptions:")) rule = 1
   if (is_cases(s)) cases = 1
+}
+
+BEGIN {
+  n = split(ENVIRON["GAP_MARKS"], line, "\n")
+  for (i = 1; i <= n; i++) if (line[i] != "") mark[line[i]] = 1
 }
 
 # gh and awk can end their lines with a CR on Windows.
@@ -157,15 +165,9 @@ index($0, "record {") == 1 {
     old = first
     if (!sub(/^Stage: /, "", old)) next
     if (sub(/ → test$/, "", old)) {
-      if (index(" " old " ", " build ")) { gap = ""; marked = 0 } # cleared
+      if (index(" " old " ", " build ")) { gap = ""; split("", mark) } # cleared
     } else if (sub(/ → build$/, "", old) && index(" " old " ", " review ")) {
-      split("", once) # a line counts once for each return
-      for (i = 2; i <= n; i++)
-        if (has_gap(line[i]) && !(norm(line[i]) in once)) {
-          once[norm(line[i])] = 1
-          marked++
-          gap = created
-        }
+      for (i = 2; i <= n; i++) if (has_gap(line[i])) { gap = created; mark[norm(line[i])] = 1 }
     }
   } else if (created > since) {
     for (i = 1; i <= n; i++) look(line[i])
@@ -176,7 +178,8 @@ END {
   if (broken || last != "complete") exit 11
   if (mode == "moves") {
     if (gap == "") exit 10
-    print gap, marked
+    print gap
+    for (i in mark) print i
     exit 9
   }
   file = ENVIRON["GAP_FILE"]
@@ -188,7 +191,9 @@ END {
     }
     if (got < 0) exit 12
   }
-  if (none >= marked + 0) exit 13
+  left = 0
+  for (i in mark) left++
+  if (left == 0) exit 13
   if (rule && cases) exit 9
   if (!rule) print "missing: a line \"Safe rule without exceptions: <why it is safe>.\" or \"Rule with exceptions: <each exception and where it occurs>.\""
   if (!cases) print "missing: a line \"Cases tried: <number>. <what they changed, or that all were right>.\""
@@ -196,14 +201,14 @@ END {
 }
 '
 
-# records <mode> <first line> [since] [marked]: read these records and run the
+# records <mode> <first line> [since]: read these records and run the
 # rules over them. Sets OUT and VERDICT (9, 10 or 13). The rows can be too long for an
 # argument, so they only go through a pipe.
 records() {
   _what="the \"$2\" records of #$ISSUE"
   _rows=$(sh "$DIR/comments.sh" all "$ISSUE" "$2") || cannot_read "$_what"
   OUT=$(printf '%s\n' "$_rows" |
-    awk -v mode="$1" -v since="${3-}" -v marked="${4-}" -v SETTLED="$SETTLED" "$RULES")
+    awk -v mode="$1" -v since="${3-}" -v SETTLED="$SETTLED" "$RULES")
   VERDICT=$?
   case $VERDICT in
     9|10|13) ;;
@@ -219,7 +224,12 @@ if [ "$VERDICT" -eq 10 ]; then
   exit 0
 fi
 
-records lines "## Build: deviation" "${OUT% *}" "${OUT##* }"
+# The marked lines go the way of the file name, for their backslashes.
+NL='
+'
+SINCE=${OUT%%"$NL"*}
+GAP_MARKS=${OUT#*"$NL"}
+records lines "## Build: deviation" "$SINCE"
 if [ "$VERDICT" -eq 13 ]; then
   echo "found: why no rule was rewritten"
   exit 0

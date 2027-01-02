@@ -24,7 +24,7 @@ follow it with:
   `risk:low` or `risk:medium`**. For such an issue a non-interactive run may
   push the branch, post one comment headed `## Build: deviation`, open the draft pull
   request, run `"${CLAUDE_PLUGIN_ROOT}/scripts/stage.sh" <n> test`, and, if publishing fails part
-  way, a conflict with the base cannot be resolved, a case is wrong for the third time (step 3), or Build stops as
+  way, a conflict with the base cannot be resolved, a third try of the cases has a wrong one (step 3), or Build stops as
   "Stopping" in `delegating.md` (step 3) says, post one comment headed `## Build: incomplete`.
   Nothing else. The
   preamble's duplicate guard is for repeated runs that would say the same
@@ -47,6 +47,7 @@ branch, no worktree, no comment, no label change.
   ```sh
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" newest <n> "## Plan"
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: deviation"
+  "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "## Build: incomplete"
   "${CLAUDE_PLUGIN_ROOT}/scripts/comments.sh" all <n> "Stage:"
   ```
 
@@ -235,8 +236,9 @@ anything is pushed:
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
   means. Only its `Cases tried:` line, with the cases below it, goes in the
   deviation list, never one of the agent that wrote the rule.
-- **Without a change folder:** do it yourself. After the third time that a case
-  is wrong, stop with `## Build: incomplete`, which names the case.
+- **Without a change folder:** do it yourself, also on each wrong case that a
+  `## Build: incomplete` comment since this return names. After the third try of all
+  the cases in which one is wrong, stop with `## Build: incomplete`, which names the case.
 
 The deviation list then gets, for each rule that was written anew, the two lines
 of step 5 of that section, with every case and its outcome below the second.
@@ -316,8 +318,8 @@ a pull request behind it:
    the reason. Leave out anything an existing `## Build: deviation` comment
    already records, and take over the deviation text that a `## Build: incomplete`
    comment holds and no deviation comment does. For the two lines of a rule written anew and its cases
-   (section 3, "Implement"), only a comment posted since this return counts; each
-   of the two is a line of its own. With nothing new, write no file. Then run this,
+   (section 3, "Implement"), and for a `No rule rewritten:` line, only a comment posted
+   since this return counts; each of these is a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh
@@ -331,13 +333,16 @@ a pull request behind it:
      it. When that work added a commit, do the Gate (section 4) again. When the
      work cannot be done, such as for a deferred fix, a command failed, as below:
      never write a line for work that was not done. No rule is rewritten for a
-     finding in two cases only: the user in this session, or someone with a role on
-     the issue, says that it is dropped, or its line only looks like the mark. Then
-     write one line for each such line of the return: `No rule rewritten:
-     <finding>: dropped by <login>, <why>.` or `No rule rewritten: <finding>: no
-     mark of a gap, <why>.` For every other finding the work is done and its lines
-     are written, also when the script does not ask for them. Never one for a
-     finding that you yourself think is wrong.
+     finding in two cases only: the user in this session, or someone with a role, on
+     the issue or the pull request, says since this return that it is dropped, or its
+     line only looks like Review's mark `(gap in the fix <sha>)`. Then write, on one
+     line, `No rule rewritten: <the line of the return>: dropped by <login>, <why>.` or
+     `No rule rewritten: <the line of the return>: no mark of a gap, <why>.` Repeat that
+     line whole only when this holds for every finding with the mark on it. Else name only
+     the dropped finding: the script then still asks for the record of the other. For
+     every other finding the work is done and its lines are written, also when the
+     script does not ask for them. Never one for a finding that you yourself think is
+     wrong.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.
@@ -364,8 +369,9 @@ one issue comment headed `## Build: incomplete` saying exactly which of the
 five steps completed, which failed, and the error (or, for a stop in
 section 3, "Implement", what "Stopping" names, or the wrong case), so the record is on the
 issue and not only in a transcript; then report the same to the user. When the
-deviation comment is not posted yet, the text of its file goes in that
-`## Build: incomplete` comment, and the next run takes it over into its file. The
+deviation comment is not posted yet, the deviation list so far, in its file or not, goes in
+that `## Build: incomplete` comment, without the two lines of a rule that still has a wrong
+case, and the next run takes it over into its file. The
 next run of this skill resumes from the existing branch and does not repeat
 the completed steps.
 

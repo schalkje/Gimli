@@ -111,8 +111,10 @@ RC=$R$NL$C
 FOUND='found: the record of the rewritten rule'
 NOT='not needed: no return from Review with a gap since the last move to Test'
 WHYNOT='found: why no rule was rewritten'
-NONE1='No rule rewritten: a.md (gap in the fix 1a2b3c4): dropped by someone, not wanted.'
-NONE2='No rule rewritten: b.md: no mark of a gap, it names a test fix.'
+NO='No rule rewritten:'
+NONE="$NO Returned from Review: skills/x/SKILL.md (gap in the fix 1a2b3c4) needs Build, it touches a file the change does not.: dropped by someone, not wanted."
+NONE1="$NO Returned from Review: a.md (gap in the fix 1a2b3c4) needs Build.: dropped by someone, not wanted."
+NONE2="$NO b.md: a gap in the fix of 9f8e7d6 in the fixture.: no mark of a gap, it names a test."
 TWO='Returned from Review: a.md (gap in the fix 1a2b3c4) needs Build.\nb.md: a gap in the fix of 9f8e7d6 in the fixture.'
 
 # ------------------------------------------------- checks
@@ -275,11 +277,11 @@ rec 1 "$BT"
 rec 3 'Stage: review merge → build\n\ngap in the fix 1a2b3c4'
 check $S "t: a return from several stages" 1 "$RC" 2 7
 base
-file "- $NONE1"
+file "- $NONE"
 check $S "u: one marked line, one line why no rule" 0 "$WHYNOT" 2 7 "$F"
 ret "$TWO"
 file "$NONE1"
-check $S "v: two marked lines, one line why no rule" 1 "$RC" 2 7 "$F"
+check $S "v: two marked lines, one of them cleared" 1 "$RC" 2 7 "$F"
 ret "$TWO"
 rec 4 "$DEV$NONE2"
 file "$NONE1"
@@ -288,20 +290,23 @@ ret "$TWO"
 file "$NONE1" "$RULE" "$CASES"
 check $S "x: one line why no rule and both lines of the record" 0 "$FOUND" 2 7 "$F"
 ret "$TWO"
-rec 4 "$DEV- $NONE1"
-file "**No rule rewritten:** ${NONE1#No rule rewritten: }"
-check $S "y: the same line in the file and a record is one" 1 "$RC" 2 7 "$F"
+file "$NONE1" "$NO a.md, another finding, dropped by someone." "$NO Returned from Review: b.md: dropped by someone."
+check $S "y: lines about other findings clear nothing more" 1 "$RC" 2 7 "$F"
 base
-file 'No rule rewritten: <finding>: dropped by <login>, <why>.' 'No rule rewritten: ...'
-check $S "z: the placeholder, and nothing after the words" 1 "$RC" 2 7 "$F"
+file "$NO <the line of the return>: dropped by <login>, <why>." "$NO" "$NO Returned from Review: skills/x/SKILL.md: dropped by someone."
+check $S "z: the placeholder, nothing, and a part of the line" 1 "$RC" 2 7 "$F"
 reset
 rec 1 "$BT"
-rec 2 "$DEV$NONE1"
+rec 2 "$DEV$NONE"
 rec 3 "$GAP"
 check $S "aa: a line why no rule from before the return" 1 "$RC" 2 7
-ret 'gap in the fix 1a2b3c4\n- gap in the fix 1a2b3c4'
-file "$NONE1"
-check $S "bb: the same marked line twice in a return counts once" 0 "$WHYNOT" 2 7 "$F"
+base
+rec 4 "$GAP"
+file "**$NO** ${NONE#"$NO" }"
+check $S "bb: the same return posted twice, one line why no rule" 0 "$WHYNOT" 2 7 "$F"
+ret 'Also from the review: a.md:3 (gap in the fix 1a2b3c4); b.md:9 (gap in the fix 9f8e7d6).\nDismissed in Review: c.md (gap in the fix 5d6e7f8): dropped.'
+file "$NO a.md:3 (gap in the fix 1a2b3c4): dropped by someone." "$NO Dismissed in Review: c.md (gap in the fix 5d6e7f8): dropped.: dropped by someone."
+check $S "cc: one of two findings on a line dropped, and a settled line" 1 "$RC" 2 7 "$F"
 
 # ------------------------------------------------- SKILL-16.4: no gap
 
@@ -411,7 +416,7 @@ trial "a dismissed finding counts: noticed by 16.4 d" 's/Dismissed in Review:|//
 reset
 rec 1 "$GAP"
 rec 3 "$BT"
-trial "a move to Test clears nothing: noticed by 16.4 h" 's/gap = ""; marked = 0 } # cleared/gap = gap }/' 1 7
+trial "a move to Test clears nothing: noticed by 16.4 h" 's/gap = ""; split("", mark) } # cleared/gap = gap }/' 1 7
 base
 file "$RULE" 'Cases tried: 0. None.' 'Cases tried: all of them.' 'Cases tried: 3rd time.'
 trial "any text after Cases tried: noticed by 16.3 g" 's/return s ~ .*# a number above 0/return 1/' 0 7 "$F"
@@ -422,7 +427,7 @@ rec 3 "$GAP"
 trial "deviation records of any time count: noticed by 16.3 i" 's/created > since/1/' 0 7
 ret "$TWO"
 file "$NONE1"
-trial "one line why no rule is enough: noticed by 16.3 v" 's/none >= marked/none >= 1/' 0 7 "$F"
+trial "any line why no rule clears every line: noticed by 16.3 v" 's/index(s, i) == 1 \&\& c .*) delete/1) delete/' 0 7 "$F"
 reset
 rec 1 "$BT"
 rec 3 'Stage: review merge → build\n\ngap in the fix 1a2b3c4'

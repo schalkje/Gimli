@@ -37,7 +37,7 @@ Standard output is exactly one of these; with exit 2 and 3 it is empty.
 | Exit | When | Standard output |
 |---|---|---|
 | 0 | No record is needed | `not needed: no return from Review with a gap since the last move to Test` |
-| 0 | There are as many or more `No rule rewritten:` lines as marked lines | `found: why no rule was rewritten` |
+| 0 | A `No rule rewritten:` line clears each marked line | `found: why no rule was rewritten` |
 | 0 | Else, both lines are there | `found: the record of the rewritten rule` |
 | 1 | A line is missing | One or both of the `missing:` lines below, in this order |
 | 2 | Usage error; `gh` is not called | nothing |
@@ -65,8 +65,8 @@ missing: a line "Cases tried: <number>. <what they changed, or that all were rig
   `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`.
 - The record is needed when a return with a gap is left. **That return** is the
   newest one with a gap.
-- A **marked line** is a line of a return that gives it a gap. They are counted
-  over all returns that are left, each line once for each return.
+- A **marked line** is a line of a return that gives it a gap. Those of all
+  returns that are left count; the same text is one.
 - Who counts is for `comments.sh`: a comment by someone without a role, or by a
   bot, is no record. An edited record counts as it stands now.
 
@@ -82,10 +82,10 @@ missing: a line "Cases tried: <number>. <what they changed, or that all were rig
   then the end of the line or a character that is no letter or digit. The text
   after the number is not checked.
 - One line of each is enough, also when the return marks two gaps.
-- **No rule line:** starts with `No rule rewritten:`, and what follows holds a
-  letter or digit and does not start with `<finding>`. It is looked for in the
-  same places. Different lines are counted; the same text in the file and in a
-  record is one.
+- **No rule line:** starts with `No rule rewritten:`, then the whole marked line as
+  "Reading a line" leaves it, then the end of the line or a character that is no
+  letter or digit. It clears that marked line, and no other. It is looked for in the
+  same places.
 
 ### Reading a line
 
@@ -161,8 +161,8 @@ The test also checks that the copy differs from the script.
 2. The copy does not clear returns at a move to Test: case 16.4 h gets exit 1.
 3. The copy takes any text after `Cases tried:`: case 16.3 g gets exit 0.
 4. The copy counts deviation records of any time: case 16.3 i gets exit 0.
-5. The copy takes one `No rule rewritten:` line as enough: case 16.3 v gets
-   exit 0.
+5. The copy lets any `No rule rewritten:` line clear any marked line: case 16.3 v
+   gets exit 0.
 6. The copy wants `review` as the only old stage: case 16.3 t gets exit 0.
 
 ### The words of the skills (T4)
@@ -204,8 +204,9 @@ anything is pushed:
   `delegating.md` (steps 3 and 7) says what its agent gets and what a wrong case
   means. Only its `Cases tried:` line, with the cases below it, goes in the
   deviation list, never one of the agent that wrote the rule.
-- **Without a change folder:** do it yourself. After the third time that a case
-  is wrong, stop with `## Build: incomplete`, which names the case.
+- **Without a change folder:** do it yourself, also on each wrong case that a
+  `## Build: incomplete` comment since this return names. After the third try of all
+  the cases in which one is wrong, stop with `## Build: incomplete`, which names the case.
 
 The deviation list then gets, for each rule that was written anew, the two lines
 of step 5 of that section, with every case and its outcome below the second.
@@ -222,8 +223,8 @@ words unchanged.
    the reason. Leave out anything an existing `## Build: deviation` comment
    already records, and take over the deviation text that a `## Build: incomplete`
    comment holds and no deviation comment does. For the two lines of a rule written anew and its cases
-   (section 3, "Implement"), only a comment posted since this return counts; each
-   of the two is a line of its own. With nothing new, write no file. Then run this,
+   (section 3, "Implement"), and for a `No rule rewritten:` line, only a comment posted
+   since this return counts; each of these is a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh
@@ -237,13 +238,16 @@ words unchanged.
      it. When that work added a commit, do the Gate (section 4) again. When the
      work cannot be done, such as for a deferred fix, a command failed, as below:
      never write a line for work that was not done. No rule is rewritten for a
-     finding in two cases only: the user in this session, or someone with a role on
-     the issue, says that it is dropped, or its line only looks like the mark. Then
-     write one line for each such line of the return: `No rule rewritten:
-     <finding>: dropped by <login>, <why>.` or `No rule rewritten: <finding>: no
-     mark of a gap, <why>.` For every other finding the work is done and its lines
-     are written, also when the script does not ask for them. Never one for a
-     finding that you yourself think is wrong.
+     finding in two cases only: the user in this session, or someone with a role, on
+     the issue or the pull request, says since this return that it is dropped, or its
+     line only looks like Review's mark `(gap in the fix <sha>)`. Then write, on one
+     line, `No rule rewritten: <the line of the return>: dropped by <login>, <why>.` or
+     `No rule rewritten: <the line of the return>: no mark of a gap, <why>.` Repeat that
+     line whole only when this holds for every finding with the mark on it. Else name only
+     the dropped finding: the script then still asks for the record of the other. For
+     every other finding the work is done and its lines are written, also when the
+     script does not ask for them. Never one for a finding that you yourself think is
+     wrong.
    - **Any other status:** a command failed, as below.
 2. `git push -u origin <branch>`.
 3. Post that file, when there is one, as one issue comment with `--body-file`.
@@ -254,12 +258,13 @@ steps completed", and "If step 4 posted the `Stage: build → test` comment" to
 "If step 5 posted the `Stage: build → test` comment". "for a stop in step 3"
 becomes `for a stop in section 3, "Implement"`, and the words in the brackets there end
 with `, or the wrong case`. After "then report the same to the user." comes: "When
-the deviation comment is not posted yet, the text of its file goes in that
-`## Build: incomplete` comment, and the next run takes it over into its file."
+the deviation comment is not posted yet, the deviation list so far, in its file or not, goes
+in that `## Build: incomplete` comment, without the two lines of a rule that still has a wrong
+case, and the next run takes it over into its file." Section 1 reads that comment with a
+command of its own.
 
 **`skills/build/SKILL.md`, step 0.** The writes of a non-interactive run hold no
-move back to Build. `## Build: incomplete` may also be posted when "a case is
-wrong for the third time (step 3)".
+move back to Build. `## Build: incomplete` may also be posted when "a third try of the cases has a wrong one (step 3)".
 
 **`skills/build/delegating.md`, step 3 (the context packet).** A new paragraph
 at the end of item 3:
@@ -332,7 +337,7 @@ build/delegating.md|says|Its packet then also holds every case of the earlier ca
 build/SKILL.md|says|Only its Cases tried: line, with the cases below it, goes in the deviation list, never one of the agent that wrote the rule.
 build/delegating.md|says|After the third call with a wrong case, stop as "Stopping" says and name the case.
 build/delegating.md|says|After the last call, both lines are about the final words
-build/SKILL.md|says|After the third time that a case is wrong, stop with ## Build: incomplete, which names the case.
+build/SKILL.md|says|After the third try of all the cases in which one is wrong, stop with ## Build: incomplete, which names the case.
 ```
 
 `scripts/tests/fixtures/text/SKILL-16.3.txt`, the whole file:
@@ -346,12 +351,14 @@ build/SKILL.md|says|Ask nobody, and do not push.
 build/SKILL.md|says|never write a line for work that was not done
 build/SKILL.md|says|With the Cases tried: line come the cases below it.
 build/SKILL.md|says|No rule is rewritten for a finding in two cases only
-build/SKILL.md|says|says that it is dropped, or its line only looks like the mark.
-build/SKILL.md|says|write one line for each such line of the return: No rule rewritten: <finding>: dropped by <login>, <why>.
-build/SKILL.md|says|No rule rewritten: <finding>: no mark of a gap, <why>.
+build/SKILL.md|says|says since this return that it is dropped, or its line only looks like Review's mark (gap in the fix <sha>).
+build/SKILL.md|says|No rule rewritten: <the line of the return>: dropped by <login>, <why>.
+build/SKILL.md|says|No rule rewritten: <the line of the return>: no mark of a gap, <why>.
+build/SKILL.md|says|Repeat that line whole only when this holds for every finding with the mark on it.
 build/SKILL.md|says|For every other finding the work is done and its lines are written, also when the script does not ask for them.
 build/SKILL.md|says|Never one for a finding that you yourself think is wrong.
-build/SKILL.md|says|the text of its file goes in that ## Build: incomplete comment, and the next run takes it over into its file.
+build/SKILL.md|says|without the two lines of a rule that still has a wrong case, and the next run takes it over into its file.
+build/SKILL.md|says|scripts/comments.sh" all <n> "## Build: incomplete"
 build/SKILL.md|says|take over the deviation text that a ## Build: incomplete comment holds
 _shared/preamble.md|says|A finding that a No rule rewritten: line says a person dropped is left out, as one that was dismissed.
 review/SKILL.md|says|says a person dropped is dismissed with that line as the reason, unless the code it is about changed since.
@@ -441,20 +448,21 @@ All cases use `BASE` unless they say otherwise. Cases a to t expect exit 1 and
 | s | edge | `BT`, then `RET(Returned from Review: a.md (gap in the setup.sh fix 1a2b3c4) needs Build, why.)` | R then C |
 | t | edge | `BT`, then `Stage: review merge → build` with a line holding `gap in the fix 1a2b3c4` | R then C |
 
-Below, NONE1 and NONE2 are two different `No rule rewritten:` lines, TWO is a
-return with two marked lines, and `why` is `found: why no rule was rewritten`.
+Below, NONE repeats the marked line of `BASE`, TWO is a return with two marked
+lines, NONE1 and NONE2 each repeat one of those, and `why` is `found: why no rule was rewritten`.
 Every case expects 2 calls.
 
 | Case | Kind | Given (fixture) | Exit and standard output |
 |---|---|---|---|
-| u | normal | `BASE`; a file with NONE1 | 0, `why` |
+| u | normal | `BASE`; a file with NONE | 0, `why` |
 | v | failure | TWO; a file with NONE1 | 1, R then C |
 | w | normal | TWO; a file with NONE1, a record with NONE2 | 0, `why` |
 | x | edge | TWO; a file with NONE1 and both lines of the record | 0, the `found: the record` line |
-| y | failure | TWO; NONE1 in a record and, with `**` around the words, in the file | 1, R then C |
-| z | failure | `BASE`; a file with the placeholder line and `No rule rewritten: ...` | 1, R then C |
-| aa | failure | A record with NONE1 from before the return | 1, R then C |
-| bb | edge | A return with the same marked line twice; a file with NONE1 | 0, `why` |
+| y | failure | TWO; a file with NONE1, a line about a finding without the mark, and one with a part of the second marked line | 1, R then C |
+| z | failure | `BASE`; a file with the placeholder line, the words alone, and a part of the marked line | 1, R then C |
+| aa | failure | A record with NONE from before the return | 1, R then C |
+| bb | edge | `BASE` and the same return again; a file with NONE, `**` around its first words | 0, `why` |
+| cc | failure | A line with two marked findings and a `Dismissed in Review:` line; a file with a line for the first finding alone and one that repeats the dismissed line | 1, R then C |
 
 ### SKILL-16.4: No gap
 
