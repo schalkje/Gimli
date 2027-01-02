@@ -225,7 +225,8 @@ need more than one kind of task, each gets its own places with the list and thos
 steps and is set to `todo`, and one writes the rule first: the others depend on it
 and take over its words. Add new tasks where a cycle would arise. The agent gets
 all of it with the task's section of `tasks.md` and reports what step 5 records;
-you put it in the deviation list. It tries no new cases: those come next.
+you put it in the deviation list. Write into the task's text too that the agent leaves
+out the new cases of step 4 and the line `Cases tried:` of step 5: both come next.
 
 Then the new words are tried on cases, as step 4 of that section says, before
 anything is pushed:
@@ -250,9 +251,9 @@ deviation list then always gets, also when no check asks for it, a line of its o
 
 Repeat the line of the return whole only when this holds for every finding with the
 mark on it. Else leave it out: `No rule rewritten: dropped by <login>: <the finding>, <why>.`
-`<why>` links the comment that says so, or says that it was said in the session. The
-check before the push then still asks for the record of the other. Never write one
-only because you yourself think that a finding is wrong.
+The check before the push then still asks for the record of the other. For a dropped
+finding `<why>` gives the reason, and a link to the comment that says so or the words
+"said in the session". Never write one only because you yourself think that a finding is wrong.
 
 The deviation list gets, for each rule that was written anew, the two lines
 of step 5 of that section, with every case and its outcome below the second.
@@ -268,7 +269,7 @@ leave it for the Test stage.
 
 When the final review or the evidence task is deferred only because another task
 is, do its work yourself on what was built, once no agent runs and no task can
-start. Commit what it gives with git, as an ordinary commit: `task-commit.sh` is
+start. The stop after the third try of the cases holds then too. Commit what it gives with git, as an ordinary commit: `task-commit.sh` is
 for the tasks of agents. The task stays `deferred`, and its deviation entry says
 that Build did it.
 
@@ -330,10 +331,11 @@ a pull request behind it:
    deferred steps of this run to a file in your scratchpad, below a first line
    `## Build: deviation`, one entry per item with the plan step it concerns and
    the reason. Leave out anything an existing `## Build: deviation` comment
-   already records, and take over the deviation text that a `## Build: incomplete`
-   comment holds and no deviation comment does. For the two lines of a rule written anew and its cases
-   (section 3, "Implement"), and for a `No rule rewritten:` line, only a comment posted
-   since this return counts, a `## Build: incomplete` one too; each of these is a line of its own. With nothing new, write no file. Then run this,
+   already records. For the two lines of a rule written anew and its cases (section 3,
+   "Implement"), and for a `No rule rewritten:` line, only a comment posted since this
+   return counts; each of these is a line of its own. Then take over the deviation text
+   that a `## Build: incomplete` comment holds and no deviation comment does, those lines
+   only from a comment posted since this return: the check reads the file, not that comment. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh
