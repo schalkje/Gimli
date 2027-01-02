@@ -20,8 +20,8 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
 
 1. **The cases are applied to the words, literally.** The list has every earlier finding on the
    rule, every case the rule had right before, and new cases meant to break it. Each has an
-   outcome by the words and says whether that is right. This is step 4 of section 8, made wider, so
-   Review tries the cases too for a fix it makes in place; its record stays as it is.
+   outcome by the words and says whether that is right. Section 8 says how, for Build only:
+   a fix that Review makes in place is out of the issue's scope, and stays as it was.
 2. **The final review task does it,** as its agent did not write the rule; Build puts the request
    and the list of earlier findings in its prompt. Without a change folder there is no such task,
    and Build does it itself.
@@ -34,23 +34,32 @@ the record before [Build](../../../skills/build/SKILL.md) pushes.
    is needed and there. Scripts decide, skills judge
    ([ADR 0014](../../adr/0014-scripts-decide-skills-judge.md)): it looks for lines, not for quality.
 6. **When it is needed:** a `Stage: review → build` record since the newest `Stage: build → test`
-   record has the mark `gap in the fix`, or a form of it such as `gaps in the fix`, in a line that
-   does not start with `Dismissed in Review:`,
+   record has a line with the mark, unless that line starts with `Dismissed in Review:`,
    `Accepted in Review:`, `Open in Review:` or `Fixed in Review:`. Those four need nothing from
-   Build. Any other line counts, so an unusual note asks for the record rather than passes.
+   Build. The mark is the word `gap` or `gaps`, then the word `fix`, then a commit, in this order and
+   whatever stands between. The Review skill asks for the commit in every mark; all 14 real marks
+   have these three, and no plain sentence in those notes has.
 7. **Where it looks:** in the file, and in the `## Build: deviation` records posted since that
    return, so that a run that resumes after it posted the comment passes.
 8. **Exit statuses** as in the other scripts: 0 nothing is missing, 1 something is, named on
    standard output, 2 usage, 3 a read failed.
 9. **Build writes the deviation text and runs the script before it pushes.** At exit 1 it does the
    missing work and runs it again; it asks nobody. At exit 3, and when that work cannot be done, such
-   as for a deferred fix, it stops as for any failed command.
+   as for a deferred fix, it stops as for any failed command. When a person drops the finding, Build
+   records that with a move to Test and back: the check looks only at returns since the last move to
+   Test. So the way out needs no line that Build could write on its own.
 10. **A gap that only Build recognises is not checked,** such as one in a follow-up issue: the note
     has no mark for it. The skill's text still asks for the same work.
 11. **No ADR.** It applies ADR 0014 and adds no stage or approval.
 12. **The cases stand in the deviation comment,** below the `Cases tried:` line, one list item each.
    In the first fixture run the number was there and the cases nowhere, so nobody could check them.
    The script does not count them: AC2 asks for the two lines.
+13. **Only the placeholders themselves are refused** as the text of the rule line: `<why it is safe>`
+    and `<each exception and where it occurs>`. A real reason may start with `<`.
+14. **At most three calls of the final review for wrong cases.** Then Build stops and names the case: an
+    unattended run has to end.
+15. **Each rule has its own two lines.** The script cannot know how many rules the marks are about, so
+    one pair is enough for it; `scripts/README.md` says so.
 
 ## Where it lands
 
@@ -62,6 +71,8 @@ This section is the plan's Documentation entry.
 - `skills/build/SKILL.md`: step 3, the paragraph on a gap, and step 5, before the push.
 - `skills/build/delegating.md`: step 3, what the final review gets on such a return, and step 7,
   what Build does with a case that has a wrong outcome.
+- `docs/architecture/agents.md`: the context packet of the final review.
+- `docs/architecture/README.md`: the script in the row "Scripts".
 - `CLAUDE.md`, Repository layout: the list of helpers in `scripts/`.
 - `README.md`: the row of `scripts/README.md` in the documentation map, when it names the scripts.
 
@@ -73,5 +84,3 @@ This section is the plan's Documentation entry.
   what they changed make an empty claim visible to the next review.
 - **Build stops on a note that only looks like a gap.** It does not stop: it writes the record, at
   the cost of a few minutes.
-- **Review applies step 5 too, for a fix in place.** The line `Cases tried:` is asked of Build only,
-  so the record in `## AI review` stays as it is.

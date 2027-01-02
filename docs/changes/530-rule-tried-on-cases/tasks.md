@@ -9,10 +9,10 @@ completes it. The format is in
 
 | Stream | Tasks | Concern |
 |---|---|---|
-| A | T1, T3, T6 | The cases, the script and its test, the final review |
+| A | T1, T3, T6, T8 | The cases, the script and its test, the final review |
 | B | T2 | The spec |
 | C | T4, T7 | The skills and their text checks |
-| D | T5 | The other documents |
+| D | T5, T9 | The other documents |
 
 ### T1: Decide the cases
 
@@ -101,12 +101,12 @@ where `CLAUDE.md` and `README.md` list the helpers.
 ### T6: Review the whole change
 
 - **Stream:** A
-- **Depends on:** T2, T3, T4, T5, T7
+- **Depends on:** T2, T3, T4, T5, T7, T8, T9
 - **Kind:** review
 - **Complexity:** medium
 - **Owns:** none
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4, SKILL-16.5
-- **Status:** done
+- **Status:** todo
 
 Read the whole diff against the issue, the design and the spec. Try the rule of decision 6 and the
 record of decision 4 on cases of your own, at least twelve, with the script itself: can a return
@@ -115,6 +115,11 @@ the spec and `scripts/README.md` say the same, and that Build cannot push before
 
 After the return from Test: read what changed since `0780092`, and apply it to a return with and
 without a change folder. Are the cases in the deviation comment in both, and only there?
+
+After the return from Review: read what changed since `3a9a4f0` with the same eyes. This is itself
+a return with a gap in an earlier fix: try the rule of decision 6 on cases, as the packet asks. Then
+apply the changed skill words to a return with and without a change folder, one where a person drops
+the finding, and one where the third call still finds a wrong case.
 
 ### T7: Put the cases in the deviation comment
 
@@ -144,3 +149,71 @@ Decision 12 of `design.md`: the cases stand in the deviation comment, below that
   cases are expected in the comment, as many as the number says, and not in a message.
 
 `gap-record.sh` stays as it is: it looks for the two lines, as AC2 says.
+
+### T8: State the rule for the mark anew, and fix the other findings of Review
+
+- **Stream:** A
+- **Depends on:** T1, T3, T4, T5, T7
+- **Kind:** implement
+- **Complexity:** medium
+- **Owns:** `scripts/gap-record.sh`, `scripts/tests/gap_record_test.sh`, `scripts/README.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `scripts/tests/fixtures/text/SKILL-16.3.txt`, `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/530-rule-tried-on-cases/specs/stage-skills/delta.md`, `docs/changes/530-rule-tried-on-cases/test-design.md`
+- **Covers:** SKILL-16.1, SKILL-16.3, SKILL-16.4
+- **Status:** todo
+
+Apply decisions 1, 6, 9, 13, 14 and 15 of `design.md` as they read now.
+
+**A. The rule for the mark** (decision 6) is a gap in the fix 0780092. Restate it as a whole, as steps
+3 to 5 of section 8 of `skills/_shared/preamble.md` say, in `has_gap` of the script, in
+`scripts/README.md` and in `test-design.md` ("When the record is needed"). It must see, in any case:
+
+- every mark of a real note: `(gap in the fix 31eb457)`, and `(gaps in the fix 1fd2895)` of #439;
+- `**Gap In The Fix** 9f8e7d6`, and `a gap in an earlier fix, 1a2b3c4,`;
+- `(gap in the setup.sh fix 1a2b3c4)`: a full stop or other punctuation inside it.
+
+It must not see:
+
+- `there is a gap in the test fixture`, `a gap in the prefix check`, `no gap in an earlier fix`;
+- `a range can leave out a gap in an earlier fix on an unchanged line`, from a real note on #450;
+- `SKILL-7.20 has the same gap; docs/specs/stage-skills/spec.md:150`, from a real note on #483;
+- a line that starts with one of the four settled words.
+
+Put each in `gap_record_test.sh` and `test-design.md`, as new cases or in the one it replaces (16.3 r
+has no commit: give it one). Put several marks or plain lines in one note where a case stays clear,
+as each run of the script takes time on Windows.
+
+**B. The rule line** (decision 13): only the placeholders of the skill are refused, not every `<`.
+Cases: `Rule with exceptions: <sha> lines, in ci.sh.` counts; both placeholders do not.
+
+**C. The words of the skills,** with their rows, and the same words in `test-design.md`:
+
+- `preamble.md`, section 8, step 4: back to its words on `origin/main`, then "In Build, new cases are
+  tried as well, as step 3 of `/gimli:build` asks: cases that try to break the rule. Apply the words,
+  literally, to every case, old and new, as a reader who knows only the words; a stricter outcome is
+  right. A case with a wrong outcome: back to 3. Do not add an exception for that case, and try all
+  the cases again."
+- `build/SKILL.md`, section 5, item 1, exit 1: with the `Cases tried:` line come the cases below it.
+  And: "Only when a person says that the finding is dropped, no rule is rewritten: run `stage.sh <n>
+  test "Gap dropped: <finding>, by <login>: <why>."` and `stage.sh <n> build "Back in Build after a
+  dropped gap."`, with the path of the other calls, and run the check again."
+- `build/SKILL.md`, section 3: two lines for each rule that was written anew.
+- `delegating.md`, step 7: after the third call with a wrong case, stop as "Stopping" says and name
+  the case. After the last call, both lines are about the final words, so the rule line is written
+  again when the words changed.
+
+**D. SKILL-16.3,** spec and delta: "**AND** when a person drops the finding, the issue goes to Test and
+back to Build with that in the note, after which no record is needed".
+
+### T9: Bring the architecture documents up to date
+
+- **Stream:** D
+- **Depends on:** T4
+- **Kind:** docs
+- **Complexity:** low
+- **Owns:** `docs/architecture/agents.md`, `docs/architecture/README.md`
+- **Covers:** none
+- **Status:** todo
+
+After the return from Review. In `agents.md`, the table under "Context packet" gets a row for what the
+final review gets on a return for a gap in an earlier fix: the list of cases, the places of the rule
+and the request to try it, from `skills/build/delegating.md`, step 3. In `README.md`, the row
+"Scripts" names `gap-record.sh`: looking, before Build pushes, for the record of a rewritten rule.
