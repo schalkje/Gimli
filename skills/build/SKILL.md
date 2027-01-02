@@ -315,7 +315,7 @@ a pull request behind it:
    the reason. Leave out anything an existing `## Build: deviation` comment
    already records. For the two lines of a rule written anew and its cases
    (section 3, "Implement"), only a comment posted since this return counts; each
-   line stands at the start of a line of its own. With nothing new, write no file. Then run this,
+   of the two is a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh

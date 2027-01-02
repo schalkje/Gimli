@@ -206,7 +206,7 @@ words unchanged.
    the reason. Leave out anything an existing `## Build: deviation` comment
    already records. For the two lines of a rule written anew and its cases
    (section 3, "Implement"), only a comment posted since this return counts; each
-   line stands at the start of a line of its own. With nothing new, write no file. Then run this,
+   of the two is a line of its own. With nothing new, write no file. Then run this,
    without `<path>` when there is no file:
 
    ```sh
@@ -241,8 +241,7 @@ at the end of item 3:
    ```text
    Try each rule that was written anew on cases. Take every case of the list,
    and add new ones that try to break the rule. Apply the words literally, as a
-   reader who knows only the words. Report each case with its outcome and
-   whether that is right; a stricter outcome is right. End with the line
+   reader who knows only the words. A stricter outcome is right. End with the line
    "Cases tried: <number>. <what they changed, or that all were right>."
    and below it every case as a list item, with its outcome and whether that
    is right.
