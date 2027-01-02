@@ -178,9 +178,9 @@ round reviewed. A range call ends with `--include-pre-existing`, without which o
 `medium <previous>..<head sha> --include-nits --max-findings all --include-pre-existing`. Say that scope. For a range only:
 1. Also when that review finds nothing, search for the other places where the rule of each finding these commits fix
    stands (step 1 of section 8 of `../_shared/preamble.md`): one still wrong is a finding of the round, a gap unless a nit.
-2. Of the review's findings, never of the search's, keep only those about lines these commits changed, about something
-   elsewhere that they made wrong, and a gap in an earlier fix wherever it stands, but no fault older than the pull
-   request that is not such a gap. Drop any other before you judge, without a line in `## AI review`.
+2. Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse,
+   wherever it stands; a fault the pull request brought (not there at `git merge-base origin/<base> HEAD`), on a line they
+   changed; and a gap in an earlier fix wherever it stands. Dismiss any other, with the reason: not about these commits.
 
 A local round **counts** only when its output ends with its findings or with its "No issues found" summary. Output
 saying it stopped without reviewing (Claude already commented, the change is trivial, the pull request is a draft or
@@ -266,7 +266,7 @@ never as `fixed in <sha>`.
 After the last push of the run, the workflow may review the new head: wait for its run on that head
 as in step 2, and treat a review it posts as one more round, within the cap; when the round of
 "Medium and above" is owed, only after that round. Not for a pull request that edits the review
-workflow (step 2). Judge the review it posts as round 1 is: drop none of its findings and add no search.
+workflow (step 2). Judge the review it posts as round 1 is: all its findings count, and add no search.
 As that round starts, note the head it reviewed, in full: it is `<previous>` for the next round.
 
 ## 6. Return to Build
