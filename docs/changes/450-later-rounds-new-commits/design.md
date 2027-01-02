@@ -29,10 +29,19 @@ could see, another place where a fixed rule is still wrong, Review looks for its
    [preamble](../../../skills/_shared/preamble.md) says. A place that is still wrong is a
    finding of the round, marked as a gap unless it is a nit. A search costs far less than a second reading of
    the whole diff.
-4. **Three kinds of finding of the local review count in a later round:** about lines these commits changed,
-   about something elsewhere that these commits made wrong, or a gap in an earlier fix.
-   The second kind is new: a document that the fix made untrue could not be seen in an
-   earlier round, and was dropped until now. Any other finding is dropped, as before.
+4. **What counts of the local review's findings in a later round** is this list, and there are no
+   exceptions to it:
+   - a fault that the new commits caused, triggered or made worse, wherever it stands, also in
+     code older than the pull request;
+   - a fault that the pull request brought, so not there at `git merge-base origin/<base> HEAD`,
+     on a line that the new commits changed, also when an earlier round missed it;
+   - a gap in an earlier fix, wherever it stands and however old.
+
+   Any other is dismissed, with the reason that it is not about these commits, and has its line in
+   `## AI review` like every dismissed finding. So SKILL-7 and the lifecycle, which ask for every
+   finding to be recorded, hold as they are. An old, unrelated fault on a line that a fix happens to
+   touch is such an other: a whole-diff round does not ask for it either. The places of decision 3
+   are not filtered.
 5. **A new scenario, SKILL-7.21,** and SKILL-7.3 refers to it. SKILL-7.20 stays true: its
    flags go with every local round.
 6. **No ADR.** [ADR 0007](../../adr/0007-tiered-review-and-low-risk-merge.md) sets the
@@ -40,20 +49,13 @@ could see, another place where a fixed rule is still wrong, Review looks for its
 7. **A later round asks for findings on older code too.** For a range, all but the new commits
    is older code to `code-review`, also the rest of the pull request, and it leaves findings on
    that out unless asked. A gap on a line that the fix did not change would then be lost.
-   Decision 4 drops what does not count. The whole-diff rounds do not get the flag.
+   Decision 4 says what of it counts. The whole-diff rounds do not get the flag.
 8. **Each round notes the head it reviews, when it starts.** That is `<previous>` for the next
    round. Afterwards the fixes have moved the head.
 9. **The search and the filter belong to a local review of a range.** A review that the workflow
-   posts after the last push reads the whole pull request, so it is judged as round 1 is: nothing
-   is dropped and no search is added.
-10. **A fault older than the pull request does not count, unless it is a gap in an earlier fix.**
-    The flag of decision 7 asks for older code to find such gaps. It also brings old, unrelated
-    faults on a line that a fix happens to touch, which a whole-diff round does not ask for. A
-    fault that the pull request itself brought counts on a changed line, also when an earlier
-    round missed it. This is the whole rule on what a later round keeps; the places of decision 3
-    are not filtered.
-11. **A dropped finding gets no line in `## AI review`.** It is no finding of the round.
-12. **The head is noted where a round starts:** in step 2 for the workflow's review as round 1,
+   posts after the last push reads the whole pull request, so it is judged as round 1 is: the
+   list of decision 4 does not hold for it and no search is added.
+10. **The head is noted where a round starts:** in step 2 for the workflow's review as round 1,
     in step 4 for a local review, and in step 5 for a review posted after the last push.
 
 ## Where it lands

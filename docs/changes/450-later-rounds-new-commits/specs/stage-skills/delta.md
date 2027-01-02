@@ -19,10 +19,10 @@ Part of the [change folder for #450](../../design.md). Changes the
 - **AND** it looks itself, for each finding these commits fix, for other places where the
   same rule stands, and takes one that is still wrong as a finding, a gap in that fix
   unless it is a nit
-- **AND** of the local review's findings it keeps those about lines these commits changed,
-  about something elsewhere that they made wrong, or about a gap in an earlier fix, but
-  no fault older than the pull request that is not such a gap
-- **AND** it drops any other, without a line in `## AI review`
+- **AND** of the local review's findings it counts a fault that these commits caused,
+  triggered or made worse, wherever it stands; a fault that the pull request brought, on a
+  line these commits changed; and a gap in an earlier fix, wherever it stands
+- **AND** it dismisses any other, with the reason that it is not about these commits
 - **AND** its `## AI review` comment names the scope of the round
 
 **Verified by:** not yet: a fixture run in the Test stage of #450.
