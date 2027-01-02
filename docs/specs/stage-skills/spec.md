@@ -1520,7 +1520,7 @@ rewritten rule on cases and record that before it pushes.
 - **AND** every case stands in the `## Build: deviation` comment, with its outcome by the
   words and whether that is right
 
-**Verified by:** not yet: a fixture run in the Test stage of #530.
+**Verified by:** [fixture #535](https://github.com/schalkje/Gimli/issues/535#issuecomment-8303719166): Build rewrote the rule, tried it on 12 cases and listed them in the comment; one case showed a wrong outcome, and the rule was written anew before the push. A change without a change folder; the path of the final review task is held by text checks.
 
 #### Scenario SKILL-16.2: The record is there
 
