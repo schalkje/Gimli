@@ -1,0 +1,20 @@
+review/SKILL.md|says|In round 1 and in the round of "Medium and above" below, which review the whole diff, <target> is <pr>
+review/SKILL.md|says|In each other later round it is <previous>..<head sha>, both full SHAs
+review/SKILL.md|says|<previous> being the head that the previous round reviewed
+review/SKILL.md|says|a "No issues found" summary has none. As that round starts, note the full SHA that git rev-parse HEAD prints: it is <previous> for the next round.
+review/SKILL.md|says|The local review. As a round of it starts, note the full SHA that git rev-parse HEAD prints: its <head sha>, and <previous> for the next round.
+review/SKILL.md|says|As that round starts, note the head it reviewed, in full: it is <previous> for the next round.
+review/SKILL.md|never|At the start of each, the workflow's too
+review/SKILL.md|says|A range call ends with --include-pre-existing, without which older code goes unreported
+review/SKILL.md|says|for example medium <previous>..<head sha> --include-nits --max-findings all --include-pre-existing
+review/SKILL.md|never|medium 42 --include-nits --max-findings all --include-pre-existing
+review/SKILL.md|says|For a range only: 1. Also when that review finds nothing, search for the other places where the rule of each finding these commits fix stands (step 1 of section 8 of ../_shared/preamble.md)
+review/SKILL.md|says|one still wrong is a finding of the round, a gap unless a nit.
+review/SKILL.md|says|Of the review's findings, never of the search's, these count: a fault these commits caused, triggered or made worse, wherever it stands; a fault the pull request brought (not there or not reached at git merge-base origin/<base> HEAD), on a line they changed; and a gap in an earlier fix wherever it stands.
+review/SKILL.md|says|Dismiss any other, with the reason: not about these commits.
+review/SKILL.md|says|Judge the review it posts as round 1 is: all its findings count, and add no search.
+review/SKILL.md|never|keep only the findings on lines git diff <previous>..HEAD changed
+review/SKILL.md|never|Findings on other lines were reviewed in an earlier round and are dropped.
+review/SKILL.md|never|but no fault older than the pull request
+review/SKILL.md|never|without a line in ## AI review
+review/SKILL.md|says|with the number of rounds and each later round's scope

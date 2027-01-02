@@ -37,13 +37,23 @@ of its model provider; a reviewer from another provider is tracked in #1.
   `/gimli:review` calls it with `--include-nits --max-findings all`, which needs
   Claude Code 2.1.339 or later. `code-review` leaves nits out on newer models
   unless asked, and a limit on findings could cut an important one.
-  It does not ask for findings on code from before the change. Each finding it
-  gets is judged by the skill's own words, whatever severity it came with and
-  however old the code is
+  A round on the whole diff does not ask for findings on code from before the
+  change. In every round, a finding is judged by the skill's own words, whatever
+  severity it came with and however old the code is
   ([SKILL-7.20](specs/stage-skills/spec.md#scenario-skill-720-the-local-review-finds-only-a-nit)).
-  A later round looks only at the fixes, so a finding elsewhere is dropped,
-  unless it is a gap in an earlier fix; the round that `risk:medium` and above
-  add after the workflow's review reads the whole diff
+  A later round reads only the commits since the previous round. It asks for
+  findings on older code too, with `--include-pre-existing`, since a gap in a
+  fix can sit there. Review also looks for the other places of a fixed rule
+  itself, and one that is still wrong always counts. Of the local review's
+  findings, these count: a fault that these commits caused, triggered or made
+  worse, wherever it stands; a fault that the pull request brought, on a line
+  they changed; and a gap in an earlier fix, wherever it stands. Review
+  dismisses any other, with the reason that it is not about these commits
+  ([SKILL-7.21](specs/stage-skills/spec.md#scenario-skill-721-a-later-round-reads-only-the-new-commits)).
+  A review that the workflow posts after the last push reads the whole pull
+  request, so all its findings count and no search is added.
+  The round that `risk:medium` and above add after the workflow's review reads
+  the whole diff
   ([SKILL-7.14](specs/stage-skills/spec.md#scenario-skill-714-a-clean-workflow-review-at-high-risk),
   [SKILL-7.17](specs/stage-skills/spec.md#scenario-skill-717-a-clean-workflow-review-at-medium-risk)).
   In an interactive session `--max-findings all` stays in force for your own
