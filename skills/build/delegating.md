@@ -121,7 +121,8 @@ For each task it names:
    ```text
    Try each rule that was written anew on cases. Take every case of the list,
    and add new ones that try to break the rule. Apply the words literally, as a
-   reader who knows only the words. A stricter outcome is right. End with the line
+   reader who knows only the words. A stricter outcome is right. Before the line
+   "Processes started:", give the line
    "Cases tried: <number>. <what they changed, or that all were right>."
    and below it every case as a list item, with its outcome and whether that
    is right. For more than one rule, give that line and its cases for each.

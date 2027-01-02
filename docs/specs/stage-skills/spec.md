@@ -1519,6 +1519,8 @@ rewritten rule on cases and record that before it pushes.
   exception for that case
 - **AND** every case stands in the `## Build: deviation` comment, with its outcome by the
   words and whether that is right
+- **AND** after the third time that a case is wrong, `/gimli:build` stops without a push and
+  names the case
 
 **Verified by:** [fixture #535](https://github.com/schalkje/Gimli/issues/535#issuecomment-8303719166): Build rewrote the rule, tried it on 12 cases and listed them in the comment; one case showed a wrong outcome, and the rule was written anew before the push. A change without a change folder; the path of the final review task is held by text checks.
 
@@ -1533,22 +1535,26 @@ rewritten rule on cases and record that before it pushes.
 
 #### Scenario SKILL-16.3: The record is missing
 
-- **GIVEN** such a return, and one of these lines in neither of these places
+- **GIVEN** such a return, one of these lines in neither of these places, and fewer
+  different `No rule rewritten:` lines there than marked lines
 - **WHEN** `scripts/gap-record.sh <issue> [<file>]` runs
 - **THEN** it exits 1 and names each line that is missing
 - **AND** `/gimli:build` does the missing work and does not push before the script exits 0,
   without a question to the owner
 - **AND** when that work cannot be done, `/gimli:build` stops without a push and posts
   `## Build: incomplete`
-- **AND** when a person drops every finding with the mark, the issue goes to Test and back to
-  Build with that in the note, after which no record is needed; when only some are dropped,
-  the record for the others is still needed
+- **AND** for a finding with the mark that a person dropped, or whose line only looks like
+  the mark, no rule is rewritten: the deviation text has a line `No rule rewritten:
+  <finding>: <why>.`; with as many different ones as marked lines the script exits 0, and
+  with fewer the record is still needed
 
 #### Scenario SKILL-16.4: No gap
 
 - **GIVEN** an issue that Review never returned since its last move to Test, or whose returns
   since then mark no gap, or mark one only in a finding that Review dismissed, accepted, left
   open or fixed
+- **AND** a move counts as a return from Review, or as a move to Test, also when the issue
+  carried more than one stage label before it
 - **WHEN** `scripts/gap-record.sh <issue> [<file>]` runs
 - **THEN** it exits 0 and asks for nothing
 

@@ -192,12 +192,12 @@ workflow's review and no important finding needs Build, round 2 is the local rev
 diff, whatever round 1 found; it is not narrowed to the commits since the previous round, and the
 loop does not end before it. It counts towards the cap. At `risk:low` no round is added.
 
-**Each round's findings.** Read each against the code, and judge it by the words below, whatever severity the review gave
-it and however old the code is. One that is wrong is **dismissed** with the reason. The rest are **important** (a bug, a
-security problem, a broken project rule or document, an acceptance criterion not met) or **nits** (wording, style or
-formatting with no effect on behaviour or on what a document says). Mark a finding that is a **gap in an earlier fix**, as
-section 8, "A second finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that
-fix; read the earlier findings, with the commands of its step 2, before you judge the first round's.
+**Each round's findings.** Read each against the code, and judge it by the words below, whatever severity the review gave it and however old
+the code is. One that is wrong is **dismissed** with the reason. A finding that a `No rule rewritten:` line of a `## Build: deviation`
+comment says a person dropped is dismissed with that line as the reason, unless the code it is about changed since. The rest are
+**important** (a bug, a security problem, a broken project rule or document, an acceptance criterion not met) or **nits** (wording, style or
+formatting with no effect on behaviour or on what a document says). Mark a finding that is a **gap in an earlier fix**, as section 8, "A second
+finding in the same text", of `../_shared/preamble.md` defines it, with the commit of that fix; read the earlier findings, with the commands of its step 2, before you judge the first round's.
 
 **Outside this repository.** Before the four cases below, for each important finding in a file that another repository
 writes, follow `outside.md`, in this skill's base directory; read it in full first. It asks the owner whether to accept

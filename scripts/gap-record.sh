@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Decide whether the record of a rewritten rule is needed and there: Build owes
-# it when Review returned the change for a gap in an earlier fix.
+# it when Review returned the change for a gap in an earlier fix. A line
+# "No rule rewritten:" for each marked line says why there is none to give.
 #
 #   gap-record.sh <issue> [<deviation file>]   print "not needed: ...",
 #                                              "found: ..." or "missing: ..." lines
@@ -45,8 +46,10 @@ SETTLED='Dismissed in Review:|Accepted in Review:|Open in Review:|Fixed in Revie
 
 # Input: the rows of one comments.sh read. The exit status is the verdict, and
 # none is one that a failing awk gives:
-#   9 a record is needed (since on stdout), or both lines are there
+#   9 a record is needed (since and the number of marked lines on stdout), or
+#     both lines are there
 #  10 none is needed, or a line is missing (named on stdout)
+#  13 a line says for each marked line why no rule was rewritten
 #  11 the read was not whole   12 the file could not be read
 RULES='
 # The value of a string field as it stands there, without its quotes; sets ok.
@@ -122,8 +125,18 @@ function is_cases(s) {
   return s ~ /^0*[1-9][0-9]*([^A-Za-z0-9]|$)/ # a number above 0
 }
 
+# A line that says why no rule was rewritten for a finding, and not the words of
+# the skill as they stand.
+function is_norule(s) {
+  if (index(s, "No rule rewritten:") != 1) return 0
+  s = substr(s, 19)
+  sub(/^[ \t\r\f\v]+/, "", s)
+  return index(s, "<finding>") != 1 && s ~ /[A-Za-z0-9]/
+}
+
 function look(s) {
   s = norm(s)
+  if (is_norule(s) && !(s in said)) { said[s] = 1; none++ } # the same text is one
   if (is_rule(s, "Safe rule without exceptions:") || is_rule(s, "Rule with exceptions:")) rule = 1
   if (is_cases(s)) cases = 1
 }
@@ -140,9 +153,20 @@ index($0, "record {") == 1 {
   if (mode == "moves") {
     first = line[1]
     sub(/[ \t\r]+$/, "", first)
-    if (first == "Stage: build → test") gap = "" # cleared
-    if (first == "Stage: review → build")
-      for (i = 2; i <= n; i++) if (has_gap(line[i])) gap = created
+    # stage.sh names every stage label there was before the arrow.
+    old = first
+    if (!sub(/^Stage: /, "", old)) next
+    if (sub(/ → test$/, "", old)) {
+      if (index(" " old " ", " build ")) { gap = ""; marked = 0 } # cleared
+    } else if (sub(/ → build$/, "", old) && index(" " old " ", " review ")) {
+      split("", once) # a line counts once for each return
+      for (i = 2; i <= n; i++)
+        if (has_gap(line[i]) && !(norm(line[i]) in once)) {
+          once[norm(line[i])] = 1
+          marked++
+          gap = created
+        }
+    }
   } else if (created > since) {
     for (i = 1; i <= n; i++) look(line[i])
   }
@@ -152,7 +176,7 @@ END {
   if (broken || last != "complete") exit 11
   if (mode == "moves") {
     if (gap == "") exit 10
-    print gap
+    print gap, marked
     exit 9
   }
   file = ENVIRON["GAP_FILE"]
@@ -164,6 +188,7 @@ END {
     }
     if (got < 0) exit 12
   }
+  if (none >= marked + 0) exit 13
   if (rule && cases) exit 9
   if (!rule) print "missing: a line \"Safe rule without exceptions: <why it is safe>.\" or \"Rule with exceptions: <each exception and where it occurs>.\""
   if (!cases) print "missing: a line \"Cases tried: <number>. <what they changed, or that all were right>.\""
@@ -171,17 +196,17 @@ END {
 }
 '
 
-# records <mode> <first line> [since]: read these records and run the rules over
-# them. Sets OUT and VERDICT (9 or 10). The rows can be too long for an
+# records <mode> <first line> [since] [marked]: read these records and run the
+# rules over them. Sets OUT and VERDICT (9, 10 or 13). The rows can be too long for an
 # argument, so they only go through a pipe.
 records() {
   _what="the \"$2\" records of #$ISSUE"
   _rows=$(sh "$DIR/comments.sh" all "$ISSUE" "$2") || cannot_read "$_what"
   OUT=$(printf '%s\n' "$_rows" |
-    awk -v mode="$1" -v since="${3-}" -v SETTLED="$SETTLED" "$RULES")
+    awk -v mode="$1" -v since="${3-}" -v marked="${4-}" -v SETTLED="$SETTLED" "$RULES")
   VERDICT=$?
   case $VERDICT in
-    9|10) ;;
+    9|10|13) ;;
     11) cannot_read "$_what" ;;
     12) cannot_read "$GAP_FILE" ;;
     *) echo "$PROG: the rules did not run" >&2; exit 3 ;;
@@ -194,7 +219,11 @@ if [ "$VERDICT" -eq 10 ]; then
   exit 0
 fi
 
-records lines "## Build: deviation" "$OUT"
+records lines "## Build: deviation" "${OUT% *}" "${OUT##* }"
+if [ "$VERDICT" -eq 13 ]; then
+  echo "found: why no rule was rewritten"
+  exit 0
+fi
 if [ "$VERDICT" -eq 9 ]; then
   echo "found: the record of the rewritten rule"
   exit 0

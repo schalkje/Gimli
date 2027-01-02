@@ -110,6 +110,10 @@ NL='
 RC=$R$NL$C
 FOUND='found: the record of the rewritten rule'
 NOT='not needed: no return from Review with a gap since the last move to Test'
+WHYNOT='found: why no rule was rewritten'
+NONE1='No rule rewritten: a.md (gap in the fix 1a2b3c4): dropped by someone, not wanted.'
+NONE2='No rule rewritten: b.md: no mark of a gap, it names a test fix.'
+TWO='Returned from Review: a.md (gap in the fix 1a2b3c4) needs Build.\nb.md: a gap in the fix of 9f8e7d6 in the fixture.'
 
 # ------------------------------------------------- checks
 
@@ -266,6 +270,38 @@ ret 'Returned from Review: a.md, a gap in an earlier fix, 1a2b3c4, needs Build, 
 check $S "r: the mark in other words" 1 "$RC" 2 7
 ret 'Returned from Review: a.md (gap in the setup.sh fix 1a2b3c4) needs Build, why.'
 check $S "s: a full stop inside the mark" 1 "$RC" 2 7
+reset
+rec 1 "$BT"
+rec 3 'Stage: review merge → build\n\ngap in the fix 1a2b3c4'
+check $S "t: a return from several stages" 1 "$RC" 2 7
+base
+file "- $NONE1"
+check $S "u: one marked line, one line why no rule" 0 "$WHYNOT" 2 7 "$F"
+ret "$TWO"
+file "$NONE1"
+check $S "v: two marked lines, one line why no rule" 1 "$RC" 2 7 "$F"
+ret "$TWO"
+rec 4 "$DEV$NONE2"
+file "$NONE1"
+check $S "w: two and two, one in a record" 0 "$WHYNOT" 2 7 "$F"
+ret "$TWO"
+file "$NONE1" "$RULE" "$CASES"
+check $S "x: one line why no rule and both lines of the record" 0 "$FOUND" 2 7 "$F"
+ret "$TWO"
+rec 4 "$DEV- $NONE1"
+file "**No rule rewritten:** ${NONE1#No rule rewritten: }"
+check $S "y: the same line in the file and a record is one" 1 "$RC" 2 7 "$F"
+base
+file 'No rule rewritten: <finding>: dropped by <login>, <why>.' 'No rule rewritten: ...'
+check $S "z: the placeholder, and nothing after the words" 1 "$RC" 2 7 "$F"
+reset
+rec 1 "$BT"
+rec 2 "$DEV$NONE1"
+rec 3 "$GAP"
+check $S "aa: a line why no rule from before the return" 1 "$RC" 2 7
+ret 'gap in the fix 1a2b3c4\n- gap in the fix 1a2b3c4'
+file "$NONE1"
+check $S "bb: the same marked line twice in a return counts once" 0 "$WHYNOT" 2 7 "$F"
 
 # ------------------------------------------------- SKILL-16.4: no gap
 
@@ -320,6 +356,14 @@ PLAIN="$PLAIN"'\na range can leave out a gap in an earlier fix on an unchanged l
 PLAIN="$PLAIN"'\nSKILL-7.20 has the same gap; docs/specs/stage-skills/spec.md:150'
 ret "$WHY$PLAIN"
 check $S "m: plain lines that name a gap" 0 "$NOT" 1 7
+reset
+rec 1 "$BT"
+rec 3 'Stage: merge → build\n\ngap in the fix 1a2b3c4'
+check $S "n: a move from Merge alone is no return" 0 "$NOT" 1 7
+reset
+rec 1 "$GAP"
+rec 3 'Stage: build review → test'
+check $S "o: a move to Test from several stages" 0 "$NOT" 1 7
 
 # ------------------------------------------------- SKILL-16.5: a failed read
 
@@ -367,7 +411,7 @@ trial "a dismissed finding counts: noticed by 16.4 d" 's/Dismissed in Review:|//
 reset
 rec 1 "$GAP"
 rec 3 "$BT"
-trial "a move to Test clears nothing: noticed by 16.4 h" 's/gap = "" # cleared/gap = gap/' 1 7
+trial "a move to Test clears nothing: noticed by 16.4 h" 's/gap = ""; marked = 0 } # cleared/gap = gap }/' 1 7
 base
 file "$RULE" 'Cases tried: 0. None.' 'Cases tried: all of them.' 'Cases tried: 3rd time.'
 trial "any text after Cases tried: noticed by 16.3 g" 's/return s ~ .*# a number above 0/return 1/' 0 7 "$F"
@@ -376,6 +420,13 @@ rec 1 "$BT"
 rec 2 "$BOTH"
 rec 3 "$GAP"
 trial "deviation records of any time count: noticed by 16.3 i" 's/created > since/1/' 0 7
+ret "$TWO"
+file "$NONE1"
+trial "one line why no rule is enough: noticed by 16.3 v" 's/none >= marked/none >= 1/' 0 7 "$F"
+reset
+rec 1 "$BT"
+rec 3 'Stage: review merge → build\n\ngap in the fix 1a2b3c4'
+trial "only review as the one old stage: noticed by 16.3 t" 's/index(" " old " ", " review ")/old == "review"/' 0 7
 
 echo "gap_record_test: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

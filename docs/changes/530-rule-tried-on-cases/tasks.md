@@ -229,7 +229,7 @@ and the request to try it, from `skills/build/delegating.md`, step 3. In `README
 - **Complexity:** medium
 - **Owns:** `scripts/gap-record.sh`, `scripts/tests/gap_record_test.sh`, `scripts/README.md`, `scripts/tests/fixtures/text/SKILL-16.1.txt`, `scripts/tests/fixtures/text/SKILL-16.3.txt`, `skills/_shared/preamble.md`, `skills/build/SKILL.md`, `skills/build/delegating.md`, `skills/review/SKILL.md`, `docs/architecture/agents.md`, `docs/specs/stage-skills/spec.md`, `docs/changes/530-rule-tried-on-cases/specs/stage-skills/delta.md`, `docs/changes/530-rule-tried-on-cases/test-design.md`
 - **Covers:** SKILL-16.1, SKILL-16.2, SKILL-16.3, SKILL-16.4
-- **Status:** todo
+- **Status:** done
 
 After the second return from Review. Apply decisions 6, 7, 9 and 14 of `design.md` as they read now.
 

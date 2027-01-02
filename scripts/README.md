@@ -146,8 +146,11 @@ scripts/gap-record.sh 7          # no deviation file yet
 ```
 
 The record is needed when Review returned the issue to Build with a gap in an
-earlier fix. A return is a `Stage: review → build` record. Only returns after
-the newest `Stage: build → test` count. Review marks a gap with
+earlier fix. A return is a `Stage: review → build` record, and a move to Test
+is a `Stage: build → test` one. `stage.sh` names every stage label there was
+before the arrow, so a move also counts when `review`, or `build`, is one of
+several there, as in `Stage: review merge → build`. Only returns after the
+newest move to Test count. Review marks a gap with
 `(gap in the fix <sha>)` on a line of its return. A line has the mark when it
 holds, in this order and whatever stands between, the word `gap` or `gaps`, the
 word `fix` or `fixes` and a commit, in any case. A word ends at any character that is no
@@ -162,19 +165,29 @@ may be in either place. Each rule that was written anew has its own two lines,
 but the script cannot know how many rules the marks are about, so one pair is
 enough for it.
 
+No rule is rewritten for a finding that a person dropped, or for a line that
+only looks like the mark. A `No rule rewritten:` line, in the same places, says
+so for each. The script counts the marked lines of all returns since the newest
+move to Test, each line once for each return, and the different lines of this
+kind; the same text in the file and in a comment is one. With as many or more
+of these lines as marked lines, neither of the two lines is needed. With fewer,
+both are.
+
 - **Rule line:** starts with `Safe rule without exceptions:` or
   `Rule with exceptions:`, then text with a letter or digit in it. Text that
   starts with `<why it is safe>` or `<each exception and where it occurs>` does
   not count, so the words of the skill as they stand do not.
 - **Cases line:** starts with `Cases tried:`, then a whole number above 0
   and the end of the line or a character that is no letter or digit.
+- **No rule line:** starts with `No rule rewritten:`, then text with a letter
+  or digit in it that does not start with `<finding>`.
 
 Before a line is compared, the script removes `*` and backquotes, leading
 white space and one list marker. The start of a line is case-sensitive.
 
 | Exit | Meaning | stdout |
 |---|---|---|
-| 0 | No record is needed, or both lines are there | `not needed: no return from Review with a gap since the last move to Test`, or `found: the record of the rewritten rule` |
+| 0 | No record is needed, or each marked line has a line that says why no rule was rewritten, or both lines are there | `not needed: no return from Review with a gap since the last move to Test`, `found: why no rule was rewritten`, or `found: the record of the rewritten rule` |
 | 1 | A line is missing | one `missing:` line for each missing line, the rule line first |
 | 2 | Usage error: not one or two arguments, or a non-numeric issue. `gh` is not called. | usage or error on stderr |
 | 3 | A read failed, or `lib.sh` is not next to the script. A failed read is never 0 or 1. | error on stderr, naming what could not be read |
